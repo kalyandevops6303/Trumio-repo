@@ -8,6 +8,12 @@ class PassportCreateDB(BaseModel):
     user_type: Role
 
 
+class PassportUpdateDB(BaseModel):
+    user_id: str
+    password: str
+
+
+# NOTE: need to discuss use of otp instead of temp password for reset
 class PassportTempCreateDB(BaseModel):
     user_id: str
     password: str

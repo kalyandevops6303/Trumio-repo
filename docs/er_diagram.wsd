@@ -8,8 +8,6 @@ entity "users" as users {
     *id: str <generated>
     __
     *email: str unique
-    *first_name: str
-    *last_name: str
     *country_code: str
     *phone: str
     *user_type: enum
@@ -46,6 +44,8 @@ entity "talent_info" as talent_info {
     __
     *user_id: str <<FK>>
     __
+    *first_name: str
+    *last_name: str
     *image_uri: str
     *tagline: str
     *professional_intro: str
