@@ -22,3 +22,9 @@ class Gender(str, Enum):
     MALE = 'MALE'
     FEMALE = 'FEMALE'
     OTHER = 'OTHER'
+
+
+class OAuthType(str, Enum):
+    GOOGLE = 'google'
+    FACEBOOK = 'facebook'
+    NONE = 'none'
