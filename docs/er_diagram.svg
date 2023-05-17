@@ -1,1 +1,265 @@
-<?xml version="1.0" encoding="us-ascii" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentStyleType="text/css" height="688px" preserveAspectRatio="none" style="width:831px;height:688px;background:#DDDDDD;" version="1.1" viewBox="0 0 831 688" width="831px" zoomAndPan="magnify"><defs/><g><rect fill="#DDDDDD" height="688" style="stroke:none;stroke-width:1.0;" width="831" x="0" y="0"/><!--class users--><g id="elem_users"><rect codeLine="6" fill="#F1F1F1" height="295.3242" id="users" rx="3.5" ry="3.5" style="stroke:#181818;stroke-width:0.5;" width="175" x="311" y="7"/><ellipse cx="375.75" cy="23" fill="#ADD1B2" rx="11" ry="11" style="stroke:#181818;stroke-width:1.0;"/><path d="M379.3643,29.5 L371.6445,29.5 L371.6445,17.1069 L379.3643,17.1069 L379.3643,19.2651 L374.0933,19.2651 L374.0933,21.938 L378.8662,21.938 L378.8662,24.0962 L374.0933,24.0962 L374.0933,27.3418 L379.3643,27.3418 Z " fill="#000000"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="37" x="396.25" y="28.291">users</text><line style="stroke:#181818;stroke-width:0.5;" x1="312" x2="485" y1="39" y2="39"/><ellipse cx="322" cy="52.7441" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="331" y="56.5352">id: str &lt;generated&gt;</text><line style="stroke:#181818;stroke-width:0.5;" x1="312" x2="485" y1="63.4883" y2="63.4883"/><ellipse cx="322" cy="77.2324" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="115" x="331" y="81.0234">email: str unique</text><ellipse cx="322" cy="93.7207" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="98" x="331" y="97.5117">first_name: str</text><ellipse cx="322" cy="110.209" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="95" x="331" y="114">last_name: str</text><ellipse cx="322" cy="126.6973" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="118" x="331" y="130.4883">country_code: str</text><ellipse cx="322" cy="143.1855" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="70" x="331" y="146.9766">phone: str</text><ellipse cx="322" cy="159.6738" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="113" x="331" y="163.4648">user_type: enum</text><ellipse cx="322" cy="176.1621" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="149" x="331" y="179.9531">account_status: enum</text><ellipse cx="322" cy="192.6504" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="123" x="331" y="196.4414">oauth_type: enum</text><ellipse cx="322" cy="209.1387" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="104" x="331" y="212.9297">last_login: date</text><ellipse cx="322" cy="225.627" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="108" x="331" y="229.418">last_active: date</text><ellipse cx="322" cy="242.1152" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="118" x="331" y="245.9063">date_joined: date</text><ellipse cx="322" cy="258.6035" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="134" x="331" y="262.3945">email_verified: bool</text><ellipse cx="322" cy="275.0918" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="144" x="331" y="278.8828">mobile_verified: bool</text><ellipse cx="322" cy="291.5801" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="101" x="331" y="295.3711">checkpoint: int</text></g><!--class passports--><g id="elem_passports"><rect codeLine="25" fill="#F1F1F1" height="121.9531" id="passports" rx="3.5" ry="3.5" style="stroke:#181818;stroke-width:0.5;" width="161" x="7" y="461"/><ellipse cx="49.9" cy="477" fill="#ADD1B2" rx="11" ry="11" style="stroke:#181818;stroke-width:1.0;"/><path d="M53.5143,483.5 L45.7945,483.5 L45.7945,471.1069 L53.5143,471.1069 L53.5143,473.2651 L48.2433,473.2651 L48.2433,475.938 L53.0162,475.938 L53.0162,478.0962 L48.2433,478.0962 L48.2433,481.3418 L53.5143,481.3418 Z " fill="#000000"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="67" x="70.1" y="482.291">passports</text><line style="stroke:#181818;stroke-width:0.5;" x1="8" x2="167" y1="493" y2="493"/><ellipse cx="18" cy="506.7441" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="27" y="510.5352">id: str &lt;generated&gt;</text><line style="stroke:#181818;stroke-width:0.5;" x1="8" x2="167" y1="517.4883" y2="517.4883"/><ellipse cx="18" cy="531.2324" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="111" x="27" y="535.0234">user_id: str &#171;FK&#187;</text><line style="stroke:#181818;stroke-width:0.5;" x1="8" x2="167" y1="541.9766" y2="541.9766"/><ellipse cx="18" cy="555.7207" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="113" x="27" y="559.5117">user_type: enum</text><ellipse cx="18" cy="572.209" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="92" x="27" y="576">password: str</text></g><!--class user_tokens--><g id="elem_user_tokens"><rect codeLine="34" fill="#F1F1F1" height="121.9531" id="user_tokens" rx="3.5" ry="3.5" style="stroke:#181818;stroke-width:0.5;" width="161" x="203" y="461"/><ellipse cx="238.7" cy="477" fill="#ADD1B2" rx="11" ry="11" style="stroke:#181818;stroke-width:1.0;"/><path d="M242.3143,483.5 L234.5945,483.5 L234.5945,471.1069 L242.3143,471.1069 L242.3143,473.2651 L237.0433,473.2651 L237.0433,475.938 L241.8162,475.938 L241.8162,478.0962 L237.0433,478.0962 L237.0433,481.3418 L242.3143,481.3418 Z " fill="#000000"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="83" x="257.3" y="482.291">user_tokens</text><line style="stroke:#181818;stroke-width:0.5;" x1="204" x2="363" y1="493" y2="493"/><ellipse cx="214" cy="506.7441" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="223" y="510.5352">id: str &lt;generated&gt;</text><line style="stroke:#181818;stroke-width:0.5;" x1="204" x2="363" y1="517.4883" y2="517.4883"/><ellipse cx="214" cy="531.2324" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="111" x="223" y="535.0234">user_id: str &#171;FK&#187;</text><line style="stroke:#181818;stroke-width:0.5;" x1="204" x2="363" y1="541.9766" y2="541.9766"/><ellipse cx="214" cy="555.7207" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="121" x="223" y="559.5117">refresh_token: str</text><ellipse cx="214" cy="572.209" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="116" x="223" y="576">access_token: str</text></g><!--class talent_info--><g id="elem_talent_info"><rect codeLine="43" fill="#F1F1F1" height="319.8125" id="talent_info" rx="3.5" ry="3.5" style="stroke:#181818;stroke-width:0.5;" width="228" x="399.5" y="362"/><ellipse cx="472.75" cy="378" fill="#ADD1B2" rx="11" ry="11" style="stroke:#181818;stroke-width:1.0;"/><path d="M476.3643,384.5 L468.6445,384.5 L468.6445,372.1069 L476.3643,372.1069 L476.3643,374.2651 L471.0933,374.2651 L471.0933,376.938 L475.8662,376.938 L475.8662,379.0962 L471.0933,379.0962 L471.0933,382.3418 L476.3643,382.3418 Z " fill="#000000"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="73" x="493.25" y="383.291">talent_info</text><line style="stroke:#181818;stroke-width:0.5;" x1="400.5" x2="626.5" y1="394" y2="394"/><ellipse cx="410.5" cy="407.7441" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="419.5" y="411.5352">id: str &lt;generated&gt;</text><line style="stroke:#181818;stroke-width:0.5;" x1="400.5" x2="626.5" y1="418.4883" y2="418.4883"/><ellipse cx="410.5" cy="432.2324" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="111" x="419.5" y="436.0234">user_id: str &#171;FK&#187;</text><line style="stroke:#181818;stroke-width:0.5;" x1="400.5" x2="626.5" y1="442.9766" y2="442.9766"/><ellipse cx="410.5" cy="456.7207" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="94" x="419.5" y="460.5117">image_uri: str</text><ellipse cx="410.5" cy="473.209" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="73" x="419.5" y="477">tagline: str</text><ellipse cx="410.5" cy="489.6973" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="151" x="419.5" y="493.4883">professional_intro: str</text><ellipse cx="410.5" cy="506.1855" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="74" x="419.5" y="509.9766">role: enum</text><ellipse cx="410.5" cy="522.6738" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="163" x="419.5" y="526.4648">current_residency: JSON</text><ellipse cx="410.5" cy="539.1621" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="105" x="419.5" y="542.9531">expertise: JSON</text><ellipse cx="410.5" cy="555.6504" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="176" x="419.5" y="559.4414">languages_speak: list[_id]</text><ellipse cx="410.5" cy="572.1387" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="170" x="419.5" y="575.9297">languages_write: list[_id]</text><ellipse cx="410.5" cy="588.627" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="167" x="419.5" y="592.418">languages_read: list[_id]</text><ellipse cx="410.5" cy="605.1152" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="202" x="419.5" y="608.9063">education_institute: list[JSON]</text><ellipse cx="410.5" cy="621.6035" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="187" x="419.5" y="625.3945">currency_preference: enum</text><ellipse cx="410.5" cy="638.0918" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="117" x="419.5" y="641.8828">hourly_rate: float</text><ellipse cx="410.5" cy="654.5801" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="143" x="419.5" y="658.3711">work_experience: int</text><ellipse cx="410.5" cy="671.0684" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="149" x="419.5" y="674.8594">social_links: list[JSON]</text></g><!--class users_availability--><g id="elem_users_availability"><rect codeLine="67" fill="#F1F1F1" height="138.4414" id="users_availability" rx="3.5" ry="3.5" style="stroke:#181818;stroke-width:0.5;" width="161" x="663" y="453"/><ellipse cx="683.85" cy="469" fill="#ADD1B2" rx="11" ry="11" style="stroke:#181818;stroke-width:1.0;"/><path d="M687.4643,475.5 L679.7445,475.5 L679.7445,463.1069 L687.4643,463.1069 L687.4643,465.2651 L682.1933,465.2651 L682.1933,467.938 L686.9662,467.938 L686.9662,470.0962 L682.1933,470.0962 L682.1933,473.3418 L687.4643,473.3418 Z " fill="#000000"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="116" x="699.15" y="474.291">users_availability</text><line style="stroke:#181818;stroke-width:0.5;" x1="664" x2="823" y1="485" y2="485"/><ellipse cx="674" cy="498.7441" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="683" y="502.5352">id: str &lt;generated&gt;</text><line style="stroke:#181818;stroke-width:0.5;" x1="664" x2="823" y1="509.4883" y2="509.4883"/><ellipse cx="674" cy="523.2324" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="111" x="683" y="527.0234">user_id: str &#171;FK&#187;</text><line style="stroke:#181818;stroke-width:0.5;" x1="664" x2="823" y1="533.9766" y2="533.9766"/><ellipse cx="674" cy="547.7207" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="97" x="683" y="551.5117">time_zone: str</text><ellipse cx="674" cy="564.209" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="133" x="683" y="568">weekdays_avl: JSON</text><ellipse cx="674" cy="580.6973" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="683" y="584.4883">weekends_avl: JSON</text></g><!--link users to passports--><g id="link_users_passports"><path codeLine="85" d="M304.42,237.17 C265.38,273.4 221.01,317.78 185.5,362 C162.85,390.2 141.33,424.01 124.26,453.19 " fill="none" id="users-passports" style="stroke:#454645;stroke-width:1.0;"/><line style="stroke:#454645;stroke-width:1.0;" x1="303.8678" x2="309.2913" y1="232.2313" y2="238.1122"/><line style="stroke:#454645;stroke-width:1.0;" x1="301.6624" x2="307.0859" y1="234.2651" y2="240.1461"/><line style="stroke:#454645;stroke-width:1.0;" x1="303.6391" x2="309.52" y1="237.8835" y2="232.46"/><line style="stroke:#454645;stroke-width:1.0;" x1="126.2472" x2="119.3275" y1="457.7475" y2="453.7328"/><line style="stroke:#454645;stroke-width:1.0;" x1="127.7527" x2="120.833" y1="455.1526" y2="451.1379"/><line style="stroke:#454645;stroke-width:1.0;" x1="124.7947" x2="120.78" y1="452.2803" y2="459.2"/></g><!--link users to talent_info--><g id="link_users_talent_info"><path codeLine="86" d="M447.15,310.14 C451.69,324.54 456.29,339.18 460.86,353.7 " fill="none" id="users-talent_info" style="stroke:#454645;stroke-width:1.0;"/><line style="stroke:#454645;stroke-width:1.0;" x1="442.5325" x2="450.1648" y1="308.7748" y2="306.3775"/><line style="stroke:#454645;stroke-width:1.0;" x1="443.4315" x2="451.0638" y1="311.637" y2="309.2396"/><line style="stroke:#454645;stroke-width:1.0;" x1="447.5473" x2="445.15" y1="311.3923" y2="303.76"/><line style="stroke:#454645;stroke-width:1.0;" x1="465.5544" x2="457.9236" y1="355.2836" y2="357.6856"/><line style="stroke:#454645;stroke-width:1.0;" x1="464.6537" x2="457.0228" y1="352.422" y2="354.824"/><line style="stroke:#454645;stroke-width:1.0;" x1="460.538" x2="462.94" y1="352.6691" y2="360.3"/></g><!--link users to users_availability--><g id="link_users_users_availability"><path codeLine="87" d="M492.83,222.72 C541.75,260.33 600.52,310.03 645.5,362 C667.32,387.21 687.42,417.81 703.66,445.42 " fill="none" id="users-users_availability" style="stroke:#454645;stroke-width:1.0;"/><line style="stroke:#454645;stroke-width:1.0;" x1="488.2428" x2="493.1079" y1="224.2579" y2="217.9072"/><line style="stroke:#454645;stroke-width:1.0;" x1="490.6243" x2="495.4894" y1="226.0823" y2="219.7316"/><line style="stroke:#454645;stroke-width:1.0;" x1="493.8507" x2="487.5" y1="223.5151" y2="218.65"/><line style="stroke:#454645;stroke-width:1.0;" x1="708.6125" x2="701.6928" y1="445.9628" y2="449.9775"/><line style="stroke:#454645;stroke-width:1.0;" x1="707.107" x2="700.1873" y1="443.3679" y2="447.3826"/><line style="stroke:#454645;stroke-width:1.0;" x1="703.1453" x2="707.16" y1="444.5103" y2="451.43"/></g><!--link users to user_tokens--><g id="link_users_user_tokens"><path codeLine="88" d="M349.54,311.12 C334.08,360.26 317.77,412.08 305.23,451.93 " fill="none" id="users-user_tokens" style="stroke:#454645;stroke-width:1.0;"/><line style="stroke:#454645;stroke-width:1.0;" x1="346.8295" x2="354.4567" y1="306.3667" y2="308.7805"/><line style="stroke:#454645;stroke-width:1.0;" x1="345.9243" x2="353.5515" y1="309.2268" y2="311.6407"/><line style="stroke:#454645;stroke-width:1.0;" x1="349.4362" x2="351.85" y1="311.3871" y2="303.76"/><line style="stroke:#454645;stroke-width:1.0;" x1="305.3108" x2="308.6334" y1="451.6888" y2="461.1206"/><line style="stroke:#454645;stroke-width:1.0;" x1="305.3108" x2="297.1866" y1="451.6888" y2="457.5194"/><line style="stroke:#454645;stroke-width:1.0;" x1="305.3108" x2="302.91" y1="451.6888" y2="459.32"/><line style="stroke:#454645;stroke-width:1.0;" x1="309.7267" x2="302.0954" y1="450.9814" y2="448.5805"/></g><!--SRC=[xLTjRzH64FxkNp7bIw1I25mkALW8bP0uD2G4aK0_LCZPi-VEsrllkhFhf5V2V- -ixURsNX82EbHLpKbdhPyPp-kpO-yFhi0ImPb954MedNGJk5TR97iFX8Lc1PyYuD-FCe_1Ee9d8zH8mc7-l16aQIl7KaZLgjHQ_b5Z2mybMPTgKM8ZQq4b5h7CrDhH9CrC7i9LONHuxsDAtQHY37LTjg38cgTJwuIhRIWnedR5WdxZNvcHr37ad4g0Yip9SmnXlqf_Dr9Z7i9DlkavaXnABnaOerf9QGPIuL9HLc0shjYMYu4lqUTfsIjXRMN8jQM_khjj-PkwN2azIru_NoAVhuFtSc6eVIeCfjKsOzHJ9dJtgmg8S4XeYzPgq63k9LeRma5SJYXUfb8FJHDNSB-gk6GfHfZM98EOd1WfEKF3YioGmvH62yNk7PcfS0qqOWwP4kI3DXh8g8urVXLs8Ak9V0PS2fcZpYOn79mSl-aezcU5vAJ545H2ZseEqQQsGZ6EGKdhVkECFixBBzWztY0d5Fc26FCw4uxpugmi5xs-Ck53-1X6dKtIYhk8VZcJL65gKfFK5p-6eJB2TNLf4f9UdTaFh3z00ZE4qcXNsFPXvkCudIgs-wIHM9D9hZPtOcndOcA2hC6RuzEz64xOjyh15TB2085GUGRmX8EpW2jd87GEPvcIKuIZBJWQlcWuQoRVsUn8JCKvxtZ1UvknwNoSWLT5GYTBJF-QdNmNYEDSJBn35HB2uwZpUNojMK8YKUMsGu2j2NAfDm_-ii7MD_nCypTNIcpjIoe-aBO5lkqRCj_WDZMTu5PKOb9owS0Nbig6JSsMm9p5xKlbyd9z_V9oEkPcuN1RpqgMb3nK-1HEgkXdJeGzHdOiTIL8bB0Zil68-5sHlpJA4Emslq315Y8t5rAFO2YKnK3ohdsAk9_mKu2_838NhRN-Ld-xlnN84kRrDQ8Jv5Say_jG3lclSOV7CD8NbFSvzEeLRrkaMvXkj6-hTtl_hUPf8REnvX48ZyC2sqvpLvxpFADkFomnFeL3InvTYFXpw82lJcQo4iolplXSJvDaEzb-V9FVgOTV2zczpnTYUJZdcBU060YBrtXz-eI9j7SxhylowaRDTIdjlkWz_NRZshZhuZwKeyBj4wB-AlFBspVZbB-a35tZTS7ALoOqyAO4VQzwPSQ_qTLtiwuKPdugsXLG-AQ6p7EOzsQDA_2P9CbD3k-E4dT7YRkZn2gE4l_hyy8t7WN-gn_jVd3-2v_7Rxd1xltH8V2GyIJa8TvxrDjyk7K_8Gb7Wg3NXzvctEl7cu_WbvDJyE87qVtzjuTWkNDycCkv0IG7jUV1W-Y0_SCx7gBIJ-NZ2lN1xkj_0DZJvvACzWU4wE33qLHXkx- -8nr_Qn970X-EebqSYbevVe87EN-In_3-D5b_4XrsZFGKYbwsipw6_Ps_0G00]--></g></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" contentStyleType="text/css" height="689px" preserveAspectRatio="none" style="width:831px;height:689px;background:#DDDDDD;" version="1.1" viewBox="0 0 831 689" width="831px" zoomAndPan="magnify"><defs/><g><!--MD5=[8413f8248b2da7966d2de021109ec289]
+class users--><g id="elem_users"><rect codeLine="6" fill="#F1F1F1" height="262.3477" id="users" rx="3.5" ry="3.5" style="stroke:#181818;stroke-width:0.5;" width="175" x="311" y="7"/><ellipse cx="375.75" cy="23" fill="#ADD1B2" rx="11" ry="11" style="stroke:#181818;stroke-width:1.0;"/><path d="M379.3643,29.5 L371.6445,29.5 L371.6445,17.1069 L379.3643,17.1069 L379.3643,19.2651 L374.0933,19.2651 L374.0933,21.938 L378.8662,21.938 L378.8662,24.0962 L374.0933,24.0962 L374.0933,27.3418 L379.3643,27.3418 Z " fill="#000000"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="37" x="396.25" y="28.291">users</text><line style="stroke:#181818;stroke-width:0.5;" x1="312" x2="485" y1="39" y2="39"/><ellipse cx="322" cy="52.7441" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="331" y="56.5352">id: str &lt;generated&gt;</text><line style="stroke:#181818;stroke-width:0.5;" x1="312" x2="485" y1="63.4883" y2="63.4883"/><ellipse cx="322" cy="77.2324" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="115" x="331" y="81.0234">email: str unique</text><ellipse cx="322" cy="93.7207" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="118" x="331" y="97.5117">country_code: str</text><ellipse cx="322" cy="110.209" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="70" x="331" y="114">phone: str</text><ellipse cx="322" cy="126.6973" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="113" x="331" y="130.4883">user_type: enum</text><ellipse cx="322" cy="143.1855" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="149" x="331" y="146.9766">account_status: enum</text><ellipse cx="322" cy="159.6738" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="123" x="331" y="163.4648">oauth_type: enum</text><ellipse cx="322" cy="176.1621" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="104" x="331" y="179.9531">last_login: date</text><ellipse cx="322" cy="192.6504" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="108" x="331" y="196.4414">last_active: date</text><ellipse cx="322" cy="209.1387" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="118" x="331" y="212.9297">date_joined: date</text><ellipse cx="322" cy="225.627" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="134" x="331" y="229.418">email_verified: bool</text><ellipse cx="322" cy="242.1152" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="141" x="331" y="245.9063">phone_verified: bool</text><ellipse cx="322" cy="258.6035" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="101" x="331" y="262.3945">checkpoint: int</text></g><!--MD5=[139de18da3bf3e0be1a3a45910bd4a8b]
+class passports--><g id="elem_passports"><rect codeLine="23" fill="#F1F1F1" height="121.9531" id="passports" rx="3.5" ry="3.5" style="stroke:#181818;stroke-width:0.5;" width="161" x="7" y="444.77"/><ellipse cx="49.9" cy="460.77" fill="#ADD1B2" rx="11" ry="11" style="stroke:#181818;stroke-width:1.0;"/><path d="M53.5143,467.27 L45.7945,467.27 L45.7945,454.8769 L53.5143,454.8769 L53.5143,457.0351 L48.2433,457.0351 L48.2433,459.708 L53.0162,459.708 L53.0162,461.8662 L48.2433,461.8662 L48.2433,465.1118 L53.5143,465.1118 Z " fill="#000000"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="67" x="70.1" y="466.061">passports</text><line style="stroke:#181818;stroke-width:0.5;" x1="8" x2="167" y1="476.77" y2="476.77"/><ellipse cx="18" cy="490.5141" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="27" y="494.3052">id: str &lt;generated&gt;</text><line style="stroke:#181818;stroke-width:0.5;" x1="8" x2="167" y1="501.2583" y2="501.2583"/><ellipse cx="18" cy="515.0024" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="111" x="27" y="518.7934">user_id: str «FK»</text><line style="stroke:#181818;stroke-width:0.5;" x1="8" x2="167" y1="525.7466" y2="525.7466"/><ellipse cx="18" cy="539.4907" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="113" x="27" y="543.2817">user_type: enum</text><ellipse cx="18" cy="555.979" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="92" x="27" y="559.77">password: str</text></g><!--MD5=[b3fdc242233cf21b4ba876ff02f6362d]
+class user_tokens--><g id="elem_user_tokens"><rect codeLine="32" fill="#F1F1F1" height="121.9531" id="user_tokens" rx="3.5" ry="3.5" style="stroke:#181818;stroke-width:0.5;" width="161" x="203" y="444.77"/><ellipse cx="238.7" cy="460.77" fill="#ADD1B2" rx="11" ry="11" style="stroke:#181818;stroke-width:1.0;"/><path d="M242.3143,467.27 L234.5945,467.27 L234.5945,454.8769 L242.3143,454.8769 L242.3143,457.0351 L237.0433,457.0351 L237.0433,459.708 L241.8162,459.708 L241.8162,461.8662 L237.0433,461.8662 L237.0433,465.1118 L242.3143,465.1118 Z " fill="#000000"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="83" x="257.3" y="466.061">user_tokens</text><line style="stroke:#181818;stroke-width:0.5;" x1="204" x2="363" y1="476.77" y2="476.77"/><ellipse cx="214" cy="490.5141" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="223" y="494.3052">id: str &lt;generated&gt;</text><line style="stroke:#181818;stroke-width:0.5;" x1="204" x2="363" y1="501.2583" y2="501.2583"/><ellipse cx="214" cy="515.0024" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="111" x="223" y="518.7934">user_id: str «FK»</text><line style="stroke:#181818;stroke-width:0.5;" x1="204" x2="363" y1="525.7466" y2="525.7466"/><ellipse cx="214" cy="539.4907" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="121" x="223" y="543.2817">refresh_token: str</text><ellipse cx="214" cy="555.979" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="116" x="223" y="559.77">access_token: str</text></g><!--MD5=[fd99a9d4a68ac3a5aef6266ece55443a]
+class talent_info--><g id="elem_talent_info"><rect codeLine="41" fill="#F1F1F1" height="352.7891" id="talent_info" rx="3.5" ry="3.5" style="stroke:#181818;stroke-width:0.5;" width="228" x="399.5" y="329.35"/><ellipse cx="472.75" cy="345.35" fill="#ADD1B2" rx="11" ry="11" style="stroke:#181818;stroke-width:1.0;"/><path d="M476.3643,351.85 L468.6445,351.85 L468.6445,339.4569 L476.3643,339.4569 L476.3643,341.6151 L471.0933,341.6151 L471.0933,344.288 L475.8662,344.288 L475.8662,346.4462 L471.0933,346.4462 L471.0933,349.6918 L476.3643,349.6918 Z " fill="#000000"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="73" x="493.25" y="350.641">talent_info</text><line style="stroke:#181818;stroke-width:0.5;" x1="400.5" x2="626.5" y1="361.35" y2="361.35"/><ellipse cx="410.5" cy="375.0941" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="419.5" y="378.8852">id: str &lt;generated&gt;</text><line style="stroke:#181818;stroke-width:0.5;" x1="400.5" x2="626.5" y1="385.8383" y2="385.8383"/><ellipse cx="410.5" cy="399.5824" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="111" x="419.5" y="403.3734">user_id: str «FK»</text><line style="stroke:#181818;stroke-width:0.5;" x1="400.5" x2="626.5" y1="410.3266" y2="410.3266"/><ellipse cx="410.5" cy="424.0707" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="98" x="419.5" y="427.8617">first_name: str</text><ellipse cx="410.5" cy="440.559" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="95" x="419.5" y="444.35">last_name: str</text><ellipse cx="410.5" cy="457.0473" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="94" x="419.5" y="460.8383">image_uri: str</text><ellipse cx="410.5" cy="473.5355" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="73" x="419.5" y="477.3266">tagline: str</text><ellipse cx="410.5" cy="490.0238" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="151" x="419.5" y="493.8148">professional_intro: str</text><ellipse cx="410.5" cy="506.5121" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="74" x="419.5" y="510.3031">role: enum</text><ellipse cx="410.5" cy="523.0004" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="163" x="419.5" y="526.7914">current_residency: JSON</text><ellipse cx="410.5" cy="539.4887" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="105" x="419.5" y="543.2797">expertise: JSON</text><ellipse cx="410.5" cy="555.977" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="176" x="419.5" y="559.768">languages_speak: list[_id]</text><ellipse cx="410.5" cy="572.4652" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="170" x="419.5" y="576.2562">languages_write: list[_id]</text><ellipse cx="410.5" cy="588.9535" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="167" x="419.5" y="592.7445">languages_read: list[_id]</text><ellipse cx="410.5" cy="605.4418" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="202" x="419.5" y="609.2328">education_institute: list[JSON]</text><ellipse cx="410.5" cy="621.9301" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="187" x="419.5" y="625.7211">currency_preference: enum</text><ellipse cx="410.5" cy="638.4184" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="117" x="419.5" y="642.2094">hourly_rate: float</text><ellipse cx="410.5" cy="654.9066" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="143" x="419.5" y="658.6977">work_experience: int</text><ellipse cx="410.5" cy="671.3949" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="149" x="419.5" y="675.1859">social_links: list[JSON]</text></g><!--MD5=[95fe87dae0e7c01f01dee4f4d92aafda]
+class users_availability--><g id="elem_users_availability"><rect codeLine="67" fill="#F1F1F1" height="138.4414" id="users_availability" rx="3.5" ry="3.5" style="stroke:#181818;stroke-width:0.5;" width="161" x="663" y="436.52"/><ellipse cx="683.85" cy="452.52" fill="#ADD1B2" rx="11" ry="11" style="stroke:#181818;stroke-width:1.0;"/><path d="M687.4643,459.02 L679.7445,459.02 L679.7445,446.6269 L687.4643,446.6269 L687.4643,448.7851 L682.1933,448.7851 L682.1933,451.458 L686.9662,451.458 L686.9662,453.6162 L682.1933,453.6162 L682.1933,456.8618 L687.4643,456.8618 Z " fill="#000000"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="116" x="699.15" y="457.811">users_availability</text><line style="stroke:#181818;stroke-width:0.5;" x1="664" x2="823" y1="468.52" y2="468.52"/><ellipse cx="674" cy="482.2641" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="683" y="486.0552">id: str &lt;generated&gt;</text><line style="stroke:#181818;stroke-width:0.5;" x1="664" x2="823" y1="493.0083" y2="493.0083"/><ellipse cx="674" cy="506.7524" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="111" x="683" y="510.5434">user_id: str «FK»</text><line style="stroke:#181818;stroke-width:0.5;" x1="664" x2="823" y1="517.4966" y2="517.4966"/><ellipse cx="674" cy="531.2407" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="97" x="683" y="535.0317">time_zone: str</text><ellipse cx="674" cy="547.729" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="133" x="683" y="551.52">weekdays_avl: JSON</text><ellipse cx="674" cy="564.2173" fill="#000000" rx="3" ry="3" style="stroke:#000000;stroke-width:1.0;"/><text fill="#000000" font-family="sans-serif" font-size="14" lengthAdjust="spacing" textLength="135" x="683" y="568.0083">weekends_avl: JSON</text></g><!--MD5=[9455e2edc6063eacbc41ec5b2e2e810e]
+link users to passports--><g id="link_users_passports"><path codeLine="85" d="M304.84,211.1 C265.14,244.4 220.15,286.13 185.5,329.35 C159.01,362.39 135.61,403.54 118.32,437.68 " fill="none" id="users-passports" style="stroke:#454645;stroke-width:1.0;"/><line style="stroke:#454645;stroke-width:1.0;" x1="120.3098" x2="113.1609" y1="441.6309" y2="438.0402"/><line style="stroke:#454645;stroke-width:1.0;" x1="121.6564" x2="114.5075" y1="438.9501" y2="435.3594"/><line style="stroke:#454645;stroke-width:1.0;" x1="118.5308" x2="114.94" y1="436.2611" y2="443.41"/><line style="stroke:#454645;stroke-width:1.0;" x1="304.0158" x2="309.1437" y1="205.7437" y2="211.8842"/><line style="stroke:#454645;stroke-width:1.0;" x1="301.7132" x2="306.8411" y1="207.6667" y2="213.8071"/><line style="stroke:#454645;stroke-width:1.0;" x1="303.5096" x2="309.65" y1="211.3779" y2="206.25"/></g><!--MD5=[9c66b4d53616f5f560ea51d5b08260be]
+link users to talent_info--><g id="link_users_talent_info"><path codeLine="86" d="M441.82,276.87 C446.42,291.52 451.16,306.57 455.89,321.63 " fill="none" id="users-talent_info" style="stroke:#454645;stroke-width:1.0;"/><line style="stroke:#454645;stroke-width:1.0;" x1="460.8375" x2="453.2052" y1="323.0052" y2="325.4025"/><line style="stroke:#454645;stroke-width:1.0;" x1="459.9385" x2="452.3062" y1="320.143" y2="322.5404"/><line style="stroke:#454645;stroke-width:1.0;" x1="455.8227" x2="458.22" y1="320.3877" y2="328.02"/><line style="stroke:#454645;stroke-width:1.0;" x1="436.9125" x2="444.5448" y1="275.6248" y2="273.2275"/><line style="stroke:#454645;stroke-width:1.0;" x1="437.8115" x2="445.4438" y1="278.487" y2="276.0896"/><line style="stroke:#454645;stroke-width:1.0;" x1="441.9273" x2="439.53" y1="278.2423" y2="270.61"/></g><!--MD5=[222db52a20c02a3d37184fd52ad8ce3d]
+link users to users_availability--><g id="link_users_users_availability"><path codeLine="87" d="M492.59,198.05 C542.15,232.2 601.58,278.47 645.5,329.35 C671.14,359.06 693.17,396.52 709.81,429.2 " fill="none" id="users-users_availability" style="stroke:#454645;stroke-width:1.0;"/><line style="stroke:#454645;stroke-width:1.0;" x1="715.0541" x2="707.9086" y1="429.7186" y2="433.3159"/><line style="stroke:#454645;stroke-width:1.0;" x1="713.7051" x2="706.5596" y1="427.039" y2="430.6363"/><line style="stroke:#454645;stroke-width:1.0;" x1="709.6827" x2="713.28" y1="427.9444" y2="435.09"/><line style="stroke:#454645;stroke-width:1.0;" x1="488.3235" x2="492.8398" y1="199.2898" y2="192.6865"/><line style="stroke:#454645;stroke-width:1.0;" x1="490.7997" x2="495.316" y1="200.9834" y2="194.3801"/><line style="stroke:#454645;stroke-width:1.0;" x1="493.8833" x2="487.28" y1="198.2463" y2="193.73"/></g><!--MD5=[4d8c72f54c103f80097f2520f4bf5d69]
+link users to user_tokens--><g id="link_users_user_tokens"><path codeLine="88" d="M354.81,278.05 C337.81,332.1 319.09,391.61 305.1,436.08 " fill="none" id="users-user_tokens" style="stroke:#454645;stroke-width:1.0;"/><line style="stroke:#454645;stroke-width:1.0;" x1="304.8608" x2="308.1834" y1="435.8588" y2="445.2906"/><line style="stroke:#454645;stroke-width:1.0;" x1="304.8608" x2="296.7366" y1="435.8588" y2="441.6894"/><line style="stroke:#454645;stroke-width:1.0;" x1="304.8608" x2="302.46" y1="435.8588" y2="443.49"/><line style="stroke:#454645;stroke-width:1.0;" x1="309.2767" x2="301.6454" y1="435.1514" y2="432.7505"/><line style="stroke:#454645;stroke-width:1.0;" x1="352.454" x2="360.0852" y1="273.2252" y2="275.626"/><line style="stroke:#454645;stroke-width:1.0;" x1="351.5536" x2="359.1849" y1="276.0869" y2="278.4878"/><line style="stroke:#454645;stroke-width:1.0;" x1="355.0692" x2="357.47" y1="278.2412" y2="270.61"/></g><!--MD5=[e2fbb1638716e660e6723ee74a0cb539]
+@startuml er_diagram
+
+
+!theme toy
+
+
+entity "users" as users {
+    *id: str <generated>
+    __
+    *email: str unique
+    *country_code: str
+    *phone: str
+    *user_type: enum
+    *account_status: enum
+    *oauth_type: enum
+    *last_login: date
+    *last_active: date
+    *date_joined: date
+    *email_verified: bool
+    *phone_verified: bool
+    *checkpoint: int
+}
+
+entity "passports" as passports {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *user_type: enum
+    *password: str
+}
+
+entity "user_tokens" as user_tokens {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *refresh_token: str
+    *access_token: str
+}
+
+entity "talent_info" as talent_info {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *first_name: str
+    *last_name: str
+    *image_uri: str
+    *tagline: str
+    *professional_intro: str
+    ' need clarity on role
+    *role: enum
+    *current_residency: JSON
+    *expertise: JSON
+    *languages_speak: list[_id]
+    *languages_write: list[_id]
+    *languages_read: list[_id]
+    *education_institute: list[JSON]
+    *currency_preference: enum
+    *hourly_rate: float
+    ' experience in number of months
+    *work_experience: int
+    *social_links: list[JSON]
+}
+
+' NOTE: Should this be related to `talent_info` and `client_info` rather then `users`
+entity "users_availability" as users_availability {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *time_zone: str
+    *weekdays_avl: JSON
+    *weekends_avl: JSON
+    ' JSON Fields
+    '   start_time time/str/datetime
+    '   end_time time/str/datetime
+    '   days list[enum/id/int]
+}
+
+
+' payment information needed
+
+
+users ||- -|| passports
+users ||- -|| talent_info
+users ||- -|| users_availability
+users ||- -|{ user_tokens
+@end
+
+@startuml er_diagram
+
+
+skinparam BackgroundColor DDDDDD
+skinparam shadowing false
+skinparam RoundCorner 7
+skinparam ArrowColor 454645
+skinparam FontColor 454645
+skinparam SequenceLifeLineBorderColor 454645
+skinparam SequenceGroupHeaderFontColor 454645
+skinparam SequenceGroupFontColor 454645
+skinparam SequenceGroupBorderColor 454645
+skinparam SequenceGroupBorderThickness 1
+
+skinparam sequenceDivider {
+    BorderColor 454645
+    BorderThickness 1
+    FontColor 454645
+}
+
+skinparam participant {
+    BackgroundColor FF6F61
+    BorderColor 454645
+    FontColor White
+    BorderThickness 1.5
+}
+
+skinparam database {
+    BackgroundColor 98DDDE
+    BorderColor 454645
+    FontColor 454645
+}
+
+skinparam entity {
+    BackgroundColor FFDA29
+    BorderColor 454645
+    FontColor 454645
+}
+
+skinparam note {
+    BackgroundColor LightGreen
+    BorderColor 454645
+    FontColor 454645
+    BorderThickness 1
+}
+
+skinparam actor {
+    BackgroundColor 454645
+    BorderColor 454645
+    FontColor 454645
+}
+
+skinparam boundary {
+    BackgroundColor FFDA29
+    BorderColor 454645
+    FontColor 454645
+}
+
+skinparam control {
+    BackgroundColor FFDA29
+    BorderColor 454645
+    FontColor 454645
+}
+
+skinparam collections {
+    BackgroundColor FF6F61
+    BorderColor 454645
+    FontColor 454645
+    BorderThickness 1.5
+}
+
+skinparam queue {
+    BackgroundColor FF6F61
+    BorderColor 454645
+    FontColor FFF
+    BorderThickness 1.5
+}
+
+
+entity "users" as users {
+    *id: str <generated>
+    __
+    *email: str unique
+    *country_code: str
+    *phone: str
+    *user_type: enum
+    *account_status: enum
+    *oauth_type: enum
+    *last_login: date
+    *last_active: date
+    *date_joined: date
+    *email_verified: bool
+    *phone_verified: bool
+    *checkpoint: int
+}
+
+entity "passports" as passports {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *user_type: enum
+    *password: str
+}
+
+entity "user_tokens" as user_tokens {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *refresh_token: str
+    *access_token: str
+}
+
+entity "talent_info" as talent_info {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *first_name: str
+    *last_name: str
+    *image_uri: str
+    *tagline: str
+    *professional_intro: str
+    *role: enum
+    *current_residency: JSON
+    *expertise: JSON
+    *languages_speak: list[_id]
+    *languages_write: list[_id]
+    *languages_read: list[_id]
+    *education_institute: list[JSON]
+    *currency_preference: enum
+    *hourly_rate: float
+    *work_experience: int
+    *social_links: list[JSON]
+}
+
+entity "users_availability" as users_availability {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *time_zone: str
+    *weekdays_avl: JSON
+    *weekends_avl: JSON
+}
+
+
+
+
+users ||- -|| passports
+users ||- -|| talent_info
+users ||- -|| users_availability
+users ||- -|{ user_tokens
+@end
+
+PlantUML version 1.2022.7(Mon Aug 22 22:31:30 IST 2022)
+(GPL source distribution)
+Java Runtime: Java(TM) SE Runtime Environment
+JVM: Java HotSpot(TM) 64-Bit Server VM
+Default Encoding: UTF-8
+Language: en
+Country: IN
+--></g></svg>

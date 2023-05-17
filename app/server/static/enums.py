@@ -40,3 +40,9 @@ class Weekdays(str, Enum):
 class Weekends(str, Enum):
     SATURDAY = 'SATURDAY'
     SUNDAY = 'SUNDAY'
+
+
+class OAuthType(str, Enum):
+    GOOGLE = 'google'
+    FACEBOOK = 'facebook'
+    NONE = 'none'

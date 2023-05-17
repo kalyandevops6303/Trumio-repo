@@ -133,6 +133,8 @@ repos:
     rev: v2.2.2
     hooks:
       - id: codespell
+        args:
+          - --skip="*.json,*.csv,*.svg,*.yaml,*.html"
 
 
   - repo: https://github.com/commitizen-tools/commitizen

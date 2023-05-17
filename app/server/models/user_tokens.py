@@ -1,0 +1,7 @@
+from app.server.models.generic import BaseModel
+
+
+class UserTokensCreateDB(BaseModel):
+    user_id: str
+    access_token: str
+    refresh_token: str
