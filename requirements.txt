@@ -1,0 +1,13 @@
+aiofiles==23.1.0
+aioredis==2.0.1
+# Faker==17.0.0
+fastapi[all]==0.95.2
+firebase-admin==6.1.0
+httpx==0.24.0
+loguru==0.7.0
+motor==3.1.1
+orjson==3.8.12
+pandas==1.4.3
+pybars3==0.9.7
+python-jose[cryptography]==3.3.0
+python-multipart==0.0.6

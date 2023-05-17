@@ -1,0 +1,89 @@
+@startuml er_diagram
+
+
+!theme toy
+
+
+entity "users" as users {
+    *id: str <generated>
+    __
+    *email: str unique
+    *first_name: str
+    *last_name: str
+    *country_code: str
+    *phone: str
+    *user_type: enum
+    *account_status: enum
+    *oauth_type: enum
+    *last_login: date
+    *last_active: date
+    *date_joined: date
+    *email_verified: bool
+    *mobile_verified: bool
+    *checkpoint: int
+}
+
+entity "passports" as passports {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *user_type: enum
+    *password: str
+}
+
+entity "user_tokens" as user_tokens {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *refresh_token: str
+    *access_token: str
+}
+
+entity "talent_info" as talent_info {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *image_uri: str
+    *tagline: str
+    *professional_intro: str
+    ' need clarity on role
+    *role: enum
+    *current_residency: JSON
+    *expertise: JSON
+    *languages_speak: list[_id]
+    *languages_write: list[_id]
+    *languages_read: list[_id]
+    *education_institute: list[JSON]
+    *currency_preference: enum
+    *hourly_rate: float
+    ' experience in number of months
+    *work_experience: int
+    *social_links: list[JSON]
+}
+
+' NOTE: Should this be related to `talent_info` and `client_info` rather then `users`
+entity "users_availability" as users_availability {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *time_zone: str
+    *weekdays_avl: JSON
+    *weekends_avl: JSON
+    ' JSON Fields
+    '   start_time time/str/datetime
+    '   end_time time/str/datetime
+    '   days list[enum/id/int]
+}
+
+
+' payment information needed
+
+
+users ||--|| passports
+users ||--|| talent_info
+users ||--|| users_availability
+users ||--|{ user_tokens
