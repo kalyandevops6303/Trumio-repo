@@ -72,16 +72,6 @@ Create a new environment file .env and at it to the parent directory
 >
 > MONGO_URI=mongodb://localhost:27017/test-dev
 >
-> AWS_REGION=ap-south-1
->
-> AWS_ACCESS_ID=
->
-> AWS_SECRET_KEY=
->
-> AWS_STORAGE_BUCKET=
->
-> AWS_S3_PRESIGNED_EXPIRATION=900
->
 > EMAIL_SENDER=
 >
 
