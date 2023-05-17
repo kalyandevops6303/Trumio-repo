@@ -17,7 +17,7 @@ entity "users" as users {
     *last_active: date
     *date_joined: date
     *email_verified: bool
-    *mobile_verified: bool
+    *phone_verified: bool
     *checkpoint: int
 }
 

@@ -19,7 +19,7 @@ class UserUpdateRequest(BaseModel):
     phone: Optional[constr(min_length=1, max_length=30, strip_whitespace=True)]
     oauth_type: Optional[OAuthType]
     email_verified: Optional[bool]
-    mobile_verified: Optional[bool]
+    phone_verified: Optional[bool]
     checkpoint: Optional[int]
 
 
