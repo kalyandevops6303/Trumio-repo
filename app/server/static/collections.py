@@ -1,8 +1,10 @@
 class Collections:
     USERS = 'users'
-    PASSPORT = 'passport'
+    PASSPORT = 'passports'
     ACCESS_TOKENS = 'user_tokens'
     RATE_LIMITS = 'rate_limits'
     REQUEST_TRACKER = 'request_tracker'
     NOTIFICATIONS = 'notifications'
     DEVICE_TOKENS = 'device_tokens'
+    EMAIL_OTP_COLLECTION = 'email_otp_collection'
+    PHONE_OTP_COLLECTION = 'phone_otp_collection'

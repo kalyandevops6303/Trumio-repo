@@ -12,6 +12,7 @@ from app.server.logger.custom_logger import logger
 from app.server.middlewares.exceptions import ExceptionHandlerMiddleware
 from app.server.middlewares.request_gzip import GzipRoute
 from app.server.middlewares.tracker import RequestsTrackerMiddleware
+from app.server.routes.auth_manager import router as AUTH_MANAGER_ROUTER
 from app.server.routes.social_auth import router as social_auth_router
 from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
@@ -25,6 +26,7 @@ GZIP_REQUEST_ROUTE = APIRouter(route_class=GzipRoute)
 # add routes
 app.include_router(GZIP_REQUEST_ROUTE)
 app.include_router(router=social_auth_router, tags=['Social Authorization'])
+app.include_router(AUTH_MANAGER_ROUTER, tags=['Authentication'], prefix='/api/v1')
 
 # add middlewares
 app.add_middleware(GZipMiddleware, minimum_size=1000)
