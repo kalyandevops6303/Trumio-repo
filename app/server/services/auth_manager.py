@@ -26,7 +26,7 @@ async def create_email_otp(params: EmailCreateRequest) -> dict[str, Any]:
         existing_otp['is_used'] = True
         await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
-    (otp, otp_expiry) = otp_utils.generate_otp()
+    (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
 
     otp_data = {'email': email_data['email'], 'code': otp, 'is_used': False, 'expiry': otp_expiry}
 
