@@ -19,11 +19,6 @@ class Expertise(BaseModel):
     certificates: Optional[list[str]]
 
 
-class EducationalInstitute(BaseModel):
-    institute: str
-    education: str
-
-
 class SocialLinks(BaseModel):
     platform: str
     url: str
@@ -39,7 +34,7 @@ class TalentInfoCreateRequest(BaseModel):
     languages_speak: Optional[list[str]]
     languages_write: Optional[list[str]]
     languages_read: Optional[list[str]]
-    educational_institute: list[EducationalInstitute]
+    educational_institute: list[str]
     currency_preference: Currency
     hourly_rate: float
     work_experience: Optional[int]
@@ -55,7 +50,7 @@ class TalentInfoUpdateRequest(BaseModel):
     languages_speak: Optional[list[str]]
     languages_write: Optional[list[str]]
     languages_read: Optional[list[str]]
-    educational_institute: Optional[list[EducationalInstitute]]
+    educational_institute: Optional[list[str]]
     currency_preference: Optional[Currency]
     hourly_rate: Optional[float]
     work_experience: Optional[int]
@@ -73,7 +68,7 @@ class TalentInfoCreateDB(BaseModel):
     languages_speak: Optional[list[str]]
     languages_write: Optional[list[str]]
     languages_read: Optional[list[str]]
-    educational_institute: list[EducationalInstitute]
+    educational_institute: list[str]
     currency_preference: Currency
     hourly_rate: float
     work_experience: Optional[int]
@@ -89,7 +84,7 @@ class TalentInfoUpdateDB(BaseModel):
     languages_speak: Optional[list[str]]
     languages_write: Optional[list[str]]
     languages_read: Optional[list[str]]
-    educational_institute: Optional[list[EducationalInstitute]]
+    educational_institute: Optional[list[str]]
     currency_preference: Optional[Currency]
     hourly_rate: Optional[float]
     work_experience: Optional[int]
