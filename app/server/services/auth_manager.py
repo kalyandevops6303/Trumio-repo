@@ -13,17 +13,6 @@ from app.server.utils import date_utils, otp_utils, token_util
 
 
 async def create_email_otp(params: EmailCreateRequest) -> dict[str, Any]:
-    """
-    Creates and sends a one-time password (OTP) to the given email address. If the email already exists in the USERS
-    collection, it raises an HTTPException with status code 409 (Conflict) and a detail message. If there is an existing
-    unused OTP for the email, it updates the OTP to used and sends it again. Otherwise, it creates a new OTP and inserts it
-    into the EMAIL_OTP_COLLECTION. If the OTP is successfully sent, it returns a dict with a success message.
-
-    :param params: an instance of EmailCreateRequest containing the email address to send the OTP to.
-    :type params: EmailCreateRequest
-    :return: a dict containing a success message.
-    :rtype: dict[str, Any]
-    """
     email_data = params.dict()
 
     existing_email = await core_service.read_one(Collections.USERS, data_filter={'email': email_data['email']})
@@ -37,9 +26,9 @@ async def create_email_otp(params: EmailCreateRequest) -> dict[str, Any]:
         existing_otp['is_used'] = True
         await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
-    otp = otp_utils.generate_otp()
+    (otp, otp_expiry) = otp_utils.generate_otp()
 
-    otp_data = {'email': email_data['email'], 'code': otp[0], 'is_used': False, 'expiry': date_utils.get_timestamp(timedelta(minutes=5))}
+    otp_data = {'email': email_data['email'], 'code': otp, 'is_used': False, 'expiry': otp_expiry}
 
     otp_data = EmailOtpCreateDB(**otp_data)
 
@@ -51,23 +40,9 @@ async def create_email_otp(params: EmailCreateRequest) -> dict[str, Any]:
 
 
 async def verify_email_otp(params: EmailVerifyRequest, user_type: enums.Role) -> dict[str, Any]:
-    """
-    Verify the email OTP provided by the user by checking if it exists in the EMAIL_OTP_COLLECTION.
-    If the OTP is found and not used, verify if the code provided matches the OTP and if the OTP has not expired.
-    If the OTP is valid, set it to used and create a user and token for the email.
-
-    :param params: An instance of EmailVerifyRequest containing the email and otp supplied by the user.
-    :type params: EmailVerifyRequest
-    :param user_type: The role of the user to be created.
-    :type user_type: enums.Role
-    :return: A dictionary containing a success message and the token created for the user.
-    :rtype: dict[str, Any]
-    :raises HTTPException 404: If the OTP does not exist in the database.
-    :raises HTTPException 400: If the OTP is invalid (used, expired, or code does not match).
-    """
     param_data = params.dict()
 
-    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': param_data['email'], 'code': param_data['code']})
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': param_data['email'], 'is_used': False})
 
     if not existing_otp:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
@@ -94,7 +69,7 @@ async def verify_email_otp(params: EmailVerifyRequest, user_type: enums.Role) ->
             user_created = await create_user(existing_otp['email'], user_type, True)
             token_created = await create_tokens(user_created['_id'], user_type)
 
-    return {'message': 'otp verified successfully', 'token': token_created}
+    return token_created
 
 
 async def create_user(email: str, user_type: enums.Role, email_verified: bool = False):
