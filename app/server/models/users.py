@@ -40,5 +40,5 @@ class UserCreateDB(BaseModel):
     email_verified: bool = False
     mobile_verified: bool = False
     checkpoint: int = 0
-    oauth_type: OAuthType
+    oauth_type: OAuthType = OAuthType.NONE
     account_status: AccountStatus = AccountStatus.ACTIVE
