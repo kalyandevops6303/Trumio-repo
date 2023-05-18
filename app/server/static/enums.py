@@ -24,6 +24,24 @@ class Gender(str, Enum):
     OTHER = 'OTHER'
 
 
+class Currency(str, Enum):
+    INR = 'INR'
+    USD = 'USD'
+
+
+class Weekdays(str, Enum):
+    MONDAY = 'MONDAY'
+    TUESDAY = 'TUESDAY'
+    WEDNESDAY = 'WEDNESDAY'
+    THURSDAY = 'THURSDAY'
+    FRIDAY = 'FRIDAY'
+
+
+class Weekends(str, Enum):
+    SATURDAY = 'SATURDAY'
+    SUNDAY = 'SUNDAY'
+
+
 class OAuthType(str, Enum):
     GOOGLE = 'google'
     FACEBOOK = 'facebook'

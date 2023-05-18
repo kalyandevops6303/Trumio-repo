@@ -56,7 +56,7 @@ entity "talent_info" as talent_info {
     *languages_speak: list[_id]
     *languages_write: list[_id]
     *languages_read: list[_id]
-    *education_institute: list[JSON]
+    *educational_institute: list[_id]
     *currency_preference: enum
     *hourly_rate: float
     ' experience in number of months
