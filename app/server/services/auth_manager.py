@@ -78,10 +78,10 @@ async def verify_email_otp(params: EmailVerifyRequest, user_type: enums.Role) ->
     if not param_data['code'] == existing_otp['code']:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
 
-    token_expiry_time = existing_otp['expiry']
+    otp_expiry_time = existing_otp['expiry']
     current_time = date_utils.get_current_timestamp()
 
-    if token_expiry_time < current_time:
+    if otp_expiry_time < current_time:
         existing_otp['is_used'] = True
         await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
