@@ -79,6 +79,25 @@ entity "users_availability" as users_availability {
     '   days list[enum/id/int]
 }
 
+entity "email_otp_collection" as email_otp_collection {
+    *id: str <generated>
+    __
+    *email: str
+    *code: str
+    *is_used: bool
+    *expiry: datetime
+}
+
+entity "phone_otp_collection" as phone_otp_collection {
+    *id: str <generated>
+    --
+    *country_code: str
+    *phone: str
+    *code: str
+    *is_used: bool
+    *expiry: datetime
+}
+
 
 ' payment information needed
 

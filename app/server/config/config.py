@@ -1,5 +1,10 @@
 import os
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
 PORT = os.environ.get('PORT', 8000)
 LOG_LEVEL = os.environ.get('LOG_LEVEL', 'DEBUG')
 JWT_SECRET = os.environ.get('JWT_SECRET', os.urandom(32))
