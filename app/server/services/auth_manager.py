@@ -178,6 +178,7 @@ async def create_tokens(user_id: str, user_type: enums.Role):
         coroutine: A coroutine that creates and saves the tokens to the database.
     """
     token_payload = {'user_id': user_id, 'user_type': user_type}
+
     (access_token, access_token_expires) = token_util.create_jwt_token(token_payload)
     (refresh_token, refresh_token_expires) = token_util.create_jwt_token(token_payload, timedelta(days=10), token_type=enums.TokenType.REFRESH)
     token_data = {
@@ -188,5 +189,6 @@ async def create_tokens(user_id: str, user_type: enums.Role):
         'access_token_expires': access_token_expires,
         'refresh_token_expires': refresh_token_expires,
     }
+
     token_data = UserTokensCreateDB(**token_data)
     return await core_service.create_one(Collections.ACCESS_TOKENS, token_data)
