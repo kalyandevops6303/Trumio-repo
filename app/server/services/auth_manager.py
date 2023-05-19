@@ -184,7 +184,7 @@ async def verify_phone_otp(params: PhoneOtpVerifyRequest, token: dict[str, Any])
     user_data['country_code'] = params_data['country_code']
     user_data['phone'] = params_data['phone']
     user_data['phone_verified'] = True
-    user_data['checkpoint'] = enums.Checkpoint.ACCOUNT_DETAILS
+    user_data['checkpoint'] = enums.Checkpoint.CREATE_PASSWORD if user_data['oauth_type'] == enums.OAuthType.NONE else enums.Checkpoint.ACCOUNT_DETAILS
 
     return await core_service.update_one(Collections.USERS, user_data['_id'], update={'$set': user_data})
 
