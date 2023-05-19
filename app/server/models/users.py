@@ -29,7 +29,7 @@ class UserUpdateRequest(BaseModel):
     oauth_type: Optional[OAuthType]
     email_verified: Optional[bool]
     phone_verified: Optional[bool]
-    checkpoint: Checkpoint
+    checkpoint: Optional[Checkpoint]
 
 
 class UserCreateDB(BaseModel):
@@ -38,7 +38,17 @@ class UserCreateDB(BaseModel):
     phone: str = ''
     user_type: Role
     email_verified: bool = False
-    mobile_verified: bool = False
+    phone_verified: bool = False
     checkpoint: Checkpoint = Checkpoint.MOBILE_VERIFICATION
     oauth_type: OAuthType = OAuthType.NONE
     account_status: AccountStatus = AccountStatus.ACTIVE
+
+
+class UserUpdateDB(BaseModel):
+    country_code: Optional[str]
+    phone: Optional[str]
+    password: Optional[str]
+    oauth_type: Optional[OAuthType]
+    email_verified: Optional[bool]
+    phone_verified: Optional[bool]
+    checkpoint: Optional[Checkpoint]

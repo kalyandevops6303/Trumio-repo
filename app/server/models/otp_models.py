@@ -14,6 +14,12 @@ class PhoneOtpCreateRequest(BaseModel):
     phone: str
 
 
+class PhoneOtpVerifyRequest(BaseModel):
+    country_code: str
+    phone: str
+    code: str
+
+
 class PhoneOtpCreateDB(BaseModel):
     country_code: str
     phone: str

@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from app.server.models.otp_models import PhoneOtpCreateRequest
+from app.server.models.otp_models import PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest
 from app.server.services import auth_manager
 from app.server.static import enums
@@ -38,4 +38,10 @@ async def verify_email_otp_client(params: EmailVerifyRequest) -> dict[str, Any]:
 @router.post('/user/phone/create-otp', summary='Creates a new otp for phone verification')
 async def create_phone_otp_user(params: PhoneOtpCreateRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     data = await auth_manager.create_phone_otp(params, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/user/phone/verify-otp', summary='Verifies an otp for phone verification')
+async def verify_phone_otp_user(params: PhoneOtpVerifyRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    data = await auth_manager.verify_phone_otp(params, _token)
     return {'data': data, 'status': 'SUCCESS'}
