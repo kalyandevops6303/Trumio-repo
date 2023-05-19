@@ -1,16 +1,18 @@
+import asyncio
 from datetime import timedelta
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
+from app.server.models.auth import EmailLoginRequest
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest
 from app.server.models.user_tokens import UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB, UserUpdateDB
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
-from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
+from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, token_util
 
 
 async def create_email_otp(params: EmailCreateRequest) -> dict[str, Any]:
@@ -248,7 +250,7 @@ async def create_user(email: str, user_type: enums.Role, email_verified: bool = 
     return await core_service.create_one(Collections.USERS, user_data)
 
 
-async def create_tokens(user_id: str, user_type: enums.Role):
+async def create_tokens(user_id: str, user_type: enums.Role, user_agent: Optional[dict[str, Any]] = None):
     """
     Create tokens for a given user ID and user type.
 
@@ -270,7 +272,36 @@ async def create_tokens(user_id: str, user_type: enums.Role):
         'refresh_token': refresh_token,
         'access_token_expires': access_token_expires,
         'refresh_token_expires': refresh_token_expires,
+        'metadata': user_agent,
     }
 
     token_data = UserTokensCreateDB(**token_data)
     return await core_service.create_one(Collections.ACCESS_TOKENS, token_data)
+
+
+async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
+    """
+    A handler function that processes a user's email and password
+    and returns a dictionary of tokens.
+
+    Args:
+        params: An instance of EmailLoginRequest class that contains a user's email and password.
+        user_agent: A dictionary containing information about the user's user agent.
+    Returns:
+        dict[str, Any]: A dictionary containing information about the generated tokens.
+    """
+    # Search for user's email in the "users" collection
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
+    if not existing_user:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+    # Search for the user's passport from the "passport" collection
+    existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
+    if not existing_passport:
+        raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
+    # Check the password received from the user and compare it with the one stored in the passport
+    password_utils.check_password(params.password, existing_passport['password'])
+    token_data = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
+    # Registering latest login date in the background
+    asyncio.create_task(core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'last_login': date_utils.get_current_timestamp()}}))
+
+    return token_data
