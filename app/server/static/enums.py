@@ -44,3 +44,4 @@ class Weekends(str, Enum):
 
 class OAuthType(str, Enum):
     GOOGLE = 'google'
+    NONE = 'none'
