@@ -17,8 +17,8 @@ async def social_auth(provider: Annotated[OAuthType, Path()], token_payload: Ann
     A function that handles social authentication / authorization for a given provider.
 
     ### Args:
-    - **provider** (Annotated[OAuthType, Path()]): The OAuthType provider.
-    - **token_payload** (Annotated[UserTokensCreateSocialRequest, Body()]): The token payload.
+    - **provider**: The OAuthType provider.
+    - **token_payload**: The token payload.
     ### Raises:
     - **HTTPException**: status.HTTP_400_BAD_REQUEST, if the provider is invalid.
     ### Returns:

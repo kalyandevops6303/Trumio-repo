@@ -45,3 +45,11 @@ class Weekends(str, Enum):
 class OAuthType(str, Enum):
     GOOGLE = 'google'
     NONE = 'none'
+
+
+class Checkpoint(str, Enum):
+    MOBILE_VERIFICATION = 'MOBILE_VERIFICATION'
+    ACCOUNT_DETAILS = 'ACCOUNT_DETAILS'
+    PROFILE_DETAILS = 'PROFILE_DETAILS'
+    # TODO: Add "PAYMENT_DETAILS"
+    COMPLETE = 'COMPLETE'

@@ -58,6 +58,8 @@ async def oauth_handler(id_token_raw: str, user_type: Role) -> dict[str, Any]:
             # Creating a new access token with a refresh token
             current_user = await core_service.read_one(Collections.USERS, data_filter={'email': email})
             token_data_response = await create_tokens(user_id=current_user['_id'], user_type=user_type)
+            # Attaching the checkpoint for user's progress to complete the onboarding.
+            token_data_response.update({'checkpoint': current_user['checkpoint']})
 
     return token_data_response
 
