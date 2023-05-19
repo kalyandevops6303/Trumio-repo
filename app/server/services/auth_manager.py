@@ -5,11 +5,12 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
+from app.server.models.passport import PassportCreateDB, PassportCreateRequest
 from app.server.models.user_tokens import UserTokensCreateDB
-from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB
+from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB, UserUpdateDB
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
-from app.server.utils import date_utils, otp_utils, token_util
+from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
 
 
 async def create_email_otp(params: EmailCreateRequest) -> dict[str, Any]:
@@ -181,12 +182,47 @@ async def verify_phone_otp(params: PhoneOtpVerifyRequest, token: dict[str, Any])
     if not user_data:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_ID_TOKEN_INVALID)
 
-    user_data['country_code'] = params_data['country_code']
-    user_data['phone'] = params_data['phone']
-    user_data['phone_verified'] = True
-    user_data['checkpoint'] = enums.Checkpoint.CREATE_PASSWORD if user_data['oauth_type'] == enums.OAuthType.NONE else enums.Checkpoint.ACCOUNT_DETAILS
+    checkpoint = enums.Checkpoint.CREATE_PASSWORD if user_data['oauth_type'] == enums.OAuthType.NONE else enums.Checkpoint.ACCOUNT_DETAILS
 
-    return await core_service.update_one(Collections.USERS, user_data['_id'], update={'$set': user_data})
+    user_data_updated = UserUpdateDB(country_code=params_data['country_code'], phone=params_data['phone'], phone_verified=True, checkpoint=checkpoint).dict(exclude_none=True)
+    return await core_service.update_one(Collections.USERS, user_data['_id'], update={'$set': user_data_updated})
+
+
+async def create_passport_for_user(params: PassportCreateRequest, token: dict[str, Any]):
+    """
+    Creates a passport for a user.
+
+    Args:
+        params: An instance of PassportCreateRequest containing the passport creation parameters.
+        token: A dictionary containing the user's token information.
+
+    Returns:
+        None
+
+    Raises:
+        HTTPException: If the user is not found or if a passport already exists for the user.
+    """
+    user_exists = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
+
+    if not user_exists:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_NOT_FOUND)
+
+    passport_exists = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': token['user_id']})
+    if passport_exists:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_PASSWORD_EXISTS)
+
+    passport_data = params.dict()
+    hashed_password = crypto_utils.sha256(passport_data['password'])
+    passport_data = {'user_id': token['user_id'], 'password': hashed_password, 'user_type': token['user_type']}
+
+    passport_data = PassportCreateDB(**passport_data)
+
+    user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS).dict(exclude_none=True)
+
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            await core_service.create_one(Collections.PASSPORT, passport_data)
+            await core_service.update_one(Collections.USERS, user_exists['_id'], update={'$set': user_data_updated})
 
 
 async def create_user(email: str, user_type: enums.Role, email_verified: bool = False):

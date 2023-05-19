@@ -2,6 +2,10 @@ from app.server.models.generic import BaseModel
 from app.server.static.enums import Role
 
 
+class PassportCreateRequest(BaseModel):
+    password: str
+
+
 class PassportCreateDB(BaseModel):
     user_id: str
     password: str

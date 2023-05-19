@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from app.server.models.otp_models import PhoneOtpCreateRequest, PhoneOtpVerifyRequest
+from app.server.models.passport import PassportCreateRequest
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest
 from app.server.services import auth_manager
 from app.server.static import enums
@@ -45,3 +46,9 @@ async def create_phone_otp_user(params: PhoneOtpCreateRequest, _token=Depends(JW
 async def verify_phone_otp_user(params: PhoneOtpVerifyRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     data = await auth_manager.verify_phone_otp(params, _token)
     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/user/create-password', summary='Creates a new password for a user')
+async def create_password_user(params: PassportCreateRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    await auth_manager.create_passport_for_user(params, _token)
+    return {'status': 'SUCCESS'}
