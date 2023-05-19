@@ -1,4 +1,5 @@
 from app.server.models.generic import BaseModel
+from app.server.static.enums import Role
 
 
 class EmailOtpCreateDB(BaseModel):
@@ -8,9 +9,16 @@ class EmailOtpCreateDB(BaseModel):
     expiry: int
 
 
+class PhoneOtpCreateRequest(BaseModel):
+    country_code: str
+    phone: str
+
+
 class PhoneOtpCreateDB(BaseModel):
     country_code: str
     phone: str
     code: str
     is_used: bool = False
     expiry: int
+    user_id: str
+    user_type: Role
