@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest
+from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.user_tokens import UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB
 from app.server.static import enums, localization
@@ -125,12 +125,9 @@ async def verify_email_otp(params: EmailVerifyRequest, user_type: enums.Role) ->
     if param_data['code'] != existing_otp['code']:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
 
-    otp_expiry_time = existing_otp['expiry']
-    current_time = date_utils.get_current_timestamp()
-
     existing_otp['is_used'] = True
 
-    if otp_expiry_time < current_time:
+    if date_utils.has_expired(existing_otp['expiry']):
         await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
 
@@ -141,6 +138,55 @@ async def verify_email_otp(params: EmailVerifyRequest, user_type: enums.Role) ->
             token_created = await create_tokens(user_created['_id'], user_type)
 
     return token_created
+
+
+async def verify_phone_otp(params: PhoneOtpVerifyRequest, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Verifies the phone OTP for a user and saves the phone number.
+
+    Args:
+        params: An instance of PhoneOtpVerifyRequest containing the phone OTP verification parameters.
+        token: A dictionary containing the user's token information.
+
+    Returns:
+        A dictionary containing the updated user data after successful verification.
+
+    Raises:
+        HTTPException: If the phone OTP does not exist, is invalid, expired, or if the user data is not found.
+    """
+    params_data = params.dict()
+
+    existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'country_code': params_data['country_code'], 'phone': params_data['phone'], 'is_used': False})
+
+    if not existing_otp:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
+
+    if existing_otp['is_used']:
+        return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+
+    if existing_otp['user_id'] != token['user_id']:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+
+    if existing_otp['code'] != params_data['code']:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+
+    existing_otp['is_used'] = True
+
+    if date_utils.has_expired(existing_otp['expiry']):
+        await core_service.update_one(Collections.PHONE_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
+
+    user_data = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
+
+    if not user_data:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_ID_TOKEN_INVALID)
+
+    user_data['country_code'] = params_data['country_code']
+    user_data['phone'] = params_data['phone']
+    user_data['phone_verified'] = True
+    user_data['checkpoint'] = enums.Checkpoint.ACCOUNT_DETAILS
+
+    return await core_service.update_one(Collections.USERS, user_data['_id'], update={'$set': user_data})
 
 
 async def create_user(email: str, user_type: enums.Role, email_verified: bool = False):
