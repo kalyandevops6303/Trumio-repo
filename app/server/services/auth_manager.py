@@ -84,8 +84,8 @@ async def create_user(email: str, user_type: enums.Role, email_verified: bool = 
 
 async def create_tokens(user_id: str, user_type: enums.Role):
     token_payload = {'user_id': user_id, 'user_type': user_type}
-    (access_token, access_token_expires) = token_util.create_jwt_token(token_payload, timedelta(minutes=5))
-    (refresh_token, refresh_token_expires) = token_util.create_jwt_token(token_payload, token_type=enums.TokenType.REFRESH)
+    (access_token, access_token_expires) = token_util.create_jwt_token(token_payload, expires_delta=timedelta(days=1))
+    (refresh_token, refresh_token_expires) = token_util.create_jwt_token(token_payload, token_type=enums.TokenType.REFRESH, expires_delta=timedelta(days=10))
     token_data = {'user_id': user_id, 'access_token': access_token, 'refresh_token': refresh_token, 'access_token_expires': access_token_expires, 'refresh_token_expires': refresh_token_expires}
     token_data = UserTokensCreateDB(**token_data)
     token_created = await core_service.create_one(Collections.ACCESS_TOKENS, token_data)

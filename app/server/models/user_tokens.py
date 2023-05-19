@@ -1,4 +1,10 @@
 from app.server.models.generic import BaseModel
+from app.server.static.enums import Role
+
+
+class UserTokensCreateSocialRequest(BaseModel):
+    id_token: str
+    user_type: Role
 
 
 class UserTokensCreateDB(BaseModel):

@@ -25,7 +25,7 @@ GZIP_REQUEST_ROUTE = APIRouter(route_class=GzipRoute)
 
 # add routes
 app.include_router(GZIP_REQUEST_ROUTE)
-app.include_router(router=social_auth_router, tags=['Social Authorization'])
+app.include_router(router=social_auth_router, tags=['Social Authorization'], prefix='/api/v1')
 app.include_router(AUTH_MANAGER_ROUTER, tags=['Authentication'], prefix='/api/v1')
 
 # add middlewares

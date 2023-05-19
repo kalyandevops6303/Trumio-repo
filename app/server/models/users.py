@@ -13,19 +13,6 @@ from app.server.static.enums import AccountStatus, OAuthType, Role
 #     phone: constr(min_length=1, max_length=20, strip_whitespace=True)
 
 
-class UserOAuthCreateRequest(BaseModel):
-    email: EmailStr
-    email_verified: bool
-    at_hash: str
-    iss: str
-    azp: str
-    aud: str
-    sub: str
-    hd: str
-    iat: int
-    exp: int
-
-
 class EmailCreateRequest(BaseModel):
     email: EmailStr
 
