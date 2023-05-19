@@ -4,7 +4,7 @@ from pydantic import constr
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
-from app.server.static.enums import AccountStatus, OAuthType, Role
+from app.server.static.enums import AccountStatus, Checkpoint, OAuthType, Role
 
 # class UserCreateRequest(BaseModel):
 #     email: EmailStr
@@ -29,7 +29,7 @@ class UserUpdateRequest(BaseModel):
     oauth_type: Optional[OAuthType]
     email_verified: Optional[bool]
     phone_verified: Optional[bool]
-    checkpoint: Optional[int]
+    checkpoint: Checkpoint
 
 
 class UserCreateDB(BaseModel):
@@ -39,6 +39,6 @@ class UserCreateDB(BaseModel):
     user_type: Role
     email_verified: bool = False
     mobile_verified: bool = False
-    checkpoint: int = 0
+    checkpoint: Checkpoint = Checkpoint.MOBILE_VERIFICATION
     oauth_type: OAuthType = OAuthType.NONE
     account_status: AccountStatus = AccountStatus.ACTIVE
