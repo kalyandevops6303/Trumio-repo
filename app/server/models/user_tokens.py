@@ -13,3 +13,4 @@ class UserTokensCreateDB(BaseModel):
     refresh_token: str
     access_token_expires: int
     refresh_token_expires: int
+    user_type: Role

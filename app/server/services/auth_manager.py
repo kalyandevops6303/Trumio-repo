@@ -4,7 +4,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.otp_models import EmailOtpCreateDB
+from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest
 from app.server.models.user_tokens import UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB
 from app.server.static import enums, localization
@@ -48,6 +48,53 @@ async def create_email_otp(params: EmailCreateRequest) -> dict[str, Any]:
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
     # TODO: send email logic
+
+    return {'message': 'otp sent successfully'}
+
+
+async def create_phone_otp(params: PhoneOtpCreateRequest, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Creates a One-Time Password (OTP) for a given phone number and sends it to the user. If the phone number is already
+    associated with another user, raises an HTTPException.
+
+    Args:
+        params: A `PhoneOtpCreateRequest` object with phone number and country code.
+        token: A dictionary with user_id and user_type.
+
+    Returns:
+        A dictionary with a message indicating that the OTP was sent successfully.
+
+    Raises:
+        HTTPException: If the phone number is already associated with another user.
+    """
+    phone_data = params.dict()
+
+    existing_phone_data_user = await core_service.read_one(Collections.USERS, data_filter={'country_code': phone_data['country_code'], 'phone': phone_data['phone']})
+
+    if existing_phone_data_user and existing_phone_data_user['_id'] != token['user_id']:
+        raise HTTPException(status.HTTP_409_CONFLICT, localization.EXCEPTION_PHONE_IN_USE)
+
+    existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'country_code': phone_data['country_code'], 'phone': phone_data['phone'], 'is_used': False})
+
+    if existing_otp:
+        existing_otp['is_used'] = True
+        await core_service.update_one(Collections.PHONE_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+
+    (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
+
+    otp_data = {
+        'country_code': phone_data['country_code'],
+        'phone': phone_data['phone'],
+        'code': otp,
+        'is_used': False,
+        'expiry': otp_expiry,
+        'user_id': token['user_id'],
+        'user_type': token['user_type'],
+    }
+
+    otp_data = PhoneOtpCreateDB(**otp_data)
+
+    await core_service.create_one(Collections.PHONE_OTP_COLLECTION, otp_data)
 
     return {'message': 'otp sent successfully'}
 
@@ -131,8 +178,17 @@ async def create_tokens(user_id: str, user_type: enums.Role):
         coroutine: A coroutine that creates and saves the tokens to the database.
     """
     token_payload = {'user_id': user_id, 'user_type': user_type}
-    (access_token, access_token_expires) = token_util.create_jwt_token(token_payload, expires_delta=timedelta(days=1))
-    (refresh_token, refresh_token_expires) = token_util.create_jwt_token(token_payload, token_type=enums.TokenType.REFRESH, expires_delta=timedelta(days=10))
-    token_data = {'user_id': user_id, 'access_token': access_token, 'refresh_token': refresh_token, 'access_token_expires': access_token_expires, 'refresh_token_expires': refresh_token_expires}
+
+    (access_token, access_token_expires) = token_util.create_jwt_token(token_payload)
+    (refresh_token, refresh_token_expires) = token_util.create_jwt_token(token_payload, timedelta(days=10), token_type=enums.TokenType.REFRESH)
+    token_data = {
+        'user_id': user_id,
+        'user_type': user_type,
+        'access_token': access_token,
+        'refresh_token': refresh_token,
+        'access_token_expires': access_token_expires,
+        'refresh_token_expires': refresh_token_expires,
+    }
+
     token_data = UserTokensCreateDB(**token_data)
     return await core_service.create_one(Collections.ACCESS_TOKENS, token_data)
