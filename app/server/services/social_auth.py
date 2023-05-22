@@ -51,6 +51,7 @@ async def oauth_handler(id_token_raw: str, user_type: Role) -> dict[str, Any]:
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': email})
+            # TODO: Check if user already exists with the credentials other than google auth
             # Creating a new user
             if not existing_user:
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
@@ -78,6 +79,4 @@ async def create_ouath_user_data(email: str, oauth_type: str, email_verified: bo
     """
     user_data = {'email': email, 'oauth_type': oauth_type, 'email_verified': email_verified, 'user_type': user_type}
     user_data = UserCreateDB(**user_data)
-    user_data_dict = user_data.dict(exclude=None)
-
-    return user_data_dict
+    return user_data.dict(exclude=None)
