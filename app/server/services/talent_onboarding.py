@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest
+from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserUpdateDB
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
@@ -38,3 +38,38 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
             talent_info = await core_service.create_one(Collections.TALENT_INFO, talent_info)
             user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
     return talent_info
+
+
+async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=dict[str, Any]) -> dict[str, Any]:
+    """
+    Updates a talent profile details.
+
+    Args:
+        params: An instance of TalentInfoCreateRequest containing the talent account update parameters.
+        token: A dictionary containing the user's token information.
+
+    Returns:
+        A dictionary containing the updated talent profile details.
+
+    Raises:
+        HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
+    """
+    talent_data = params.dict()
+    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
+    if not user_details or user_details['is_deleted']:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
+
+    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': token['user_id']})
+    if not talent_exists:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
+
+    talent_update = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
+    # NOTE: this checkpoint needs to be set for for Payment details
+    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.COMPLETE).dict(exclude_none=True) if user_details['checkpoint'] != enums.Checkpoint.COMPLETE else False
+
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            talent_update = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update})
+            if user_update:
+                user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
+    return talent_data
