@@ -3,6 +3,7 @@ from typing import Optional
 from pydantic import constr
 
 from app.server.models.generic import BaseModel
+from app.server.models.users_availability import UsersAvailabilityUpdateDB
 from app.server.static.enums import Currency
 
 
@@ -10,15 +11,15 @@ class CurrentResidency(BaseModel):
     country: str = ''  # id
     state: str = ''  # id
     city: str = ''  # id
-    street_address: Optional[str]
-    house_number: Optional[str]
-    zip_code: Optional[str]
+    street_address: Optional[str] = ''
+    house_number: Optional[str] = ''
+    zip_code: Optional[str] = ''
 
 
 class Expertise(BaseModel):
     skills: list[str] = []
-    tools: Optional[list[str]]
-    certificates: Optional[list[str]]
+    tools: Optional[list[str]] = []
+    certificates: Optional[list[str]] = []
 
 
 class SocialLinks(BaseModel):
@@ -48,6 +49,7 @@ class TalentInfoUpdateRequest(BaseModel):
     hourly_rate: Optional[float]
     work_experience: Optional[int]
     social_links: Optional[list[SocialLinks]]
+    availability: Optional[UsersAvailabilityUpdateDB]
 
 
 class TalentInfoCreateDB(BaseModel):
@@ -59,7 +61,7 @@ class TalentInfoCreateDB(BaseModel):
     professional_intro: str = ''
     role: str = ''
     current_residency: CurrentResidency = CurrentResidency()
-    expertise: Expertise = Expertise
+    expertise: Expertise = Expertise()
     languages_speak: Optional[list[str]] = []
     languages_write: Optional[list[str]] = []
     languages_read: Optional[list[str]] = []

@@ -5,6 +5,7 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserUpdateDB
+from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 
@@ -23,7 +24,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
     Raises:
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
     """
-    talent_data = params.dict()
+    talent_data = params.dict(exclude_none=True)
     talent_data['user_id'] = token['user_id']
     user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
     if not user_details or user_details['is_deleted']:
@@ -54,7 +55,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
     Raises:
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
     """
-    talent_data = params.dict()
+    talent_data = params.dict(exclude_none=True)
     user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
     if not user_details or user_details['is_deleted']:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
@@ -62,7 +63,17 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
     talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': token['user_id']})
     if not talent_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
-
+    change_availability = False
+    if 'availability' in talent_data:
+        change_availability = True
+        availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': token['user_id']})
+        if availability_exists:
+            availability_data = UsersAvailabilityUpdateDB(**talent_data['availability']).dict(exclude_none=True)
+            avail = (False, availability_data)  # False means create is false
+        else:
+            availability_data = UsersAvailabilityCreateDB(user_id=token['user_id'], **talent_data['availability']).dict(exclude_none=True)
+            avail = (True, availability_data)  # True means create is true
+        del talent_data['availability']
     talent_update = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
     # NOTE: this checkpoint needs to be set for for Payment details
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.COMPLETE).dict(exclude_none=True) if user_details['checkpoint'] != enums.Checkpoint.COMPLETE else False
@@ -72,4 +83,10 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
             talent_update = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update})
             if user_update:
                 user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
+            if change_availability:
+                (crate_availibility, availability_data) = avail
+                if crate_availibility:
+                    await core_service.create_one(Collections.USER_AVAILABILITY, availability_data)
+                else:
+                    await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data})
     return talent_data

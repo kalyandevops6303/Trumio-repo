@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from app.server.models.talent_info import TalentInfoCreateRequest, TalentInfoUpdateDB
+from app.server.models.talent_info import TalentInfoCreateRequest, TalentInfoUpdateRequest
 from app.server.services import talent_onboarding
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
@@ -17,6 +17,6 @@ async def create_talent_account(params: TalentInfoCreateRequest, _token=Depends(
 
 
 @router.put('/talent/profile-details', summary='Updates a user profile details')
-async def update_talent_profile_details(params: TalentInfoUpdateDB, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+async def update_talent_profile_details(params: TalentInfoUpdateRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     data = await talent_onboarding.update_talent_profile_details(params, _token)
     return {'data': data, 'status': 'SUCCESS'}

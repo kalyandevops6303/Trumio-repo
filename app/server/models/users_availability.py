@@ -1,35 +1,41 @@
-from typing import Optional, Union
+from typing import Optional
 
 from app.server.models.generic import BaseModel
 from app.server.static.enums import Weekdays, Weekends
 
 
-class DaysAvailability(BaseModel):
+class WeekDaysAvailability(BaseModel):
     start_time: str
     end_time: str
-    days: Union[list[Weekdays], list[Weekends]]
+    days: list[Weekdays]
+
+
+class WeekEndAvailability(BaseModel):
+    start_time: str
+    end_time: str
+    days: list[Weekends]
 
 
 class UsersAvailabilityCreateRequest(BaseModel):
     timezone: str
-    weekdays_avl: DaysAvailability
-    weekends_avl: DaysAvailability
+    weekdays_avl: WeekDaysAvailability
+    weekends_avl: WeekEndAvailability
 
 
 class UsersAvailabilityUpdateRequest(BaseModel):
     timezone: Optional[str]
-    weekdays_avl: Optional[DaysAvailability]
-    weekends_avl: Optional[DaysAvailability]
+    weekdays_avl: Optional[WeekDaysAvailability]
+    weekends_avl: Optional[WeekEndAvailability]
 
 
 class UsersAvailabilityCreateDB(BaseModel):
     user_id: str
     timezone: str
-    weekdays_avl: DaysAvailability
-    weekends_avl: DaysAvailability
+    weekdays_avl: WeekDaysAvailability
+    weekends_avl: WeekEndAvailability
 
 
 class UsersAvailabilityUpdateDB(BaseModel):
     timezone: Optional[str]
-    weekdays_avl: Optional[DaysAvailability]
-    weekends_avl: Optional[DaysAvailability]
+    weekdays_avl: Optional[WeekDaysAvailability]
+    weekends_avl: Optional[WeekEndAvailability]
