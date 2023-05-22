@@ -33,8 +33,8 @@ class TalentInfoCreateRequest(BaseModel):
 
 
 class TalentInfoUpdateRequest(BaseModel):
-    first_name: Optional[str]
-    last_name: Optional[str]
+    first_name: Optional[constr(min_length=3, max_length=25, strip_whitespace=True)]
+    last_name: Optional[constr(min_length=3, max_length=25, strip_whitespace=True)]
     image_uri: Optional[str]
     tagline: Optional[str]
     professional_intro: Optional[str]

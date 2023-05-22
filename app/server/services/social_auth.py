@@ -25,7 +25,7 @@ def verify_token(token: str):
     return id_token.verify_oauth2_token(token, requests.Request(), CLIENT_ID)
 
 
-async def oauth_handler(id_token_raw: str, user_type: Role) -> dict[str, Any]:
+async def oauth_handler(id_token_raw: str, user_type: Role, user_agent: dict[str, Any]) -> dict[str, Any]:
     """
     Handles OAuth authentication by verifying an ID token, processing its details,
     creating a new user in the database if necessary, and creating a new access token
@@ -57,7 +57,7 @@ async def oauth_handler(id_token_raw: str, user_type: Role) -> dict[str, Any]:
                 await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict)
             # Creating a new access token with a refresh token
             current_user = await core_service.read_one(Collections.USERS, data_filter={'email': email})
-            token_data_response = await create_tokens(user_id=current_user['_id'], user_type=user_type)
+            token_data_response = await create_tokens(user_id=current_user['_id'], user_type=user_type, user_agent=user_agent)
             # Attaching the checkpoint for user's progress to complete the onboarding.
             token_data_response.update({'checkpoint': current_user['checkpoint']})
 
@@ -78,6 +78,4 @@ async def create_ouath_user_data(email: str, oauth_type: str, email_verified: bo
     """
     user_data = {'email': email, 'oauth_type': oauth_type, 'email_verified': email_verified, 'user_type': user_type}
     user_data = UserCreateDB(**user_data)
-    user_data_dict = user_data.dict(exclude=None)
-
-    return user_data_dict
+    return user_data.dict(exclude=None)

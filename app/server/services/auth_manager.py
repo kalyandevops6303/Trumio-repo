@@ -1,6 +1,6 @@
 import asyncio
 from datetime import timedelta
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import HTTPException, status
 
@@ -102,7 +102,7 @@ async def create_phone_otp(params: PhoneOtpCreateRequest, token: dict[str, Any])
     return {'message': 'otp sent successfully'}
 
 
-async def verify_email_otp(params: EmailVerifyRequest, user_type: enums.Role) -> dict[str, Any]:
+async def verify_email_otp(params: EmailVerifyRequest, user_type: enums.Role, user_agent: dict[str, Any]) -> dict[str, Any]:
     """Verifies the email OTP for a given user. If the OTP is valid, a user is created.
 
     Args:
@@ -138,7 +138,7 @@ async def verify_email_otp(params: EmailVerifyRequest, user_type: enums.Role) ->
         async with session.start_transaction():
             await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
             user_created = await create_user(existing_otp['email'], user_type, True)
-            token_created = await create_tokens(user_created['_id'], user_type)
+            token_created = await create_tokens(user_created['_id'], user_type, user_agent)
 
     return token_created
 
@@ -250,7 +250,7 @@ async def create_user(email: str, user_type: enums.Role, email_verified: bool = 
     return await core_service.create_one(Collections.USERS, user_data)
 
 
-async def create_tokens(user_id: str, user_type: enums.Role, user_agent: Optional[dict[str, Any]] = None):
+async def create_tokens(user_id: str, user_type: enums.Role, user_agent: dict[str, Any]):
     """
     Create tokens for a given user ID and user type.
 
