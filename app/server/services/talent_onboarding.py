@@ -57,7 +57,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
     talent_data = params.dict()
     user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
     if not user_details or user_details['is_deleted']:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ID_TOKEN_INVALID)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
 
     talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': token['user_id']})
     if not talent_exists:
