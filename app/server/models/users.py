@@ -6,12 +6,6 @@ from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.static.enums import AccountStatus, Checkpoint, OAuthType, Role
 
-# class UserCreateRequest(BaseModel):
-#     email: EmailStr
-#     password: constr(min_length=5, max_length=30, strip_whitespace=True)
-#     country_code: constr(min_length=1, max_length=5, strip_whitespace=True)
-#     phone: constr(min_length=1, max_length=20, strip_whitespace=True)
-
 
 class EmailCreateRequest(BaseModel):
     email: EmailStr

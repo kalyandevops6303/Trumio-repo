@@ -1,3 +1,5 @@
+from typing import Any
+
 from app.server.models.generic import BaseModel
 from app.server.static.enums import Role
 
@@ -14,3 +16,4 @@ class UserTokensCreateDB(BaseModel):
     access_token_expires: int
     refresh_token_expires: int
     user_type: Role
+    metadata: dict[str, Any]

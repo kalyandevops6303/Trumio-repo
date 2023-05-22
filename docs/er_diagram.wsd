@@ -104,5 +104,5 @@ entity "phone_otp_collection" as phone_otp_collection {
 
 users ||--|| passports
 users ||--|| talent_info
-users ||--|| users_availability
+talent_info ||--|| users_availability
 users ||--|{ user_tokens

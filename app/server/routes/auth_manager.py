@@ -21,8 +21,8 @@ async def create_email_otp_talent(params: EmailCreateRequest) -> dict[str, Any]:
 
 
 @router.post('/talent/email/verify-otp', summary='Verifies an otp for email verification and creates a Talent type user')
-async def verify_email_otp_talent(params: EmailVerifyRequest) -> dict[str, Any]:
-    data = await auth_manager.verify_email_otp(params, enums.Role.TALENT)
+async def verify_email_otp_talent(params: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+    data = await auth_manager.verify_email_otp(params, enums.Role.TALENT, user_agent)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -33,8 +33,8 @@ async def create_email_otp_client(params: EmailCreateRequest) -> dict[str, Any]:
 
 
 @router.post('/client/email/verify-otp', summary='Verifies an otp for email verification and creates a Client type user')
-async def verify_email_otp_client(params: EmailVerifyRequest) -> dict[str, Any]:
-    data = await auth_manager.verify_email_otp(params, enums.Role.CLIENT)
+async def verify_email_otp_client(params: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+    data = await auth_manager.verify_email_otp(params, enums.Role.CLIENT, user_agent)
     return {'data': data, 'status': 'SUCCESS'}
 
 
