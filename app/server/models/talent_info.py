@@ -1,20 +1,22 @@
 from typing import Optional
 
+from pydantic import constr
+
 from app.server.models.generic import BaseModel
 from app.server.static.enums import Currency
 
 
 class CurrentResidency(BaseModel):
-    country: str  # id
-    state: str  # id
-    city: str  # id
+    country: str = ''  # id
+    state: str = ''  # id
+    city: str = ''  # id
     street_address: Optional[str]
     house_number: Optional[str]
     zip_code: Optional[str]
 
 
 class Expertise(BaseModel):
-    skills: list[str]
+    skills: list[str] = []
     tools: Optional[list[str]]
     certificates: Optional[list[str]]
 
@@ -25,23 +27,14 @@ class SocialLinks(BaseModel):
 
 
 class TalentInfoCreateRequest(BaseModel):
+    first_name: constr(min_length=3, max_length=25, strip_whitespace=True)
+    last_name: constr(min_length=3, max_length=25, strip_whitespace=True)
     image_uri: Optional[str]
-    tagline: str
-    professional_intro: str
-    role: str
-    current_residency: CurrentResidency
-    expertise: Expertise
-    languages_speak: Optional[list[str]]
-    languages_write: Optional[list[str]]
-    languages_read: Optional[list[str]]
-    educational_institute: list[str]
-    currency_preference: Currency
-    hourly_rate: float
-    work_experience: Optional[int]
-    social_links: Optional[list[SocialLinks]]
 
 
 class TalentInfoUpdateRequest(BaseModel):
+    first_name: Optional[str]
+    last_name: Optional[str]
     image_uri: Optional[str]
     tagline: Optional[str]
     professional_intro: Optional[str]
@@ -59,23 +52,27 @@ class TalentInfoUpdateRequest(BaseModel):
 
 class TalentInfoCreateDB(BaseModel):
     user_id: str
-    image_uri: str
-    tagline: str
-    professional_intro: str
-    role: str
-    current_residency: CurrentResidency
-    expertise: Expertise
-    languages_speak: Optional[list[str]]
-    languages_write: Optional[list[str]]
-    languages_read: Optional[list[str]]
-    educational_institute: list[str]
-    currency_preference: Currency
-    hourly_rate: float
-    work_experience: Optional[int]
-    social_links: Optional[list[SocialLinks]]
+    first_name: str
+    last_name: str
+    image_uri: str = ''
+    tagline: str = ''
+    professional_intro: str = ''
+    role: str = ''
+    current_residency: CurrentResidency = CurrentResidency()
+    expertise: Expertise = Expertise
+    languages_speak: Optional[list[str]] = []
+    languages_write: Optional[list[str]] = []
+    languages_read: Optional[list[str]] = []
+    educational_institute: list[str] = []
+    currency_preference: Currency = Currency.USD
+    hourly_rate: float = 0.0
+    work_experience: Optional[int] = []
+    social_links: Optional[list[SocialLinks]] = []
 
 
 class TalentInfoUpdateDB(BaseModel):
+    first_name: Optional[str]
+    last_name: Optional[str]
     image_uri: Optional[str]
     tagline: Optional[str]
     professional_intro: Optional[str]
