@@ -54,3 +54,10 @@ class Checkpoint(str, Enum):
     PROFILE_DETAILS = 'PROFILE_DETAILS'
     # TODO: Add "PAYMENT_DETAILS"
     COMPLETE = 'COMPLETE'
+
+
+class CompanyStrength(int, Enum):
+    UPTO_HUNDRED = 100
+    UPTO_FIVE_HUNDRED = 500
+    UPTO_THOUSAND = 1000
+    MORE_THAN_THOUSAND = 1001

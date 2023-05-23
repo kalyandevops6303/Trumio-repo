@@ -1,6 +1,8 @@
 class Collections:
     USERS = 'users'
     TALENT_INFO = 'talent_info'
+    CLIENT_INFO = 'client_info'
+    USER_AVAILABILITY = 'user_availability'
     PASSPORT = 'passports'
     ACCESS_TOKENS = 'user_tokens'
     RATE_LIMITS = 'rate_limits'

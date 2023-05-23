@@ -64,6 +64,26 @@ entity "talent_info" as talent_info {
     *social_links: list[JSON]
 }
 
+entity "client_info" as client_info {
+    *id: str <generated>
+    __
+    *user_id: str <<FK>>
+    __
+    *first_name: str
+    *last_name: str
+    *image_uri: str
+    *company_name: str
+    *title: str
+    *company_tagline: str
+    *company_industry: enum
+    *company_strength: enum
+    *office_address: JSON
+    *educational_institute: list[_id]
+    *social_links: list[JSON]
+    *project_area_of_interest: list[JSON]
+    *currency_preference: enum
+}
+
 ' NOTE: Should this be related to `talent_info` and `client_info` rather then `users`
 entity "users_availability" as users_availability {
     *id: str <generated>
@@ -104,5 +124,7 @@ entity "phone_otp_collection" as phone_otp_collection {
 
 users ||--|| passports
 users ||--|| talent_info
+users ||--|| client_info
 talent_info ||--|| users_availability
+client_info ||--|| users_availability
 users ||--|{ user_tokens
