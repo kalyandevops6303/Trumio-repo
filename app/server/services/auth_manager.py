@@ -5,9 +5,9 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.auth import EmailLoginRequest
+from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
-from app.server.models.passport import PassportCreateDB, PassportCreateRequest
+from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB, UserUpdateDB
 from app.server.static import enums, localization
@@ -298,10 +298,129 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
     if not existing_passport:
         raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
-    # Check the password received from the user and compare it with the one stored in the passport
+    # Check the password received from the user input and compare it with the one stored in the passport collection
     password_utils.check_password(params.password, existing_passport['password'])
     token_data = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
     # Registering latest login date in the background
     asyncio.create_task(core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'last_login': date_utils.get_current_timestamp()}}))
 
     return token_data
+
+
+async def fp_create_email_otp(email: str):
+    """
+    Creates a new email OTP (One-Time Password) for the given email address.
+
+    Args:
+        email (str): The email address for which to create the OTP.
+    Returns:
+        None
+    """
+    # Search for the user's email from the "email_otp" collection which is False
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
+    if existing_otp:
+        existing_otp['is_used'] = True
+        await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+    # Create the OTP with 5 minutes as the expiry
+    (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
+    otp_data = {'email': email, 'code': otp, 'is_used': False, 'expiry': otp_expiry}
+    otp_data = EmailOtpCreateDB(**otp_data)
+
+    # TODO: Email / Phone Messaging service has to be integrated
+
+    # Create the new otp in the database
+    await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
+
+
+async def fp_creation_handler(request: ForgotPasswordCreateRequest) -> str:
+    """
+    Handles the creation of a forgot password request.
+
+    Args:
+        request (ForgotPasswordRequest): The request object containing the user's email.
+    Returns:
+        str: A message confirming that an OTP has been sent to the user's email.
+    Raises:
+        HTTPException:
+            - status.HTTP_404_NOT_FOUND: If the user does not exist.
+            - status.HTTP_403_FORBIDDEN: If the user signed up via Google or Facebook authentication.
+    """
+    # Initializations
+    # -----------
+    fp_data = request.dict()
+    email = fp_data.get('email')
+    # -----------
+    # Search for user's instance using either email / phone
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': email, 'is_deleted': False})
+    # Check if the user exists
+    if not existing_user:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+    # Check if the user is signed up via google / facebook auth
+    if existing_user['oauth_type'] != 'none':
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
+
+    # Generate OTP
+    await fp_create_email_otp(email)
+
+    return f"OTP has been sent to {existing_user['email']}"
+
+
+async def fp_verification_handler(request: ForgotPasswordChangeRequest) -> str:
+    """
+    Handles the verification of the OTP code sent to the user's email and updates the user's passport.
+
+    Args:
+        request (ForgotPasswordRequest): The request object containing the user's email.
+        code (str): The OTP code sent to the user's email.
+        passport_from_user (str): The user's new password.
+    Returns:
+        str: A string containing a success message if the passport update was successful.
+    Raises:
+        HTTPException: If the OTP does not exist, has been used, or is invalid.
+        HTTPException: If the OTP has expired.
+        HTTPException: If the user does not exist.
+    """
+    # Initializations
+    # -----------
+    fp_data = request.dict()
+    email = fp_data.get('email')
+    code = fp_data.get('code')
+    password = fp_data.get('password')
+    # -----------
+
+    # Reading from user's and otp collections
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
+
+    # OTP validations
+    if not existing_otp:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
+    if existing_otp['is_used']:
+        return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+    if existing_otp['code'] != code:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+
+    # Marking the OTP as used once it has expired or been used 1 time
+    existing_otp['is_used'] = True
+
+    # Indicates successful OTP verification
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            # Check if the OTP has expired or not
+            if date_utils.has_expired(existing_otp['expiry']):
+                await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
+            # For getting user id
+            existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': email, 'is_deleted': False})
+            if not existing_user:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+            # Get the passport data
+            passport_data = await core_service.read_one(Collections.USERS, data_filter={'user_id': existing_user['_id'], 'is_deleted': False})
+            hashed_password = crypto_utils.sha256(password)
+            passport_data = {'user_id': existing_user['user_id'], 'password': hashed_password}
+            passport_data = PassportUpdateDB(**passport_data)
+            # Update the passport
+            await core_service.update_one(Collections.PASSPORT, existing_user['_id'], update={'$set': passport_data})
+            # Invalidate email OTP
+            await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+
+    return f"Passport has been updated for {existing_user['email']}"

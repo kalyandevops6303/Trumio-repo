@@ -51,10 +51,14 @@ async def oauth_handler(id_token_raw: str, user_type: Role, user_agent: dict[str
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': email})
+            # TODO: Check if user already exists with the credentials other than google auth
             # Creating a new user
             if not existing_user:
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
                 await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict)
+            # Check if the user is signed up via google auth
+            if existing_user['oauth_type'] != 'google':
+                raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
             # Creating a new access token with a refresh token
             current_user = await core_service.read_one(Collections.USERS, data_filter={'email': email})
             token_data_response = await create_tokens(user_id=current_user['_id'], user_type=user_type, user_agent=user_agent)
