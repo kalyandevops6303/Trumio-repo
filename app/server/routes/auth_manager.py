@@ -79,10 +79,7 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
 async def forgot_password_create(request: Annotated[ForgotPasswordRequest, Body(embed=True)]) -> dict[str, Any]:
     """
     Creates a new one-time password for a user who has forgotten their password, as
-    part of the forgot password flow. Expects a POST request with a JSON body
-    containing a `ForgotPasswordRequest` object. Returns a dictionary with a
-    `status` key set to `HTTP_200_OK` and a `data` key set to the result of the
-    `forgot_password_creation_handler` method of the `auth_manager`.
+    part of the forgot password flow.
 
     ### Args:
     - **request**: The request object containing information about the user.
