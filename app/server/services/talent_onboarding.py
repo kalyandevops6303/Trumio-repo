@@ -64,15 +64,15 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
     if not talent_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
     change_availability = False
-    if 'availability' in talent_data:
+    if params.availability:
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': token['user_id']})
         if availability_exists:
             availability_data = UsersAvailabilityUpdateDB(**talent_data['availability']).dict(exclude_none=True)
-            avail = (False, availability_data)  # False means create is false
+            avail = (False, availability_data)  # False means create is false i.e. we need to update on the database
         else:
             availability_data = UsersAvailabilityCreateDB(user_id=token['user_id'], **talent_data['availability']).dict(exclude_none=True)
-            avail = (True, availability_data)  # True means create is true
+            avail = (True, availability_data)  # True means create is true i.e. we need to create on the database
         del talent_data['availability']
     talent_update = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
     # NOTE: this checkpoint needs to be set for for Payment details

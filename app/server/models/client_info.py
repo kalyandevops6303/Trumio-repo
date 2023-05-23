@@ -4,7 +4,7 @@ from pydantic import constr
 
 from app.server.models.generic import BaseModel
 from app.server.models.talent_info import CurrentResidency, SocialLinks
-from app.server.models.users_availability import UsersAvailabilityUpdateRequest
+from app.server.models.users_availability import UsersAvailabilityUpdate
 from app.server.static.enums import CompanyStrength, Currency
 
 
@@ -33,20 +33,20 @@ class ClientInfoUpdateRequest(BaseModel):
     social_links: Optional[list[SocialLinks]]
     project_area_of_interest: Optional[Interest]
     currency_preference: Optional[Currency]
-    availability: Optional[UsersAvailabilityUpdateRequest]
+    availability: Optional[UsersAvailabilityUpdate]
 
 
 class ClientInfoCreateDB(BaseModel):
     user_id: str
     first_name: str
     last_name: str
-    image_uri: str = ''
-    company_name: str = ''
-    title: str = ''
-    company_tagline: str = ''
-    company_industry: str = ''
+    image_uri: Optional[str] = ''  # optional string
+    company_name: Optional[str] = ''
+    title: Optional[str] = ''
+    company_tagline: Optional[str] = ''
+    company_industry: Optional[str] = ''
     company_strength: CompanyStrength = CompanyStrength.UPTO_HUNDRED
-    office_address: CurrentResidency = CurrentResidency()
+    office_address: CurrentResidency
     social_links: list[SocialLinks] = []
     project_area_of_interest: Interest = Interest()
     currency_preference: Currency = Currency.USD
@@ -65,4 +65,3 @@ class ClientInfoUpdateDB(BaseModel):
     social_links: Optional[list[SocialLinks]]
     project_area_of_interest: Optional[Interest]
     currency_preference: Optional[Currency]
-    availability: Optional[UsersAvailabilityUpdateRequest]

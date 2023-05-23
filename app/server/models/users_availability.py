@@ -22,7 +22,7 @@ class UsersAvailabilityCreateRequest(BaseModel):
     weekends_avl: WeekEndAvailability
 
 
-class UsersAvailabilityUpdateRequest(BaseModel):
+class UsersAvailabilityUpdate(BaseModel):
     timezone: Optional[str]
     weekdays_avl: Optional[WeekDaysAvailability]
     weekends_avl: Optional[WeekEndAvailability]

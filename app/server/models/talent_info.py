@@ -8,9 +8,9 @@ from app.server.static.enums import Currency
 
 
 class CurrentResidency(BaseModel):
-    country: str = ''  # id
-    state: str = ''  # id
-    city: str = ''  # id
+    country: Optional[str] = ''  # id
+    state: Optional[str] = ''  # id
+    city: Optional[str] = ''  # id
     street_address: Optional[str] = ''
     house_number: Optional[str] = ''
     zip_code: Optional[str] = ''
@@ -56,10 +56,10 @@ class TalentInfoCreateDB(BaseModel):
     user_id: str
     first_name: str
     last_name: str
-    image_uri: str = ''
-    tagline: str = ''
-    professional_intro: str = ''
-    role: str = ''
+    image_uri: Optional[str] = ''
+    tagline: Optional[str] = ''
+    professional_intro: Optional[str] = ''
+    role: Optional[str] = ''
     current_residency: CurrentResidency = CurrentResidency()
     expertise: Expertise = Expertise()
     languages_speak: Optional[list[str]] = []
