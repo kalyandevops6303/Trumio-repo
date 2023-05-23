@@ -92,7 +92,7 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
 
 
 @router.post('/user/forgot-password/verify-and-change')
-async def fp_verification_handler(request: Annotated[ForgotPasswordChangeRequest, Body()]) -> dict[str, Any]:
+async def forgot_password_change(request: Annotated[ForgotPasswordChangeRequest, Body()]) -> dict[str, Any]:
     """
     Endpoint for handling forgot password verification and change.
 
