@@ -11,3 +11,4 @@ pandas==1.4.3
 pybars3==0.9.7
 python-jose[cryptography]==3.3.0
 python-multipart==0.0.6
+user-agents==2.2.0

@@ -3,7 +3,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends, status
 
 from app.server.middlewares.headers import get_user_agent
-from app.server.models.auth import EmailLoginRequest, ForgotPasswordRequest
+from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest
 from app.server.models.otp_models import PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateRequest
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest
@@ -76,7 +76,7 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
 
 
 @router.post('/user/forgot-password/create')
-async def forgot_password_create(request: Annotated[ForgotPasswordRequest, Body(embed=True)]) -> dict[str, Any]:
+async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest, Body()]) -> dict[str, Any]:
     """
     Creates a forgot password request for a user and returns a dictionary
     containing the status and data of the request.
@@ -92,17 +92,15 @@ async def forgot_password_create(request: Annotated[ForgotPasswordRequest, Body(
 
 
 @router.post('/user/forgot-password/verify-and-change')
-async def fp_verification_handler(request: Annotated[ForgotPasswordRequest, Body(embed=True)], code: Annotated[str, Body(embed=True)], passport: Annotated[str, Body(embed=True)]) -> dict[str, Any]:
+async def fp_verification_handler(request: Annotated[ForgotPasswordChangeRequest, Body()]) -> dict[str, Any]:
     """
     Endpoint for handling forgot password verification and change.
 
     ### Args:
-    - request: The request object containing the user's email.
-    - code: The verification code sent to user's email.
-    - passport: The new password that the user wants to set.
+    - **request**: The request object containing the user's email.
     ### Returns:
-    - dict[str, Any]: A dictionary containing the status of the request and any associated data.
+    - **dict[str, Any]**: A dictionary containing the status of the request and any associated data.
     """
-    data = await auth_manager.fp_verification_handler(request, code, passport)
+    data = await auth_manager.fp_verification_handler(request)
 
     return {'status': status.HTTP_200_OK, 'data': data}

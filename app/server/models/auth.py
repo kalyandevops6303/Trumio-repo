@@ -9,5 +9,10 @@ class EmailLoginRequest(BaseModel):
     password: constr(min_length=4, max_length=100, strip_whitespace=True)
 
 
-class ForgotPasswordRequest(BaseModel):
+class ForgotPasswordCreateRequest(BaseModel):
     email: EmailStr
+
+
+class ForgotPasswordChangeRequest(ForgotPasswordCreateRequest):
+    code: str
+    password: str

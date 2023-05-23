@@ -5,7 +5,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.auth import EmailLoginRequest, ForgotPasswordRequest
+from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import UserTokensCreateDB
@@ -332,7 +332,7 @@ async def fp_create_email_otp(email: str):
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
 
-async def fp_creation_handler(request: ForgotPasswordRequest) -> str:
+async def fp_creation_handler(request: ForgotPasswordCreateRequest) -> str:
     """
     Handles the creation of a forgot password request.
 
@@ -365,7 +365,7 @@ async def fp_creation_handler(request: ForgotPasswordRequest) -> str:
     return f"OTP has been sent to {existing_user['email']}"
 
 
-async def fp_verification_handler(request: ForgotPasswordRequest, code: str, passport_from_user: str) -> str:
+async def fp_verification_handler(request: ForgotPasswordChangeRequest) -> str:
     """
     Handles the verification of the OTP code sent to the user's email and updates the user's passport.
 
@@ -384,6 +384,8 @@ async def fp_verification_handler(request: ForgotPasswordRequest, code: str, pas
     # -----------
     fp_data = request.dict()
     email = fp_data.get('email')
+    code = fp_data.get('code')
+    password = fp_data.get('password')
     # -----------
 
     # Reading from user's and otp collections
@@ -413,7 +415,7 @@ async def fp_verification_handler(request: ForgotPasswordRequest, code: str, pas
                 raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
             # Get the passport data
             passport_data = await core_service.read_one(Collections.USERS, data_filter={'user_id': existing_user['_id'], 'is_deleted': False})
-            hashed_password = crypto_utils.sha256(passport_from_user)
+            hashed_password = crypto_utils.sha256(password)
             passport_data = {'user_id': existing_user['user_id'], 'password': hashed_password}
             passport_data = PassportUpdateDB(**passport_data)
             # Update the passport
