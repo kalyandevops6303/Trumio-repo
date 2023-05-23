@@ -75,54 +75,34 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
     return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@router.post('/user/forgot-password/create-otp')
+@router.post('/user/forgot-password/create')
 async def forgot_password_create(request: Annotated[ForgotPasswordRequest, Body(embed=True)]) -> dict[str, Any]:
     """
-    Creates a new one-time password for a user who has forgotten their password, as
-    part of the forgot password flow.
+    Creates a forgot password request for a user and returns a dictionary
+    containing the status and data of the request.
 
     ### Args:
-    - **request**: The request object containing information about the user.
+    - **request**: The request object containing the necessary information for the forgot password request.
     ### Returns:
-    - **dict[str, Any]**: A dictionary containing keys `status` and `data`.
+    - **dict[str, Any]**: A dictionary containing the status and data of the forgot password request.
     """
-    data = await auth_manager.forgot_password_creation_handler(request)
+    data = await auth_manager.fp_creation_handler(request)
 
     return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@router.post('/user/forgot-password/verify-otp')
-async def forgot_password_verify(
-    request: Annotated[ForgotPasswordRequest, Body(embed=True)], code: Annotated[str, Body(embed=True)], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]
-) -> dict[str, Any]:
+@router.post('/user/forgot-password/verify-and-change')
+async def fp_verification_handler(request: Annotated[ForgotPasswordRequest, Body(embed=True)], code: Annotated[str, Body(embed=True)], passport: Annotated[str, Body(embed=True)]) -> dict[str, Any]:
     """
-    Post request to verify the OTP code for a user who forgot their password.
+    Endpoint for handling forgot password verification and change.
 
     ### Args:
-    - **request**: A request object containing the user's email and the OTP code.
-    - **code**: The OTP code to verify.
-    - **user_agent**: The user agent information.
+    - request: The request object containing the user's email.
+    - code: The verification code sent to user's email.
+    - passport: The new password that the user wants to set.
     ### Returns:
-    - **dict[str, Any]**: A dictionary containing a status code and data related to the request.
+    - dict[str, Any]: A dictionary containing the status of the request and any associated data.
     """
-    data = await auth_manager.forgot_password_verification_handler(request, code, user_agent)
-
-    return {'status': status.HTTP_200_OK, 'data': data}
-
-
-@router.post('/user/forgot-password/change')
-async def forgot_password_change(request: Annotated[ForgotPasswordRequest, Body(embed=True)], passport: Annotated[str, Body(embed=True)], token: Annotated[str, Body(embed=True)]) -> dict[str, Any]:
-    """
-    POST request to change a user's forgotten password.
-
-    ### Args:
-    - **request**: The request object containing user's email and password.
-    - **passport**: The passport token.
-    - **token**: The token generated for the user.
-
-    ### Returns:
-    - dict[str, Any]: A dictionary containing the status code and response data.
-    """
-    data = await auth_manager.change_password_handler(request, passport, token)
+    data = await auth_manager.fp_verification_handler(request, code, passport)
 
     return {'status': status.HTTP_200_OK, 'data': data}
