@@ -181,7 +181,7 @@ async def verify_phone_otp(params: PhoneOtpVerifyRequest, token: dict[str, Any])
 
     user_data = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
 
-    if not user_data:
+    if not user_data or user_data['is_deleted']:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_ID_TOKEN_INVALID)
 
     checkpoint = enums.Checkpoint.CREATE_PASSWORD if user_data['oauth_type'] == enums.OAuthType.NONE else enums.Checkpoint.ACCOUNT_DETAILS
@@ -206,7 +206,7 @@ async def create_passport_for_user(params: PassportCreateRequest, token: dict[st
     """
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
 
-    if not user_exists:
+    if not user_exists or user_exists['is_deleted']:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_NOT_FOUND)
 
     passport_exists = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': token['user_id']})
