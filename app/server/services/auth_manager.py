@@ -102,7 +102,7 @@ async def create_phone_otp(params: PhoneOtpCreateRequest, token: dict[str, Any])
     return {'message': 'otp sent successfully'}
 
 
-async def verify_email_otp(params: EmailVerifyRequest, user_type: enums.Role, user_agent: dict[str, Any]) -> dict[str, Any]:
+async def verify_email_otp(params: EmailVerifyRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
     """Verifies the email OTP for a given user. If the OTP is valid, a user is created.
 
     Args:
@@ -133,6 +133,11 @@ async def verify_email_otp(params: EmailVerifyRequest, user_type: enums.Role, us
     if date_utils.has_expired(existing_otp['expiry']):
         await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
+
+    user_type = params.user_type
+
+    if user_type not in [enums.Role.CLIENT, enums.Role.TALENT]:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVALID_USER_TYPE)
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
@@ -184,7 +189,7 @@ async def verify_phone_otp(params: PhoneOtpVerifyRequest, token: dict[str, Any])
     if not user_data or user_data['is_deleted']:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_ID_TOKEN_INVALID)
 
-    checkpoint = enums.Checkpoint.CREATE_PASSWORD if user_data['oauth_type'] == enums.OAuthType.NONE else enums.Checkpoint.ACCOUNT_DETAILS
+    checkpoint = enums.Checkpoint.ACCOUNT_DETAILS if user_data['oauth_type'] == enums.OAuthType.NONE else enums.Checkpoint.ACCOUNT_DETAILS
 
     user_data_updated = UserUpdateDB(country_code=params_data['country_code'], phone=params_data['phone'], phone_verified=True, checkpoint=checkpoint).dict(exclude_none=True)
     return await core_service.update_one(Collections.USERS, user_data['_id'], update={'$set': user_data_updated})
@@ -219,7 +224,7 @@ async def create_passport_for_user(params: PassportCreateRequest, token: dict[st
 
     passport_data = PassportCreateDB(**passport_data)
 
-    user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS).dict(exclude_none=True)
+    user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.MOBILE_VERIFICATION).dict(exclude_none=True)
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():

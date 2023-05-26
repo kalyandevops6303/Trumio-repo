@@ -11,3 +11,6 @@ class Collections:
     DEVICE_TOKENS = 'device_tokens'
     EMAIL_OTP_COLLECTION = 'email_otp_collection'
     PHONE_OTP_COLLECTION = 'phone_otp_collection'
+    COUNTRIES = 'countries'
+    STATES = 'states'
+    CITIES = 'cities'
