@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import constr
+from pydantic import EmailStr, constr
 
 from app.server.models.generic import BaseModel
 from app.server.models.talent_info import CurrentResidency, SocialLinks
@@ -40,6 +40,7 @@ class ClientInfoCreateDB(BaseModel):
     user_id: str
     first_name: str
     last_name: str
+    email: EmailStr
     image_uri: Optional[str] = ''  # optional string
     company_name: Optional[str] = ''
     title: Optional[str] = ''

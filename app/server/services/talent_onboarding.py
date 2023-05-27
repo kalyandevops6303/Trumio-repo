@@ -33,7 +33,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
     if talent_exists:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_TALENT_EXISTS)
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
-    talent_info = TalentInfoCreateDB(**talent_data)
+    talent_info = TalentInfoCreateDB(**talent_data, email=user_details['email'])
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             talent_info = await core_service.create_one(Collections.TALENT_INFO, talent_info)
