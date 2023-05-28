@@ -17,7 +17,7 @@ from app.server.models.user_tokens import UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB, UserUpdateDB
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
-from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, token_util
+from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, template_util, token_util
 
 
 async def create_email_otp(params: EmailCreateRequest) -> dict[str, Any]:
@@ -285,6 +285,18 @@ async def create_tokens(user_id: str, user_type: enums.Role, user_agent: dict[st
 
 
 async def create_reset_password_token(user_id: str, user_type: enums.Role, user_agent: dict[str, Any]):
+    """
+    Creates a JWT reset password token for a user with the given user ID, user type, and user agent.
+    The token is valid for 5 minutes and is of type 'RESET_PASSWORD'.
+
+    Args:
+        user_id: The ID of the user for whom the token is being created.
+        user_type: The type of the user (e.g., 'admin', 'user').
+        user_agent: A dictionary containing user agent information.
+    Returns:
+        UserTokensCreateDB: A new 'UserTokensCreateDB' object representing the reset password token data.
+    """
+
     payload = {'user_id': user_id, 'user_type': user_type}
     (rp_token, rp_token_expires) = token_util.create_jwt_token(payload, timedelta(minutes=5), token_type=enums.TokenType.RESET_PASSWORD)
     token_data = {'user_id': user_id, 'user_type': user_type, 'reset_password_token': rp_token, 'reset_password_token_expires': rp_token_expires, 'metadata': user_agent}
@@ -350,10 +362,20 @@ async def fp_create_email_otp(email: str):
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
     # Send the email to the user with the otp.
-    await fp_send_email(email, 'OTP to reset password', otp)
+    await fp_send_email(email, 'Password Reset Request', otp)
 
 
 async def fp_creation_handler(request: ForgotPasswordCreateRequest):
+    """
+    Handles a request to create a forgot password OTP.
+
+    Args:
+        request: A ForgotPasswordCreateRequest object containing the request information.
+    Raises:
+        HTTPException: If the user is not found or signed up with a different oauth provider.
+    Returns:
+        str: A string message indicating that the OTP has been sent to the user's email.
+    """
 
     # Initializations.
     fp_data = request.dict()
@@ -377,6 +399,20 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
 
 
 async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_agent: dict[str, Any]):
+    """
+    Handles the verification of a forgot password request.
+    Validates the OTP sent to the user's email and
+    generates a new reset password token for the user.
+
+    Args:
+        request: A `ForgotPasswordVerifyRequest` object containing user's email and OTP code.
+        user_agent: A dictionary containing user agent information.
+    Returns:
+        Dict[str, Any]: A dictionary containing the reset password token data.
+    Raises:
+        HTTPException 404: If the OTP does not exist in the database or the user with the email does not exist.
+        HTTPException 400: If the OTP has already been used or it is invalid or expired.
+    """
 
     # Initializations
     fp_data = request.dict()
@@ -414,15 +450,28 @@ async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_age
             # Generate new reset password token
             reset_password_token_data = await create_reset_password_token(existing_user['_id'], existing_user['user_type'], user_agent)
 
-            # Invalidate email OTP in the database so that it can't be used again
+            # Update the latest active reset password token id in passport collection.
+            await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': {'latest_reset_password_token_id': reset_password_token_data['_id']}})
+
+            # Invalidate email OTP in the database so that it can't be used again.
             await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
     return reset_password_token_data
 
 
 async def fp_change_handler(request: ForgotPasswordChangeRequest, token: dict[str, Any]):
+    """
+    Handles the forgot password change request.
+
+    Args:
+        request: The forgot password change request.
+        token: The JWT token for authorization.
+    Returns:
+        str: A string indicating whether a password was created or updated.
+    """
 
     # Initializations.
+    action = ''
     fp_data = request.dict()
     new_password = fp_data.get('new_password')
 
@@ -446,30 +495,60 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token: dict[st
             # If passport data is not found, create it.
             if not passport_exists:
                 passport_data = PassportCreateDB(**passport_data, user_type=existing_user['user_type'])
-                await core_service.create_one(Collections.PASSPORT, passport_data)
-                return 'The password has been created'
+                passport_exists = await core_service.create_one(Collections.PASSPORT, passport_data)
+                action = 'created'
+            else:
+                # Update the passport in the database.
+                passport_data = PassportUpdateDB(**passport_data)
+                passport_exists = await core_service.update_one(
+                    Collections.PASSPORT, data_filter={'user_id': existing_user['_id'], 'is_deleted': False}, update={'$set': passport_data.dict(exclude_none=True)}
+                )
+                action = 'updated'
 
-            # Update the passport in the database.
-            passport_data = PassportUpdateDB(**passport_data)
-            await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id'], 'is_deleted': False}, update={'$set': passport_data.dict(exclude_none=True)})
+            # Invalidate the token after using 1 time.
+            existing_token = await core_service.read_one(Collections.ACCESS_TOKENS, data_filter={'_id': passport_exists['latest_reset_password_token_id'], 'is_deleted': False})
+            if not existing_token:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_TOKEN_USED_ONCE)
+            existing_token['is_deleted'] = True
+            await core_service.update_one(Collections.ACCESS_TOKENS, data_filter={'_id': passport_exists['latest_reset_password_token_id'], 'is_deleted': False}, update={'$set': existing_token})
 
-    return 'The password has been updated'
+    return f'The password has been {action}'
 
 
 async def fp_send_email(email: EmailStr, subject: str, otp: str):
+    """
+    Send an email to the given email address using SendGrid API
+    with the provided subject and OTP.
 
-    # Creating sendgrid client.
+    Args:
+        email: A string representing the email address of the recipient.
+        subject: A string representing the subject of the email.
+        otp: A string representing the one-time password to be sent to the recipient.
+    Returns:
+        None
+    """
+
+    # Creating sendgrid client and email sender.
     send_grid = SendGridAPIClient(os.environ.get('SENDGRID_API_KEY'))
+    sender_email = os.environ.get('SENDER_EMAIL')
 
-    # Sending email to the user.
-    message = Mail(
-        from_email=os.environ.get('EMAIL_SENDER'),
-        to_emails=email,
-        subject=subject,
-        # TODO: Add html template.
-        html_content=f'<strong>OTP: {otp}, Expiry: 5 mins</strong>',
-    )
+    if send_grid and sender_email:
 
-    # NOTE: Suppressing the exception when an email fails.
-    with contextlib.suppress(Exception):
-        send_grid.send(message)
+        # send email with default password and unique id
+        template = await template_util.get_template('app/server/templates/forgot_password.html', otp_code=otp)
+
+        # Sending email to the user.
+        message = Mail(
+            from_email=sender_email,
+            to_emails=email,
+            subject=subject,
+            # TODO: Add html template.
+            html_content=template,
+        )
+
+        # NOTE: Suppressing the exception when an email fails.
+        with contextlib.suppress(Exception):
+            send_grid.send(message)
+    else:
+        print('########################')
+        print('SENDGRID_API_KEY and SENDER_EMAIL are not set')

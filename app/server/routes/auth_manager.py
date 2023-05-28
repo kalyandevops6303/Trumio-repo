@@ -95,6 +95,15 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
 
 @forgot_password_router.post('/user/forgot-password/verify')
 async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+    """
+    Perform a POST request to verify email via OTP.
+
+    ### Args:
+    - **request**: The request payload containing the user's email and verification code.
+    - **user_agent**: The user agent header.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the status code and the response data.
+    """
 
     data = await auth_manager.fp_verification_handler(request, user_agent)
 
@@ -105,6 +114,15 @@ async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest,
 async def forgot_password_change(
     request: Annotated[ForgotPasswordChangeRequest, Body()], token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT], enums.TokenType.RESET_PASSWORD))
 ) -> dict[str, Any]:
+    """
+    Handles the POST request to change the password of a user.
+
+    ### Args:
+    - **request**: Annotated instance representing the request body.
+    - **token**: Token obtained from the JWTAuthUser dependency.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the updated status and data (if any).
+    """
 
     data = await auth_manager.fp_change_handler(request, token)
 
