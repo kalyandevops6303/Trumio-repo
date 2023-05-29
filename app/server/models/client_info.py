@@ -49,7 +49,7 @@ class ClientInfoCreateDB(BaseModel):
     company_tagline: Optional[str] = ''
     company_industry: Optional[str] = ''
     company_strength: CompanyStrength = CompanyStrength.UPTO_HUNDRED
-    office_address: Optional[CurrentResidency]
+    office_address: Optional[CurrentResidency] = ''
     social_links: list[SocialLinks] = []
     project_area_of_interest: Interest = Interest
     currency_preference: Currency = Currency.USD
