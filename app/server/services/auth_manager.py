@@ -1,13 +1,9 @@
 import asyncio
-import contextlib
-import os
 from datetime import timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
 from pydantic import EmailStr
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail
 
 import app.server.database.core_data as core_service
 from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
@@ -18,6 +14,7 @@ from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, User
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, template_util, token_util
+from app.server.vendor.email import send_email
 
 
 async def create_email_otp(params: EmailCreateRequest) -> dict[str, Any]:
@@ -337,12 +334,12 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     return token_data
 
 
-async def fp_create_email_otp(email: str):
+async def fp_create_email_otp(email: EmailStr):
     """
     Creates a new email OTP (One-Time Password) for the given email address.
 
     Args:
-        email (str): The email address for which to create the OTP.
+        email: The email address for which to create the OTP.
     Returns:
         None
     """
@@ -361,8 +358,11 @@ async def fp_create_email_otp(email: str):
     # Create the new otp in the database
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
+    # send email with default password and unique id
+    template_body = await template_util.get_template('app/server/templates/forgot_password.html', otp_code=otp)
+
     # Send the email to the user with the otp.
-    await fp_send_email(email, 'Password Reset Request', otp)
+    await send_email([email], 'Trumio - Password Reset Request', template_body)
 
 
 async def fp_creation_handler(request: ForgotPasswordCreateRequest):
@@ -513,42 +513,3 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token: dict[st
             await core_service.update_one(Collections.ACCESS_TOKENS, data_filter={'_id': passport_exists['latest_reset_password_token_id'], 'is_deleted': False}, update={'$set': existing_token})
 
     return f'The password has been {action}'
-
-
-async def fp_send_email(email: EmailStr, subject: str, otp: str):
-    """
-    Send an email to the given email address using SendGrid API
-    with the provided subject and OTP.
-
-    Args:
-        email: A string representing the email address of the recipient.
-        subject: A string representing the subject of the email.
-        otp: A string representing the one-time password to be sent to the recipient.
-    Returns:
-        None
-    """
-
-    # Creating sendgrid client and email sender.
-    send_grid = SendGridAPIClient(os.environ.get('SENDGRID_API_KEY'))
-    sender_email = os.environ.get('SENDER_EMAIL')
-
-    if send_grid and sender_email:
-
-        # send email with default password and unique id
-        template = await template_util.get_template('app/server/templates/forgot_password.html', otp_code=otp)
-
-        # Sending email to the user.
-        message = Mail(
-            from_email=sender_email,
-            to_emails=email,
-            subject=subject,
-            # TODO: Add html template.
-            html_content=template,
-        )
-
-        # NOTE: Suppressing the exception when an email fails.
-        with contextlib.suppress(Exception):
-            send_grid.send(message)
-    else:
-        print('########################')
-        print('SENDGRID_API_KEY and SENDER_EMAIL are not set')
