@@ -15,3 +15,4 @@ class Collections:
     STATES = 'states'
     CITIES = 'cities'
     LANGUAGES = 'languages'
+    TALENT_ROLES = 'roles'

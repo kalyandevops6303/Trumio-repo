@@ -57,7 +57,7 @@ async def create_country_batch(params: list[CountryCreateRequest]) -> dict[str, 
     Returns:
         A list of dictionaries representing the created countries.
     """
-    countries_name_params = [country.name for country in params]
+    countries_name_params = list({country.name for country in params})
     countries_exists = await core_service.read_many(Collections.COUNTRIES, data_filter={'name': {'$in': countries_name_params}})
     countries_exists = [country['name'] for country in countries_exists]
     countries = [country for country in params if country.name not in countries_exists]
@@ -71,7 +71,7 @@ async def create_country_batch(params: list[CountryCreateRequest]) -> dict[str, 
                 countries_to_create.append(country)
                 countries_name.append(country['name'])
     else:
-        countries_to_create = countries
+        countries_to_create = [country.dict() for country in countries]
 
     create_countries = [CountryCreateDB(**country).dict() for country in countries_to_create]
 
