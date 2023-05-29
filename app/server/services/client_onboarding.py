@@ -33,7 +33,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
     if client_exists:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_CLIENT_EXISTS)
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
-    client_info = ClientInfoCreateDB(**client_data)
+    client_info = ClientInfoCreateDB(**client_data, email=user_details['email'])
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             client_info = await core_service.create_one(Collections.CLIENT_INFO, client_info)

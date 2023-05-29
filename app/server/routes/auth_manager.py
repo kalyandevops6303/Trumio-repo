@@ -3,7 +3,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends, status
 
 from app.server.middlewares.headers import get_user_agent
-from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest
+from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.otp_models import PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateRequest
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest
@@ -12,6 +12,8 @@ from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
+sign_in_router = APIRouter()
+forgot_password_router = APIRouter()
 
 
 @router.post('/talent/email/create-otp', summary='Creates a new otp for email verification')
@@ -56,7 +58,7 @@ async def create_password_user(params: PassportCreateRequest, _token=Depends(JWT
     return {'status': 'SUCCESS'}
 
 
-@router.post('/user/sign-in')
+@sign_in_router.post('/user/sign-in')
 async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     This function handles the sign-in request for users with email and password.
@@ -75,7 +77,7 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
     return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@router.post('/user/forgot-password/create')
+@forgot_password_router.post('/user/forgot-password/create')
 async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest, Body()]) -> dict[str, Any]:
     """
     Creates a forgot password request for a user and returns a dictionary
@@ -91,16 +93,37 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
     return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@router.post('/user/forgot-password/verify-and-change')
-async def forgot_password_change(request: Annotated[ForgotPasswordChangeRequest, Body()]) -> dict[str, Any]:
+@forgot_password_router.post('/user/forgot-password/verify')
+async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
-    Endpoint for handling forgot password verification and change.
+    Perform a POST request to verify email via OTP.
 
     ### Args:
-    - **request**: The request object containing the user's email.
+    - **request**: The request payload containing the user's email and verification code.
+    - **user_agent**: The user agent header.
     ### Returns:
-    - **dict[str, Any]**: A dictionary containing the status of the request and any associated data.
+    - **dict[str, Any]**: A dictionary containing the status code and the response data.
     """
-    data = await auth_manager.fp_verification_handler(request)
+
+    data = await auth_manager.fp_verification_handler(request, user_agent)
+
+    return {'status': status.HTTP_200_OK, 'data': data}
+
+
+@forgot_password_router.post('/user/forgot-password/change')
+async def forgot_password_change(
+    request: Annotated[ForgotPasswordChangeRequest, Body()], token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT], enums.TokenType.RESET_PASSWORD))
+) -> dict[str, Any]:
+    """
+    Handles the POST request to change the password of a user.
+
+    ### Args:
+    - **request**: Annotated instance representing the request body.
+    - **token**: Token obtained from the JWTAuthUser dependency.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the updated status and data (if any).
+    """
+
+    data = await auth_manager.fp_change_handler(request, token)
 
     return {'status': status.HTTP_200_OK, 'data': data}

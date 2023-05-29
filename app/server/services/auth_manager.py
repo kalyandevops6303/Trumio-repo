@@ -3,16 +3,18 @@ from datetime import timedelta
 from typing import Any
 
 from fastapi import HTTPException, status
+from pydantic import EmailStr
 
 import app.server.database.core_data as core_service
-from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest
+from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB, UserUpdateDB
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
-from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, token_util
+from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, template_util, token_util
+from app.server.vendor.email import send_email
 
 
 async def create_email_otp(params: EmailCreateRequest) -> dict[str, Any]:
@@ -279,6 +281,27 @@ async def create_tokens(user_id: str, user_type: enums.Role, user_agent: dict[st
     return await core_service.create_one(Collections.ACCESS_TOKENS, token_data)
 
 
+async def create_reset_password_token(user_id: str, user_type: enums.Role, user_agent: dict[str, Any]):
+    """
+    Creates a JWT reset password token for a user with the given user ID, user type, and user agent.
+    The token is valid for 5 minutes and is of type 'RESET_PASSWORD'.
+
+    Args:
+        user_id: The ID of the user for whom the token is being created.
+        user_type: The type of the user (e.g., 'admin', 'user').
+        user_agent: A dictionary containing user agent information.
+    Returns:
+        UserTokensCreateDB: A new 'UserTokensCreateDB' object representing the reset password token data.
+    """
+
+    payload = {'user_id': user_id, 'user_type': user_type}
+    (rp_token, rp_token_expires) = token_util.create_jwt_token(payload, timedelta(minutes=5), token_type=enums.TokenType.RESET_PASSWORD)
+    token_data = {'user_id': user_id, 'user_type': user_type, 'reset_password_token': rp_token, 'reset_password_token_expires': rp_token_expires, 'metadata': user_agent}
+    token_data = UserTokensCreateDB(**token_data)
+    # TODO: Change ACCESS_TOKENS to USER_TOKENS
+    return await core_service.create_one(Collections.ACCESS_TOKENS, token_data)
+
+
 async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
     """
     A handler function that processes a user's email and password
@@ -290,103 +313,111 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     Returns:
         dict[str, Any]: A dictionary containing information about the generated tokens.
     """
+
     # Search for user's email in the "users" collection
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+
     # Search for the user's passport from the "passport" collection
     existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
     if not existing_passport:
         raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
+
     # Check the password received from the user input and compare it with the one stored in the passport collection
     password_utils.check_password(params.password, existing_passport['password'])
     token_data = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
+
     # Registering latest login date in the background
     asyncio.create_task(core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'last_login': date_utils.get_current_timestamp()}}))
 
     return token_data
 
 
-async def fp_create_email_otp(email: str):
+async def fp_create_email_otp(email: EmailStr):
     """
     Creates a new email OTP (One-Time Password) for the given email address.
 
     Args:
-        email (str): The email address for which to create the OTP.
+        email: The email address for which to create the OTP.
     Returns:
         None
     """
+
     # Search for the user's email from the "email_otp" collection which is False
     existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
     if existing_otp:
         existing_otp['is_used'] = True
         await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+
     # Create the OTP with 5 minutes as the expiry
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
     otp_data = {'email': email, 'code': otp, 'is_used': False, 'expiry': otp_expiry}
     otp_data = EmailOtpCreateDB(**otp_data)
 
-    # TODO: Email / Phone Messaging service has to be integrated
-
     # Create the new otp in the database
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
+    # send email with default password and unique id
+    template_body = await template_util.get_template('app/server/templates/forgot_password.html', otp_code=otp)
 
-async def fp_creation_handler(request: ForgotPasswordCreateRequest) -> str:
+    # Send the email to the user with the otp.
+    await send_email([email], 'Trumio - Password Reset Request', template_body)
+
+
+async def fp_creation_handler(request: ForgotPasswordCreateRequest):
     """
-    Handles the creation of a forgot password request.
+    Handles a request to create a forgot password OTP.
 
     Args:
-        request (ForgotPasswordRequest): The request object containing the user's email.
-    Returns:
-        str: A message confirming that an OTP has been sent to the user's email.
+        request: A ForgotPasswordCreateRequest object containing the request information.
     Raises:
-        HTTPException:
-            - status.HTTP_404_NOT_FOUND: If the user does not exist.
-            - status.HTTP_403_FORBIDDEN: If the user signed up via Google or Facebook authentication.
+        HTTPException: If the user is not found or signed up with a different oauth provider.
+    Returns:
+        str: A string message indicating that the OTP has been sent to the user's email.
     """
-    # Initializations
-    # -----------
+
+    # Initializations.
     fp_data = request.dict()
     email = fp_data.get('email')
-    # -----------
-    # Search for user's instance using either email / phone
+
+    # Search for user's instance using either email / phone.
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': email, 'is_deleted': False})
-    # Check if the user exists
+
+    # Check if the user exists.
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
-    # Check if the user is signed up via google / facebook auth
+
+    # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
 
-    # Generate OTP
+    # Generate OTP.
     await fp_create_email_otp(email)
 
     return f"OTP has been sent to {existing_user['email']}"
 
 
-async def fp_verification_handler(request: ForgotPasswordChangeRequest) -> str:
+async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_agent: dict[str, Any]):
     """
-    Handles the verification of the OTP code sent to the user's email and updates the user's passport.
+    Handles the verification of a forgot password request.
+    Validates the OTP sent to the user's email and
+    generates a new reset password token for the user.
 
     Args:
-        request (ForgotPasswordRequest): The request object containing the user's email.
-        code (str): The OTP code sent to the user's email.
-        passport_from_user (str): The user's new password.
+        request: A `ForgotPasswordVerifyRequest` object containing user's email and OTP code.
+        user_agent: A dictionary containing user agent information.
     Returns:
-        str: A string containing a success message if the passport update was successful.
+        Dict[str, Any]: A dictionary containing the reset password token data.
     Raises:
-        HTTPException: If the OTP does not exist, has been used, or is invalid.
-        HTTPException: If the OTP has expired.
-        HTTPException: If the user does not exist.
+        HTTPException 404: If the OTP does not exist in the database or the user with the email does not exist.
+        HTTPException 400: If the OTP has already been used or it is invalid or expired.
     """
+
     # Initializations
-    # -----------
     fp_data = request.dict()
     email = fp_data.get('email')
     code = fp_data.get('code')
-    password = fp_data.get('password')
-    # -----------
 
     # Reading from user's and otp collections
     existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
@@ -405,22 +436,80 @@ async def fp_verification_handler(request: ForgotPasswordChangeRequest) -> str:
     # Indicates successful OTP verification
     async with await core_service.get_session() as session:
         async with session.start_transaction():
+
             # Check if the OTP has expired or not
             if date_utils.has_expired(existing_otp['expiry']):
                 await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
                 raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
+
             # For getting user id
             existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': email, 'is_deleted': False})
             if not existing_user:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
-            # Get the passport data
-            passport_data = await core_service.read_one(Collections.USERS, data_filter={'user_id': existing_user['_id'], 'is_deleted': False})
-            hashed_password = crypto_utils.sha256(password)
-            passport_data = {'user_id': existing_user['user_id'], 'password': hashed_password}
-            passport_data = PassportUpdateDB(**passport_data)
-            # Update the passport
-            await core_service.update_one(Collections.PASSPORT, existing_user['_id'], update={'$set': passport_data})
-            # Invalidate email OTP
+
+            # Generate new reset password token
+            reset_password_token_data = await create_reset_password_token(existing_user['_id'], existing_user['user_type'], user_agent)
+
+            # Update the latest active reset password token id in passport collection.
+            await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': {'latest_reset_password_token_id': reset_password_token_data['_id']}})
+
+            # Invalidate email OTP in the database so that it can't be used again.
             await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
-    return f"Passport has been updated for {existing_user['email']}"
+    return reset_password_token_data
+
+
+async def fp_change_handler(request: ForgotPasswordChangeRequest, token: dict[str, Any]):
+    """
+    Handles the forgot password change request.
+
+    Args:
+        request: The forgot password change request.
+        token: The JWT token for authorization.
+    Returns:
+        str: A string indicating whether a password was created or updated.
+    """
+
+    # Initializations.
+    action = ''
+    fp_data = request.dict()
+    new_password = fp_data.get('new_password')
+
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+
+            # Check if the user exists with user_id from token.
+            existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
+            if not existing_user:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+
+            # Hash the new password using sha256.
+            hashed_password = crypto_utils.sha256(new_password)
+
+            # Common password data for creation and updation.
+            passport_data = {'user_id': existing_user['_id'], 'password': hashed_password}
+
+            # Get the existing passport data.
+            passport_exists = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id'], 'is_deleted': False})
+
+            # If passport data is not found, create it.
+            if not passport_exists:
+                passport_data = PassportCreateDB(**passport_data, user_type=existing_user['user_type'])
+                passport_exists = await core_service.create_one(Collections.PASSPORT, passport_data)
+                action = 'created'
+            else:
+                # Update the passport in the database.
+                passport_data = PassportUpdateDB(**passport_data)
+                passport_exists = await core_service.update_one(
+                    Collections.PASSPORT, data_filter={'user_id': existing_user['_id'], 'is_deleted': False}, update={'$set': passport_data.dict(exclude_none=True)}
+                )
+                action = 'updated'
+
+            # Invalidate the token after using 1 time.
+            existing_token = await core_service.read_one(Collections.ACCESS_TOKENS, data_filter={'_id': passport_exists['latest_reset_password_token_id'], 'is_deleted': False})
+            if not existing_token:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_TOKEN_USED_ONCE)
+            existing_token['is_deleted'] = True
+            await core_service.update_one(Collections.ACCESS_TOKENS, data_filter={'_id': passport_exists['latest_reset_password_token_id'], 'is_deleted': False}, update={'$set': existing_token})
+
+    return f'The password has been {action}'
