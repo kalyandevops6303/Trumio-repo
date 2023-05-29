@@ -12,12 +12,14 @@ from app.server.logger.custom_logger import logger
 from app.server.middlewares.exceptions import ExceptionHandlerMiddleware
 from app.server.middlewares.request_gzip import GzipRoute
 from app.server.middlewares.tracker import RequestsTrackerMiddleware
+from app.server.routes.admin import router as ADMIN_ROUTER
 from app.server.routes.auth_manager import forgot_password_router
 from app.server.routes.auth_manager import router as AUTH_MANAGER_ROUTER
 from app.server.routes.auth_manager import sign_in_router
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
+from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
+from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.social_auth import router as social_auth_router
-from app.server.routes.talent_details import router as TALENT_DETAILS_ROUTER
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
 from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
@@ -36,7 +38,9 @@ app.include_router(sign_in_router, tags=['Sign In Flow'], prefix='/api/v1')
 app.include_router(forgot_password_router, tags=['Forgot Password Flow'], prefix='/api/v1')
 app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding'], prefix='/api/v1')
-app.include_router(TALENT_DETAILS_ROUTER, tags=['Talent Details'], prefix='/api/v1')
+app.include_router(LOCATION_DATA_ROUTER, tags=['Location Data'], prefix='/api/v1/static')
+app.include_router(LANGUAGE_DATA_ROUTER, tags=['Language Data'], prefix='/api/v1/static')
+app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 
 # add middlewares
 app.add_middleware(GZipMiddleware, minimum_size=1000)

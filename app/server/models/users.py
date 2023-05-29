@@ -14,6 +14,14 @@ class EmailCreateRequest(BaseModel):
 class EmailVerifyRequest(BaseModel):
     email: EmailStr
     code: str
+    user_type: Role
+
+
+class SuperAdminCreateRequest(BaseModel):
+    email: EmailStr
+    country_code: str
+    phone: str
+    password: str
 
 
 class UserUpdateRequest(BaseModel):
@@ -33,7 +41,7 @@ class UserCreateDB(BaseModel):
     user_type: Role
     email_verified: bool = False
     phone_verified: bool = False
-    checkpoint: Checkpoint = Checkpoint.MOBILE_VERIFICATION
+    checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD
     oauth_type: OAuthType = OAuthType.NONE
     account_status: AccountStatus = AccountStatus.ACTIVE
 
@@ -46,3 +54,4 @@ class UserUpdateDB(BaseModel):
     email_verified: Optional[bool]
     phone_verified: Optional[bool]
     checkpoint: Optional[Checkpoint]
+    is_deleted: Optional[bool]
