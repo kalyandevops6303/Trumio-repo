@@ -72,6 +72,8 @@ class TalentInfoUpdateRequest(BaseModel):
     work_experience: Optional[int]
     social_links: Optional[list[SocialLinks]]
     availability: Optional[UsersAvailabilityUpdateDB]
+    rating: Optional[float]
+    projects_worked_on_count: Optional[int]
 
 
 class TalentInfoCreateDB(BaseModel):
@@ -92,6 +94,8 @@ class TalentInfoCreateDB(BaseModel):
     hourly_rate: float = 0.0
     work_experience: Optional[int] = 0
     social_links: Optional[list[SocialLinks]] = []
+    rating: float = 0.0
+    projects_worked_on_count: int = 0
 
 
 class TalentInfoUpdateDB(BaseModel):
@@ -110,3 +114,5 @@ class TalentInfoUpdateDB(BaseModel):
     hourly_rate: Optional[float]
     work_experience: Optional[int]
     social_links: Optional[list[SocialLinks]]
+    rating: Optional[float]
+    projects_worked_on_count: Optional[int]
