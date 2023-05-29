@@ -1,5 +1,6 @@
 aiofiles==23.1.0
 aioredis==2.0.1
+azure-storage-blob==12.16.0
 # Faker==17.0.0
 fastapi[all]==0.95.2
 firebase-admin==6.1.0
