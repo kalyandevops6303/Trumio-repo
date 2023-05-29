@@ -14,3 +14,4 @@ class Collections:
     COUNTRIES = 'countries'
     STATES = 'states'
     CITIES = 'cities'
+    LANGUAGES = 'languages'

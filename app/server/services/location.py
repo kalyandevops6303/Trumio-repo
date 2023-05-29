@@ -47,6 +47,37 @@ async def create_country(params: CountryCreateRequest) -> dict[str, Any]:
     return await core_service.create_one(Collections.COUNTRIES, country)
 
 
+async def create_country_batch(params: list[CountryCreateRequest]) -> dict[str, Any]:
+    """
+    Asynchronously creates multiple countries in the database.
+
+    Args:
+        params: A list of CountryCreateRequest objects representing the countries to be created.
+
+    Returns:
+        A list of dictionaries representing the created countries.
+    """
+    countries_name_params = [country.name for country in params]
+    countries_exists = await core_service.read_many(Collections.COUNTRIES, data_filter={'name': {'$in': countries_name_params}})
+    countries_exists = [country['name'] for country in countries_exists]
+    countries = [country for country in params if country.name not in countries_exists]
+    # remove duplicate entries present in the request
+    countries_to_create = []
+    if len(countries_name_params) < len(params):
+        countries_name = []
+        for country in countries:
+            country = country.dict()
+            if country['name'] not in countries_name:
+                countries_to_create.append(country)
+                countries_name.append(country['name'])
+    else:
+        countries_to_create = countries
+
+    create_countries = [CountryCreateDB(**country).dict() for country in countries_to_create]
+
+    return await core_service.create_many(Collections.COUNTRIES, create_countries)
+
+
 async def get_all_countries() -> list[dict[str, Any]]:
     """
     Retrieves all countries from the database asynchronously.
@@ -126,6 +157,36 @@ async def create_state(params: StateCreateRequest) -> dict[str, Any]:
     state = StateCreateDB(**params.dict(exclude_none=True))
 
     return await core_service.create_one(Collections.STATES, state)
+
+
+async def create_state_batch(params: list[StateCreateRequest]) -> dict[str, Any]:
+    """
+    Create multiple state documents in the database.
+
+    Args:
+        states: A list of StateCreateRequest objects representing the states to be created.
+
+    Returns:
+        A dictionary containing the result of the create operation.
+        The keys of the dictionary are the IDs of the created states.
+    """
+    states_names_params = list({state.name for state in params})
+    states_exists = await core_service.read_many(Collections.STATES, data_filter={'name': {'$in': states_names_params}})
+    states = [state for state in params if state.name not in states_exists]
+    states_to_create = []
+    if len(states_names_params) < len(states):
+        states_names = []
+        for state in states:
+            state = state.dict()
+            if state['name'] not in states_names:
+                states_to_create.append(state)
+                states_names.append(state['name'])
+    else:
+        states_to_create = [state.dict() for state in states]
+
+    states_create = [StateCreateDB(**state).dict() for state in states_to_create]
+
+    return await core_service.create_many(Collections.STATES, states_create)
 
 
 async def get_all_states_of_a_country(country_id: str) -> list[dict[str, Any]]:
@@ -214,6 +275,36 @@ async def create_city(params: CityCreateRequest) -> dict[str, Any]:
     city = CityCreateDB(**params.dict(exclude_none=True))
 
     return await core_service.create_one(Collections.CITIES, city)
+
+
+async def create_city_batch(params: list[CityCreateRequest]) -> dict[str, Any]:
+    """
+    Create multiple city documents in the database.
+
+    Args:
+        cities: A list of CityCreateRequest objects representing the cities to be created.
+
+    Returns:
+        A dictionary containing the result of the create operation.
+        The keys of the dictionary are the IDs of the created cities.
+    """
+    city_names_params = list({city.name for city in params})
+    cities_exists = await core_service.read_many(Collections.CITIES, data_filter={'name': {'$in': city_names_params}})
+    cities = [city for city in params if city.name not in cities_exists]
+    cities_to_create = []
+    if len(city_names_params) < len(cities):
+        city_names = []
+        for city in cities:
+            city = city.dict()
+            if city['name'] not in city_names:
+                cities_to_create.append(city)
+                city_names.append(city['name'])
+    else:
+        cities_to_create = [city.dict() for city in cities]
+
+    cities_create = [CityCreateDB(**city).dict() for city in cities_to_create]
+
+    return await core_service.create_many(Collections.CITIES, cities_create)
 
 
 async def get_all_cities_of_a_state(state_id: str) -> list[dict[str, Any]]:

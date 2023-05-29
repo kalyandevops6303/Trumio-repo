@@ -28,11 +28,9 @@ async def create_country(params: CountryCreateRequest, _token=Depends(JWTAuthUse
 
 @router.post('/batch-country', summary='Creates a new batch of countries')
 async def create_country_batch(params: CountryBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data_to_return: list[dict[str, Any]] = []
-    for country in params.countries:
-        data = await location.create_country(country)
-        data_to_return.append(data)
-    return {'data': data_to_return, 'status': 'SUCCESS'}
+    countries = params.countries
+    data = await location.create_country_batch(countries)
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.get('/country', summary='Gets all countries')
@@ -60,14 +58,11 @@ async def create_state(params: StateCreateRequest, _token=Depends(JWTAuthUser([R
 
 @router.post('/batch-state', summary='Creates a new batch of states')
 async def create_state_batch(params: StateBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data_to_return: list[dict[str, Any]] = []
-    for state in params.states:
-        data = await location.create_state(state)
-        data_to_return.append(data)
-    return {'data': data_to_return, 'status': 'SUCCESS'}
+    data = await location.create_state_batch(params.states)
+    return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/state/{country_id}', summary='Gets all states')
+@router.get('/state/{country_id}', summary='Gets all states in a country')
 async def get_all_states(country_id: str) -> list[dict[str, Any]]:
     return await location.get_all_states_of_a_country(country_id)
 
@@ -92,11 +87,13 @@ async def create_city(params: CityCreateRequest, _token=Depends(JWTAuthUser([Rol
 
 @router.post('/batch-city', summary='Creates a new batch of cities')
 async def create_city_batch(params: CityBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data_to_return: list[dict[str, Any]] = []
-    for city in params.cities:
-        data = await location.create_city(city)
-        data_to_return.append(data)
-    return {'data': data_to_return, 'status': 'SUCCESS'}
+    data = await location.create_city_batch(params.cities)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/city/{state_id}', summary='Gets all cities in a state')
+async def get_all_cities(state_id: str) -> list[dict[str, Any]]:
+    return await location.get_all_cities_of_a_state(state_id)
 
 
 @router.put('/city', summary='Updates a city')

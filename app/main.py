@@ -15,6 +15,7 @@ from app.server.middlewares.tracker import RequestsTrackerMiddleware
 from app.server.routes.admin import router as ADMIN_ROUTER
 from app.server.routes.auth_manager import router as AUTH_MANAGER_ROUTER
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
+from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.social_auth import router as social_auth_router
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
@@ -34,6 +35,7 @@ app.include_router(AUTH_MANAGER_ROUTER, tags=['Authentication'], prefix='/api/v1
 app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding'], prefix='/api/v1')
 app.include_router(LOCATION_DATA_ROUTER, tags=['Location Data'], prefix='/api/v1/static')
+app.include_router(LANGUAGE_DATA_ROUTER, tags=['Language Data'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 
 # add middlewares
