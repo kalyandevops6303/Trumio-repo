@@ -12,7 +12,7 @@ from app.server.static.enums import OAuthType
 router = APIRouter()
 
 
-@router.post('/social-auth/{provider}')
+@router.post('/user/social-auth/{provider}')
 async def social_auth(provider: Annotated[OAuthType, Path()], token_payload: Annotated[UserTokensCreateSocialRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]):
     """
     A function that handles social authentication / authorization for a given provider.

@@ -13,6 +13,9 @@ class ForgotPasswordCreateRequest(BaseModel):
     email: EmailStr
 
 
-class ForgotPasswordChangeRequest(ForgotPasswordCreateRequest):
+class ForgotPasswordVerifyRequest(ForgotPasswordCreateRequest):
     code: str
-    password: str
+
+
+class ForgotPasswordChangeRequest(BaseModel):
+    new_password: constr(min_length=5, max_length=30, strip_whitespace=True)
