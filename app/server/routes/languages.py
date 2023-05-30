@@ -12,14 +12,14 @@ router = APIRouter()
 
 @router.post('/language/create', summary='Creates a new language')
 async def create_language(params: LanguageCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await languages.create_language(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await languages.create_language(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.post('/language/batch-create', summary='Crateas a batch of languages')
 async def create_lanuage_batch(params: list[LanguageCreateRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await languages.create_language_batch(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await languages.create_language_batch(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.get('/language/all', summary='Gets all languages')

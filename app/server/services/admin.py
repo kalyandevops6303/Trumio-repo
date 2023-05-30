@@ -10,7 +10,7 @@ from app.server.static.collections import Collections
 from app.server.utils import crypto_utils
 
 
-async def create_super_admin(params: SuperAdminCreateRequest) -> dict[str, Any]:
+async def create_super_admin(params: SuperAdminCreateRequest):
 
     email_exists = await core_service.read_one(Collections.USERS, {'email': params.email})
     if email_exists:

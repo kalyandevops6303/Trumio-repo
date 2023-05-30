@@ -21,7 +21,7 @@ from app.server.static import localization
 from app.server.static.collections import Collections
 
 
-async def create_country(params: CountryCreateRequest) -> dict[str, Any]:
+async def create_country(params: CountryCreateRequest):
     """
     Creates a new country in the database.
 
@@ -44,10 +44,10 @@ async def create_country(params: CountryCreateRequest) -> dict[str, Any]:
 
     country = CountryCreateDB(**country)
 
-    return await core_service.create_one(Collections.COUNTRIES, country)
+    await core_service.create_one(Collections.COUNTRIES, country)
 
 
-async def create_country_batch(params: list[CountryCreateRequest]) -> dict[str, Any]:
+async def create_country_batch(params: list[CountryCreateRequest]):
     """
     Asynchronously creates multiple countries in the database.
 
@@ -75,7 +75,7 @@ async def create_country_batch(params: list[CountryCreateRequest]) -> dict[str, 
 
     create_countries = [CountryCreateDB(**country).dict() for country in countries_to_create]
 
-    return await core_service.create_many(Collections.COUNTRIES, create_countries)
+    await core_service.create_many(Collections.COUNTRIES, create_countries)
 
 
 async def get_all_countries() -> list[dict[str, Any]]:
@@ -128,10 +128,11 @@ async def delete_country(country_id: str):
     if not country or country['is_deleted']:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
-    await core_service.delete_one(Collections.COUNTRIES, data_filter={'_id': country_id})
+    country_update = {'is_deleted': True}
+    await core_service.update_one(Collections.COUNTRIES, data_filter={'_id': country_id}, update={'$set': country_update})
 
 
-async def create_state(params: StateCreateRequest) -> dict[str, Any]:
+async def create_state(params: StateCreateRequest):
     """
     Asynchronously creates a new state in the database.
 
@@ -156,10 +157,10 @@ async def create_state(params: StateCreateRequest) -> dict[str, Any]:
 
     state = StateCreateDB(**params.dict(exclude_none=True))
 
-    return await core_service.create_one(Collections.STATES, state)
+    await core_service.create_one(Collections.STATES, state)
 
 
-async def create_state_batch(params: list[StateCreateRequest]) -> dict[str, Any]:
+async def create_state_batch(params: list[StateCreateRequest]):
     """
     Create multiple state documents in the database.
 
@@ -186,7 +187,7 @@ async def create_state_batch(params: list[StateCreateRequest]) -> dict[str, Any]
 
     states_create = [StateCreateDB(**state).dict() for state in states_to_create]
 
-    return await core_service.create_many(Collections.STATES, states_create)
+    await core_service.create_many(Collections.STATES, states_create)
 
 
 async def get_all_states_of_a_country(country_id: str) -> list[dict[str, Any]]:
@@ -240,10 +241,11 @@ async def delete_state(state_id: str):
     if not state or state['is_deleted']:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_STATE_NOT_FOUND)
 
-    await core_service.delete_one(Collections.STATES, data_filter={'_id': state_id})
+    state_update = {'is_deleted': True}
+    await core_service.update_one(Collections.STATES, data_filter={'_id': state_id}, update={'$set': state_update})
 
 
-async def create_city(params: CityCreateRequest) -> dict[str, Any]:
+async def create_city(params: CityCreateRequest):
     """
     Create a new city in the database.
 
@@ -274,10 +276,10 @@ async def create_city(params: CityCreateRequest) -> dict[str, Any]:
 
     city = CityCreateDB(**params.dict(exclude_none=True))
 
-    return await core_service.create_one(Collections.CITIES, city)
+    await core_service.create_one(Collections.CITIES, city)
 
 
-async def create_city_batch(params: list[CityCreateRequest]) -> dict[str, Any]:
+async def create_city_batch(params: list[CityCreateRequest]):
     """
     Create multiple city documents in the database.
 
@@ -304,7 +306,7 @@ async def create_city_batch(params: list[CityCreateRequest]) -> dict[str, Any]:
 
     cities_create = [CityCreateDB(**city).dict() for city in cities_to_create]
 
-    return await core_service.create_many(Collections.CITIES, cities_create)
+    await core_service.create_many(Collections.CITIES, cities_create)
 
 
 async def get_all_cities_of_a_state(state_id: str) -> list[dict[str, Any]]:
@@ -360,4 +362,5 @@ async def delete_city(city_id: str):
     if not city or city['is_deleted']:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_CITY_NOT_FOUND)
 
-    await core_service.delete_one(Collections.CITIES, data_filter={'_id': city_id})
+    update = {'is_deleted': True}
+    await core_service.update_one(Collections.CITIES, data_filter={'_id': city_id}, update={'$set': update})

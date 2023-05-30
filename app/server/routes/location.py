@@ -22,15 +22,15 @@ router = APIRouter()
 
 @router.post('/country', summary='Creates a new country')
 async def create_country(params: CountryCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.create_country(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await location.create_country(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.post('/batch-country', summary='Creates a new batch of countries')
 async def create_country_batch(params: CountryBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
     countries = params.countries
-    data = await location.create_country_batch(countries)
-    return {'data': data, 'status': 'SUCCESS'}
+    await location.create_country_batch(countries)
+    return {'status': 'SUCCESS'}
 
 
 @router.get('/country', summary='Gets all countries')
@@ -52,14 +52,14 @@ async def delete_country(country_id: str, _token=Depends(JWTAuthUser([Role.TALEN
 
 @router.post('/state', summary='Creates a new state')
 async def create_state(params: StateCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.create_state(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await location.create_state(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.post('/batch-state', summary='Creates a new batch of states')
 async def create_state_batch(params: StateBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.create_state_batch(params.states)
-    return {'data': data, 'status': 'SUCCESS'}
+    await location.create_state_batch(params.states)
+    return {'status': 'SUCCESS'}
 
 
 @router.get('/state/{country_id}', summary='Gets all states in a country')
@@ -81,14 +81,14 @@ async def delete_state(state_id: str, _token=Depends(JWTAuthUser([Role.TALENT, R
 
 @router.post('/city', summary='Creates a new city')
 async def create_city(params: CityCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.create_city(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await location.create_city(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.post('/batch-city', summary='Creates a new batch of cities')
 async def create_city_batch(params: CityBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.create_city_batch(params.cities)
-    return {'data': data, 'status': 'SUCCESS'}
+    await location.create_city_batch(params.cities)
+    return {'status': 'SUCCESS'}
 
 
 @router.get('/city/{state_id}', summary='Gets all cities in a state')

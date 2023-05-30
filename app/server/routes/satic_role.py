@@ -12,14 +12,14 @@ router = APIRouter()
 
 @router.post('/talent-role', summary='Creates a new talent role')
 async def create_talent_role(params: CreateRoleRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await static_role.create_talent_role(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await static_role.create_talent_role(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.post('/batch-talent-role', summary='Creates a new batch of talent roles')
 async def create_talent_role_batch(params: list[CreateRoleRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await static_role.create_talent_role_batch(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await static_role.create_talent_role_batch(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.get('/talent-role', summary='Gets all talent roles')

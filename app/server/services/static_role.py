@@ -8,7 +8,7 @@ from app.server.static import localization
 from app.server.static.collections import Collections
 
 
-async def create_talent_role(params: CreateRoleRequest) -> dict[str, Any]:
+async def create_talent_role(params: CreateRoleRequest):
     """
     Creates a new talent role in the database.
 
@@ -34,7 +34,7 @@ async def create_talent_role(params: CreateRoleRequest) -> dict[str, Any]:
     return await core_service.create_one(Collections.TALENT_ROLES, talent_role)
 
 
-async def create_talent_role_batch(params: list[CreateRoleRequest]) -> dict[str, Any]:
+async def create_talent_role_batch(params: list[CreateRoleRequest]):
     """
     Creates a new batch of talent roles in the database.
 

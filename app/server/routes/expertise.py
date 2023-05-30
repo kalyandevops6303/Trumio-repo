@@ -12,14 +12,14 @@ router = APIRouter()
 
 @router.post('/skills/create', summary='Creates a new skill')
 async def create_education_skill(params: SkillsCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await expertise.create_skill(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await expertise.create_skill(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.post('/skills/batch-create', summary='Crateas a batch of skills')
 async def create_skills_batch(params: list[SkillsCreateRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await expertise.create_skill_batch(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await expertise.create_skill_batch(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.get('/skills/all', summary='Gets all skills')
@@ -42,8 +42,8 @@ async def delete_education_institute(skill_id: str, _token=Depends(JWTAuthUser([
 
 @router.post('/tools/create', summary='Creates a new tools')
 async def create_tools(params: ToolsCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await expertise.create_tool(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await expertise.create_tool(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.post('/tools/batch-create', summary='Crateas a batch of tools')

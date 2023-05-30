@@ -8,7 +8,7 @@ from app.server.static import localization
 from app.server.static.collections import Collections
 
 
-async def create_language(params: LanguageCreateRequest) -> dict[str, Any]:
+async def create_language(params: LanguageCreateRequest):
     """
     Creates a new language in the database.
 
@@ -31,10 +31,10 @@ async def create_language(params: LanguageCreateRequest) -> dict[str, Any]:
 
     language = LanguageCreateDB(**language)
 
-    return await core_service.create_one(Collections.LANGUAGES, language)
+    await core_service.create_one(Collections.LANGUAGES, language)
 
 
-async def create_language_batch(params: list[LanguageCreateRequest]) -> dict[str, Any]:
+async def create_language_batch(params: list[LanguageCreateRequest]):
     """
     Creates a batch of language objects in the database.
 
@@ -62,7 +62,7 @@ async def create_language_batch(params: list[LanguageCreateRequest]) -> dict[str
 
     create_languages = [LanguageCreateDB(**language).dict() for language in languages_to_create]
 
-    return await core_service.create_many(Collections.LANGUAGES, create_languages)
+    await core_service.create_many(Collections.LANGUAGES, create_languages)
 
 
 async def get_all_language() -> list[dict[str, Any]]:

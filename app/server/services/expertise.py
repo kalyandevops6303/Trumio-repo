@@ -8,7 +8,7 @@ from app.server.static import localization
 from app.server.static.collections import Collections
 
 
-async def create_skill(params: SkillsCreateRequest) -> dict[str, Any]:
+async def create_skill(params: SkillsCreateRequest):
     """
     Creates a new skill in the database.
 
@@ -31,10 +31,10 @@ async def create_skill(params: SkillsCreateRequest) -> dict[str, Any]:
 
     skill_to_create = SkillsCreateDB(**skill)
 
-    return await core_service.create_one(Collections.SKILLS, skill_to_create)
+    await core_service.create_one(Collections.SKILLS, skill_to_create)
 
 
-async def create_skill_batch(params: list[SkillsCreateRequest]) -> dict[str, Any]:
+async def create_skill_batch(params: list[SkillsCreateRequest]):
     """
     Creates a batch of skills objects in the database.
 
@@ -62,7 +62,7 @@ async def create_skill_batch(params: list[SkillsCreateRequest]) -> dict[str, Any
 
     create_skills = [SkillsCreateDB(**skill).dict() for skill in skills_to_create]
 
-    return await core_service.create_many(Collections.SKILLS, create_skills)
+    await core_service.create_many(Collections.SKILLS, create_skills)
 
 
 async def get_all_skills() -> list[dict[str, Any]]:
@@ -139,7 +139,7 @@ async def create_tool(params: ToolsCreateRequest) -> dict[str, Any]:
     return await core_service.create_one(Collections.TOOLS, tool_to_create)
 
 
-async def create_tool_batch(params: list[ToolsCreateRequest]) -> dict[str, Any]:
+async def create_tool_batch(params: list[ToolsCreateRequest]):
     """
     Creates a batch of tool objects in the database.
 
@@ -167,7 +167,7 @@ async def create_tool_batch(params: list[ToolsCreateRequest]) -> dict[str, Any]:
 
     create_tools = [ToolsCreateDB(**tool).dict() for tool in tools_to_create]
 
-    return await core_service.create_many(Collections.TOOLS, create_tools)
+    await core_service.create_many(Collections.TOOLS, create_tools)
 
 
 async def get_all_tools() -> list[dict[str, Any]]:

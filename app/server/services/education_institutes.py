@@ -17,7 +17,7 @@ from app.server.static import localization
 from app.server.static.collections import Collections
 
 
-async def create_education_institute(params: InstituteCreateRequest) -> dict[str, Any]:
+async def create_education_institute(params: InstituteCreateRequest):
     """
     Creates a new education institute in the database.
 
@@ -40,10 +40,10 @@ async def create_education_institute(params: InstituteCreateRequest) -> dict[str
 
     education_institute_to_create = InstituteCreateDB(**education_institute)
 
-    return await core_service.create_one(Collections.EDUCATION_INSTITUTES, education_institute_to_create)
+    await core_service.create_one(Collections.EDUCATION_INSTITUTES, education_institute_to_create)
 
 
-async def create_education_institute_batch(params: list[InstituteCreateRequest]) -> dict[str, Any]:
+async def create_education_institute_batch(params: list[InstituteCreateRequest]):
     """
     Creates a batch of education institutes objects in the database.
 
@@ -71,7 +71,7 @@ async def create_education_institute_batch(params: list[InstituteCreateRequest])
 
     create_institutes = [InstituteCreateDB(**institute).dict() for institute in institutes_to_create]
 
-    return await core_service.create_many(Collections.EDUCATION_INSTITUTES, create_institutes)
+    await core_service.create_many(Collections.EDUCATION_INSTITUTES, create_institutes)
 
 
 async def get_all_education_institutes() -> list[dict[str, Any]]:
@@ -123,7 +123,7 @@ async def delete_education_institute(institute_id: str):
     await core_service.delete_one(Collections.EDUCATION_INSTITUTES, data_filter={'_id': institute_id})
 
 
-async def create_education(params: EducationCreateRequest) -> dict[str, Any]:
+async def create_education(params: EducationCreateRequest):
     """
     Creates a new education  in the database.
 
@@ -145,10 +145,10 @@ async def create_education(params: EducationCreateRequest) -> dict[str, Any]:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_EDUCATION_ALREADY_EXISTS)
 
     education_to_create = EducationCreateDB(**education)
-    return await core_service.create_one(Collections.EDUCATION, education_to_create)
+    await core_service.create_one(Collections.EDUCATION, education_to_create)
 
 
-async def create_education_batch(params: list[EducationCreateRequest]) -> dict[str, Any]:
+async def create_education_batch(params: list[EducationCreateRequest]):
     """
     Creates a batch of education objects in the database.
 
@@ -176,7 +176,7 @@ async def create_education_batch(params: list[EducationCreateRequest]) -> dict[s
 
     create_educations = [EducationCreateDB(**education).dict() for education in educations_to_create]
 
-    return await core_service.create_many(Collections.EDUCATION, create_educations)
+    await core_service.create_many(Collections.EDUCATION, create_educations)
 
 
 async def get_all_education() -> list[dict[str, Any]]:

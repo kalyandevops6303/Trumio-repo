@@ -12,14 +12,14 @@ router = APIRouter()
 
 @router.post('/institute/create', summary='Creates a new institute')
 async def create_education_institute(params: InstituteCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await education_institutes.create_education_institute(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await education_institutes.create_education_institute(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.post('/institute/batch-create', summary='Crateas a batch of education institutes')
 async def create_education_institute_batch(params: list[InstituteCreateRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await education_institutes.create_education_institute_batch(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await education_institutes.create_education_institute_batch(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.get('/institute/all', summary='Gets all institutes')
@@ -42,14 +42,14 @@ async def delete_education_institute(institute_id: str, _token=Depends(JWTAuthUs
 
 @router.post('/education/create', summary='Creates a new education')
 async def create_education(params: EducationCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await education_institutes.create_education(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await education_institutes.create_education(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.post('/education/batch-create', summary='Crateas a batch of education')
 async def create_education_batch(params: list[EducationCreateRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await education_institutes.create_education_batch(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await education_institutes.create_education_batch(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.get('/education/all', summary='Gets all educations')
