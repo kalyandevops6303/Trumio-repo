@@ -20,3 +20,5 @@ class Collections:
     EDUCATION = 'education'
     SKILLS = 'skills'
     TOOLS = 'tools'
+    TIMEZONES = 'timezones'
+    CURRENCY = 'currency'

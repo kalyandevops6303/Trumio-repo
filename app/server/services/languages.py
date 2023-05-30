@@ -90,7 +90,7 @@ async def update_language(params: LanguageUpdateRequest) -> dict[str, Any]:
     if not language_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND)
 
-    language = LanguageUpdateDB(**language)
+    language = LanguageUpdateDB(language=params.language).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.LANGUAGES, data_filter={'_id': params.id}, update={'$set': language})
 
@@ -105,4 +105,4 @@ async def delete_language(language_id: str):
     Returns:
         Awaitable: An awaitable that resolves when the operation is complete.
     """
-    return await core_service.delete_one(Collections.LANGUAGES, data_filter={'id': language_id})
+    return await core_service.delete_one(Collections.LANGUAGES, data_filter={'_id': language_id})

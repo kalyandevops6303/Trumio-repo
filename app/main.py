@@ -17,6 +17,7 @@ from app.server.routes.auth_manager import forgot_password_router
 from app.server.routes.auth_manager import router as AUTH_MANAGER_ROUTER
 from app.server.routes.auth_manager import sign_in_router
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
+from app.server.routes.currency import router as CURRENCY_ROUTER
 from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE_ROUTER
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
@@ -24,6 +25,7 @@ from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.satic_role import router as ROLES_ROUTER
 from app.server.routes.social_auth import router as social_auth_router
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
+from app.server.routes.timezone import router as TIMEZONE_ROUTER
 from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
 
@@ -45,6 +47,8 @@ app.include_router(LOCATION_DATA_ROUTER, tags=['Location Data'], prefix='/api/v1
 app.include_router(LANGUAGE_DATA_ROUTER, tags=['Language Data'], prefix='/api/v1/static')
 app.include_router(EDUCATION_INSTITUTE_ROUTER, tags=['Education & Institute Data'], prefix='/api/v1/static')
 app.include_router(EXPERTISE_ROUTER, tags=['Expertise Data'], prefix='/api/v1/static')
+app.include_router(TIMEZONE_ROUTER, tags=['Timezone Data'], prefix='/api/v1/static')
+app.include_router(CURRENCY_ROUTER, tags=['Currency Data'], prefix='/api/v1/static')
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 

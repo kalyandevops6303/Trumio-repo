@@ -106,7 +106,9 @@ async def update_country(params: CountryUpdateRequest) -> dict[str, Any]:
     if not country:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
-    country = CountryUpdateDB(**params.dict(exclude_none=True))
+    to_update = params.dict(exclude_none=True)
+    del to_update['id']
+    country = CountryUpdateDB(**to_update).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.COUNTRIES, data_filter={'_id': params.id}, update={'$set': country})
 
@@ -219,7 +221,9 @@ async def update_state(params: StateUpdateRequest) -> dict[str, Any]:
     if not state:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_STATE_NOT_FOUND)
 
-    state = StateUpdateDB(**params.dict(exclude_none=True))
+    to_update = params.dict(exclude_none=True)
+    del to_update['id']
+    state = StateUpdateDB(**to_update).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.STATES, data_filter={'_id': params.id}, update={'$set': state})
 
@@ -340,7 +344,8 @@ async def update_city(params: CityUpdateRequest) -> dict[str, Any]:
     if not city:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_CITY_NOT_FOUND)
 
-    city = CityUpdateDB(**params.dict(exclude_none=True))
+    to_update = params.dict(exclude_none=True)
+    city = CityUpdateDB(**to_update).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.CITIES, data_filter={'_id': params.id}, update={'$set': city})
 
