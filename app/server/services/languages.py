@@ -8,7 +8,7 @@ from app.server.static import localization
 from app.server.static.collections import Collections
 
 
-async def create_language(params: LanguageCreateRequest) -> dict[str, Any]:
+async def create_language(params: LanguageCreateRequest):
     """
     Creates a new language in the database.
 
@@ -31,10 +31,10 @@ async def create_language(params: LanguageCreateRequest) -> dict[str, Any]:
 
     language = LanguageCreateDB(**language)
 
-    return await core_service.create_one(Collections.LANGUAGES, language)
+    await core_service.create_one(Collections.LANGUAGES, language)
 
 
-async def create_language_batch(params: list[LanguageCreateRequest]) -> dict[str, Any]:
+async def create_language_batch(params: list[LanguageCreateRequest]):
     """
     Creates a batch of language objects in the database.
 
@@ -44,14 +44,11 @@ async def create_language_batch(params: list[LanguageCreateRequest]) -> dict[str
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    languages_name_params = {language.language for language in params}
-    languages_name_params = list(languages_name_params)
-
-    language_exists = await core_service.read_many(Collections.LANGUAGES, data_filter={'language': {'$in': languages_name_params}})
-    languages = []
-    if language_exists := [language['language'] for language in language_exists]:
-        languages.extend(language for language in params if language.language not in language_exists)
-
+    languages_name_params = list({language.language for language in params})
+    languages_exists = await core_service.read_many(Collections.LANGUAGES, data_filter={'language': {'$in': languages_name_params}})
+    languages_exists = [language['language'] for language in languages_exists]
+    languages = [language for language in params if language.language not in languages_exists]
+    # remove duplicate entries present in the request
     languages_to_create = []
     if len(languages_name_params) < len(params):
         languages_name = []
@@ -61,11 +58,11 @@ async def create_language_batch(params: list[LanguageCreateRequest]) -> dict[str
                 languages_to_create.append(language)
                 languages_name.append(language['language'])
     else:
-        languages_to_create = languages
+        languages_to_create = [language.dict() for language in languages]
 
-    languages_create = [LanguageCreateDB(**language).dict() for language in languages_to_create]
+    create_languages = [LanguageCreateDB(**language).dict() for language in languages_to_create]
 
-    return await core_service.create_many(Collections.LANGUAGES, languages_create)
+    await core_service.create_many(Collections.LANGUAGES, create_languages)
 
 
 async def get_all_language() -> list[dict[str, Any]]:
@@ -95,7 +92,7 @@ async def update_language(params: LanguageUpdateRequest) -> dict[str, Any]:
 
     language = LanguageUpdateDB(**language)
 
-    return await core_service.update_one(Collections.LANGUAGES, data_filter={'_id': params.id}, update=language)
+    return await core_service.update_one(Collections.LANGUAGES, data_filter={'_id': params.id}, update={'$set': language})
 
 
 async def delete_language(language_id: str):
