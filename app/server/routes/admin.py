@@ -12,8 +12,8 @@ router = APIRouter()
 
 @router.post('/super-admin/create', summary='Creates a new super admin user')
 async def create_super_admin(params: SuperAdminCreateRequest, _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await admin.create_super_admin(params)
-    return {'data': data, 'status': 'SUCCESS'}
+    await admin.create_super_admin(params)
+    return {'status': 'SUCCESS'}
 
 
 @router.delete('/super-admin/delete/{user_id}', summary='Deletes a super admin user')
