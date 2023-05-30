@@ -12,11 +12,11 @@ from app.server.logger.custom_logger import logger
 from app.server.middlewares.exceptions import ExceptionHandlerMiddleware
 from app.server.middlewares.request_gzip import GzipRoute
 from app.server.middlewares.tracker import RequestsTrackerMiddleware
-from app.server.routes.auth_manager import forgot_password_router
-from app.server.routes.auth_manager import router as AUTH_MANAGER_ROUTER
-from app.server.routes.auth_manager import sign_in_router
+from app.server.routes.auth_manager import forgot_password_router as FORGOT_PASSWORD_ROUTER
+from app.server.routes.auth_manager import sign_in_router as SIGN_IN_ROUTER
+from app.server.routes.auth_manager import sign_up_router as SIGN_UP_ROUTER
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
-from app.server.routes.social_auth import router as social_auth_router
+from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
 from app.server.routes.talent_details import router as TALENT_DETAILS_ROUTER
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
 from app.server.utils import date_utils, mongo_utils
@@ -30,17 +30,18 @@ GZIP_REQUEST_ROUTE = APIRouter(route_class=GzipRoute)
 
 # add routes
 app.include_router(GZIP_REQUEST_ROUTE)
-app.include_router(AUTH_MANAGER_ROUTER, tags=['Authentication'], prefix='/api/v1')
-app.include_router(router=social_auth_router, tags=['Social Sign Up / Sign In Flow'], prefix='/api/v1')
-app.include_router(sign_in_router, tags=['Sign In Flow'], prefix='/api/v1')
-app.include_router(forgot_password_router, tags=['Forgot Password Flow'], prefix='/api/v1')
-app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding'], prefix='/api/v1')
-app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding'], prefix='/api/v1')
+app.include_router(SIGN_UP_ROUTER, tags=['Sign Up Flow'], prefix='/api/v1')
+app.include_router(SIGN_IN_ROUTER, tags=['Sign In Flow'], prefix='/api/v1')
+app.include_router(SOCIAL_AUTH_ROUTER, tags=['Social Sign Up / Sign In Flow'], prefix='/api/v1')
+app.include_router(FORGOT_PASSWORD_ROUTER, tags=['Forgot Password Flow'], prefix='/api/v1')
+app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding Flow'], prefix='/api/v1')
+app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding Flow'], prefix='/api/v1')
 app.include_router(TALENT_DETAILS_ROUTER, tags=['Talent Details'], prefix='/api/v1')
 
 # add middlewares
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
+
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)

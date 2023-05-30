@@ -5,6 +5,7 @@ class Collections:
     USER_AVAILABILITY = 'user_availability'
     PASSPORT = 'passports'
     ACCESS_TOKENS = 'user_tokens'
+    REQUEST_TOKENS = 'request_tokens'
     RATE_LIMITS = 'rate_limits'
     REQUEST_TRACKER = 'request_tracker'
     NOTIFICATIONS = 'notifications'

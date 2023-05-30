@@ -9,10 +9,12 @@ from app.server.static.enums import AccountStatus, Checkpoint, OAuthType, Role
 
 class EmailCreateRequest(BaseModel):
     email: EmailStr
+    user_type: Role = Role.TALENT
 
 
 class EmailVerifyRequest(BaseModel):
     email: EmailStr
+    user_type: Role = Role.TALENT
     code: str
 
 
@@ -33,7 +35,7 @@ class UserCreateDB(BaseModel):
     user_type: Role
     email_verified: bool = False
     phone_verified: bool = False
-    checkpoint: Checkpoint = Checkpoint.MOBILE_VERIFICATION
+    checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD
     oauth_type: OAuthType = OAuthType.NONE
     account_status: AccountStatus = AccountStatus.ACTIVE
 

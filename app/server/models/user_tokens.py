@@ -1,21 +1,29 @@
 from typing import Any, Optional
 
 from app.server.models.generic import BaseModel
-from app.server.static.enums import Role
+from app.server.static import enums
 
 
 class UserTokensCreateSocialRequest(BaseModel):
     id_token: str
-    user_type: Role
+    user_type: Optional[enums.Role]
 
 
 class UserTokensCreateDB(BaseModel):
     user_id: str
-    user_type: Role
+    user_type: enums.Role
     metadata: dict[str, Any]
-    access_token: Optional[str]
-    refresh_token: Optional[str]
-    reset_password_token: Optional[str]
-    access_token_expires: Optional[int]
-    refresh_token_expires: Optional[int]
-    reset_password_token_expires: Optional[int]
+    access_token: str = ''
+    refresh_token: str = ''
+    access_token_expires: int = ''
+    refresh_token_expires: int = ''
+
+
+# For creating a new token instance in REQUEST_TOKENS collections
+class RequestTokenCreateDB(BaseModel):
+    user_id: str
+    user_type: enums.Role
+    token: str
+    token_type: enums.TokenType
+    is_used: bool = False
+    metadata: dict[str, Any] = {}

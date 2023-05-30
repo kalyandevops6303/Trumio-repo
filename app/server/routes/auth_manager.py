@@ -11,51 +11,57 @@ from app.server.services import auth_manager
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
 
-router = APIRouter()
+sign_up_router = APIRouter()
 sign_in_router = APIRouter()
 forgot_password_router = APIRouter()
 
 
-@router.post('/talent/email/create-otp', summary='Creates a new otp for email verification')
-async def create_email_otp_talent(params: EmailCreateRequest) -> dict[str, Any]:
-    data = await auth_manager.create_email_otp(params)
-    return {'data': data, 'status': 'SUCCESS'}
+@sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification')
+async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> dict[str, Any]:
+    """
+    Creates a new OTP for email verification.
+
+    ### Args:
+    - **request**: The request object which contains the data required to create an OTP.
+    ### Returns:
+    - **dict**: A dictionary with the status and data of the response.
+    """
+
+    data = await auth_manager.create_email_otp_handler(request)
+
+    return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@router.post('/talent/email/verify-otp', summary='Verifies an otp for email verification and creates a Talent type user')
-async def verify_email_otp_talent(params: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
-    data = await auth_manager.verify_email_otp(params, enums.Role.TALENT, user_agent)
-    return {'data': data, 'status': 'SUCCESS'}
+@sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database')
+async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+
+    data = await auth_manager.verify_email_otp_handler(request, user_agent)
+
+    return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@router.post('/client/email/create-otp', summary='Creates a new otp for email verification')
-async def create_email_otp_client(params: EmailCreateRequest) -> dict[str, Any]:
-    data = await auth_manager.create_email_otp(params)
-    return {'data': data, 'status': 'SUCCESS'}
+@sign_up_router.post('/user/password/create', summary='Creates a new password for a user')
+async def create_new_password(request: Annotated[PassportCreateRequest, Body()], token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+
+    data = await auth_manager.create_new_password_handler(request, token)
+
+    return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@router.post('/client/email/verify-otp', summary='Verifies an otp for email verification and creates a Client type user')
-async def verify_email_otp_client(params: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
-    data = await auth_manager.verify_email_otp(params, enums.Role.CLIENT, user_agent)
-    return {'data': data, 'status': 'SUCCESS'}
+@sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification')
+async def create_phone_otp(request: Annotated[PhoneOtpCreateRequest, Body()], token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+
+    data = await auth_manager.create_phone_otp_handler(request, token)
+
+    return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@router.post('/user/phone/create-otp', summary='Creates a new otp for phone verification')
-async def create_phone_otp_user(params: PhoneOtpCreateRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
-    data = await auth_manager.create_phone_otp(params, _token)
-    return {'data': data, 'status': 'SUCCESS'}
+@sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification')
+async def verify_phone_otp(request: Annotated[PhoneOtpVerifyRequest, Body()], token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
 
+    data = await auth_manager.verify_phone_otp_handler(request, token)
 
-@router.post('/user/phone/verify-otp', summary='Verifies an otp for phone verification')
-async def verify_phone_otp_user(params: PhoneOtpVerifyRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
-    data = await auth_manager.verify_phone_otp(params, _token)
-    return {'data': data, 'status': 'SUCCESS'}
-
-
-@router.post('/user/create-password', summary='Creates a new password for a user')
-async def create_password_user(params: PassportCreateRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
-    await auth_manager.create_passport_for_user(params, _token)
-    return {'status': 'SUCCESS'}
+    return {'status': status.HTTP_200_OK, 'data': data}
 
 
 @sign_in_router.post('/user/sign-in')
@@ -112,18 +118,17 @@ async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest,
 
 @forgot_password_router.post('/user/forgot-password/change')
 async def forgot_password_change(
-    request: Annotated[ForgotPasswordChangeRequest, Body()], token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT], enums.TokenType.RESET_PASSWORD))
+    request: Annotated[ForgotPasswordChangeRequest, Body()], token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT], enums.TokenType.RESET_PASSWORD))
 ) -> dict[str, Any]:
     """
     Handles the POST request to change the password of a user.
 
     ### Args:
     - **request**: Annotated instance representing the request body.
-    - **token**: Token obtained from the JWTAuthUser dependency.
     ### Returns:
     - **dict[str, Any]**: A dictionary containing the updated status and data (if any).
     """
 
-    data = await auth_manager.fp_change_handler(request, token)
+    data = await auth_manager.fp_change_handler(request, token_data)
 
     return {'status': status.HTTP_200_OK, 'data': data}
