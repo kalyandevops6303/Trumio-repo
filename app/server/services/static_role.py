@@ -91,7 +91,7 @@ async def update_talent_role(params: UpdateRoleRequest) -> dict[str, Any]:
 
     talent_role = UpdateRoleDB(**params.dict(exclude_none=True))
 
-    return await core_service.update_one(Collections.TALENT_ROLES, data_filter={'_id': params.id}, update=talent_role)
+    return await core_service.update_one(Collections.TALENT_ROLES, data_filter={'_id': params.id}, update={'$set': talent_role})
 
 
 async def delete_talent_role(talent_role_id: str) -> dict[str, Any]:

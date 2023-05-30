@@ -108,7 +108,7 @@ async def update_country(params: CountryUpdateRequest) -> dict[str, Any]:
 
     country = CountryUpdateDB(**params.dict(exclude_none=True))
 
-    return await core_service.update_one(Collections.COUNTRIES, data_filter={'_id': params.id}, update=country)
+    return await core_service.update_one(Collections.COUNTRIES, data_filter={'_id': params.id}, update={'$set': country})
 
 
 async def delete_country(country_id: str):
@@ -220,7 +220,7 @@ async def update_state(params: StateUpdateRequest) -> dict[str, Any]:
 
     state = StateUpdateDB(**params.dict(exclude_none=True))
 
-    return await core_service.update_one(Collections.STATES, data_filter={'_id': params.id}, update=state)
+    return await core_service.update_one(Collections.STATES, data_filter={'_id': params.id}, update={'$set': state})
 
 
 async def delete_state(state_id: str):
@@ -340,7 +340,7 @@ async def update_city(params: CityUpdateRequest) -> dict[str, Any]:
 
     city = CityUpdateDB(**params.dict(exclude_none=True))
 
-    return await core_service.update_one(Collections.CITIES, data_filter={'_id': params.id}, update=city)
+    return await core_service.update_one(Collections.CITIES, data_filter={'_id': params.id}, update={'$set': city})
 
 
 async def delete_city(city_id: str):

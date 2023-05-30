@@ -17,6 +17,7 @@ from app.server.routes.auth_manager import forgot_password_router
 from app.server.routes.auth_manager import router as AUTH_MANAGER_ROUTER
 from app.server.routes.auth_manager import sign_in_router
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
+from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.satic_role import router as ROLES_ROUTER
@@ -41,6 +42,7 @@ app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding'], prefix=
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding'], prefix='/api/v1')
 app.include_router(LOCATION_DATA_ROUTER, tags=['Location Data'], prefix='/api/v1/static')
 app.include_router(LANGUAGE_DATA_ROUTER, tags=['Language Data'], prefix='/api/v1/static')
+app.include_router(EDUCATION_INSTITUTE_ROUTER, tags=['Education & Institute Data'], prefix='/api/v1/static')
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 
