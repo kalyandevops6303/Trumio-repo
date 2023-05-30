@@ -1,11 +1,26 @@
-from datetime import datetime, timedelta
+import re
+from datetime import datetime, timedelta, timezone
 
-from azure.storage.blob import BlobSasPermissions, ContentSettings, generate_blob_sas
+from azure.storage.blob import BlobClient, BlobSasPermissions, ContentSettings, generate_blob_sas
 from fastapi import UploadFile
 
 from app.server.config import config
 from app.server.utils import file_utils
 from app.server.vendor.client import blob_service_client
+
+
+def is_url(key: str) -> bool:
+    """
+    Checks if a given string is a URL.
+
+    Args:
+        string (str): The string to check.
+
+    Returns:
+        bool: True if the string is a URL, False otherwise.
+    """
+    url_pattern = re.compile(r'^(http|https|ftp)://')
+    return bool(re.match(url_pattern, key))
 
 
 async def _blob_sas(container_name: str, blob_name: str, expires_delta: timedelta = timedelta(minutes=5), **kwargs) -> str:
@@ -23,9 +38,8 @@ async def _blob_sas(container_name: str, blob_name: str, expires_delta: timedelt
     """
     # Set the desired permissions and expiry time for the SAS token
     sas_permissions = BlobSasPermissions(kwargs)  # Adjust permissions as needed
-    sas_expiry = datetime.utcnow() + expires_delta  # Set the expiry time
-    # Generate the SAS token for the blob
-    sas_token = generate_blob_sas(
+    sas_expiry = datetime.now(timezone.utc) + expires_delta
+    return generate_blob_sas(
         account_name=blob_service_client.account_name,
         container_name=container_name,
         blob_name=blob_name,
@@ -33,7 +47,6 @@ async def _blob_sas(container_name: str, blob_name: str, expires_delta: timedelt
         permission=sas_permissions,
         expiry=sas_expiry,
     )
-    return sas_token
 
 
 async def get_presigned_download_url(file_key: str, expires_delta: timedelta = timedelta(minutes=5)) -> str:
@@ -49,19 +62,18 @@ async def get_presigned_download_url(file_key: str, expires_delta: timedelta = t
     and returns it.
 
     Args:
-        file_key: A string representing the key of the file to be downloaded.
+        file_path: A string representing the key or URL of the file to be downloaded.
         expires_delta: An optional timedelta object representing the expiry time for
             the pre-signed URL. Default is 5 minutes.
 
     Returns:
         A string representing the pre-signed URL that can be used to download the file.
     """
-    # Get a reference to the blob
+    if is_url(file_key):
+        file_key = BlobClient.from_blob_url(file_key).blob_name
     blob_client = blob_service_client.get_blob_client(container=config.AZURE_BLOB_CONTAINER_NAME, blob=file_key)
     sas_token = await _blob_sas(config.AZURE_BLOB_CONTAINER_NAME, blob_name=file_key, expires_delta=expires_delta, read=True)
-    # Construct the URL with the SAS token
-    blob_url_with_sas = f'{blob_client.url}?{sas_token}'
-    return blob_url_with_sas
+    return f'{blob_client.url}?{sas_token}'
 
 
 async def _upload_file_to_blob_storage(container_name: str, file_bytes: bytes, blob_name: str, content_type: str) -> str:
@@ -95,8 +107,7 @@ async def upload_file(folder: str, file: UploadFile) -> str:
         str: The path of the uploaded file in blob storage.
     """
     file_path = file_utils.get_temp_file_path(folder=folder, filename=file.filename)
-    upload_res = await _upload_file_to_blob_storage(container_name=config.AZURE_BLOB_CONTAINER_NAME, file_bytes=file.file.read(), blob_name=file_path, content_type=file.content_type)
-    return upload_res
+    return await _upload_file_to_blob_storage(container_name=config.AZURE_BLOB_CONTAINER_NAME, file_bytes=file.file.read(), blob_name=file_path, content_type=file.content_type)
 
 
 async def generate_presigned_upload_url(blob_name: str, expires_delta: timedelta = timedelta(minutes=10)) -> str:
@@ -115,7 +126,7 @@ async def generate_presigned_upload_url(blob_name: str, expires_delta: timedelta
     """
     # Set the desired expiry time for the SAS token
     sas_permissions = BlobSasPermissions(write=True)  # Adjust permissions as needed
-    sas_expiry = datetime.utcnow() + expires_delta  # Set the expiry time
+    sas_expiry = datetime.now(timezone.utc) + expires_delta
 
     # Generate the SAS token for the blob
     sas_token = generate_blob_sas(
@@ -127,7 +138,4 @@ async def generate_presigned_upload_url(blob_name: str, expires_delta: timedelta
         expiry=sas_expiry,
     )
 
-    # Construct the URL with the SAS token for uploading the blob
-    upload_url_with_sas = f'https://{blob_service_client.account_name}.blob.core.windows.net/{config.AZURE_BLOB_CONTAINER_NAME}/{blob_name}?{sas_token}'
-
-    return upload_url_with_sas
+    return f'https://{blob_service_client.account_name}.blob.core.windows.net/{config.AZURE_BLOB_CONTAINER_NAME}/{blob_name}?{sas_token}'
