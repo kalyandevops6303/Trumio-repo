@@ -110,14 +110,14 @@ async def upload_file(folder: str, file: UploadFile) -> str:
     return await _upload_file_to_blob_storage(container_name=config.AZURE_BLOB_CONTAINER_NAME, file_bytes=file.file.read(), blob_name=file_path, content_type=file.content_type)
 
 
-async def generate_presigned_upload_url(blob_name: str, expires_delta: timedelta = timedelta(minutes=10)) -> str:
+async def generate_presigned_upload_url(file_key: str, expires_delta: timedelta = timedelta(minutes=10)) -> str:
     """
     Generates a pre-signed URL that can be used to upload a blob to Azure Blob Storage. The URL includes a time-limited
     Shared Access Signature (SAS) token that grants write permissions to the blob. The generated SAS token expires
     after the number of minutes specified by the `expires_delta` parameter.
 
     Args:
-        blob_name (str): The name of the blob to upload.
+        file_key (str): The name of the blob to upload.
         expires_delta (timedelta, optional): The time delta for which the SAS token will be valid. Defaults to 10
             minutes.
 
@@ -127,15 +127,16 @@ async def generate_presigned_upload_url(blob_name: str, expires_delta: timedelta
     # Set the desired expiry time for the SAS token
     sas_permissions = BlobSasPermissions(write=True)  # Adjust permissions as needed
     sas_expiry = datetime.now(timezone.utc) + expires_delta
+    blob_client = blob_service_client.get_blob_client(container=config.AZURE_BLOB_CONTAINER_NAME, blob=file_key)
 
     # Generate the SAS token for the blob
     sas_token = generate_blob_sas(
         account_name=blob_service_client.account_name,
         container_name=config.AZURE_BLOB_CONTAINER_NAME,
-        blob_name=blob_name,
+        blob_name=file_key,
         account_key=blob_service_client.credential.account_key,
         permission=sas_permissions,
         expiry=sas_expiry,
     )
 
-    return f'https://{blob_service_client.account_name}.blob.core.windows.net/{config.AZURE_BLOB_CONTAINER_NAME}/{blob_name}?{sas_token}'
+    return f'{blob_client.url}?{sas_token}'
