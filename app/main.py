@@ -24,6 +24,7 @@ from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.satic_role import router as ROLES_ROUTER
 from app.server.routes.social_auth import router as social_auth_router
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
+from app.server.routes.timezone import router as TIMEZONE_ROUTER
 from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
 
@@ -45,6 +46,7 @@ app.include_router(LOCATION_DATA_ROUTER, tags=['Location Data'], prefix='/api/v1
 app.include_router(LANGUAGE_DATA_ROUTER, tags=['Language Data'], prefix='/api/v1/static')
 app.include_router(EDUCATION_INSTITUTE_ROUTER, tags=['Education & Institute Data'], prefix='/api/v1/static')
 app.include_router(EXPERTISE_ROUTER, tags=['Expertise Data'], prefix='/api/v1/static')
+app.include_router(TIMEZONE_ROUTER, tags=['Timezone Data'], prefix='/api/v1/static')
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 

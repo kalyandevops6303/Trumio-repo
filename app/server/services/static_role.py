@@ -89,7 +89,7 @@ async def update_talent_role(params: UpdateRoleRequest) -> dict[str, Any]:
     if not talent_role_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_TALENT_ROLE_NOT_FOUND)
 
-    talent_role = UpdateRoleDB(**params.dict(exclude_none=True))
+    talent_role = UpdateRoleDB(name=params.name).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.TALENT_ROLES, data_filter={'_id': params.id}, update={'$set': talent_role})
 
