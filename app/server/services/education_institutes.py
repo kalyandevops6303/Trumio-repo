@@ -36,7 +36,7 @@ async def create_education_institute(params: InstituteCreateRequest) -> dict[str
     education_institute_exists = await core_service.read_one(Collections.EDUCATION_INSTITUTES, data_filter={'name': params.name}, options={'_id': 1})
 
     if education_institute_exists:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EDUCATION_INSTITUTE_ALREADY_EXISTS)
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_ALREADY_EXISTS)
 
     education_institute_to_create = InstituteCreateDB(**education_institute)
 
@@ -101,7 +101,7 @@ async def update_education_institute(params: InstituteUpdateRequest) -> dict[str
     education_institute_exists = await core_service.read_one(Collections.EDUCATION_INSTITUTES, data_filter={'_id': params.id}, options={'_id': 1})
 
     if not education_institute_exists:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EDUCATION_INSTITUTE_NOT_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND)
 
     updated_education_institute = InstituteUpdateDB(name=params.name).dict(exclude_none=True)
 
@@ -118,7 +118,7 @@ async def delete_education_institute(institute_id: str):
     education_institute_exists = await core_service.read_one(Collections.EDUCATION_INSTITUTES, data_filter={'_id': institute_id}, options={'_id': 1})
 
     if not education_institute_exists:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EDUCATION_INSTITUTE_NOT_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND)
 
     await core_service.delete_one(Collections.EDUCATION_INSTITUTES, data_filter={'_id': institute_id})
 
@@ -142,7 +142,7 @@ async def create_education(params: EducationCreateRequest) -> dict[str, Any]:
     education_exists = await core_service.read_one(Collections.EDUCATION, data_filter={'degree': params.degree}, options={'_id': 1})
 
     if education_exists:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EDUCATION_ALREADY_EXISTS)
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_EDUCATION_ALREADY_EXISTS)
 
     education_to_create = EducationCreateDB(**education)
     return await core_service.create_one(Collections.EDUCATION, education_to_create)
@@ -206,7 +206,7 @@ async def update_education(params: EducationUpdateRequest) -> dict[str, Any]:
     education_exists = await core_service.read_one(Collections.EDUCATION, data_filter={'_id': params.id}, options={'_id': 1})
 
     if not education_exists:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EDUCATION_NOT_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND)
 
     updated_education = EducationUpdateDB(degree=params.degree).dict(exclude_none=True)
 
@@ -223,6 +223,6 @@ async def delete_education(education_id: str):
     education_exists = await core_service.read_one(Collections.EDUCATION, data_filter={'_id': education_id}, options={'_id': 1})
 
     if not education_exists:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EDUCATION_NOT_FOUND)
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND)
 
     await core_service.delete_one(Collections.EDUCATION, data_filter={'_id': education_id})

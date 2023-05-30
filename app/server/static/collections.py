@@ -18,3 +18,5 @@ class Collections:
     TALENT_ROLES = 'roles'
     EDUCATION_INSTITUTES = 'education_institutes'
     EDUCATION = 'education'
+    SKILLS = 'skills'
+    TOOLS = 'tools'
