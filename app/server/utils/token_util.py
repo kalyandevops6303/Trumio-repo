@@ -69,7 +69,7 @@ async def update_last_active(user_id: int) -> None:
 
 async def get_current_user(user_data: dict[str, Any], token: str) -> dict[str, Any]:
     pipelines: list[dict[str, Any]] = [
-        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], '$or': [{'access_token': token}, {'reset_password_token': token}]}},
+        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], '$or': [{'access_token': token}, {'token': token}]}},
         {
             '$lookup': {
                 'from': Collections.USERS,
@@ -81,7 +81,13 @@ async def get_current_user(user_data: dict[str, Any], token: str) -> dict[str, A
         {'$unwind': '$user'},
         {'$replaceRoot': {'newRoot': '$user'}},
     ]
-    users = await core_service.query_read(Collections.ACCESS_TOKENS, pipelines)
+    if user_data['token_type'] == TokenType.RESET_PASSWORD.value:
+        collection = Collections.REQUEST_TOKENS
+    else:
+        collection = Collections.ACCESS_TOKENS
+
+    users = await core_service.query_read(collection, pipelines)
+
     return users[0] if users else {}
 
 

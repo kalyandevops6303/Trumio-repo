@@ -17,7 +17,6 @@ def build_email(subject: str, body: str, is_html: bool = False) -> dict[str, Any
         subject (str): email subject
         body (str): email body
         is_html (bool, optional): Flag to identidy whether the message body is in html or plain text format. Defaults to False.
-
     Returns:
         dict[str, Any]: email message data
     """
@@ -39,7 +38,6 @@ async def send_email(recipients: list[EmailStr], subject: str, body: str, _is_ht
         subject: email subject
         body: email body
         _is_html: Flag to identidy whether the message body is in html or plain text format. Defaults to False.
-
     Returns:
         dict[str, Any]: email message response
     """

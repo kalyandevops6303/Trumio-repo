@@ -7,6 +7,7 @@ class EmailOtpCreateDB(BaseModel):
     code: str
     is_used: bool = False
     expiry: int
+    user_type: Role
 
 
 class PhoneOtpCreateRequest(BaseModel):

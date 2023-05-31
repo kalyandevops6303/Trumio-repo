@@ -9,12 +9,13 @@ from app.server.static.enums import AccountStatus, Checkpoint, OAuthType, Role
 
 class EmailCreateRequest(BaseModel):
     email: EmailStr
+    user_type: Role = Role.TALENT
 
 
 class EmailVerifyRequest(BaseModel):
     email: EmailStr
+    user_type: Role = Role.TALENT
     code: str
-    user_type: Role
 
 
 class SuperAdminCreateRequest(BaseModel):
