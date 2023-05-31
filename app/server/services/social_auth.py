@@ -5,6 +5,7 @@ from google.auth.transport import requests
 from google.oauth2 import id_token
 
 import app.server.database.core_data as core_service
+from app.server.config import config
 from app.server.models.users import UserCreateDB
 from app.server.services.auth_manager import create_tokens
 from app.server.static import enums, localization
@@ -21,8 +22,7 @@ def verify_token(token: str):
         The result of the token verification.
     """
 
-    # TODO: Verification is happening without CLIENT_ID.
-    return id_token.verify_oauth2_token(token, requests.Request())
+    return id_token.verify_oauth2_token(token, requests.Request(), config.CLIENT_ID)
 
 
 async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user_agent: dict[str, Any]) -> dict[str, Any]:
@@ -64,8 +64,12 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
             # Creating a new access token with a refresh token.
             token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
 
+            # Masking additional data.
+            keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token']
+            token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
+
             # Attaching the checkpoint for user's progress to complete the onboarding.
-            token_data_response.update({'checkpoint': existing_user['checkpoint']})
+            token_data_response['checkpoint'] = existing_user['checkpoint']
 
     return token_data_response
 

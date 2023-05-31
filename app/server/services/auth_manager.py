@@ -18,6 +18,15 @@ from app.server.vendor.email import send_email
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
+    """
+    Asynchronously creates and sends an OTP to the
+    provided email address.
+
+    Args:
+        request: An EmailCreateRequest object containing the email address and user type.
+    Returns:
+        A string indicating that the OTP was sent to the provided email address.
+    """
 
     # Email should not already exist.
     existing_email = await core_service.read_one(Collections.USERS, data_filter={'email': request.email})
@@ -46,6 +55,17 @@ async def create_email_otp_handler(request: EmailCreateRequest):
 
 
 async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict[str, Any]):
+    """
+    Verifies the email OTP and creates a new user in the database.
+
+    Args:
+        request: An instance of EmailVerifyRequest containing email and code.
+        user_agent: A dictionary containing user agent information.
+    Returns:
+        A dictionary containing tokens and checkpoint.
+    Raises:
+        HTTPException: If email already exists, OTP does not exist, OTP is invalid, or OTP is expired.
+    """
 
     # Email should not already exist.
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
@@ -79,6 +99,19 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
 
 
 async def create_new_password_handler(request: PassportCreateRequest, token: dict[str, Any]):
+    """
+    Handles the creation of a new password for a user.
+
+    Args:
+        request: The request object containing the password to be hashed and stored.
+        token: The user's authentication token.
+    Raises:
+        HTTPException 404: If the user is not found in the database.
+        HTTPException 400: If the user already has a password or if the user is a social auth user.
+        HTTPException 403: If the user is authenticated by a different provider.
+    Returns:
+        A dictionary containing a message and updated checkpoint.
+    """
 
     # User should exist in DB with verified email address.
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
@@ -111,38 +144,80 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
 
 
 async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[str, Any]):
+    """
+    Creates a new phone OTP for the given user.
 
-    # Existing user should not be found with the query, email and phone have a 1:1 mapping.
-    existing_user = await core_service.read_one(Collections.USERS, data_filter={'country_code': request.country_code, 'phone': request.phone, 'is_deleted': False})
-    if existing_user:
-        raise HTTPException(status.HTTP_409_CONFLICT, localization.EXCEPTION_PHONE_IN_USE)
+    Args:
+        request: A PhoneOtpCreateRequest object, containing the country code and phone number.
+        token: A dictionary object containing the user_id.
+    Raises:
+        HTTPException 404: If the user is not found in the database.
+        HTTPException 403: If the user is not of type MOBILE_VERIFICATION.
+    Returns:
+        A dictionary object containing a message indicating the OTP has been sent,
+        and the user type checkpoint.
+    """
+
+    # User should exist when creating the OTP for mobile number.
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
+    if not existing_user:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+
+    # Checkpoint should be MOBILE_VERIFICATION.
+    if existing_user['user_type'] != enums.Checkpoint.MOBILE_VERIFICATION.value:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_FORBIDDEN_ACCESS)
 
     # Invalidating the previously created OTP for the user, if found.
-    existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': token['user_id'], 'is_used': False})
+    existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': existing_user['_id'], 'is_used': False})
     if existing_otp:
         existing_otp['is_used'] = True
         await core_service.update_one(Collections.PHONE_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
     # Creating the phone OTP data.
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
-    otp_data = {'country_code': request.country_code, 'phone': request.phone, 'code': otp, 'is_used': False, 'expiry': otp_expiry, 'user_id': token['user_id'], 'user_type': token['user_type']}
+    otp_data = {
+        'country_code': request.country_code,
+        'phone': request.phone,
+        'code': otp,
+        'is_used': False,
+        'expiry': otp_expiry,
+        'user_id': existing_user['_id'],
+        'user_type': existing_user['user_type'],
+    }
     otp_data = PhoneOtpCreateDB(**otp_data)
 
     # Create the new phone OTP in the database.
     await core_service.create_one(Collections.PHONE_OTP_COLLECTION, otp_data)
 
-    return {'message': f'OTP sent to (+{request.country_code}) {request.phone}', 'checkpoint': enums.Checkpoint.MOBILE_VERIFICATION.value}
+    return {'message': f'OTP sent to (+{request.country_code}) {request.phone}', 'checkpoint': existing_user['user_type']}
 
 
 async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[str, Any]):
+    """
+    Verify the mobile phone number using OTP (One Time Password).
 
-    # Existing user should not be found with the query.
-    existing_user = await core_service.read_one(Collections.USERS, data_filter={'country_code': request.country_code, 'phone': request.phone, 'is_deleted': False})
-    if existing_user:
-        raise HTTPException(status.HTTP_409_CONFLICT, localization.EXCEPTION_PHONE_IN_USE)
+    Args:
+        request: A `PhoneOtpVerifyRequest` object representing the user's phone number and OTP.
+        token: A dictionary containing a user ID.
+    Returns:
+        A dictionary containing a message and the new checkpoint.
+    Raises:
+        HTTPException 404: If the user is not found or OTP is not found.
+        HTTPException 400: If the OTP is invalid or expired.
+        HTTPException 403: If the user's checkpoint is not MOBILE_VERIFICATION.
+    """
+
+    # User should exist when verifying the OTP for mobile number.
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
+    if not existing_user:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+
+    # Checkpoint should be MOBILE_VERIFICATION.
+    if existing_user['user_type'] != enums.Checkpoint.MOBILE_VERIFICATION.value:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_FORBIDDEN_ACCESS)
 
     # OTP validations.
-    existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': token['user_id'], 'is_used': False})
+    existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': existing_user['_id'], 'is_used': False})
     if not existing_otp:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
     if existing_otp['is_used']:
@@ -158,7 +233,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
 
     # Update the user data with the new checkpoint i.e ACCOUNT_DETAILS.
     user_data_updated = UserUpdateDB(country_code=request.country_code, phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value).dict(exclude_none=True)
-    user_data_updated = await core_service.update_one(Collections.USERS, token['user_id'], update={'$set': user_data_updated})
+    user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'], update={'$set': user_data_updated})
 
     return {'message': 'Phone number verified.', 'checkpoint': user_data_updated['checkpoint']}
 

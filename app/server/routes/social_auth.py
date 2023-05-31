@@ -23,10 +23,13 @@ async def social_auth(provider: Annotated[OAuthType, Path()], token_payload: Ann
     ### Raises:
     - **HTTPException**: status.HTTP_400_BAD_REQUEST, if the provider is invalid.
     ### Returns:
-    - **dict**: A dictionary containing the status and data.
+    - A dictionary containing the status and data.
     """
+
+    # Only google is allowed.
     if not provider.GOOGLE:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_PROVIDER)
+
     # Token is created and stored in database
     data = await oauth_handler(id_token_raw=token_payload.id_token, user_type=token_payload.user_type, user_agent=user_agent)
 

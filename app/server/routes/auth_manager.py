@@ -24,7 +24,7 @@ async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> di
     ### Args:
     - **request**: The request object which contains the data required to create an OTP.
     ### Returns:
-    - **dict**: A dictionary with the status and data of the response.
+    - A dictionary with the status and data of the response.
     """
 
     data = await auth_manager.create_email_otp_handler(request)
@@ -34,6 +34,15 @@ async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> di
 
 @sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database')
 async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+    """
+    Verifies an OTP for email verification and creates a user in database.
+
+    ### Args:
+    - **request**: The request payload containing email and OTP.
+    - **user_agent**: The user agent information of the request.
+    ### Returns:
+    - A dictionary containing the status code and the data returned after verifying the OTP.
+    """
 
     data = await auth_manager.verify_email_otp_handler(request, user_agent)
 
@@ -42,6 +51,15 @@ async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_
 
 @sign_up_router.post('/user/password/create', summary='Creates a new password for a user')
 async def create_new_password(request: Annotated[PassportCreateRequest, Body()], token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Creates a password for a new user.
+
+    ### Args:
+    - **request**: Request object of type PassportCreateRequest.
+    - **token**: Token object annotated with the roles of Talent and Client.
+    ### Returns:
+    - A dictionary containing a status code of 200 and a data object.
+    """
 
     data = await auth_manager.create_new_password_handler(request, token)
 
@@ -50,6 +68,15 @@ async def create_new_password(request: Annotated[PassportCreateRequest, Body()],
 
 @sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification')
 async def create_phone_otp(request: Annotated[PhoneOtpCreateRequest, Body()], token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Creates a new OTP for phone verification.
+
+    ### Args:
+    - **request**: The request object containing the phone number for which OTP is to be generated.
+    - **token**: The JWT token for authentication.
+    ### Returns:
+    - A dictionary containing the status and data.
+    """
 
     data = await auth_manager.create_phone_otp_handler(request, token)
 
@@ -58,13 +85,22 @@ async def create_phone_otp(request: Annotated[PhoneOtpCreateRequest, Body()], to
 
 @sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification')
 async def verify_phone_otp(request: Annotated[PhoneOtpVerifyRequest, Body()], token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Verifies an OTP for phone verification.
+
+    ### Args:
+    - **request**: The request object containing the phone OTP verification data.
+    - **token**: The JWT token used for authentication and authorization.
+    ### Returns:
+        A dictionary containing the status and data for the phone OTP verification.
+    """
 
     data = await auth_manager.verify_phone_otp_handler(request, token)
 
     return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@sign_in_router.post('/user/sign-in')
+@sign_in_router.post('/user/sign-in', summary='Signs in a user using email and password')
 async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     This function handles the sign-in request for users with email and password.
@@ -72,18 +108,16 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
     ### Args:
     - **params**: An instance of EmailLoginRequest class containing the email and password of the user attempting to sign in.
     - **user_agent**: A dictionary object containing the user agent information of the client making the request.
-
     ### Returns:
-    - **dict[str, Any]**: A dictionary object with the following keys:
-        - status: An integer representing the HTTP status code of the response (in this case, HTTP_200_OK).
-        - data: A dictionary object containing the data returned.
+    - A dictionary object with status code and user access token.
     """
+
     data = await auth_manager.sign_in_handler(params, user_agent)
 
     return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@forgot_password_router.post('/user/forgot-password/create')
+@forgot_password_router.post('/user/forgot-password/create', summary='Creates a forgot password request for a user using an OTP')
 async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest, Body()]) -> dict[str, Any]:
     """
     Creates a forgot password request for a user and returns a dictionary
@@ -92,14 +126,15 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
     ### Args:
     - **request**: The request object containing the necessary information for the forgot password request.
     ### Returns:
-    - **dict[str, Any]**: A dictionary containing the status and data of the forgot password request.
+    - A dictionary containing the status and data of the forgot password request.
     """
+
     data = await auth_manager.fp_creation_handler(request)
 
     return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@forgot_password_router.post('/user/forgot-password/verify')
+@forgot_password_router.post('/user/forgot-password/verify', summary='Verifies a forgot password request using an OTP')
 async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Perform a POST request to verify email via OTP.
@@ -108,7 +143,7 @@ async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest,
     - **request**: The request payload containing the user's email and verification code.
     - **user_agent**: The user agent header.
     ### Returns:
-    - **dict[str, Any]**: A dictionary containing the status code and the response data.
+    - A dictionary containing the status code and the response data.
     """
 
     data = await auth_manager.fp_verification_handler(request, user_agent)
@@ -116,7 +151,7 @@ async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest,
     return {'status': status.HTTP_200_OK, 'data': data}
 
 
-@forgot_password_router.post('/user/forgot-password/change')
+@forgot_password_router.post('/user/forgot-password/change', summary='Changes the password of a user')
 async def forgot_password_change(
     request: Annotated[ForgotPasswordChangeRequest, Body()], token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT], enums.TokenType.RESET_PASSWORD))
 ) -> dict[str, Any]:
@@ -126,7 +161,7 @@ async def forgot_password_change(
     ### Args:
     - **request**: Annotated instance representing the request body.
     ### Returns:
-    - **dict[str, Any]**: A dictionary containing the updated status and data (if any).
+    - A dictionary containing the updated status and data (if any).
     """
 
     data = await auth_manager.fp_change_handler(request, token_data)
