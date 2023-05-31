@@ -91,11 +91,15 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             user_created = await create_user(existing_otp['email'], request.user_type, True)
-            tokens_created = await create_tokens(user_created['_id'], request.user_type, user_agent)
+            token_data_response = await create_tokens(user_created['_id'], request.user_type, user_agent)
 
-    tokens_created.update({'checkpoint': user_created['checkpoint']})
+    # Masking additional data.
+    keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token']
+    token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
 
-    return tokens_created
+    token_data_response['checkpoint'] = user_created['checkpoint']
+
+    return token_data_response
 
 
 async def create_new_password_handler(request: PassportCreateRequest, token: dict[str, Any]):
@@ -164,7 +168,7 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
     # Checkpoint should be MOBILE_VERIFICATION.
-    if existing_user['user_type'] != enums.Checkpoint.MOBILE_VERIFICATION.value:
+    if existing_user['checkpoint'] != enums.Checkpoint.MOBILE_VERIFICATION.value:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_FORBIDDEN_ACCESS)
 
     # Invalidating the previously created OTP for the user, if found.
@@ -189,7 +193,7 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     # Create the new phone OTP in the database.
     await core_service.create_one(Collections.PHONE_OTP_COLLECTION, otp_data)
 
-    return {'message': f'OTP sent to (+{request.country_code}) {request.phone}', 'checkpoint': existing_user['user_type']}
+    return {'message': f'OTP sent to (+{request.country_code}) {request.phone}', 'checkpoint': existing_user['checkpoint']}
 
 
 async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[str, Any]):
@@ -213,7 +217,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
     # Checkpoint should be MOBILE_VERIFICATION.
-    if existing_user['user_type'] != enums.Checkpoint.MOBILE_VERIFICATION.value:
+    if existing_user['checkpoint'] != enums.Checkpoint.MOBILE_VERIFICATION.value:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_FORBIDDEN_ACCESS)
 
     # OTP validations.
@@ -341,15 +345,19 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     # Check the password received from the user input and compare it with the one stored in the passport collection
     password_utils.check_password(params.password, existing_passport['password'])
-    token_data = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
+    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
+
+    # Masking additional data.
+    keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token']
+    token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
 
     # Attaching the checkpoint of the user.
-    token_data.update({'checkpoint': existing_user['checkpoint']})
+    token_data_response['checkpoint'] = existing_user['checkpoint']
 
     # Registering latest login date in the background
     asyncio.create_task(core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'last_login': date_utils.get_current_timestamp()}}))
 
-    return token_data
+    return token_data_response
 
 
 async def fp_create_email_otp(email: EmailStr):
@@ -363,6 +371,11 @@ async def fp_create_email_otp(email: EmailStr):
         None
     """
 
+    # Search for user's instance using either email.
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': email, 'is_deleted': False})
+    if not existing_user:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+
     # Search for the user's email from the "email_otp" collection which is False
     existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
     if existing_otp:
@@ -371,7 +384,7 @@ async def fp_create_email_otp(email: EmailStr):
 
     # Create the OTP with 5 minutes as the expiry
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
-    otp_data = {'email': email, 'code': otp, 'is_used': False, 'expiry': otp_expiry}
+    otp_data = {'email': email, 'code': otp, 'is_used': False, 'expiry': otp_expiry, 'user_type': existing_user['user_type']}
     otp_data = EmailOtpCreateDB(**otp_data)
 
     # Create the new otp in the database
@@ -395,7 +408,7 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
         HTTPException: If the user is not found or if the user is signed up via google / facebook auth.
     """
 
-    # Search for user's instance using either email / phone.
+    # Search for user's instance using either email.
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
 
     # Check if the user exists.
@@ -457,6 +470,10 @@ async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_age
 
             # Invalidate email OTP in the database so that it can't be used again.
             await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+
+            # Masking additional data.
+            keys_required = ['user_id', 'user_type', 'token', 'token_type', 'is_used']
+            reset_password_token_data = {key: value for key, value in reset_password_token_data.items() if key in keys_required}
 
     return reset_password_token_data
 
