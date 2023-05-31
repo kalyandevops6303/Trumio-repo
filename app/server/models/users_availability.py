@@ -36,6 +36,6 @@ class UsersAvailabilityCreateDB(BaseModel):
 
 
 class UsersAvailabilityUpdateDB(BaseModel):
-    timezone: Optional[str]
+    timezone: str
     weekdays_avl: Optional[WeekDaysAvailability]
     weekends_avl: Optional[WeekEndAvailability]

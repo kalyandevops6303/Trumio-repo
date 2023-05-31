@@ -18,6 +18,13 @@ class EmailVerifyRequest(BaseModel):
     code: str
 
 
+class SuperAdminCreateRequest(BaseModel):
+    email: EmailStr
+    country_code: str
+    phone: str
+    password: str
+
+
 class UserUpdateRequest(BaseModel):
     country_code: Optional[constr(min_length=1, max_length=5, strip_whitespace=True)]
     phone: Optional[constr(min_length=1, max_length=30, strip_whitespace=True)]
@@ -48,3 +55,4 @@ class UserUpdateDB(BaseModel):
     email_verified: Optional[bool]
     phone_verified: Optional[bool]
     checkpoint: Optional[Checkpoint]
+    is_deleted: Optional[bool]

@@ -123,3 +123,9 @@ Now pre-commit will run automatically on git commit!
 Now, whenever you make a new commit, the pre-commit hooks will automatically run and check your code against the specified rules. If any issues are found, the commit will be aborted, allowing you to fix the problems before proceeding.
 
 Commit your changes as usual and push them to your GitHub repository.
+
+## Export all package licenses
+
+```bash
+pip-licenses --with-authors --format=markdown --output-file=docs/licenses.md
+```
