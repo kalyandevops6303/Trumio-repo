@@ -92,7 +92,7 @@ async def verify_phone_otp(request: Annotated[PhoneOtpVerifyRequest, Body()], to
     - **request**: The request object containing the phone OTP verification data.
     - **token**: The JWT token used for authentication and authorization.
     ### Returns:
-        A dictionary containing the status and data for the phone OTP verification.
+    - A dictionary containing the status and data for the phone OTP verification.
     """
 
     data = await auth_manager.verify_phone_otp_handler(request, token)
