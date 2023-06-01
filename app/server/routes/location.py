@@ -62,9 +62,9 @@ async def create_state_batch(params: StateBatchCreateRequest, _token=Depends(JWT
     return {'status': 'SUCCESS'}
 
 
-@router.get('/state/{country_id}', summary='Gets all states in a country')
-async def get_all_states(country_id: str) -> list[dict[str, Any]]:
-    return await location.get_all_states_of_a_country(country_id)
+@router.get('/state/{country_name}', summary='Gets all states in a country')
+async def get_all_states(country_name: str) -> list[dict[str, Any]]:
+    return await location.get_all_states_of_a_country(country_name)
 
 
 @router.put('/state', summary='Updates a state')
@@ -91,9 +91,9 @@ async def create_city_batch(params: CityBatchCreateRequest, _token=Depends(JWTAu
     return {'status': 'SUCCESS'}
 
 
-@router.get('/city/{state_id}', summary='Gets all cities in a state')
-async def get_all_cities(state_id: str) -> list[dict[str, Any]]:
-    return await location.get_all_cities_of_a_state(state_id)
+@router.get('/city/{state_name}', summary='Gets all cities in a state')
+async def get_all_cities(state_name: str) -> list[dict[str, Any]]:
+    return await location.get_all_cities_of_a_state(state_name)
 
 
 @router.put('/city', summary='Updates a city')

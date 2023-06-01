@@ -152,7 +152,7 @@ async def create_state(params: StateCreateRequest):
     if state_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='State exists')
 
-    country_for_state = await core_service.read_one(Collections.COUNTRIES, {'name': params.country_id})
+    country_for_state = await core_service.read_one(Collections.COUNTRIES, {'name': params.country_name})
 
     if not country_for_state:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
@@ -192,7 +192,7 @@ async def create_state_batch(params: list[StateCreateRequest]):
     await core_service.create_many(Collections.STATES, states_create)
 
 
-async def get_all_states_of_a_country(country_id: str) -> list[dict[str, Any]]:
+async def get_all_states_of_a_country(country_name: str) -> list[dict[str, Any]]:
     """
     Asynchronously queries the database to retrieve all states of a given country.
 
@@ -203,7 +203,7 @@ async def get_all_states_of_a_country(country_id: str) -> list[dict[str, Any]]:
         list[dict[str, Any]]: A list of dictionaries containing information
             about each state, including the state ID, name, and any other relevant details.
     """
-    return await core_service.read_many(Collections.STATES, data_filter={'country_id': country_id})
+    return await core_service.read_many(Collections.STATES, data_filter={'country_name': country_name})
 
 
 async def update_state(params: StateUpdateRequest) -> dict[str, Any]:
@@ -273,7 +273,7 @@ async def create_city(params: CityCreateRequest):
     if city_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_COUNTRY_EXISTS)
 
-    state_for_city = await core_service.read_one(Collections.STATES, {'name': params.state_id})
+    state_for_city = await core_service.read_one(Collections.STATES, {'name': params.state_name})
 
     if not state_for_city:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_STATE_NOT_FOUND)
@@ -313,7 +313,7 @@ async def create_city_batch(params: list[CityCreateRequest]):
     await core_service.create_many(Collections.CITIES, cities_create)
 
 
-async def get_all_cities_of_a_state(state_id: str) -> list[dict[str, Any]]:
+async def get_all_cities_of_a_state(state_name: str) -> list[dict[str, Any]]:
     """
     Asynchronously returns a list of dictionaries containing all the cities that belong to the given state ID.
 
@@ -323,7 +323,7 @@ async def get_all_cities_of_a_state(state_id: str) -> list[dict[str, Any]]:
     Returns:
         list[dict[str, Any]]: A list of dictionaries containing all the cities that belong to the given state ID.
     """
-    return await core_service.read_many(Collections.CITIES, data_filter={'state_id': state_id})
+    return await core_service.read_many(Collections.CITIES, data_filter={'state_name': state_name})
 
 
 async def update_city(params: CityUpdateRequest) -> dict[str, Any]:
