@@ -7,7 +7,7 @@ from app.server.models.generic import BaseModel
 
 class CountryCreateRequest(BaseModel):
     name: constr(min_length=3, max_length=50, strip_whitespace=True)
-    dail_code: constr(min_length=1, max_length=20, strip_whitespace=True)
+    dial_code: constr(min_length=1, max_length=20, strip_whitespace=True)
     code: constr(min_length=1, max_length=7, strip_whitespace=True)
     latitude: Optional[str] = ''
     longitude: Optional[str] = ''
@@ -16,7 +16,7 @@ class CountryCreateRequest(BaseModel):
 class CountryUpdateRequest(BaseModel):
     id: str
     name: Optional[constr(min_length=3, max_length=50, strip_whitespace=True)]
-    dail_code: Optional[constr(min_length=1, max_length=20, strip_whitespace=True)]
+    dial_code: Optional[constr(min_length=1, max_length=20, strip_whitespace=True)]
     code: Optional[constr(min_length=1, max_length=7, strip_whitespace=True)]
 
 
@@ -25,13 +25,14 @@ class CountryBatchCreateRequest(BaseModel):
 
 
 class StateCreateRequest(BaseModel):
-    country_name: str
-    name: constr(min_length=3, max_length=30, strip_whitespace=True)
+    country_id: str
+    name: constr(min_length=1, max_length=70, strip_whitespace=True)
 
 
 class StateUpdateRequest(BaseModel):
     id: str
-    name: Optional[constr(min_length=3, max_length=30, strip_whitespace=True)]
+    country_id: Optional[str]
+    name: Optional[constr(min_length=1, max_length=70, strip_whitespace=True)]
 
 
 class StateBatchCreateRequest(BaseModel):
@@ -39,13 +40,16 @@ class StateBatchCreateRequest(BaseModel):
 
 
 class CityCreateRequest(BaseModel):
-    state_name: str
-    name: constr(min_length=3, max_length=30, strip_whitespace=True)
+    country_id: str
+    state_id: str
+    name: constr(min_length=1, max_length=100, strip_whitespace=True)
 
 
 class CityUpdateRequest(BaseModel):
     id: str
-    name: Optional[constr(min_length=3, max_length=30, strip_whitespace=True)]
+    country_id: Optional[str]
+    state_id: Optional[str]
+    name: Optional[constr(min_length=1, max_length=100, strip_whitespace=True)]
 
 
 class CityBatchCreateRequest(BaseModel):
@@ -54,7 +58,7 @@ class CityBatchCreateRequest(BaseModel):
 
 class CountryCreateDB(BaseModel):
     name: str
-    dail_code: str
+    dial_code: str
     code: str
     latitude: Optional[str] = ''
     longitude: Optional[str] = ''
@@ -62,14 +66,14 @@ class CountryCreateDB(BaseModel):
 
 class CountryUpdateDB(BaseModel):
     name: Optional[str]
-    dail_code: Optional[str]
+    dial_code: Optional[str]
     code: Optional[str]
     latitude: Optional[str] = ''
     longitude: Optional[str] = ''
 
 
 class StateCreateDB(BaseModel):
-    country_name: str
+    country_id: str
     name: str
 
 
@@ -79,10 +83,12 @@ class StateUpdateDB(BaseModel):
 
 
 class CityCreateDB(BaseModel):
-    state_name: str
+    country_id: str
+    state_id: str
     name: str
 
 
 class CityUpdateDB(BaseModel):
-    state_name: Optional[str]
+    country_id: Optional[str]
+    state_id: Optional[str]
     name: Optional[str]

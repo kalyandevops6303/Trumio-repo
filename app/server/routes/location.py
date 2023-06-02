@@ -34,8 +34,15 @@ async def create_country_batch(params: CountryBatchCreateRequest, _token=Depends
 
 
 @router.get('/country', summary='Gets all countries')
-async def get_all_countries() -> list[dict[str, Any]]:
-    return await location.get_all_countries()
+async def get_all_countries() -> dict[str, Any]:
+    data = await location.get_all_countries()
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/country/{country_name}', summary='Gets a country by its name')
+async def get_country_by_name(country_name: str) -> dict[str, Any]:
+    data = await location.get_country_by_name(country_name)
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.put('/country', summary='Updates a country')
@@ -62,9 +69,16 @@ async def create_state_batch(params: StateBatchCreateRequest, _token=Depends(JWT
     return {'status': 'SUCCESS'}
 
 
-@router.get('/state/{country_name}', summary='Gets all states in a country')
-async def get_all_states(country_name: str) -> list[dict[str, Any]]:
-    return await location.get_all_states_of_a_country(country_name)
+@router.get('/state-by-id/{country_id}', summary='Gets all states in a country')
+async def get_all_states(country_id: str) -> dict[str, Any]:
+    data = await location.get_all_states_of_a_country(country_id)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/state-by-name/{state_name}', summary='Gets a state by its name')
+async def get_state_by_name(state_name: str) -> dict[str, Any]:
+    data = await location.get_state_by_name(state_name)
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.put('/state', summary='Updates a state')
@@ -91,9 +105,16 @@ async def create_city_batch(params: CityBatchCreateRequest, _token=Depends(JWTAu
     return {'status': 'SUCCESS'}
 
 
-@router.get('/city/{state_name}', summary='Gets all cities in a state')
-async def get_all_cities(state_name: str) -> list[dict[str, Any]]:
-    return await location.get_all_cities_of_a_state(state_name)
+@router.get('/city/{state_id}', summary='Gets all cities in a state')
+async def get_all_cities(state_id: str) -> dict[str, Any]:
+    data = await location.get_all_cities_of_a_state(state_id)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/city/{city_name}/{state_name}', summary='Gets a city by its country and state')
+async def get_city_by_name(city_name: str, state_name: str) -> dict[str, Any]:
+    data = await location.get_city_by_name(state_name, city_name)
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.put('/city', summary='Updates a city')
@@ -102,7 +123,7 @@ async def update_city(params: CityUpdateRequest, _token=Depends(JWTAuthUser([Rol
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.delete('/city/{city_id}', summary='Deletes a city')
+@router.delete('/city-by-id/{city_id}', summary='Deletes a city')
 async def delete_city(city_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
     await location.delete_city(city_id)
     return {'status': 'SUCCESS'}
