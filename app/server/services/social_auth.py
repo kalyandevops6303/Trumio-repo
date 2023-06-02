@@ -54,6 +54,8 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
 
             # Creating a new user.
             if not existing_user:
+                if user_type is None:
+                    raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, localization.EXCEPTION_INVALID_USER_TYPE)
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict)
 
