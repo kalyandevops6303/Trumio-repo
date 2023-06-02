@@ -4,12 +4,12 @@ from app.server.models.generic import BaseModel
 
 
 class SkillsCreateRequest(BaseModel):
-    name: constr(min_length=3, max_length=20, strip_whitespace=True)
+    name: constr(min_length=3, max_length=30, strip_whitespace=True)
 
 
 class SkillsUpdateRequest(BaseModel):
     id: str
-    name: constr(min_length=3, max_length=20, strip_whitespace=True)
+    name: constr(min_length=3, max_length=30, strip_whitespace=True)
 
 
 class SkillsUpdateDB(BaseModel):
@@ -21,12 +21,12 @@ class SkillsCreateDB(BaseModel):
 
 
 class ToolsCreateRequest(BaseModel):
-    name: constr(min_length=3, max_length=20, strip_whitespace=True)
+    name: constr(min_length=3, max_length=30, strip_whitespace=True)
 
 
 class ToolsUpdateRequest(BaseModel):
     id: str
-    name: constr(min_length=3, max_length=20, strip_whitespace=True)
+    name: constr(min_length=3, max_length=30, strip_whitespace=True)
 
 
 class ToolsUpdateDB(BaseModel):

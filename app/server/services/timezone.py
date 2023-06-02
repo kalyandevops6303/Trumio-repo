@@ -90,7 +90,8 @@ async def update_timezone(params: TimezoneUpdateRequest) -> dict[str, Any]:
     if not timezone_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TIMEZONE_NOT_FOUND)
 
-    timezone = TimezoneUpdateDB(name=params.name).dict(exclude_none=True)
+    del timezone['id']
+    timezone = TimezoneUpdateDB(**timezone).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.TIMEZONES, data_filter={'_id': params.id}, update={'$set': timezone})
 

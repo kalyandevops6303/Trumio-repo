@@ -19,6 +19,7 @@ from app.server.models.location import (
 )
 from app.server.static import localization
 from app.server.static.collections import Collections
+from app.server.static.constants import CITIES_DATA_FIELDS, COUNTRIES_DATA_FIELDS, STATE_DATA_FIELDS
 
 
 async def create_country(params: CountryCreateRequest):
@@ -85,7 +86,33 @@ async def get_all_countries() -> list[dict[str, Any]]:
     Returns:
         A list of dictionaries, where each dictionary represents a country.
     """
-    return await core_service.read_many(Collections.COUNTRIES, data_filter={})
+    return await core_service.read_many(Collections.COUNTRIES, data_filter={}, options=COUNTRIES_DATA_FIELDS)
+
+
+async def get_country_by_id(country_id: str) -> dict[str, Any]:
+    """
+    Retrieves a country from the database asynchronously.
+
+    Args:
+        country_id (str): The unique identifier of the country to be retrieved.
+
+    Returns:
+        A dictionary representing the country.
+    """
+    return await core_service.read_one(Collections.COUNTRIES, data_filter={'_id': country_id}, options=COUNTRIES_DATA_FIELDS)
+
+
+async def get_country_by_name(country_name: str) -> dict[str, Any]:
+    """
+    Retrieves a country from the database asynchronously.
+
+    Args:
+        country_name (str): The name of the country to be retrieved.
+
+    Returns:
+        A dictionary representing the country.
+    """
+    return await core_service.read_one(Collections.COUNTRIES, data_filter={'name': country_name}, options=COUNTRIES_DATA_FIELDS)
 
 
 async def update_country(params: CountryUpdateRequest) -> dict[str, Any]:
@@ -152,7 +179,7 @@ async def create_state(params: StateCreateRequest):
     if state_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='State exists')
 
-    country_for_state = await core_service.read_one(Collections.COUNTRIES, {'name': params.country_id})
+    country_for_state = await core_service.read_one(Collections.COUNTRIES, {'_id': params.country_id})
 
     if not country_for_state:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
@@ -203,7 +230,33 @@ async def get_all_states_of_a_country(country_id: str) -> list[dict[str, Any]]:
         list[dict[str, Any]]: A list of dictionaries containing information
             about each state, including the state ID, name, and any other relevant details.
     """
-    return await core_service.read_many(Collections.STATES, data_filter={'country_id': country_id})
+    return await core_service.read_many(Collections.STATES, data_filter={'country_id': country_id}, options=STATE_DATA_FIELDS)
+
+
+async def get_state_by_id(state_id: str) -> dict[str, Any]:
+    """
+    Retrieves a state from the database asynchronously.
+
+    Args:
+        state_id (str): The unique identifier of the state to be retrieved.
+
+    Returns:
+        A dictionary representing the state.
+    """
+    return await core_service.read_one(Collections.STATES, data_filter={'_id': state_id}, options=STATE_DATA_FIELDS)
+
+
+async def get_state_by_name(state_name: str) -> dict[str, Any]:
+    """
+    Retrieves a state from the database asynchronously.
+
+    Args:
+        state_name (str): The name of the country to be retrieved.
+
+    Returns:
+        A dictionary representing the state.
+    """
+    return await core_service.read_one(Collections.STATES, data_filter={'name': state_name}, options=STATE_DATA_FIELDS)
 
 
 async def update_state(params: StateUpdateRequest) -> dict[str, Any]:
@@ -273,9 +326,12 @@ async def create_city(params: CityCreateRequest):
     if city_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_COUNTRY_EXISTS)
 
-    state_for_city = await core_service.read_one(Collections.STATES, {'name': params.state_id})
+    state_for_city = await core_service.read_one(Collections.STATES, {'_id': params.state_id, 'is_deleted': False})
 
     if not state_for_city:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_STATE_NOT_FOUND)
+
+    if state_for_city['country_id'] != params.country_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_STATE_NOT_FOUND)
 
     city = CityCreateDB(**params.dict(exclude_none=True))
@@ -323,7 +379,34 @@ async def get_all_cities_of_a_state(state_id: str) -> list[dict[str, Any]]:
     Returns:
         list[dict[str, Any]]: A list of dictionaries containing all the cities that belong to the given state ID.
     """
-    return await core_service.read_many(Collections.CITIES, data_filter={'state_id': state_id})
+    return await core_service.read_many(Collections.CITIES, data_filter={'state_id': state_id}, options=CITIES_DATA_FIELDS)
+
+
+async def get_city_by_id(city_id: str) -> dict[str, Any]:
+    """
+    Retrieves a city from the database asynchronously.
+
+    Args:
+        city_id (str): The unique identifier of the city to be retrieved.
+
+    Returns:
+        A dictionary representing the city.
+    """
+    return await core_service.read_one(Collections.CITIES, data_filter={'_id': city_id}, options=CITIES_DATA_FIELDS)
+
+
+async def get_city_by_name(state_name: str, city_name: str) -> dict[str, Any]:
+    """
+    Retrieves a city from the database asynchronously.
+
+    Args:
+        city_name (str): The name of the city to be retrieved.
+        state_name (str): The name of the state of the city to be retrieved.
+
+    Returns:
+        A dictionary representing the city.
+    """
+    return await core_service.read_one(Collections.CITIES, data_filter={'name': city_name, 'state_name': state_name}, options=CITIES_DATA_FIELDS)
 
 
 async def update_city(params: CityUpdateRequest) -> dict[str, Any]:
