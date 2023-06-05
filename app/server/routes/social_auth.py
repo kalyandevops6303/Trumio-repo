@@ -33,4 +33,4 @@ async def social_auth(provider: Annotated[OAuthType, Path()], token_payload: Ann
     # Token is created and stored in database
     data = await oauth_handler(id_token_raw=token_payload.id_token, user_type=token_payload.user_type, user_agent=user_agent)
 
-    return {'status': status.HTTP_200_OK, 'data': data}
+    return {'status': 'SUCCESS', 'data': data}

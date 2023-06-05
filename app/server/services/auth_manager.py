@@ -11,7 +11,7 @@ from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, Pho
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB, UserUpdateDB
-from app.server.static import enums, localization
+from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, template_util, token_util
 from app.server.vendor.email import send_email
@@ -291,7 +291,7 @@ async def create_tokens(user_id: str, user_type: enums.Role, user_agent: dict[st
     }
 
     token_data = UserTokensCreateDB(**token_data)
-    return await core_service.create_one(Collections.ACCESS_TOKENS, token_data)
+    return await core_service.create_one(Collections.ACCESS_TOKENS, token_data, options=constants.ACCESS_TOKEN_FIELDS)
 
 
 async def create_reset_password_token(user_id: str, user_type: enums.Role, user_agent: dict[str, Any]):
@@ -318,7 +318,7 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, user_
     rp_token_data = {'user_id': user_id, 'user_type': user_type, 'token': rp_token, 'token_type': enums.TokenType.RESET_PASSWORD.value, 'metadata': user_agent}
     rp_token_data = RequestTokenCreateDB(**rp_token_data)
 
-    return await core_service.create_one(Collections.REQUEST_TOKENS, rp_token_data)
+    return await core_service.create_one(Collections.REQUEST_TOKENS, rp_token_data, options=constants.RESET_PASSWORD_TOKEN_FIELDS)
 
 
 async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
@@ -338,6 +338,10 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
+    # Check if the user is signed up via google / facebook auth.
+    if existing_user['oauth_type'] != 'none':
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
+
     # Search for the user's passport from the "passport" collection
     existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
     if not existing_passport:
@@ -346,10 +350,6 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     # Check the password received from the user input and compare it with the one stored in the passport collection
     password_utils.check_password(params.password, existing_passport['password'])
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
-
-    # Masking additional data.
-    keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token']
-    token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
 
     # Attaching the checkpoint of the user.
     token_data_response['checkpoint'] = existing_user['checkpoint']
@@ -470,10 +470,6 @@ async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_age
 
             # Invalidate email OTP in the database so that it can't be used again.
             await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
-
-            # Masking additional data.
-            keys_required = ['user_id', 'user_type', 'token', 'token_type', 'is_used']
-            reset_password_token_data = {key: value for key, value in reset_password_token_data.items() if key in keys_required}
 
     return reset_password_token_data
 
