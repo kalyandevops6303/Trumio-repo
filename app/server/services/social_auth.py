@@ -35,7 +35,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
         id_token_raw: A string representing the ID token.
         user_type: A Role enum representing the user's role.
     Returns:
-        dict: A dictionary containing the token data.
+        A dictionary containing the token data.
     """
 
     try:
@@ -55,7 +55,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
             # Creating a new user.
             if not existing_user:
                 if user_type is None:
-                    raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, localization.EXCEPTION_INVALID_USER_TYPE)
+                    raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, localization.EXCEPTION_SELECT_USER_TYPE)
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict)
 
@@ -65,10 +65,6 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
 
             # Creating a new access token with a refresh token.
             token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
-
-            # Masking additional data.
-            keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token']
-            token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
 
             # Attaching the checkpoint for user's progress to complete the onboarding.
             token_data_response['checkpoint'] = existing_user['checkpoint']
@@ -86,7 +82,7 @@ async def create_ouath_user_data(email: str, oauth_type: str, email_verified: bo
         email_verified: A boolean representing whether the user's email has been verified.
         user_type: A string representing the type of user.
     Returns:
-        dict: A dictionary containing the user's email, oauth_type, email_verified, and user_type.
+        A dictionary containing the user's email, oauth_type, email_verified, and user_type.
     """
 
     user_data = {'email': email, 'oauth_type': oauth_type, 'email_verified': email_verified, 'user_type': user_type, 'checkpoint': enums.Checkpoint.MOBILE_VERIFICATION.value}

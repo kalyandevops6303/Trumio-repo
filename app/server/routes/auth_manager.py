@@ -1,6 +1,6 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, status
+from fastapi import APIRouter, Body, Depends
 
 from app.server.middlewares.headers import get_user_agent
 from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
@@ -29,7 +29,7 @@ async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> di
 
     data = await auth_manager.create_email_otp_handler(request)
 
-    return {'status': status.HTTP_200_OK, 'data': data}
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database')
@@ -46,7 +46,7 @@ async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_
 
     data = await auth_manager.verify_email_otp_handler(request, user_agent)
 
-    return {'status': status.HTTP_200_OK, 'data': data}
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @sign_up_router.post('/user/password/create', summary='Creates a new password for a user')
@@ -63,7 +63,7 @@ async def create_new_password(request: Annotated[PassportCreateRequest, Body()],
 
     data = await auth_manager.create_new_password_handler(request, token)
 
-    return {'status': status.HTTP_200_OK, 'data': data}
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification')
@@ -80,7 +80,7 @@ async def create_phone_otp(request: Annotated[PhoneOtpCreateRequest, Body()], to
 
     data = await auth_manager.create_phone_otp_handler(request, token)
 
-    return {'status': status.HTTP_200_OK, 'data': data}
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification')
@@ -97,7 +97,7 @@ async def verify_phone_otp(request: Annotated[PhoneOtpVerifyRequest, Body()], to
 
     data = await auth_manager.verify_phone_otp_handler(request, token)
 
-    return {'status': status.HTTP_200_OK, 'data': data}
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @sign_in_router.post('/user/sign-in', summary='Signs in a user using email and password')
@@ -114,7 +114,7 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
 
     data = await auth_manager.sign_in_handler(params, user_agent)
 
-    return {'status': status.HTTP_200_OK, 'data': data}
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @forgot_password_router.post('/user/forgot-password/create', summary='Creates a forgot password request for a user using an OTP')
@@ -131,7 +131,7 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
 
     data = await auth_manager.fp_creation_handler(request)
 
-    return {'status': status.HTTP_200_OK, 'data': data}
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @forgot_password_router.post('/user/forgot-password/verify', summary='Verifies a forgot password request using an OTP')
@@ -148,7 +148,7 @@ async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest,
 
     data = await auth_manager.fp_verification_handler(request, user_agent)
 
-    return {'status': status.HTTP_200_OK, 'data': data}
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @forgot_password_router.post('/user/forgot-password/change', summary='Changes the password of a user')
@@ -166,4 +166,4 @@ async def forgot_password_change(
 
     data = await auth_manager.fp_change_handler(request, token_data)
 
-    return {'status': status.HTTP_200_OK, 'data': data}
+    return {'status': 'SUCCESS', 'data': data}
