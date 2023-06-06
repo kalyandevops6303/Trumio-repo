@@ -34,7 +34,7 @@ async def create_super_admin(params: SuperAdminCreateRequest):
             passport_data = PassportCreateDB(user_id=user_data['_id'], password=crypto_utils.sha256(params.password), user_type=enums.Role.SUPER_ADMIN)
             passport_data = await core_service.create_one(Collections.PASSPORT, passport_data)
 
-    return user_data
+    return {'message': 'Super admin created successfully!'}
 
 
 async def delete_super_admin(user_id: str) -> dict[str, Any]:
@@ -44,4 +44,6 @@ async def delete_super_admin(user_id: str) -> dict[str, Any]:
 
     updated_user = UserUpdateDB(is_deleted=True).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.USERS, user_id, update={'$set': updated_user})
+    await core_service.update_one(Collections.USERS, user_id, update={'$set': updated_user})
+
+    return {'message': 'User deleted successfully!'}

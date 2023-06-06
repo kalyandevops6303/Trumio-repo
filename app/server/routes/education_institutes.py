@@ -12,14 +12,14 @@ router = APIRouter()
 
 @router.post('/institute/create', summary='Creates a new institute')
 async def create_education_institute(params: InstituteCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await education_institutes.create_education_institute(params)
-    return {'status': 'SUCCESS'}
+    data = await education_institutes.create_education_institute(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/institute/batch-create', summary='Crateas a batch of education institutes')
 async def create_education_institute_batch(params: list[InstituteCreateRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await education_institutes.create_education_institute_batch(params)
-    return {'status': 'SUCCESS'}
+    data = await education_institutes.create_education_institute_batch(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.get('/institute/all', summary='Gets all institutes')
@@ -36,20 +36,20 @@ async def update_education_institute(params: InstituteUpdateRequest, _token=Depe
 
 @router.delete('/institute/delete/{institute_id}', summary='Deletes an institute')
 async def delete_education_institute(institute_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await education_institutes.delete_education_institute(institute_id)
-    return {'status': 'SUCCESS'}
+    data = await education_institutes.delete_education_institute(institute_id)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/education/create', summary='Creates a new education')
 async def create_education(params: EducationCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await education_institutes.create_education(params)
-    return {'status': 'SUCCESS'}
+    data = await education_institutes.create_education(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/education/batch-create', summary='Crateas a batch of education')
 async def create_education_batch(params: list[EducationCreateRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await education_institutes.create_education_batch(params)
-    return {'status': 'SUCCESS'}
+    data = await education_institutes.create_education_batch(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.get('/education/all', summary='Gets all educations')
@@ -66,5 +66,5 @@ async def update_education(params: EducationUpdateRequest, _token=Depends(JWTAut
 
 @router.delete('/education/delete/{education_id}', summary='Deletes an education')
 async def delete_education(education_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await education_institutes.delete_education(education_id)
-    return {'status': 'SUCCESS'}
+    data = await education_institutes.delete_education(education_id)
+    return {'status': 'SUCCESS', 'data': data}

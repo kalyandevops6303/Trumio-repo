@@ -23,3 +23,5 @@ class Collections:
     TOOLS = 'tools'
     TIMEZONES = 'timezones'
     CURRENCY = 'currency'
+    COMPANY_INDUSTRIES = 'company_industries'
+    PROJECT_AREA = 'project_area'

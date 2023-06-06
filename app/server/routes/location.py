@@ -22,15 +22,15 @@ router = APIRouter()
 
 @router.post('/country', summary='Creates a new country')
 async def create_country(params: CountryCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await location.create_country(params)
-    return {'status': 'SUCCESS'}
+    data = await location.create_country(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/batch-country', summary='Creates a new batch of countries')
 async def create_country_batch(params: CountryBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
     countries = params.countries
-    await location.create_country_batch(countries)
-    return {'status': 'SUCCESS'}
+    data = await location.create_country_batch(countries)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.get('/country', summary='Gets all countries')
@@ -53,20 +53,20 @@ async def update_country(params: CountryUpdateRequest, _token=Depends(JWTAuthUse
 
 @router.delete('/country/{country_id}', summary='Deletes a country')
 async def delete_country(country_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await location.delete_country(country_id)
-    return {'status': 'SUCCESS'}
+    data = await location.delete_country(country_id)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/state', summary='Creates a new state')
 async def create_state(params: StateCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await location.create_state(params)
-    return {'status': 'SUCCESS'}
+    data = await location.create_state(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/batch-state', summary='Creates a new batch of states')
 async def create_state_batch(params: StateBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await location.create_state_batch(params.states)
-    return {'status': 'SUCCESS'}
+    data = await location.create_state_batch(params.states)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.get('/state-by-id/{country_id}', summary='Gets all states in a country')
@@ -89,20 +89,20 @@ async def update_state(params: StateUpdateRequest, _token=Depends(JWTAuthUser([R
 
 @router.delete('/state/{state_id}', summary='Deletes a state')
 async def delete_state(state_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await location.delete_state(state_id)
-    return {'status': 'SUCCESS'}
+    data = await location.delete_state(state_id)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/city', summary='Creates a new city')
 async def create_city(params: CityCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await location.create_city(params)
-    return {'status': 'SUCCESS'}
+    data = data = await location.create_city(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/batch-city', summary='Creates a new batch of cities')
 async def create_city_batch(params: CityBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await location.create_city_batch(params.cities)
-    return {'status': 'SUCCESS'}
+    data = await location.create_city_batch(params.cities)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.get('/city/{state_id}', summary='Gets all cities in a state')
@@ -125,5 +125,5 @@ async def update_city(params: CityUpdateRequest, _token=Depends(JWTAuthUser([Rol
 
 @router.delete('/city-by-id/{city_id}', summary='Deletes a city')
 async def delete_city(city_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await location.delete_city(city_id)
-    return {'status': 'SUCCESS'}
+    data = await location.delete_city(city_id)
+    return {'status': 'SUCCESS', 'data': data}

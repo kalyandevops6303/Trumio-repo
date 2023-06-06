@@ -33,6 +33,8 @@ async def create_timezone(params: TimezoneCreateRequest):
 
     await core_service.create_one(Collections.TIMEZONES, timezone)
 
+    return {'message': 'Timezone created successfully!'}
+
 
 async def create_timezone_batch(params: list[TimezoneCreateRequest]):
     """
@@ -63,6 +65,8 @@ async def create_timezone_batch(params: list[TimezoneCreateRequest]):
     create_timezones = [TimezoneCreateDB(**timezone).dict() for timezone in timezones_to_create]
 
     await core_service.create_many(Collections.TIMEZONES, create_timezones)
+
+    return {'message': 'Timezone batch created successfully!'}
 
 
 async def get_all_timezone() -> list[dict[str, Any]]:
@@ -106,4 +110,6 @@ async def delete_timezone(timezone_id: str):
     Returns:
         Awaitable: An awaitable that resolves when the operation is complete.
     """
-    return await core_service.delete_one(Collections.TIMEZONES, data_filter={'_id': timezone_id})
+    await core_service.delete_one(Collections.TIMEZONES, data_filter={'_id': timezone_id})
+
+    return {'message': 'Timezone deleted successfully!'}

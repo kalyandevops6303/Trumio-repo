@@ -33,6 +33,8 @@ async def create_currency(params: CurrencyCreateRequest):
 
     await core_service.create_one(Collections.CURRENCY, currency)
 
+    return {'message': 'Currency created successfully!'}
+
 
 async def create_currency_batch(params: list[CurrencyCreateRequest]):
     """
@@ -63,6 +65,8 @@ async def create_currency_batch(params: list[CurrencyCreateRequest]):
     create_currencys = [CurrencyCreateDB(**currency).dict() for currency in currencys_to_create]
 
     await core_service.create_many(Collections.CURRENCY, create_currencys)
+
+    return {'message': 'Currency batch created successfully!'}
 
 
 async def get_all_currency() -> list[dict[str, Any]]:
@@ -107,4 +111,6 @@ async def delete_currency(currency_id: str):
     Returns:
         Awaitable: An awaitable that resolves when the operation is complete.
     """
-    return await core_service.delete_one(Collections.CURRENCY, data_filter={'_id': currency_id})
+    await core_service.delete_one(Collections.CURRENCY, data_filter={'_id': currency_id})
+
+    return {'message': 'Currency deleted successfully!'}

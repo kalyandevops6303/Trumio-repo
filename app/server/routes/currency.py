@@ -12,14 +12,14 @@ router = APIRouter()
 
 @router.post('/currency/create', summary='Creates a new currency')
 async def create_currency(params: CurrencyCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await currency.create_currency(params)
-    return {'status': 'SUCCESS'}
+    data = await currency.create_currency(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/currency/batch-create', summary='Crateas a batch of currencys')
 async def create_lanuage_batch(params: list[CurrencyCreateRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await currency.create_currency_batch(params)
-    return {'status': 'SUCCESS'}
+    data = await currency.create_currency_batch(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.get('/currency/all', summary='Gets all currencys')
@@ -36,5 +36,5 @@ async def update_currency(params: CurrencyUpdateRequest, _token=Depends(JWTAuthU
 
 @router.delete('/currency/delete/{currency_id}', summary='Deletes a currency')
 async def delete_currency(currency_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await currency.delete_currency(currency_id)
-    return {'status': 'SUCCESS'}
+    data = await currency.delete_currency(currency_id)
+    return {'status': 'SUCCESS', 'data': data}
