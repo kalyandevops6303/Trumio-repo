@@ -33,6 +33,8 @@ async def create_area(params: ProjectAreaCreateRequest):
 
     await core_service.create_one(Collections.PROJECT_AREA, area)
 
+    return {'message': 'Area created successfully!'}
+
 
 async def create_area_batch(params: list[ProjectAreaCreateRequest]):
     """
@@ -63,6 +65,8 @@ async def create_area_batch(params: list[ProjectAreaCreateRequest]):
     create_areas = [ProjectAreaCreateDB(**area).dict() for area in areas_to_create]
 
     await core_service.create_many(Collections.PROJECT_AREA, create_areas)
+
+    return {'message': 'Area batch created successfully!'}
 
 
 async def get_all_area() -> list[dict[str, Any]]:
@@ -105,4 +109,6 @@ async def delete_area(area_id: str):
     Returns:
         Awaitable: An awaitable that resolves when the operation is complete.
     """
-    return await core_service.delete_one(Collections.PROJECT_AREA, data_filter={'_id': area_id})
+    await core_service.delete_one(Collections.PROJECT_AREA, data_filter={'_id': area_id})
+
+    return {'message': 'Area deleted successfully!'}

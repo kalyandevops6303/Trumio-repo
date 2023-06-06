@@ -31,7 +31,9 @@ async def create_talent_role(params: CreateRoleRequest):
 
     talent_role = CreateRoleDB(**talent_role)
 
-    return await core_service.create_one(Collections.TALENT_ROLES, talent_role)
+    await core_service.create_one(Collections.TALENT_ROLES, talent_role)
+
+    return {'message': 'Talent role created successfully!'}
 
 
 async def create_talent_role_batch(params: list[CreateRoleRequest]):
@@ -64,7 +66,9 @@ async def create_talent_role_batch(params: list[CreateRoleRequest]):
 
     create_talent_roles = [CreateRoleDB(**talent_role).dict() for talent_role in talent_role_to_crate]
 
-    return await core_service.create_many(Collections.TALENT_ROLES, create_talent_roles)
+    await core_service.create_many(Collections.TALENT_ROLES, create_talent_roles)
+
+    return {'message': 'Talent roles created successfully!'}
 
 
 async def get_all_talent_roles() -> list[dict[str, Any]]:
@@ -112,4 +116,6 @@ async def delete_talent_role(talent_role_id: str) -> dict[str, Any]:
     if not talent_role_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_TALENT_ROLE_NOT_FOUND)
 
-    return await core_service.delete_one(Collections.TALENT_ROLES, data_filter={'_id': talent_role_id})
+    await core_service.delete_one(Collections.TALENT_ROLES, data_filter={'_id': talent_role_id})
+
+    return {'message': 'Role deleted successfully'}

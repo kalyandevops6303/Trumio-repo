@@ -33,6 +33,8 @@ async def create_skill(params: SkillsCreateRequest):
 
     await core_service.create_one(Collections.SKILLS, skill_to_create)
 
+    return {'message': 'Skill created successfully!'}
+
 
 async def create_skill_batch(params: list[SkillsCreateRequest]):
     """
@@ -63,6 +65,8 @@ async def create_skill_batch(params: list[SkillsCreateRequest]):
     create_skills = [SkillsCreateDB(**skill).dict() for skill in skills_to_create]
 
     await core_service.create_many(Collections.SKILLS, create_skills)
+
+    return {'message': 'Skill batch created successfully!'}
 
 
 async def get_all_skills() -> list[dict[str, Any]]:
@@ -113,6 +117,8 @@ async def delete_skill(skill_id: str):
 
     await core_service.delete_one(Collections.SKILLS, data_filter={'_id': skill_id})
 
+    return {'message': 'Skill deleted successfully!'}
+
 
 async def create_tool(params: ToolsCreateRequest) -> dict[str, Any]:
     """
@@ -136,7 +142,9 @@ async def create_tool(params: ToolsCreateRequest) -> dict[str, Any]:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_TOOL_EXISTS)
 
     tool_to_create = ToolsCreateDB(**tool)
-    return await core_service.create_one(Collections.TOOLS, tool_to_create)
+    await core_service.create_one(Collections.TOOLS, tool_to_create)
+
+    return {'message': 'Tool created successfully!'}
 
 
 async def create_tool_batch(params: list[ToolsCreateRequest]):
@@ -168,6 +176,8 @@ async def create_tool_batch(params: list[ToolsCreateRequest]):
     create_tools = [ToolsCreateDB(**tool).dict() for tool in tools_to_create]
 
     await core_service.create_many(Collections.TOOLS, create_tools)
+
+    return {'message': 'Tool batch created successfully!'}
 
 
 async def get_all_tools() -> list[dict[str, Any]]:
@@ -217,3 +227,5 @@ async def delete_tool(tool_id: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND)
 
     await core_service.delete_one(Collections.TOOLS, data_filter={'_id': tool_id})
+
+    return {'message': 'Tool deleted successfully!'}

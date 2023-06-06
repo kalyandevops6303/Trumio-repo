@@ -12,14 +12,14 @@ router = APIRouter()
 
 @router.post('/language/create', summary='Creates a new language')
 async def create_language(params: LanguageCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await languages.create_language(params)
-    return {'status': 'SUCCESS'}
+    data = await languages.create_language(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/language/batch-create', summary='Crateas a batch of languages')
 async def create_lanuage_batch(params: list[LanguageCreateRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await languages.create_language_batch(params)
-    return {'status': 'SUCCESS'}
+    data = await languages.create_language_batch(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.get('/language/all', summary='Gets all languages')
@@ -36,5 +36,5 @@ async def update_language(params: LanguageUpdateRequest, _token=Depends(JWTAuthU
 
 @router.delete('/language/delete/{language_id}', summary='Deletes a language')
 async def delete_language(language_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await languages.delete_language(language_id)
-    return {'status': 'SUCCESS'}
+    data = await languages.delete_language(language_id)
+    return {'status': 'SUCCESS', 'data': data}

@@ -47,6 +47,8 @@ async def create_country(params: CountryCreateRequest):
 
     await core_service.create_one(Collections.COUNTRIES, country)
 
+    return {'message': 'Country created successfully!'}
+
 
 async def create_country_batch(params: list[CountryCreateRequest]):
     """
@@ -77,6 +79,8 @@ async def create_country_batch(params: list[CountryCreateRequest]):
     create_countries = [CountryCreateDB(**country).dict() for country in countries_to_create]
 
     await core_service.create_many(Collections.COUNTRIES, create_countries)
+
+    return {'message': 'Countries created successfully!'}
 
 
 async def get_all_countries() -> list[dict[str, Any]]:
@@ -160,6 +164,8 @@ async def delete_country(country_id: str):
     country_update = {'is_deleted': True}
     await core_service.update_one(Collections.COUNTRIES, data_filter={'_id': country_id}, update={'$set': country_update})
 
+    return {'message': 'Country deleted successfully!'}
+
 
 async def create_state(params: StateCreateRequest):
     """
@@ -187,6 +193,8 @@ async def create_state(params: StateCreateRequest):
     state = StateCreateDB(**params.dict(exclude_none=True))
 
     await core_service.create_one(Collections.STATES, state)
+
+    return {'message': 'State created successfully!'}
 
 
 async def create_state_batch(params: list[StateCreateRequest]):
@@ -217,6 +225,8 @@ async def create_state_batch(params: list[StateCreateRequest]):
     states_create = [StateCreateDB(**state).dict() for state in states_to_create]
 
     await core_service.create_many(Collections.STATES, states_create)
+
+    return {'message': 'States created successfully!'}
 
 
 async def get_all_states_of_a_country(country_id: str) -> list[dict[str, Any]]:
@@ -301,6 +311,8 @@ async def delete_state(state_id: str):
     state_update = {'is_deleted': True}
     await core_service.update_one(Collections.STATES, data_filter={'_id': state_id}, update={'$set': state_update})
 
+    return {'message': 'State deleted successfully!'}
+
 
 async def create_city(params: CityCreateRequest):
     """
@@ -338,6 +350,8 @@ async def create_city(params: CityCreateRequest):
 
     await core_service.create_one(Collections.CITIES, city)
 
+    return {'message': 'City created successfully!'}
+
 
 async def create_city_batch(params: list[CityCreateRequest]):
     """
@@ -367,6 +381,8 @@ async def create_city_batch(params: list[CityCreateRequest]):
     cities_create = [CityCreateDB(**city).dict() for city in cities_to_create]
 
     await core_service.create_many(Collections.CITIES, cities_create)
+
+    return {'message': 'Cities created successfully!'}
 
 
 async def get_all_cities_of_a_state(state_id: str) -> list[dict[str, Any]]:
@@ -452,3 +468,5 @@ async def delete_city(city_id: str):
 
     update = {'is_deleted': True}
     await core_service.update_one(Collections.CITIES, data_filter={'_id': city_id}, update={'$set': update})
+
+    return {'message': 'City deleted successfully!'}

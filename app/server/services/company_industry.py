@@ -33,6 +33,8 @@ async def create_industry(params: CompanyIndustryCreateRequest):
 
     await core_service.create_one(Collections.COMPANY_INDUSTRIES, industry)
 
+    return {'message': 'Industry created successfully!'}
+
 
 async def create_industry_batch(params: list[CompanyIndustryCreateRequest]):
     """
@@ -63,6 +65,8 @@ async def create_industry_batch(params: list[CompanyIndustryCreateRequest]):
     create_industries = [CompanyIndustryCreateDB(**industry).dict() for industry in industries_to_create]
 
     await core_service.create_many(Collections.COMPANY_INDUSTRIES, create_industries)
+
+    return {'message': 'Industry batch created successfully!'}
 
 
 async def get_all_industry() -> list[dict[str, Any]]:
@@ -105,4 +109,6 @@ async def delete_industry(industry_id: str):
     Returns:
         Awaitable: An awaitable that resolves when the operation is complete.
     """
-    return await core_service.delete_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': industry_id})
+    await core_service.delete_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': industry_id})
+
+    return {'message': 'Industry deleted successfully!'}

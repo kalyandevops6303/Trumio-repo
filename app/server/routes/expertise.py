@@ -12,14 +12,14 @@ router = APIRouter()
 
 @router.post('/skills/create', summary='Creates a new skill')
 async def create_education_skill(params: SkillsCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await expertise.create_skill(params)
-    return {'status': 'SUCCESS'}
+    data = await expertise.create_skill(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/skills/batch-create', summary='Crateas a batch of skills')
 async def create_skills_batch(params: list[SkillsCreateRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await expertise.create_skill_batch(params)
-    return {'status': 'SUCCESS'}
+    data = await expertise.create_skill_batch(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.get('/skills/all', summary='Gets all skills')
@@ -36,14 +36,14 @@ async def update_education_institute(params: SkillsUpdateRequest, _token=Depends
 
 @router.delete('/skills/delete/{skill_id}', summary='Deletes a skill')
 async def delete_education_institute(skill_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await expertise.delete_skill(skill_id)
-    return {'status': 'SUCCESS'}
+    data = await expertise.delete_skill(skill_id)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/tools/create', summary='Creates a new tools')
 async def create_tools(params: ToolsCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await expertise.create_tool(params)
-    return {'status': 'SUCCESS'}
+    data = await expertise.create_tool(params)
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/tools/batch-create', summary='Crateas a batch of tools')
@@ -66,5 +66,5 @@ async def update_tools(params: ToolsUpdateRequest, _token=Depends(JWTAuthUser([R
 
 @router.delete('/tools/delete/{tools_id}', summary='Deletes a tool')
 async def delete_tools(tools_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await expertise.delete_tool(tools_id)
-    return {'status': 'SUCCESS'}
+    data = await expertise.delete_tool(tools_id)
+    return {'status': 'SUCCESS', 'data': data}

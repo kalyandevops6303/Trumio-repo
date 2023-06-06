@@ -42,6 +42,8 @@ async def create_education_institute(params: InstituteCreateRequest):
 
     await core_service.create_one(Collections.EDUCATION_INSTITUTES, education_institute_to_create)
 
+    return {'message': 'Education institute created successfully!'}
+
 
 async def create_education_institute_batch(params: list[InstituteCreateRequest]):
     """
@@ -72,6 +74,8 @@ async def create_education_institute_batch(params: list[InstituteCreateRequest])
     create_institutes = [InstituteCreateDB(**institute).dict() for institute in institutes_to_create]
 
     await core_service.create_many(Collections.EDUCATION_INSTITUTES, create_institutes)
+
+    return {'message': 'Education institutes created successfully!'}
 
 
 async def get_all_education_institutes() -> list[dict[str, Any]]:
@@ -122,6 +126,8 @@ async def delete_education_institute(institute_id: str):
 
     await core_service.delete_one(Collections.EDUCATION_INSTITUTES, data_filter={'_id': institute_id})
 
+    return {'message': 'Education institute deleted successfully!'}
+
 
 async def create_education(params: EducationCreateRequest):
     """
@@ -146,6 +152,8 @@ async def create_education(params: EducationCreateRequest):
 
     education_to_create = EducationCreateDB(**education)
     await core_service.create_one(Collections.EDUCATION, education_to_create)
+
+    return {'message': 'Education created successfully!'}
 
 
 async def create_education_batch(params: list[EducationCreateRequest]):
@@ -177,6 +185,8 @@ async def create_education_batch(params: list[EducationCreateRequest]):
     create_educations = [EducationCreateDB(**education).dict() for education in educations_to_create]
 
     await core_service.create_many(Collections.EDUCATION, create_educations)
+
+    return {'message': 'Education created successfully!'}
 
 
 async def get_all_education() -> list[dict[str, Any]]:
@@ -226,3 +236,5 @@ async def delete_education(education_id: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND)
 
     await core_service.delete_one(Collections.EDUCATION, data_filter={'_id': education_id})
+
+    return {'message': 'Education deleted successfully!'}

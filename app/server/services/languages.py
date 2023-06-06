@@ -33,6 +33,8 @@ async def create_language(params: LanguageCreateRequest):
 
     await core_service.create_one(Collections.LANGUAGES, language)
 
+    return {'message': 'Language created successfully!'}
+
 
 async def create_language_batch(params: list[LanguageCreateRequest]):
     """
@@ -63,6 +65,8 @@ async def create_language_batch(params: list[LanguageCreateRequest]):
     create_languages = [LanguageCreateDB(**language).dict() for language in languages_to_create]
 
     await core_service.create_many(Collections.LANGUAGES, create_languages)
+
+    return {'message': 'Language batch created successfully!'}
 
 
 async def get_all_language() -> list[dict[str, Any]]:
@@ -105,4 +109,6 @@ async def delete_language(language_id: str):
     Returns:
         Awaitable: An awaitable that resolves when the operation is complete.
     """
-    return await core_service.delete_one(Collections.LANGUAGES, data_filter={'_id': language_id})
+    await core_service.delete_one(Collections.LANGUAGES, data_filter={'_id': language_id})
+
+    return {'message': 'Language deleted successfully!'}
