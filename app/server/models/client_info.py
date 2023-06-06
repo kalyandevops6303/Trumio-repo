@@ -5,7 +5,7 @@ from pydantic import EmailStr, constr
 from app.server.models.generic import BaseModel
 from app.server.models.talent_info import CurrentResidency, EducationInstitute, SocialLinks
 from app.server.models.users_availability import UsersAvailabilityUpdate
-from app.server.static.enums import CompanyStrength, Currency
+from app.server.static.enums import CompanyStrength
 
 
 class Interest(BaseModel):
@@ -33,7 +33,7 @@ class ClientInfoUpdateRequest(BaseModel):
     office_address: Optional[CurrentResidency]
     social_links: Optional[list[SocialLinks]]
     project_area_of_interest: Optional[Interest]
-    currency_preference: Optional[Currency]
+    currency_preference: Optional[str]
     availability: Optional[UsersAvailabilityUpdate]
 
 
@@ -52,7 +52,7 @@ class ClientInfoCreateDB(BaseModel):
     office_address: Optional[CurrentResidency] = ''
     social_links: list[SocialLinks] = []
     project_area_of_interest: Interest = Interest
-    currency_preference: Currency = Currency.USD
+    currency_preference: str = ''
 
 
 class ClientInfoOnboardingDB(BaseModel):
@@ -66,7 +66,7 @@ class ClientInfoOnboardingDB(BaseModel):
     educational_institute: list[EducationInstitute]
     social_links: Optional[list[SocialLinks]]
     project_area_of_interest: Interest
-    currency_preference: Currency
+    currency_preference: str
 
 
 class ClientInfoUpdateDB(BaseModel):
@@ -82,4 +82,4 @@ class ClientInfoUpdateDB(BaseModel):
     office_address: Optional[CurrentResidency]
     social_links: Optional[list[SocialLinks]]
     project_area_of_interest: Optional[Interest]
-    currency_preference: Optional[Currency]
+    currency_preference: Optional[str]

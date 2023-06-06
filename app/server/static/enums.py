@@ -24,11 +24,6 @@ class Gender(str, Enum):
     OTHER = 'OTHER'
 
 
-class Currency(str, Enum):
-    INR = 'INR'
-    USD = 'USD'
-
-
 class Weekdays(str, Enum):
     MONDAY = 'MONDAY'
     TUESDAY = 'TUESDAY'
