@@ -34,7 +34,7 @@ async def update_language(params: CompanyIndustryUpdateRequest, _token=Depends(J
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.delete('/company-industry/delete/{language_id}', summary='Deletes a company-industry')
-async def delete_language(language_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    await company_industry.delete_industry(language_id)
+@router.delete('/company-industry/delete/{industry_id}', summary='Deletes a company-industry')
+async def delete_language(industry_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    await company_industry.delete_industry(industry_id)
     return {'status': 'SUCCESS'}

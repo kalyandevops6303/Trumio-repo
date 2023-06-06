@@ -23,6 +23,7 @@ from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
+from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
 from app.server.routes.satic_role import router as ROLES_ROUTER
 from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
@@ -51,6 +52,7 @@ app.include_router(EXPERTISE_ROUTER, tags=['Expertise Data'], prefix='/api/v1/st
 app.include_router(TIMEZONE_ROUTER, tags=['Timezone Data'], prefix='/api/v1/static')
 app.include_router(CURRENCY_ROUTER, tags=['Currency Data'], prefix='/api/v1/static')
 app.include_router(COMPANY_INDUSTRY_ROUTER, tags=['Company Industry Data'], prefix='/api/v1/static')
+app.include_router(PROJECT_AREA_ROUTER, tags=['Project Area Data'], prefix='/api/v1/static')
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 
