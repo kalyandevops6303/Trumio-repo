@@ -4,7 +4,6 @@ from pydantic import constr
 
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdateDB
-from app.server.static.enums import Currency
 
 
 class CurrentResidency(BaseModel):
@@ -45,7 +44,7 @@ class TalentInfoUpdateOnboardingDB(BaseModel):
     current_residency: CurrentResidency
     educational_institute: list[EducationInstitute]
     expertise: Expertise
-    currency_preference: Currency
+    currency_preference: str
     hourly_rate: float
     work_experience: Optional[int]
     social_links: Optional[list[SocialLinks]]
@@ -67,7 +66,7 @@ class TalentInfoUpdateRequest(BaseModel):
     languages_write: Optional[list[str]]
     languages_read: Optional[list[str]]
     educational_institute: Optional[list[EducationInstitute]]
-    currency_preference: Optional[Currency]
+    currency_preference: Optional[str]
     hourly_rate: Optional[float]
     work_experience: Optional[int]
     social_links: Optional[list[SocialLinks]]
@@ -90,7 +89,7 @@ class TalentInfoCreateDB(BaseModel):
     languages_write: Optional[list[str]] = []
     languages_read: Optional[list[str]] = []
     educational_institute: list[EducationInstitute] = []
-    currency_preference: Currency = Currency.USD
+    currency_preference: str = ''
     hourly_rate: float = 0.0
     work_experience: Optional[int] = 0
     social_links: Optional[list[SocialLinks]] = []
@@ -110,7 +109,7 @@ class TalentInfoUpdateDB(BaseModel):
     languages_write: Optional[list[str]]
     languages_read: Optional[list[str]]
     educational_institute: Optional[list[EducationInstitute]]
-    currency_preference: Optional[Currency]
+    currency_preference: Optional[str]
     hourly_rate: Optional[float]
     work_experience: Optional[int]
     social_links: Optional[list[SocialLinks]]

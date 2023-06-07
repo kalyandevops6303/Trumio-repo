@@ -23,7 +23,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, _token=
 
 
 @router.get('/user/details', summary='Get user details')
-async def get_user_details(_token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+async def get_user_details(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     user_id = _token['user_id']
     user_type = _token['user_type']
 
