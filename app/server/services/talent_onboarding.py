@@ -6,7 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.talent_info import EducationInstitute, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateOnboardingDB, TalentInfoUpdateRequest
 from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
-from app.server.static import enums, localization
+from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 
 
@@ -19,7 +19,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
         token: A dictionary containing the user's token information.
 
     Returns:
-        A dictionary containing the created talent information.
+        A dictionary containing the success message.
 
     Raises:
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
@@ -50,7 +50,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
         token: A dictionary containing the user's token information.
 
     Returns:
-        A dictionary containing the updated talent profile details.
+        A dictionary containing the success message.
 
     Raises:
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
@@ -97,6 +97,39 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
                 else:
                     await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data})
     return {'message': 'Talent Updated Successfully'}
+
+
+async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any]:
+    aggregate_query: list[dict[str, Any]] = []
+    if user_type == enums.Role.TALENT:
+        aggregate_query = [
+            {'$match': {'_id': user_id}},
+            {'$lookup': {'from': Collections.TALENT_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'talent_info'}},
+            {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'talent_info': {'$ifNull': ['$talent_info', {}]}}},
+            {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': '_id', 'foreignField': 'user_id', 'as': 'availability'}},
+            {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
+            {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_code', 'foreignField': 'dial_code', 'as': 'phone_country'}},
+            {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
+            {'$project': constants.TALENT_FIELDS},
+        ]
+    else:
+        aggregate_query = [
+            {'$match': {'_id': user_id}},
+            {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'client_info'}},
+            {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'client_info': {'$ifNull': ['$client_info', {}]}}},
+            {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': '_id', 'foreignField': 'user_id', 'as': 'availability'}},
+            {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
+            {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_code', 'foreignField': 'dial_code', 'as': 'phone_country'}},
+            {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
+            {'$project': constants.CLIENT_FIELDS},
+        ]
+    return await core_service.query_read(Collections.USERS, aggregate_query)
 
 
 async def check_residency(country: str, state: str, city: str):

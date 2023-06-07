@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.client_info import ClientInfoCreateDB, ClientInfoCreateRequest, ClientInfoOnboardingDB, ClientInfoUpdateDB, ClientInfoUpdateRequest
+from app.server.models.client_info import ClientInfoCreateDB, ClientInfoCreateRequest, ClientInfoOnboardingDB, ClientInfoUpdateDB, ClientInfoUpdateRequest, Interest
 from app.server.models.talent_info import EducationInstitute
 from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
@@ -20,7 +20,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
         token: A dictionary containing the user's token information.
 
     Returns:
-        A dictionary containing the created talent information.
+        A dictionary containing the success message.
 
     Raises:
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
@@ -39,7 +39,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
         async with session.start_transaction():
             client_info = await core_service.create_one(Collections.CLIENT_INFO, client_info)
             user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
-    return client_info
+    return {'message': 'Client account created successfully'}
 
 
 async def update_client_profile_details(params: ClientInfoUpdateRequest, token=dict[str, Any]) -> dict[str, Any]:
@@ -51,7 +51,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
         token: A dictionary containing the user's token information.
 
     Returns:
-        A dictionary containing the updated talent profile details.
+        A dictionary containing the success message.
 
     Raises:
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
@@ -98,7 +98,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
                 else:
                     await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data})
 
-    return client_data
+    return {'message': 'Client profile details updated successfully'}
 
 
 async def check_residency(country: str, state: str, city: str):
@@ -130,7 +130,7 @@ async def check_residency(country: str, state: str, city: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CITY_NOT_FOUND)
 
 
-async def check_expertise(expertise: dict[str, Any]):
+async def check_expertise(expertise: Interest):
     """
     Checks the validity of expertise dictionary by validating its skills and tools.
 
@@ -143,14 +143,14 @@ async def check_expertise(expertise: dict[str, Any]):
     Returns:
         None
     """
-    skills = expertise['skills'] or []
+    skills = expertise.skills or []
 
     skills_result = await check_if_id_is_valid(skills, Collections.SKILLS)
 
     if skills_result:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SKILL_NOT_FOUND + ', '.join(skills_result))
 
-    tools = expertise['tools'] or []
+    tools = expertise.tools or []
 
     tools_result = await check_if_id_is_valid(tools, Collections.TOOLS)
 
@@ -260,9 +260,9 @@ async def check_all_ids(params: ClientInfoUpdateRequest):
         None. The function does not return anything, but it calls corresponding validation functions for each non-empty parameter.
     """
     if params.office_address:
-        country = params.office_address['country']
-        state = params.office_address['state']
-        city = params.office_address['state']
+        country = params.office_address.country
+        state = params.office_address.state
+        city = params.office_address.city
         await check_residency(country, state, city)
 
     if params.educational_institute:
