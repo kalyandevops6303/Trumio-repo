@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateOnboardingDB, TalentInfoUpdateRequest
+from app.server.models.talent_info import EducationInstitute, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateOnboardingDB, TalentInfoUpdateRequest
 from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.static import enums, localization
@@ -38,11 +38,10 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
         async with session.start_transaction():
             talent_info = await core_service.create_one(Collections.TALENT_INFO, talent_info)
             user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
-    return talent_info
+    return {'message': 'Talent account created successfully'}
 
 
 async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=dict[str, Any]) -> dict[str, Any]:
-    # sourcery skip: low-code-quality
     """
     Updates a talent profile details.
 
@@ -65,28 +64,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
     if not talent_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
 
-    # if params.current_residency:
-    #     country = params.current_residency.country
-    #     state = params.current_residency.state
-    #     city = params.current_residency.city
-    #     await check_residency(country, state, city)
-
-    # if params.languages_read or params.languages_speak or params.languages_write:
-    #     languages = params.languages_read + params.languages_speak + params.languages_write
-    #     await check_languages(languages)
-
-    # if params.expertise:
-    #     await check_expertise(params.expertise.dict())
-
-    # if params.educational_institute:
-    #     await check_education_details(params.educational_institute)
-
-    # if params.role:
-    #     await check_role(params.role.dict())
-
-    # if params.currency_preference:
-    #     await check_currency(params.currency_preference.dict())
-
+    await check_all_ids(params)
     change_availability = False
     if params.availability:
         change_availability = True
@@ -118,79 +96,207 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
                     await core_service.create_one(Collections.USER_AVAILABILITY, availability_data)
                 else:
                     await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data})
-    return talent_data
+    return {'message': 'Talent Updated Successfully'}
 
 
-# async def check_residency(country: str, state: str, city: str):
-#     country_result = await check_if_id_is_valid([country], Collections.COUNTRIES)
-#     if len(country_result) == 0:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
+async def check_residency(country: str, state: str, city: str):
+    """
+    Asynchronously checks if the given country, state, and city are valid and exist in the database.
 
-#     state_result = await core_service.read_one(Collections.STATES, data_filter={'_id': state})
-#     if not state_result or state_result['country_id'] != country:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_STATE_NOT_FOUND)
+    Args:
+        country (str): A string representing the country ID.
+        state (str): A string representing the state ID.
+        city (str): A string representing the city ID.
 
-#     city_result = await core_service.read_one(Collections.CITIES, data_filter={'_id': city})
-#     if not city_result or city_result['state_id'] != state or city_result['country_id'] != country:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CITY_NOT_FOUND)
+    Raises:
+        HTTPException: If the country, state, or city is not found in the database.
 
+    Returns:
+        None.
+    """
 
-# async def check_languages(languages: list[str]):
-#     langugage_result = await check_if_id_is_valid(languages, Collections.LANGUAGES)
+    country_result = await check_if_id_is_valid([country], Collections.COUNTRIES)
+    if len(country_result) != 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
-#     if language_delta := [item for item in languages if item not in langugage_result]:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=(localization.EXCEPTION_LANGUAGE_NOT_FOUND + ', '.join(language_delta)))
+    state_result = await core_service.read_one(Collections.STATES, data_filter={'_id': state})
+    if not state_result or state_result['country_id'] != country:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_STATE_NOT_FOUND)
 
-
-# async def check_expertise(expertise: dict[str, Any]):
-#     skills = expertise['skills'] or []
-
-#     skills_result = await check_if_id_is_valid(skills, Collections.SKILLS)
-
-#     if skills_delta := [item for item in skills if item not in skills_result]:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=(localization.EXCEPTION_SKILL_NOT_FOUND + ', '.join(skills_delta)))
-
-#     tools = expertise['tools'] or []
-
-#     tools_result = await check_if_id_is_valid(tools, Collections.TOOLS)
-
-#     if tools_delta := [item for item in tools if item not in tools_result]:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=(localization.EXCEPTION_TOOL_NOT_FOUND + ', '.join(tools_delta)))
+    city_result = await core_service.read_one(Collections.CITIES, data_filter={'_id': city})
+    if not city_result or city_result['state_id'] != state or city_result['country_id'] != country:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CITY_NOT_FOUND)
 
 
-# async def check_education_details(educations: dict[str, Any]):
-#     institute = [education['institution'] for education in educations or []]
+async def check_languages(languages: list[str]):
+    """
+    Asynchronously checks if the given list of languages is valid by checking if each language is present in Collections.LANGUAGES.
 
-#     institute_result = await check_if_id_is_valid(institute, Collections.EDUCATION_INSTITUTES)
-#     if len(institute_result) < len(institute):
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND)
+    Args:
+        languages: A list of strings representing the names of languages to be checked.
 
-#     degree = [education['education']] or []
+    Raises:
+        HTTPException: If any of the languages in the languages parameter are not found in Collections.LANGUAGES.
 
-#     degree_result = await check_if_id_is_valid(degree, Collections.EDUCATION)
+    Returns:
+        None
+    """
+    langugage_result = await check_if_id_is_valid(languages, Collections.LANGUAGES)
 
-#     if len(degree_result) == 0:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND)
-
-
-# async def check_role(role: str):
-#     role_result = await check_if_id_is_valid([role], Collections.TALENT_ROLES)
-#     if len(role_result) == 0:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_ROLE_NOT_FOUND)
+    if language_delta := [item for item in languages if item not in langugage_result]:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND + ', '.join(language_delta))
 
 
-# async def check_currency(currency: str):
-#     currency_result = await check_if_id_is_valid([currency], Collections.CURRENCY)
-#     if len(currency_result) == 0:
-#         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CURRENCY_NOT_FOUND)
+async def check_expertise(expertise: dict[str, Any]):
+    """
+    Checks the validity of expertise dictionary by validating its skills and tools.
+
+    Args:
+        expertise: A dictionary that contains 'skills' and 'tools' keys.
+
+    Raises:
+        HTTPException: If any of the skills or tools is not valid.
+
+    Returns:
+        None
+    """
+    skills = expertise['skills'] or []
+
+    skills_result = await check_if_id_is_valid(skills, Collections.SKILLS)
+
+    if skills_result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SKILL_NOT_FOUND + ', '.join(skills_result))
+
+    tools = expertise['tools'] or []
+
+    tools_result = await check_if_id_is_valid(tools, Collections.TOOLS)
+
+    if tools_result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND + ', '.join(tools_result))
 
 
-# async def check_if_id_is_valid(ids: list[str], collection: str) -> list[str]:
-#     if not ids:
-#         return []
+async def check_education_details(educations: list[EducationInstitute]):
+    """
+    Validates a list of education institutes and degrees to ensure that they exist in the database.
 
-#     query = {'_id': {'$in': ids}}
+    Args:
+        educations (list[EducationInstitute]): A list of EducationInstitute objects containing the institutes and
+            degrees to be validated.
 
-#     result = await core_service.read_many(collection, data_filter=query)
+    Raises:
+        HTTPException: If an institute or degree is not found in the database.
 
-#     return [item['_id'] for item in result if item['_id'] not in ids]
+    Returns:
+        None
+    """
+    institute = [education.institution for education in educations or []]
+
+    institute_result = await check_if_id_is_valid(institute, Collections.EDUCATION_INSTITUTES)
+    if institute_result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND + ', '.join(institute_result))
+
+    degree = [education.education for education in educations or []]
+
+    degree_result = await check_if_id_is_valid(degree, Collections.EDUCATION)
+
+    if degree_result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND + ', '.join(degree_result))
+
+
+async def check_role(role: str):
+    """
+    An asynchronous function that checks if a given role is valid.
+
+    Args:
+        role (str): A string representing the role to be checked.
+
+    Raises:
+        HTTPException: If the role is not found.
+
+    Returns:
+        None
+    """
+    role_result = await check_if_id_is_valid([role], Collections.TALENT_ROLES)
+    if role_result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_ROLE_NOT_FOUND)
+
+
+async def check_currency(currency: str):
+    """
+    Asynchronously checks if a given currency is valid by verifying its ID.
+
+    Args:
+        currency (str): A string representation of a currency.
+
+    Raises:
+        HTTPException: If the given currency is not valid.
+
+    Returns:
+        None
+    """
+    currency_result = await check_if_id_is_valid([currency], Collections.CURRENCY)
+    if currency_result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CURRENCY_NOT_FOUND)
+
+
+async def check_if_id_is_valid(ids: list[str], collection: str) -> list[str]:
+    """
+    Asynchronously checks if a given list of ids are valid by querying a MongoDB collection.
+
+    Args:
+        ids (list[str]): A list of string ids to check.
+        collection (str): The name of the MongoDB collection to query.
+
+    Returns:
+        list[str]: A list of valid ids found in the collection.
+    """
+    if not ids:
+        return []
+
+    query = {'_id': {'$in': ids}}
+
+    result = await core_service.read_many(collection, data_filter=query)
+
+    return [item['_id'] for item in result if item['_id'] not in ids]
+
+
+async def check_all_ids(params: TalentInfoUpdateRequest):
+    """
+    Check all the provided parameters for validity, and raise an error if any of them is invalid.
+
+    Args:
+        params: A TalentInfoUpdateRequest instance containing all the parameters to check.
+
+    Raises:
+        An error if any of the parameters is invalid.
+
+    Returns:
+        None.
+    """
+    if params.current_residency:
+        country = params.current_residency.country
+        state = params.current_residency.state
+        city = params.current_residency.city
+        await check_residency(country, state, city)
+
+    if params.languages_read or params.languages_speak or params.languages_write:
+        languages = params.languages_read or []
+        if params.languages_write:
+            languages = languages + params.languages_write
+
+        if params.languages_speak:
+            languages = languages + params.languages_speak
+
+        await check_languages(languages)
+
+    if params.expertise:
+        await check_expertise(params.expertise.dict())
+
+    if params.educational_institute:
+        await check_education_details(params.educational_institute)
+
+    if params.role:
+        await check_role(params.role)
+
+    if params.currency_preference:
+        await check_currency(params.currency_preference)
