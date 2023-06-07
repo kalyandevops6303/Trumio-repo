@@ -129,7 +129,8 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
             {'$project': constants.CLIENT_FIELDS},
         ]
-    return await core_service.query_read(Collections.USERS, aggregate_query)
+    user_details = await core_service.query_read(Collections.USERS, aggregate_query)
+    return user_details[0] if user_details else {}
 
 
 async def check_residency(country: str, state: str, city: str):
