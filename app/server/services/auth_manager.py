@@ -193,7 +193,7 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     # Create the new phone OTP in the database.
     await core_service.create_one(Collections.PHONE_OTP_COLLECTION, otp_data)
 
-    return {'message': f'OTP sent to (+{request.country_code}) {request.phone}', 'checkpoint': existing_user['checkpoint']}
+    return {'message': f'OTP sent to ({request.country_code}) {request.phone}', 'checkpoint': existing_user['checkpoint']}
 
 
 async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[str, Any]):
