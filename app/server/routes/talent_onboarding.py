@@ -20,3 +20,13 @@ async def create_talent_account(params: TalentInfoCreateRequest, _token=Depends(
 async def update_talent_profile_details(params: TalentInfoUpdateRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     data = await talent_onboarding.update_talent_profile_details(params, _token)
     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/user/details', summary='Get user details')
+async def get_user_details(_token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    user_id = _token['user_id']
+    user_type = _token['user_type']
+
+    data = await talent_onboarding.get_user_details(user_id, user_type)
+
+    return {'data': data, 'status': 'SUCCESS'}
