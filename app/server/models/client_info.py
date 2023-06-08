@@ -11,7 +11,7 @@ from app.server.static.enums import CompanyStrength
 class Interest(BaseModel):
     skills: list[str]
     tools: Optional[list[str]] = []
-    area: Optional[list[str]] = []
+    area: Optional[str] = ''
 
 
 class ClientInfoCreateRequest(BaseModel):
