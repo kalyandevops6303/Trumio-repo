@@ -15,6 +15,7 @@ from app.server.models.education_institutes import (
 )
 from app.server.static import localization
 from app.server.static.collections import Collections
+from app.server.utils import json_utils
 
 
 async def create_education_institute(params: InstituteCreateRequest):
@@ -55,25 +56,13 @@ async def create_education_institute_batch(params: list[InstituteCreateRequest])
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    institutes_name_params = list({institute.name for institute in params})
-    institutes_exists = await core_service.read_many(Collections.EDUCATION_INSTITUTES, data_filter={'name': {'$in': institutes_name_params}})
-    institutes_exists = [institute['name'] for institute in institutes_exists]
-    institutes = [institute for institute in params if institute.name not in institutes_exists]
-    # remove duplicate entries present in the request
-    institutes_to_create = []
-    if len(institutes_name_params) < len(params):
-        institutes_name = []
-        for institute in institutes:
-            institute = institute.dict()
-            if institute['name'] not in institutes_name:
-                institutes_to_create.append(institute)
-                institutes_name.append(institute['name'])
-    else:
-        institutes_to_create = [institute.dict() for institute in institutes]
+    total_institutes = [institute.dict() for institute in params]
+    institutes = json_utils.filter_duplicates(total_institutes)
+    create_institutes = [InstituteCreateDB(**institute).dict() for institute in institutes]
 
-    create_institutes = [InstituteCreateDB(**institute).dict() for institute in institutes_to_create]
+    update_queries = [core_service.update_query(data_filter=institute, update={'$set': institute}, upsert=True) for institute in create_institutes]
 
-    await core_service.create_many(Collections.EDUCATION_INSTITUTES, create_institutes)
+    await core_service.bulk_write(Collections.EDUCATION_INSTITUTES, update_queries)
 
     return {'message': 'Education institutes created successfully!'}
 
@@ -166,25 +155,13 @@ async def create_education_batch(params: list[EducationCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    education_name_params = list({education.degree for education in params})
-    educations_exists = await core_service.read_many(Collections.EDUCATION, data_filter={'degree': {'$in': education_name_params}})
-    educations_exists = [institute['degree'] for institute in educations_exists]
-    educations = [education for education in params if education.degree not in educations_exists]
-    # remove duplicate entries present in the request
-    educations_to_create = []
-    if len(education_name_params) < len(params):
-        educations_name = []
-        for education in educations:
-            education = education.dict()
-            if education['degree'] not in educations_name:
-                educations_to_create.append(education)
-                educations_name.append(education['degree'])
-    else:
-        educations_to_create = [education.dict() for education in educations]
+    total_educations = [education.dict() for education in params]
+    educations = json_utils.filter_duplicates(total_educations)
+    create_educations = [EducationCreateDB(**education).dict() for education in educations]
 
-    create_educations = [EducationCreateDB(**education).dict() for education in educations_to_create]
+    update_queries = [core_service.update_query(data_filter=education, update={'$set': education}, upsert=True) for education in create_educations]
 
-    await core_service.create_many(Collections.EDUCATION, create_educations)
+    await core_service.bulk_write(Collections.EDUCATION, update_queries)
 
     return {'message': 'Education created successfully!'}
 
