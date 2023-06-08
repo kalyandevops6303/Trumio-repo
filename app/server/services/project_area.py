@@ -6,6 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.project_area import ProjectAreaCreateDB, ProjectAreaCreateRequest, ProjectAreaUpdateDB, ProjectAreaUpdateRequest
 from app.server.static import localization
 from app.server.static.collections import Collections
+from app.server.utils import json_utils
 
 
 async def create_area(params: ProjectAreaCreateRequest):
@@ -46,27 +47,15 @@ async def create_area_batch(params: list[ProjectAreaCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    areas_name_params = list({area.area for area in params})
-    areas_exists = await core_service.read_many(Collections.PROJECT_AREA, data_filter={'area': {'$in': areas_name_params}})
-    areas_exists = [area['area'] for area in areas_exists]
-    areas = [area for area in params if area.area not in areas_exists]
-    # remove duplicate entries present in the request
-    areas_to_create = []
-    if len(areas_name_params) < len(params):
-        areas_name = []
-        for area in areas:
-            area = area.dict()
-            if area['area'] not in areas_name:
-                areas_to_create.append(area)
-                areas_name.append(area['area'])
-    else:
-        areas_to_create = [area.dict() for area in areas]
+    total_areas = [area.dict() for area in params]
+    areas = json_utils.filter_duplicates(total_areas)
+    create_talent_roles = [ProjectAreaCreateDB(**area).dict() for area in areas]
 
-    create_areas = [ProjectAreaCreateDB(**area).dict() for area in areas_to_create]
+    update_queries = [core_service.update_query(data_filter=area, update={'$set': area}, upsert=True) for area in create_talent_roles]
 
-    await core_service.create_many(Collections.PROJECT_AREA, create_areas)
+    await core_service.bulk_write(Collections.PROJECT_AREA, update_queries)
 
-    return {'message': 'Area batch created successfully!'}
+    return {'message': 'Project Area batch created successfully!'}
 
 
 async def get_all_area() -> list[dict[str, Any]]:

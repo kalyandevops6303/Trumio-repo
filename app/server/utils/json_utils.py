@@ -37,3 +37,28 @@ def snake_case_mapping(elements: dict[str, Any]) -> dict[str, Any]:
 
 def switch_key_value(items: dict[str, Any]):
     return {y: x for x, y in items.items()}
+
+
+def filter_duplicates(lst: list[dict[str, Any]], keys: list[str] = None):
+    """
+    Filters duplicates from a list of dictionaries based on the specified keys.
+
+    Args:
+        lst (list[dict[str, Any]]): A list of dictionaries to filter.
+        keys (list[str], optional): A list of keys to use when checking for duplicates. If None,
+            all keys in the dictionaries will be used. Defaults to None.
+
+    Returns:
+        list[dict[str, Any]]: A new list of dictionaries with duplicates removed.
+    """
+    unique_tuples = set()
+    unique_dicts = []
+    for dict_data in lst:
+        if keys is None:
+            tuple_data = tuple(dict_data.items())
+        else:
+            tuple_data = tuple((key, dict_data.get(key)) for key in keys)
+        if tuple_data not in unique_tuples:
+            unique_tuples.add(tuple_data)
+            unique_dicts.append(dict_data.copy())
+    return unique_dicts

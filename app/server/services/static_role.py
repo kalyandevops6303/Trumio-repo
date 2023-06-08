@@ -6,6 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.static_role import CreateRoleDB, CreateRoleRequest, UpdateRoleDB, UpdateRoleRequest
 from app.server.static import localization
 from app.server.static.collections import Collections
+from app.server.utils import json_utils
 
 
 async def create_talent_role(params: CreateRoleRequest):
@@ -47,26 +48,13 @@ async def create_talent_role_batch(params: list[CreateRoleRequest]):
         A dictionary containing the newly created talent role's information.
     """
 
-    talent_role_name_params = list({talent_role.name for talent_role in params})
+    total_roles = [role.dict() for role in params]
+    roles = json_utils.filter_duplicates(total_roles)
+    create_talent_roles = [CreateRoleDB(**talent_role).dict() for talent_role in roles]
 
-    talent_role_exists = await core_service.read_many(Collections.TALENT_ROLES, data_filter={'name': {'$in': talent_role_name_params}}, options={'name': 1})
-    talent_role_exits_name = [talent['name'] for talent in talent_role_exists]
-    filterd_talent_role = [talent for talent in params if talent.name not in talent_role_exits_name]
+    update_queries = [core_service.update_query(data_filter=role, update={'$set': role}, upsert=True) for role in create_talent_roles]
 
-    talent_role_to_crate = []
-    if len(talent_role_name_params) < len(params):
-        talent_role_names = []
-        for talent in filterd_talent_role:
-            talent = talent.dict()
-            if talent['name'] not in talent_role_names:
-                talent_role_to_crate.append(talent)
-                talent_role_names.append(talent['name'])
-    else:
-        talent_role_to_crate = [talent.dict() for talent in filterd_talent_role]
-
-    create_talent_roles = [CreateRoleDB(**talent_role).dict() for talent_role in talent_role_to_crate]
-
-    await core_service.create_many(Collections.TALENT_ROLES, create_talent_roles)
+    await core_service.bulk_write(Collections.TALENT_ROLES, update_queries)
 
     return {'message': 'Talent roles created successfully!'}
 

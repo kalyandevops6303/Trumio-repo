@@ -20,6 +20,7 @@ from app.server.models.location import (
 from app.server.static import localization
 from app.server.static.collections import Collections
 from app.server.static.constants import CITIES_DATA_FIELDS, COUNTRIES_DATA_FIELDS, STATE_DATA_FIELDS
+from app.server.utils import json_utils
 
 
 async def create_country(params: CountryCreateRequest):
@@ -60,25 +61,15 @@ async def create_country_batch(params: list[CountryCreateRequest]):
     Returns:
         A list of dictionaries representing the created countries.
     """
-    countries_name_params = list({country.name for country in params})
-    countries_exists = await core_service.read_many(Collections.COUNTRIES, data_filter={'name': {'$in': countries_name_params}})
-    countries_exists = [country['name'] for country in countries_exists]
-    countries = [country for country in params if country.name not in countries_exists]
+    total_countries = [country.dict() for country in params]
+    countries = json_utils.filter_duplicates(total_countries)
     # remove duplicate entries present in the request
-    countries_to_create = []
-    if len(countries_name_params) < len(params):
-        countries_name = []
-        for country in countries:
-            country = country.dict()
-            if country['name'] not in countries_name:
-                countries_to_create.append(country)
-                countries_name.append(country['name'])
-    else:
-        countries_to_create = [country.dict() for country in countries]
 
-    create_countries = [CountryCreateDB(**country).dict() for country in countries_to_create]
+    create_countries = [CountryCreateDB(**country).dict() for country in countries]
 
-    await core_service.create_many(Collections.COUNTRIES, create_countries)
+    update_queries = [core_service.update_query(data_filter=country, update={'$set': country}, upsert=True) for country in create_countries]
+
+    await core_service.bulk_write(Collections.COUNTRIES, update_queries)
 
     return {'message': 'Countries created successfully!'}
 
@@ -208,24 +199,12 @@ async def create_state_batch(params: list[StateCreateRequest]):
         A dictionary containing the result of the create operation.
         The keys of the dictionary are the IDs of the created states.
     """
-    states_names_params = list({state.name for state in params})
-    states_exists = await core_service.read_many(Collections.STATES, data_filter={'name': {'$in': states_names_params}})
-    states = [state for state in params if state.name not in states_exists]
-    states_to_create = []
-    if len(states_names_params) < len(states):
-        states_names = []
-        for state in states:
-            state = state.dict()
-            if state['name'] not in states_names:
-                states_to_create.append(state)
-                states_names.append(state['name'])
-    else:
-        states_to_create = [state.dict() for state in states]
+    total_sates = [state.dict for state in params]
+    states = json_utils.filter_duplicates(total_sates)
 
-    states_create = [StateCreateDB(**state).dict() for state in states_to_create]
-
-    await core_service.create_many(Collections.STATES, states_create)
-
+    states_create = [StateCreateDB(**state).dict() for state in states]
+    update_queries = [core_service.update_query(data_filter=state_to_create, update={'$set': state_to_create}, upsert=True) for state_to_create in states_create]
+    await core_service.bulk_write(Collections.STATES, update_queries)
     return {'message': 'States created successfully!'}
 
 
@@ -364,23 +343,13 @@ async def create_city_batch(params: list[CityCreateRequest]):
         A dictionary containing the result of the create operation.
         The keys of the dictionary are the IDs of the created cities.
     """
-    city_names_params = list({city.name for city in params})
-    cities_exists = await core_service.read_many(Collections.CITIES, data_filter={'name': {'$in': city_names_params}})
-    cities = [city for city in params if city.name not in cities_exists]
-    cities_to_create = []
-    if len(city_names_params) < len(cities):
-        city_names = []
-        for city in cities:
-            city = city.dict()
-            if city['name'] not in city_names:
-                cities_to_create.append(city)
-                city_names.append(city['name'])
-    else:
-        cities_to_create = [city.dict() for city in cities]
+    total_cities = [city.dict() for city in params]
+    cities = json_utils.filter_duplicates(total_cities)
 
-    cities_create = [CityCreateDB(**city).dict() for city in cities_to_create]
+    cities_create = [CityCreateDB(**city).dict() for city in cities]
 
-    await core_service.create_many(Collections.CITIES, cities_create)
+    update_queries = [core_service.update_query(data_filter=city_to_create, update={'$set': city_to_create}, upsert=True) for city_to_create in cities_create]
+    await core_service.bulk_write(Collections.CITIES, update_queries)
 
     return {'message': 'Cities created successfully!'}
 

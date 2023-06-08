@@ -6,6 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.company_industry import CompanyIndustryCreateDB, CompanyIndustryCreateRequest, CompanyIndustryUpdateDB, CompanyIndustryUpdateRequest
 from app.server.static import localization
 from app.server.static.collections import Collections
+from app.server.utils import json_utils
 
 
 async def create_industry(params: CompanyIndustryCreateRequest):
@@ -46,25 +47,13 @@ async def create_industry_batch(params: list[CompanyIndustryCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    industries_name_params = list({industry.industry for industry in params})
-    industries_exists = await core_service.read_many(Collections.COMPANY_INDUSTRIES, data_filter={'industry': {'$in': industries_name_params}})
-    industries_exists = [industry['industry'] for industry in industries_exists]
-    industries = [industry for industry in params if industry.industry not in industries_exists]
-    # remove duplicate entries present in the request
-    industries_to_create = []
-    if len(industries_name_params) < len(params):
-        industries_name = []
-        for industry in industries:
-            industry = industry.dict()
-            if industry['industry'] not in industries_name:
-                industries_to_create.append(industry)
-                industries_name.append(industry['industry'])
-    else:
-        industries_to_create = [industry.dict() for industry in industries]
+    total_industries = [industry.dict() for industry in params]
+    industries = json_utils.filter_duplicates(total_industries)
+    create_industries = [CompanyIndustryCreateDB(**industry).dict() for industry in industries]
 
-    create_industries = [CompanyIndustryCreateDB(**industry).dict() for industry in industries_to_create]
+    update_queries = [core_service.update_query(data_filter=industry, update={'$set': industry}, upsert=True) for industry in create_industries]
 
-    await core_service.create_many(Collections.COMPANY_INDUSTRIES, create_industries)
+    await core_service.bulk_write(Collections.COMPANY_INDUSTRIES, update_queries)
 
     return {'message': 'Industry batch created successfully!'}
 

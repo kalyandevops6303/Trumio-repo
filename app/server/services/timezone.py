@@ -6,6 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.timezone import TimezoneCreateDB, TimezoneCreateRequest, TimezoneUpdateDB, TimezoneUpdateRequest
 from app.server.static import localization
 from app.server.static.collections import Collections
+from app.server.utils import json_utils
 
 
 async def create_timezone(params: TimezoneCreateRequest):
@@ -46,25 +47,12 @@ async def create_timezone_batch(params: list[TimezoneCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    timezones_name_params = list({timezone.name for timezone in params})
-    timezones_exists = await core_service.read_many(Collections.TIMEZONES, data_filter={'name': {'$in': timezones_name_params}})
-    timezones_exists = [timezone['name'] for timezone in timezones_exists]
-    timezones = [timezone for timezone in params if timezone.name not in timezones_exists]
-    # remove duplicate entries present in the request
-    timezones_to_create = []
-    if len(timezones_name_params) < len(params):
-        timezones_name = []
-        for timezone in timezones:
-            timezone = timezone.dict()
-            if timezone['name'] not in timezones_name:
-                timezones_to_create.append(timezone)
-                timezones_name.append(timezone['name'])
-    else:
-        timezones_to_create = [timezone.dict() for timezone in timezones]
+    total_timezones = [time.dict() for time in params]
+    timezones = json_utils.filter_duplicates(total_timezones)
+    create_timezones = [TimezoneCreateDB(**timezone).dict() for timezone in timezones]
 
-    create_timezones = [TimezoneCreateDB(**timezone).dict() for timezone in timezones_to_create]
-
-    await core_service.create_many(Collections.TIMEZONES, create_timezones)
+    update_queries = [core_service.update_query(data_filter=timezone_to_create, update={'$set': timezone_to_create}, upsert=True) for timezone_to_create in create_timezones]
+    await core_service.bulk_write(Collections.TIMEZONES, update_queries)
 
     return {'message': 'Timezone batch created successfully!'}
 

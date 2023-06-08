@@ -6,6 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.languages import LanguageCreateDB, LanguageCreateRequest, LanguageUpdateDB, LanguageUpdateRequest
 from app.server.static import localization
 from app.server.static.collections import Collections
+from app.server.utils import json_utils
 
 
 async def create_language(params: LanguageCreateRequest):
@@ -46,25 +47,13 @@ async def create_language_batch(params: list[LanguageCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    languages_name_params = list({language.language for language in params})
-    languages_exists = await core_service.read_many(Collections.LANGUAGES, data_filter={'language': {'$in': languages_name_params}})
-    languages_exists = [language['language'] for language in languages_exists]
-    languages = [language for language in params if language.language not in languages_exists]
-    # remove duplicate entries present in the request
-    languages_to_create = []
-    if len(languages_name_params) < len(params):
-        languages_name = []
-        for language in languages:
-            language = language.dict()
-            if language['language'] not in languages_name:
-                languages_to_create.append(language)
-                languages_name.append(language['language'])
-    else:
-        languages_to_create = [language.dict() for language in languages]
+    total_languages = [language.dict() for language in params]
+    languages = json_utils.filter_duplicates(total_languages)
+    create_languages = [LanguageCreateDB(**language).dict() for language in languages]
 
-    create_languages = [LanguageCreateDB(**language).dict() for language in languages_to_create]
+    update_queries = [core_service.update_query(data_filter=language, update={'$set': language}, upsert=True) for language in create_languages]
 
-    await core_service.create_many(Collections.LANGUAGES, create_languages)
+    await core_service.bulk_write(Collections.LANGUAGES, update_queries)
 
     return {'message': 'Language batch created successfully!'}
 

@@ -6,6 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.currency import CurrencyCreateDB, CurrencyCreateRequest, CurrencyUpdateDB, CurrencyUpdateRequest
 from app.server.static import localization
 from app.server.static.collections import Collections
+from app.server.utils import json_utils
 
 
 async def create_currency(params: CurrencyCreateRequest):
@@ -46,25 +47,13 @@ async def create_currency_batch(params: list[CurrencyCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    currencys_name_params = list({currency.code for currency in params})
-    currencys_exists = await core_service.read_many(Collections.CURRENCY, data_filter={'code': {'$in': currencys_name_params}})
-    currencys_exists = [currency['code'] for currency in currencys_exists]
-    currencys = [currency for currency in params if currency.code not in currencys_exists]
-    # remove duplicate entries present in the request
-    currencys_to_create = []
-    if len(currencys_name_params) < len(params):
-        currencys_name = []
-        for currency in currencys:
-            currency = currency.dict()
-            if currency['code'] not in currencys_name:
-                currencys_to_create.append(currency)
-                currencys_name.append(currency['code'])
-    else:
-        currencys_to_create = [currency.dict() for currency in currencys]
+    total_currencies = [currency.dict() for currency in params]
+    currrencies = json_utils.filter_duplicates(total_currencies)
+    create_talent_roles = [CurrencyCreateDB(**currency).dict() for currency in currrencies]
 
-    create_currencys = [CurrencyCreateDB(**currency).dict() for currency in currencys_to_create]
+    update_queries = [core_service.update_query(data_filter=currency, update={'$set': currency}, upsert=True) for currency in create_talent_roles]
 
-    await core_service.create_many(Collections.CURRENCY, create_currencys)
+    await core_service.bulk_write(Collections.CURRENCY, update_queries)
 
     return {'message': 'Currency batch created successfully!'}
 

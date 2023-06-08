@@ -6,6 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.expertise import SkillsCreateDB, SkillsCreateRequest, SkillsUpdateDB, SkillsUpdateRequest, ToolsCreateDB, ToolsCreateRequest, ToolsUpdateDB, ToolsUpdateRequest
 from app.server.static import localization
 from app.server.static.collections import Collections
+from app.server.utils import json_utils
 
 
 async def create_skill(params: SkillsCreateRequest):
@@ -46,25 +47,13 @@ async def create_skill_batch(params: list[SkillsCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    skills_name_params = list({skill.name for skill in params})
-    skills_exists = await core_service.read_many(Collections.SKILLS, data_filter={'name': {'$in': skills_name_params}})
-    skills_exists = [skill['name'] for skill in skills_exists]
-    skills = [skill for skill in params if skill.name not in skills_exists]
-    # remove duplicate entries present in the request
-    skills_to_create = []
-    if len(skills_name_params) < len(params):
-        skills_name = []
-        for skill in skills:
-            skill = skill.dict()
-            if skill['name'] not in skills_name:
-                skills_to_create.append(skill)
-                skills_name.append(skill['name'])
-    else:
-        skills_to_create = [skill.dict() for skill in skills]
+    total_skills = [skill.dict() for skill in params]
+    skills = json_utils.filter_duplicates(total_skills)
+    create_skills = [SkillsCreateDB(**skill).dict() for skill in skills]
 
-    create_skills = [SkillsCreateDB(**skill).dict() for skill in skills_to_create]
+    update_queries = [core_service.update_query(data_filter=skill, update={'$set': skill}, upsert=True) for skill in create_skills]
 
-    await core_service.create_many(Collections.SKILLS, create_skills)
+    await core_service.bulk_write(Collections.SKILLS, update_queries)
 
     return {'message': 'Skill batch created successfully!'}
 
@@ -157,25 +146,13 @@ async def create_tool_batch(params: list[ToolsCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    tool_name_params = list({tool.name for tool in params})
-    tool_exist = await core_service.read_many(Collections.TOOLS, data_filter={'name': {'$in': tool_name_params}})
-    tool_exist = [institute['name'] for institute in tool_exist]
-    tools = [tool for tool in params if tool.name not in tool_exist]
-    # remove duplicate entries present in the request
-    tools_to_create = []
-    if len(tool_name_params) < len(params):
-        tools_name = []
-        for tool in tools:
-            tool = tool.dict()
-            if tool['name'] not in tools_name:
-                tools_to_create.append(tool)
-                tools_name.append(tool['name'])
-    else:
-        tools_to_create = [tool.dict() for tool in tools]
+    total_tools = [tool.dict() for tool in params]
+    tools = json_utils.filter_duplicates(total_tools)
+    create_talent_roles = [ToolsCreateDB(**tool).dict() for tool in tools]
 
-    create_tools = [ToolsCreateDB(**tool).dict() for tool in tools_to_create]
+    update_queries = [core_service.update_query(data_filter=tool, update={'$set': tool}, upsert=True) for tool in create_talent_roles]
 
-    await core_service.create_many(Collections.TOOLS, create_tools)
+    await core_service.bulk_write(Collections.TOOLS, update_queries)
 
     return {'message': 'Tool batch created successfully!'}
 
