@@ -21,6 +21,7 @@ from app.server.routes.company_industry import router as COMPANY_INDUSTRY_ROUTER
 from app.server.routes.currency import router as CURRENCY_ROUTER
 from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE_ROUTER
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
+from app.server.routes.fcm import fcm_router as FCM_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
@@ -45,6 +46,7 @@ app.include_router(SOCIAL_AUTH_ROUTER, tags=['Social Sign Up / Sign In Flow'], p
 app.include_router(FORGOT_PASSWORD_ROUTER, tags=['Forgot Password Flow'], prefix='/api/v1')
 app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding Flow'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding Flow'], prefix='/api/v1')
+app.include_router(FCM_ROUTER, tags=['FCM Flow'], prefix='/api/v1')
 app.include_router(LOCATION_DATA_ROUTER, tags=['Location Data'], prefix='/api/v1/static')
 app.include_router(LANGUAGE_DATA_ROUTER, tags=['Language Data'], prefix='/api/v1/static')
 app.include_router(EDUCATION_INSTITUTE_ROUTER, tags=['Education & Institute Data'], prefix='/api/v1/static')

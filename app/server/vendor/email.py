@@ -1,13 +1,11 @@
 import contextlib
-import os
 from typing import Any
 
-from fastapi import HTTPException, status
 from pydantic import EmailStr
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail
+from sendgrid.helpers.mail import Content, Mail
 
-from app.server.static import localization
+from app.server.config import config
+from app.server.vendor.client import email_client
 
 
 def build_email(subject: str, body: str, is_html: bool = False) -> dict[str, Any]:
@@ -30,32 +28,32 @@ def build_email(subject: str, body: str, is_html: bool = False) -> dict[str, Any
     return message
 
 
-async def send_email(recipients: list[EmailStr], subject: str, body: str, _is_html: bool = False) -> dict[str, Any]:
-    """Composes an email message and immediately queues it for sending
+async def send_email(recipients: list[EmailStr], subject: str, body: str, is_html: bool = False) -> dict[str, Any]:
+    """
+    Send an email to the given recipients with the provided subject and body.
 
     Args:
-        recipients: list of recipients
-        subject: email subject
-        body: email body
-        _is_html: Flag to identidy whether the message body is in html or plain text format. Defaults to False.
+        recipients: A list of email addresses to send the email to.
+        subject: The subject line of the email.
+        body: The body of the email.
+        is_html: A boolean indicating whether or not the email body is in HTML format. Defaults to False.
     Returns:
-        dict[str, Any]: email message response
+        A dictionary with a message indicating whether the email was sent successfully or not.
     """
 
-    # Creating sendgrid client and email sender.
-    send_grid = SendGridAPIClient(os.environ.get('SENDGRID_API_KEY'))
-    sender_email = os.environ.get('EMAIL_SENDER')
+    mail_html = None
+    mail_txt = None
 
-    if send_grid and sender_email:
-
-        # Sending email to the user.
-        message = Mail(from_email=sender_email, to_emails=recipients, subject=subject, html_content=body)
-
-        # NOTE: Suppressing the exception when an email fails.
-        with contextlib.suppress(Exception):
-            send_grid.send(message)
+    if is_html:
+        mail_html = Content(mime_type='text/html', content=body)
     else:
-        # Raise an exception if environment variables are not set.
-        raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_ENV_NOT_SET)
+        mail_txt = Content(mime_type='text/plain', content=body)
+
+    # Sending email to the user.
+    message = Mail(from_email=config.EMAIL_SENDER, to_emails=recipients, subject=subject, html_content=mail_html, plain_text_content=mail_txt)
+
+    # NOTE: Suppressing the exception when an email fails.
+    with contextlib.suppress(Exception):
+        email_client.send(message)
 
     return {'message': 'Successfully sent email'}
