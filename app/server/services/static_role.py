@@ -60,7 +60,7 @@ async def create_talent_role_batch(params: list[CreateRoleRequest]):
 
 
 async def get_all_talent_roles() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.TALENT_ROLES, data_filter={})
+    return await core_service.read_many(Collections.TALENT_ROLES, data_filter={}, options={'_id': 1, 'name': 1})
 
 
 async def update_talent_role(params: UpdateRoleRequest) -> dict[str, Any]:
