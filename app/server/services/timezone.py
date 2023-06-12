@@ -58,7 +58,7 @@ async def create_timezone_batch(params: list[TimezoneCreateRequest]):
 
 
 async def get_all_timezone() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.TIMEZONES, data_filter={}, options={'_id': 1, 'name': 1})
+    return await core_service.read_many(Collections.TIMEZONES, data_filter={}, options={'_id': 1, 'name': 1, 'abbreviation': 1})
 
 
 async def update_timezone(params: TimezoneUpdateRequest) -> dict[str, Any]:
