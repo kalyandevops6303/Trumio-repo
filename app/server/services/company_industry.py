@@ -59,7 +59,7 @@ async def create_industry_batch(params: list[CompanyIndustryCreateRequest]):
 
 
 async def get_all_industry() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.COMPANY_INDUSTRIES, data_filter={}, options={'_id': 1, 'industry': 1})
+    return await core_service.read_many(Collections.COMPANY_INDUSTRIES, data_filter={}, options={'_id': 1, 'name': 1})
 
 
 async def update_industry(params: CompanyIndustryUpdateRequest) -> dict[str, Any]:
