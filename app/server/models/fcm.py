@@ -10,7 +10,6 @@ class SubscribeTopic(BaseModel):
         BaseModel (class): Model to extend from
     """
 
-    topic: str
     token: str
     old_token: Optional[str]
 
@@ -22,7 +21,6 @@ class UnSubscribeTopic(BaseModel):
         BaseModel (class): Model to extend from
     """
 
-    topic: str
     token: str
 
 
