@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -25,6 +25,12 @@ async def create_talent_role_batch(params: list[CreateRoleRequest], _token=Depen
 @router.get('/talent-role', summary='Gets all talent roles')
 async def get_all_talent_roles() -> list[dict[str, Any]]:
     return await static_role.get_all_talent_roles()
+
+
+@router.get('/talent-role/paginated', summary='Gets all talent roles in paginated form')
+async def get_all_talent_roles_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
+    data = await static_role.get_all_talent_roles_paginated(page=page, page_size=page_size, search_query=search_query)
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.put('/talent-role', summary='Updates a talent role')

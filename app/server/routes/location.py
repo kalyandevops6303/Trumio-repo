@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -39,6 +39,12 @@ async def get_all_countries() -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
+@router.get('/country/paginated', summary='Gets all countries in paginated form')
+async def get_all_countries_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
+    data = await location.get_all_countries_paginated(page=page, page_size=page_size, search_query=search_query)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
 @router.get('/country/{country_name}', summary='Gets a country by its name')
 async def get_country_by_name(country_name: str) -> dict[str, Any]:
     data = await location.get_country_by_name(country_name)
@@ -75,6 +81,12 @@ async def get_all_states(country_id: str) -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
+@router.get('/state-by-id/paginated/{country_id}', summary='Gets all states in a country in paginated form')
+async def get_all_states_of_a_country_paginated(country_id: str, page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
+    data = await location.get_all_states_of_a_country_paginated(country_id=country_id, page=page, page_size=page_size, search_query=search_query)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
 @router.get('/state-by-name/{state_name}', summary='Gets a state by its name')
 async def get_state_by_name(state_name: str) -> dict[str, Any]:
     data = await location.get_state_by_name(state_name)
@@ -108,6 +120,12 @@ async def create_city_batch(params: CityBatchCreateRequest, _token=Depends(JWTAu
 @router.get('/city/{state_id}', summary='Gets all cities in a state')
 async def get_all_cities(state_id: str) -> dict[str, Any]:
     data = await location.get_all_cities_of_a_state(state_id)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/city/paginated/{state_id}', summary='Gets all cities in a state in paginated form')
+async def get_all_cities_of_a_state_paginated(state_id: str, page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
+    data = await location.get_all_cities_of_a_state_paginated(state_id=state_id, page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}
 
 

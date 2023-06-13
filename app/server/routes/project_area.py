@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -25,6 +25,12 @@ async def create_lanuage_batch(params: list[ProjectAreaCreateRequest], _token=De
 @router.get('/project-area/all', summary='Gets all project-area')
 async def get_all_language() -> dict[str, Any]:
     data = await project_area.get_all_area()
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/project-area/paginated', summary='Gets all project-area in paginated form')
+async def get_all_area_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
+    data = await project_area.get_all_area_paginated(page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}
 
 

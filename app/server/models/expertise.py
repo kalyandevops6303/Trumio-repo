@@ -35,3 +35,20 @@ class ToolsUpdateDB(BaseModel):
 
 class ToolsCreateDB(BaseModel):
     name: str
+
+
+class CertificateCreateRequest(BaseModel):
+    name: constr(min_length=3, max_length=120, strip_whitespace=True)
+
+
+class CertificateUpdateRequest(BaseModel):
+    id: str
+    name: constr(min_length=3, max_length=120, strip_whitespace=True)
+
+
+class CertificateUpdateDB(BaseModel):
+    name: str
+
+
+class CertificateCreateDB(BaseModel):
+    name: str

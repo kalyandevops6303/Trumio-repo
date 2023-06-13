@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -25,6 +25,12 @@ async def create_lanuage_batch(params: list[TimezoneCreateRequest], _token=Depen
 @router.get('/timezone/all', summary='Gets all timezones')
 async def get_all_timezone() -> dict[str, Any]:
     data = await timezone.get_all_timezone()
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/timezone/paginated', summary='Gets all timezones in paginated form')
+async def get_all_timezone_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
+    data = await timezone.get_all_timezone_paginated(page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}
 
 

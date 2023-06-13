@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
@@ -17,9 +17,8 @@ from app.server.models.location import (
     StateUpdateDB,
     StateUpdateRequest,
 )
-from app.server.static import localization
+from app.server.static import constants, localization
 from app.server.static.collections import Collections
-from app.server.static.constants import CITIES_DATA_FIELDS, COUNTRIES_DATA_FIELDS, STATE_DATA_FIELDS
 from app.server.utils import json_utils
 
 
@@ -81,7 +80,25 @@ async def get_all_countries() -> list[dict[str, Any]]:
     Returns:
         A list of dictionaries, where each dictionary represents a country.
     """
-    return await core_service.read_many(Collections.COUNTRIES, data_filter={}, options=COUNTRIES_DATA_FIELDS)
+    return await core_service.read_many(Collections.COUNTRIES, data_filter={}, options=constants.COUNTRIES_DATA_FIELDS)
+
+
+async def get_all_countries_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+    """
+    Asynchronously retrieves a paginated list of countries data from the database filtered by a search query.
+
+    Args:
+        page (int): The current page number.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the results by countries name.
+
+    Returns:
+        list[dict[str, Any]]: A list of countries data as dictionaries.
+    """
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.COUNTRIES_DATA_FIELDS}] if search_query else [{'$project': constants.COUNTRIES_DATA_FIELDS}]
+    )
+    return await core_service.query_read(collection_name=Collections.COUNTRIES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def get_country_by_id(country_id: str) -> dict[str, Any]:
@@ -94,7 +111,7 @@ async def get_country_by_id(country_id: str) -> dict[str, Any]:
     Returns:
         A dictionary representing the country.
     """
-    return await core_service.read_one(Collections.COUNTRIES, data_filter={'_id': country_id}, options=COUNTRIES_DATA_FIELDS)
+    return await core_service.read_one(Collections.COUNTRIES, data_filter={'_id': country_id}, options=constants.COUNTRIES_DATA_FIELDS)
 
 
 async def get_country_by_name(country_name: str) -> dict[str, Any]:
@@ -107,7 +124,7 @@ async def get_country_by_name(country_name: str) -> dict[str, Any]:
     Returns:
         A dictionary representing the country.
     """
-    return await core_service.read_one(Collections.COUNTRIES, data_filter={'name': country_name}, options=COUNTRIES_DATA_FIELDS)
+    return await core_service.read_one(Collections.COUNTRIES, data_filter={'name': country_name}, options=constants.COUNTRIES_DATA_FIELDS)
 
 
 async def update_country(params: CountryUpdateRequest) -> dict[str, Any]:
@@ -219,7 +236,18 @@ async def get_all_states_of_a_country(country_id: str) -> list[dict[str, Any]]:
         list[dict[str, Any]]: A list of dictionaries containing information
             about each state, including the state ID, name, and any other relevant details.
     """
-    return await core_service.read_many(Collections.STATES, data_filter={'country_id': country_id}, options=STATE_DATA_FIELDS)
+    return await core_service.read_many(Collections.STATES, data_filter={'country_id': country_id}, options=constants.STATE_DATA_FIELDS)
+
+
+async def get_all_states_of_a_country_paginated(country_id: str, page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'country_id': country_id}}, {'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$sort': {'name': 1}}, {'$project': constants.STATE_DATA_FIELDS}]
+        if search_query
+        else [{'$match': {'country_id': country_id}}, {'$sort': {'name': 1}}, {'$project': constants.STATE_DATA_FIELDS}]
+    )
+
+    return await core_service.query_read(collection_name=Collections.STATES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def get_state_by_id(state_id: str) -> dict[str, Any]:
@@ -232,7 +260,7 @@ async def get_state_by_id(state_id: str) -> dict[str, Any]:
     Returns:
         A dictionary representing the state.
     """
-    return await core_service.read_one(Collections.STATES, data_filter={'_id': state_id}, options=STATE_DATA_FIELDS)
+    return await core_service.read_one(Collections.STATES, data_filter={'_id': state_id}, options=constants.STATE_DATA_FIELDS)
 
 
 async def get_state_by_name(state_name: str) -> dict[str, Any]:
@@ -245,7 +273,7 @@ async def get_state_by_name(state_name: str) -> dict[str, Any]:
     Returns:
         A dictionary representing the state.
     """
-    return await core_service.read_one(Collections.STATES, data_filter={'name': state_name}, options=STATE_DATA_FIELDS)
+    return await core_service.read_one(Collections.STATES, data_filter={'name': state_name}, options=constants.STATE_DATA_FIELDS)
 
 
 async def update_state(params: StateUpdateRequest) -> dict[str, Any]:
@@ -364,7 +392,17 @@ async def get_all_cities_of_a_state(state_id: str) -> list[dict[str, Any]]:
     Returns:
         list[dict[str, Any]]: A list of dictionaries containing all the cities that belong to the given state ID.
     """
-    return await core_service.read_many(Collections.CITIES, data_filter={'state_id': state_id}, options=CITIES_DATA_FIELDS)
+    return await core_service.read_many(Collections.CITIES, data_filter={'state_id': state_id}, options=constants.CITIES_DATA_FIELDS)
+
+
+async def get_all_cities_of_a_state_paginated(state_id: str, page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'state_id': state_id}}, {'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$sort': {'name': 1}}, {'$project': constants.CITIES_DATA_FIELDS}]
+        if search_query
+        else [{'$match': {'state_id': state_id}}, {'$sort': {'name': 1}}, {'$project': constants.CITIES_DATA_FIELDS}]
+    )
+    return await core_service.query_read(collection_name=Collections.CITIES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def get_city_by_id(city_id: str) -> dict[str, Any]:
@@ -377,7 +415,7 @@ async def get_city_by_id(city_id: str) -> dict[str, Any]:
     Returns:
         A dictionary representing the city.
     """
-    return await core_service.read_one(Collections.CITIES, data_filter={'_id': city_id}, options=CITIES_DATA_FIELDS)
+    return await core_service.read_one(Collections.CITIES, data_filter={'_id': city_id}, options=constants.CITIES_DATA_FIELDS)
 
 
 async def get_city_by_name(state_name: str, city_name: str) -> dict[str, Any]:
@@ -391,7 +429,7 @@ async def get_city_by_name(state_name: str, city_name: str) -> dict[str, Any]:
     Returns:
         A dictionary representing the city.
     """
-    return await core_service.read_one(Collections.CITIES, data_filter={'name': city_name, 'state_name': state_name}, options=CITIES_DATA_FIELDS)
+    return await core_service.read_one(Collections.CITIES, data_filter={'name': city_name, 'state_name': state_name}, options=constants.CITIES_DATA_FIELDS)
 
 
 async def update_city(params: CityUpdateRequest) -> dict[str, Any]:

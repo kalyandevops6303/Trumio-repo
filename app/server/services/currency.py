@@ -1,10 +1,10 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models.currency import CurrencyCreateDB, CurrencyCreateRequest, CurrencyUpdateDB, CurrencyUpdateRequest
-from app.server.static import localization
+from app.server.static import constants, localization
 from app.server.static.collections import Collections
 from app.server.utils import json_utils
 
@@ -59,7 +59,28 @@ async def create_currency_batch(params: list[CurrencyCreateRequest]):
 
 
 async def get_all_currency() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.CURRENCY, data_filter={}, options={'_id': 1, 'name': 1, 'code': 1})
+    return await core_service.read_many(Collections.CURRENCY, data_filter={}, options=constants.CURRENCY_DATA_FIELDS)
+
+
+async def get_all_currency_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+    """
+    Asynchronously retrieves a paginated list of currency data from the database filtered by a search query.
+
+    Args:
+        page (int): The current page number.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the results by currency name.
+
+    Returns:
+        list[dict[str, Any]]: A list of currency data as dictionaries.
+    """
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'$or': [{'name': {'$regex': search_query, '$options': 'i'}}, {'code': {'$regex': search_query, '$options': 'i'}}]}}, {'$project': constants.CURRENCY_DATA_FIELDS}]
+        if search_query
+        else [{'$project': constants.CURRENCY_DATA_FIELDS}]
+    )
+
+    return await core_service.query_read(collection_name=Collections.CURRENCY, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def update_currency(params: CurrencyUpdateRequest) -> dict[str, Any]:

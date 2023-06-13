@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -23,8 +23,14 @@ async def create_education_institute_batch(params: list[InstituteCreateRequest],
 
 
 @router.get('/institute/all', summary='Gets all institutes')
-async def get_all_institute() -> dict[str, Any]:
+async def get_all_education_institutes() -> dict[str, Any]:
     data = await education_institutes.get_all_education_institutes()
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/institute/paginated', summary='Gets all education instute in paginated form')
+async def get_all_education_institutes_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
+    data = await education_institutes.get_all_education_institutes_paginated(page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -55,6 +61,12 @@ async def create_education_batch(params: list[EducationCreateRequest], _token=De
 @router.get('/education/all', summary='Gets all educations')
 async def get_all_education() -> dict[str, Any]:
     data = await education_institutes.get_all_education()
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/education/paginated', summary='Gets all education in paginated form')
+async def get_all_education_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
+    data = await education_institutes.get_all_education_paginated(page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}
 
 

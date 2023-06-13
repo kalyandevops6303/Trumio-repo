@@ -1,10 +1,23 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.expertise import SkillsCreateDB, SkillsCreateRequest, SkillsUpdateDB, SkillsUpdateRequest, ToolsCreateDB, ToolsCreateRequest, ToolsUpdateDB, ToolsUpdateRequest
-from app.server.static import localization
+from app.server.models.expertise import (
+    CertificateCreateDB,
+    CertificateCreateRequest,
+    CertificateUpdateDB,
+    CertificateUpdateRequest,
+    SkillsCreateDB,
+    SkillsCreateRequest,
+    SkillsUpdateDB,
+    SkillsUpdateRequest,
+    ToolsCreateDB,
+    ToolsCreateRequest,
+    ToolsUpdateDB,
+    ToolsUpdateRequest,
+)
+from app.server.static import constants, localization
 from app.server.static.collections import Collections
 from app.server.utils import json_utils
 
@@ -65,7 +78,26 @@ async def get_all_skills() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing skill documents.
     """
-    return await core_service.read_many(Collections.SKILLS, data_filter={}, options={'_id': 1, 'name': 1})
+    return await core_service.read_many(Collections.SKILLS, data_filter={}, options=constants.EXPERTISE_DATA_FIELDS)
+
+
+async def get_all_skills_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+    """
+    Asynchronously retrieves a paginated list of skills data from the database filtered by a search query.
+
+    Args:
+        page (int): The current page number.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the results by tools name.
+
+    Returns:
+        list[dict[str, Any]]: A list of skills data as dictionaries.
+    """
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.EXPERTISE_DATA_FIELDS}] if search_query else [{'$project': constants.EXPERTISE_DATA_FIELDS}]
+    )
+
+    return await core_service.query_read(collection_name=Collections.SKILLS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def update_skill(params: SkillsUpdateRequest) -> dict[str, Any]:
@@ -164,7 +196,25 @@ async def get_all_tools() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing tool documents.
     """
-    return await core_service.read_many(Collections.TOOLS, data_filter={}, options={'_id': 1, 'name': 1})
+    return await core_service.read_many(Collections.TOOLS, data_filter={}, options=constants.EXPERTISE_DATA_FIELDS)
+
+
+async def get_all_tools_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+    """
+    Asynchronously retrieves a paginated list of tools data from the database filtered by a search query.
+
+    Args:
+        page (int): The current page number.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the results by tools name.
+
+    Returns:
+        list[dict[str, Any]]: A list of tools data as dictionaries.
+    """
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.EXPERTISE_DATA_FIELDS}] if search_query else [{'$project': constants.EXPERTISE_DATA_FIELDS}]
+    )
+    return await core_service.query_read(collection_name=Collections.TOOLS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def update_tool(params: ToolsUpdateRequest) -> dict[str, Any]:
@@ -206,3 +256,120 @@ async def delete_tool(tool_id: str):
     await core_service.delete_one(Collections.TOOLS, data_filter={'_id': tool_id})
 
     return {'message': 'Tool deleted successfully!'}
+
+
+async def create_certificate(params: CertificateCreateRequest) -> dict[str, Any]:
+    """
+    Creates a new certificate  in the database.
+
+    Args:
+        params: A `CertificateCreateRequest` object containing the certificate's information.
+
+    Returns:
+        A dictionary containing the newly created certificate's information.
+
+    Raises:
+        HTTPException: If a certificate with the same name already exists.
+    """
+
+    certificate = params.dict(exclude_none=True)
+
+    certificate_exists = await core_service.read_one(Collections.CERTIFICATES, data_filter={'name': params.name}, options={'_id': 1})
+
+    if certificate_exists:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_CERTIFICATE_EXISTS)
+
+    certificate_to_create = CertificateCreateDB(**certificate)
+    await core_service.create_one(Collections.CERTIFICATES, certificate_to_create)
+
+    return {'message': 'Certificate created successfully!'}
+
+
+async def create_certificate_batch(params: list[CertificateCreateRequest]):
+    """
+    Creates a batch of certificate objects in the database.
+
+    Args:
+        params: A list of CertificateCreateRequest objects representing the certificates to be created.
+
+    Returns:
+        A dictionary containing the results of the create_many operation.
+    """
+    total_certificates = [certificate.dict() for certificate in params]
+    certificates = json_utils.filter_duplicates(total_certificates)
+    create_certificates = [CertificateCreateDB(**certificate).dict() for certificate in certificates]
+
+    update_queries = [core_service.update_query(data_filter=certificate, update={'$set': certificate}, upsert=True) for certificate in create_certificates]
+
+    await core_service.bulk_write(Collections.CERTIFICATES, update_queries)
+
+    return {'message': 'Certificate batch created successfully!'}
+
+
+async def get_all_certificates() -> list[dict[str, Any]]:
+    """
+    Asynchronously reads and returns all certificates from the database.
+
+    Returns:
+        A dictionary containing certificate documents.
+    """
+    return await core_service.read_many(Collections.CERTIFICATES, data_filter={}, options=constants.EXPERTISE_DATA_FIELDS)
+
+
+async def get_all_certificates_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+    """
+    Asynchronously retrieves a paginated list of certificate data from the database filtered by a search query.
+
+    Args:
+        page (int): The current page number.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the results by certificate name.
+
+    Returns:
+        list[dict[str, Any]]: A list of certificate data as dictionaries.
+    """
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.EXPERTISE_DATA_FIELDS}] if search_query else [{'$project': constants.EXPERTISE_DATA_FIELDS}]
+    )
+    return await core_service.query_read(collection_name=Collections.CERTIFICATES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
+
+
+async def update_certificate(params: CertificateUpdateRequest) -> dict[str, Any]:
+    """
+    Updates an existing certificate  in the database.
+
+    Args:
+        params: A `CertificateUpdateRequest` object containing the certificate's information.
+
+    Returns:
+        A dictionary containing the updated certificate's information.
+
+    Raises:
+        HTTPException: If the certificate  does not exist.
+    """
+
+    certificate_exists = await core_service.read_one(Collections.CERTIFICATES, data_filter={'_id': params.id}, options={'_id': 1})
+
+    if not certificate_exists:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CERTIFICATE_NOT_FOUND)
+
+    updated_certificate = CertificateUpdateDB(name=params.name).dict(exclude_none=True)
+
+    return await core_service.update_one(Collections.CERTIFICATES, data_filter={'_id': params.id}, update={'$set': updated_certificate})
+
+
+async def delete_certificate(certificate_id: str):
+    """
+    Deletes an existing certificate from the database.
+
+    Args:
+        certificate_id: The id of the certificate to be deleted.
+    """
+    certificate_exists = await core_service.read_one(Collections.CERTIFICATES, data_filter={'_id': certificate_id}, options={'_id': 1})
+
+    if not certificate_exists:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CERTIFICATE_NOT_FOUND)
+
+    await core_service.delete_one(Collections.CERTIFICATES, data_filter={'_id': certificate_id})
+
+    return {'message': 'Certificate deleted successfully!'}
