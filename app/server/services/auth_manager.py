@@ -49,7 +49,7 @@ async def create_email_otp_handler(request: EmailCreateRequest):
 
     # Send the email to the user with the otp.
     template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
-    await send_email([request.email], 'Trumio - Create Account Request', template_body)
+    await send_email([request.email], 'Trumio - Create Account Request', template_body, is_html=True)
 
     return f'OTP sent to {request.email}.'
 
@@ -392,7 +392,7 @@ async def fp_create_email_otp(email: EmailStr):
 
     # Send the email to the user with the otp.
     template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
-    await send_email([email], 'Trumio - Password Reset Request', template_body)
+    await send_email([email], 'Trumio - Password Reset Request', template_body, is_html=True)
 
 
 async def fp_creation_handler(request: ForgotPasswordCreateRequest):
