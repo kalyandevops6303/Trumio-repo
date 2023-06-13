@@ -113,6 +113,39 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_code', 'foreignField': 'dial_code', 'as': 'phone_country'}},
             {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
+            {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'talent_info.role', 'foreignField': '_id', 'as': 'talent_info.role'}},
+            {'$unwind': {'path': '$talent_info.role', 'preserveNullAndEmptyArrays': True}},
+            # location start
+            {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'talent_info.current_residency.country', 'foreignField': '_id', 'as': 'talent_info.current_residency.country'}},
+            {'$unwind': {'path': '$talent_info.current_residency.country', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.STATES, 'localField': 'talent_info.current_residency.state', 'foreignField': '_id', 'as': 'talent_info.current_residency.state'}},
+            {'$unwind': {'path': '$talent_info.current_residency.state', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.CITIES, 'localField': 'talent_info.current_residency.city', 'foreignField': '_id', 'as': 'talent_info.current_residency.city'}},
+            {'$unwind': {'path': '$talent_info.current_residency.city', 'preserveNullAndEmptyArrays': True}},
+            # location end
+            # expertise start
+            {'$lookup': {'from': Collections.SKILLS, 'localField': 'talent_info.expertise.skills', 'foreignField': '_id', 'as': 'talent_info.expertise.skills'}},
+            {'$lookup': {'from': Collections.TOOLS, 'localField': 'talent_info.expertise.tools', 'foreignField': '_id', 'as': 'talent_info.expertise.tools'}},
+            {'$unwind': {'path': '$talent_info.expertise.tools', 'preserveNullAndEmptyArrays': True}},
+            # expertise end
+            # availability start
+            {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
+            {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
+            # availability end
+            # currency preference start
+            {'$lookup': {'from': Collections.CURRENCY, 'localField': 'talent_info.currency_preference', 'foreignField': '_id', 'as': 'talent_info.currency_preference'}},
+            {'$unwind': {'path': '$talent_info.currency_preference', 'preserveNullAndEmptyArrays': True}},
+            # currency preference end
+            # education institutes starts
+            {'$lookup': {'from': Collections.EDUCATION_INSTITUTES, 'localField': 'talent_info.educational_institute.institution', 'foreignField': '_id', 'as': 'instituteData'}},
+            {'$lookup': {'from': Collections.EDUCATION, 'localField': 'talent_info.educational_institute.education', 'foreignField': '_id', 'as': 'educationData'}},
+            {
+                '$addFields': {
+                    'talent_info.educational_institute.institution': {'$arrayElemAt': ['$instituteData', 0]},
+                    'talent_info.educational_institute.education': {'$arrayElemAt': ['$educationData', 0]},
+                }
+            },
+            # education ends
             {'$project': constants.TALENT_FIELDS},
         ]
     else:
@@ -127,6 +160,38 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_code', 'foreignField': 'dial_code', 'as': 'phone_country'}},
             {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
+            # company industry start
+            {'$lookup': {'from': Collections.COMPANY_INDUSTRIES, 'localField': 'client_info.company_industry', 'foreignField': '_id', 'as': 'client_info.company_industry'}},
+            {'$unwind': {'path': '$client_info.company_industry', 'preserveNullAndEmptyArrays': True}},
+            # company industry end
+            # location start
+            {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'client_info.office_address.country', 'foreignField': '_id', 'as': 'client_info.office_address.country'}},
+            {'$unwind': {'path': '$client_info.office_address.country', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.STATES, 'localField': 'client_info.office_address.state', 'foreignField': '_id', 'as': 'client_info.office_address.state'}},
+            {'$unwind': {'path': '$client_info.office_address.state', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.CITIES, 'localField': 'client_info.office_address.city', 'foreignField': '_id', 'as': 'client_info.office_address.city'}},
+            {'$unwind': {'path': '$client_info.office_address.city', 'preserveNullAndEmptyArrays': True}},
+            # location end
+            # availability start
+            {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
+            {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
+            # availability end
+            # expertise start
+            {'$lookup': {'from': Collections.SKILLS, 'localField': 'client_info.project_area_of_interest.skills', 'foreignField': '_id', 'as': 'client_info.project_area_of_interest.skills'}},
+            {'$lookup': {'from': Collections.TOOLS, 'localField': 'client_info.project_area_of_interest.tools', 'foreignField': '_id', 'as': 'client_info.project_area_of_interest.tools'}},
+            {'$lookup': {'from': Collections.PROJECT_AREA, 'localField': 'client_info.project_area_of_interest.area', 'foreignField': '_id', 'as': 'client_info.project_area_of_interest.area'}},
+            {'$unwind': {'path': '$client_info.project_area_of_interest.area', 'preserveNullAndEmptyArrays': True}},
+            # expertise end
+            # education institutes starts
+            {'$lookup': {'from': Collections.EDUCATION_INSTITUTES, 'localField': 'client_info.educational_institute.institution', 'foreignField': '_id', 'as': 'instituteData'}},
+            {'$lookup': {'from': Collections.EDUCATION, 'localField': 'client_info.educational_institute.education', 'foreignField': '_id', 'as': 'educationData'}},
+            {
+                '$addFields': {
+                    'client_info.educational_institute.institution': {'$arrayElemAt': ['$instituteData', 0]},
+                    'client_info.educational_institute.education': {'$arrayElemAt': ['$educationData', 0]},
+                }
+            },
+            # education ends
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
@@ -175,10 +240,10 @@ async def check_languages(languages: list[str]):
     Returns:
         None
     """
-    langugage_result = await check_if_id_is_valid(languages, Collections.LANGUAGES)
+    language_result = await check_if_id_is_valid(languages, Collections.LANGUAGES)
 
-    if language_delta := [item for item in languages if item not in langugage_result]:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND + ', '.join(language_delta))
+    if language_result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND + ', '.join(language_result))
 
 
 async def check_expertise(expertise: dict[str, Any]):

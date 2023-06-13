@@ -21,17 +21,17 @@ class InstituteCreateDB(BaseModel):
 
 
 class EducationCreateRequest(BaseModel):
-    degree: constr(min_length=3, max_length=250, strip_whitespace=True)
+    name: constr(min_length=3, max_length=250, strip_whitespace=True)
 
 
 class EducationUpdateRequest(BaseModel):
     id: str
-    degree: constr(min_length=3, max_length=250, strip_whitespace=True)
+    name: constr(min_length=3, max_length=250, strip_whitespace=True)
 
 
 class EducationUpdateDB(BaseModel):
-    degree: str
+    name: str
 
 
 class EducationCreateDB(BaseModel):
-    degree: str
+    name: str
