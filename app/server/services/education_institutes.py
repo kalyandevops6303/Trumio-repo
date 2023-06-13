@@ -173,7 +173,7 @@ async def get_all_education() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing education documents.
     """
-    return await core_service.read_many(Collections.EDUCATION, data_filter={}, options={'_id': 1, 'degree': 1})
+    return await core_service.read_many(Collections.EDUCATION, data_filter={}, options={'_id': 1, 'name': 1})
 
 
 async def update_education(params: EducationUpdateRequest) -> dict[str, Any]:
