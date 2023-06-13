@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -22,9 +22,15 @@ async def create_lanuage_batch(params: list[CurrencyCreateRequest], _token=Depen
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/currency/all', summary='Gets all currencys')
+@router.get('/currency/all', summary='Gets all currencies')
 async def get_all_currency() -> dict[str, Any]:
     data = await currency.get_all_currency()
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/currency/paginated', summary='Gets all currencies in paginated form')
+async def get_currency_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
+    data = await currency.get_all_currency_paginated(page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}
 
 

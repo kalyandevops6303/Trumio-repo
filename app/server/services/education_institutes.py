@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
@@ -13,7 +13,7 @@ from app.server.models.education_institutes import (
     InstituteUpdateDB,
     InstituteUpdateRequest,
 )
-from app.server.static import localization
+from app.server.static import constants, localization
 from app.server.static.collections import Collections
 from app.server.utils import json_utils
 
@@ -74,7 +74,26 @@ async def get_all_education_institutes() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing education institute documents.
     """
-    return await core_service.read_many(Collections.EDUCATION_INSTITUTES, data_filter={}, options={'_id': 1, 'name': 1})
+    return await core_service.read_many(Collections.EDUCATION_INSTITUTES, data_filter={}, options=constants.EDUCATION_DATA_FIELDS)
+
+
+async def get_all_education_institutes_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+    """
+    Asynchronously retrieves a paginated list of education institute data from the database filtered by a search query.
+
+    Args:
+        page (int): The current page number.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the results by education institute name.
+
+    Returns:
+        list[dict[str, Any]]: A list of education institute data as dictionaries.
+    """
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.EDUCATION_DATA_FIELDS}] if search_query else [{'$project': constants.EDUCATION_DATA_FIELDS}]
+    )
+
+    return await core_service.query_read(collection_name=Collections.EDUCATION_INSTITUTES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def update_education_institute(params: InstituteUpdateRequest) -> dict[str, Any]:
@@ -173,7 +192,26 @@ async def get_all_education() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing education documents.
     """
-    return await core_service.read_many(Collections.EDUCATION, data_filter={}, options={'_id': 1, 'name': 1})
+    return await core_service.read_many(Collections.EDUCATION, data_filter={}, options=constants.EDUCATION_DATA_FIELDS)
+
+
+async def get_all_education_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+    """
+    Asynchronously retrieves a paginated list of education data from the database filtered by a search query.
+
+    Args:
+        page (int): The current page number.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the results by education name.
+
+    Returns:
+        list[dict[str, Any]]: A list of education data as dictionaries.
+    """
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.EDUCATION_DATA_FIELDS}] if search_query else [{'$project': constants.EDUCATION_DATA_FIELDS}]
+    )
+
+    return await core_service.query_read(collection_name=Collections.EDUCATION, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def update_education(params: EducationUpdateRequest) -> dict[str, Any]:

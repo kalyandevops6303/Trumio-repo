@@ -1,10 +1,10 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models.project_area import ProjectAreaCreateDB, ProjectAreaCreateRequest, ProjectAreaUpdateDB, ProjectAreaUpdateRequest
-from app.server.static import localization
+from app.server.static import constants, localization
 from app.server.static.collections import Collections
 from app.server.utils import json_utils
 
@@ -25,7 +25,7 @@ async def create_area(params: ProjectAreaCreateRequest):
 
     area = params.dict(exclude_none=True)
 
-    area_exists = await core_service.read_one(Collections.PROJECT_AREA, data_filter={'area': params.area})
+    area_exists = await core_service.read_one(Collections.PROJECT_AREA, data_filter={'name': params.name})
 
     if area_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_AREA_EXISTS)
@@ -59,7 +59,25 @@ async def create_area_batch(params: list[ProjectAreaCreateRequest]):
 
 
 async def get_all_area() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.PROJECT_AREA, data_filter={}, options={'_id': 1, 'area': 1})
+    return await core_service.read_many(Collections.PROJECT_AREA, data_filter={}, options=constants.PROJECT_AREA_FIELDS)
+
+
+async def get_all_area_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+    """
+    Asynchronously retrieves a paginated list of area data from the database filtered by a search query.
+
+    Args:
+        page (int): The current page number.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the results by area name.
+
+    Returns:
+        list[dict[str, Any]]: A list of area data as dictionaries.
+    """
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.PROJECT_AREA_FIELDS}] if search_query else [{'$project': constants.PROJECT_AREA_FIELDS}]
+    )
+    return await core_service.query_read(collection_name=Collections.PROJECT_AREA, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def update_area(params: ProjectAreaUpdateRequest) -> dict[str, Any]:
@@ -83,7 +101,7 @@ async def update_area(params: ProjectAreaUpdateRequest) -> dict[str, Any]:
     if not area_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_AREA_NOT_FOUND)
 
-    area = ProjectAreaUpdateDB(area=params.area).dict(exclude_none=True)
+    area = ProjectAreaUpdateDB(name=params.name).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.PROJECT_AREA, data_filter={'_id': params.id}, update={'$set': area})
 

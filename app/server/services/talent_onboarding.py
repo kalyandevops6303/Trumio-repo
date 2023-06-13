@@ -126,7 +126,7 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             # expertise start
             {'$lookup': {'from': Collections.SKILLS, 'localField': 'talent_info.expertise.skills', 'foreignField': '_id', 'as': 'talent_info.expertise.skills'}},
             {'$lookup': {'from': Collections.TOOLS, 'localField': 'talent_info.expertise.tools', 'foreignField': '_id', 'as': 'talent_info.expertise.tools'}},
-            {'$unwind': {'path': '$talent_info.expertise.tools', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.CERTIFICATES, 'localField': 'talent_info.expertise.certificates', 'foreignField': '_id', 'as': 'talent_info.expertise.certificates'}},
             # expertise end
             # availability start
             {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},

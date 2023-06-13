@@ -1,10 +1,10 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models.languages import LanguageCreateDB, LanguageCreateRequest, LanguageUpdateDB, LanguageUpdateRequest
-from app.server.static import localization
+from app.server.static import constants, localization
 from app.server.static.collections import Collections
 from app.server.utils import json_utils
 
@@ -25,7 +25,7 @@ async def create_language(params: LanguageCreateRequest):
 
     language = params.dict(exclude_none=True)
 
-    language_exists = await core_service.read_one(Collections.LANGUAGES, data_filter={'language': params.language})
+    language_exists = await core_service.read_one(Collections.LANGUAGES, data_filter={'name': params.name})
 
     if language_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_LANGUAGE_EXISTS)
@@ -59,7 +59,25 @@ async def create_language_batch(params: list[LanguageCreateRequest]):
 
 
 async def get_all_language() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.LANGUAGES, data_filter={})
+    return await core_service.read_many(Collections.LANGUAGES, data_filter={}, options=constants.LANGUAGES_DATA_FIELDS)
+
+
+async def get_all_language_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
+    """
+    Asynchronously retrieves a paginated list of language data from the database filtered by a search query.
+
+    Args:
+        page (int): The current page number.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the results by language name.
+
+    Returns:
+        list[dict[str, Any]]: A list of language data as dictionaries.
+    """
+    aggregate_query: list[dict[str, Any]] = (
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.LANGUAGES_DATA_FIELDS}] if search_query else [{'$project': constants.LANGUAGES_DATA_FIELDS}]
+    )
+    return await core_service.query_read(collection_name=Collections.LANGUAGES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def update_language(params: LanguageUpdateRequest) -> dict[str, Any]:
@@ -83,7 +101,7 @@ async def update_language(params: LanguageUpdateRequest) -> dict[str, Any]:
     if not language_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND)
 
-    language = LanguageUpdateDB(language=params.language).dict(exclude_none=True)
+    language = LanguageUpdateDB(name=params.name).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.LANGUAGES, data_filter={'_id': params.id}, update={'$set': language})
 
