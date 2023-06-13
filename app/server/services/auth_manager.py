@@ -168,7 +168,8 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
     # Email and phone should be 1:1 for the user.
-    if existing_user['phone'] == request.phone:
+    existing_phone = await core_service.read_one(Collections.USERS, data_filter={'country_code': request.country_code, 'phone': request.phone})
+    if existing_phone:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_PHONE_EXISTS)
 
     # Checkpoint should be MOBILE_VERIFICATION.
