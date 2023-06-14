@@ -24,19 +24,17 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
     Raises:
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
     """
+    user_id = token['user_id']
     talent_data = params.dict(exclude_none=True)
-    talent_data['user_id'] = token['user_id']
-    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
+    talent_data['user_id'] = user_id
+    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
     if not user_details or user_details['is_deleted']:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ID_TOKEN_INVALID)
-    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': token['user_id']})
-    if talent_exists:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_TALENT_EXISTS)
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
-    talent_info = TalentInfoCreateDB(**talent_data)
+    talent_info = TalentInfoCreateDB(**talent_data).dict()
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            talent_info = await core_service.create_one(Collections.TALENT_INFO, talent_info)
+            talent_info = await core_service.update_one(collection_name=Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_info}, upsert=True)
             user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
     return {'message': 'Talent account created successfully'}
 
@@ -67,6 +65,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
     await check_all_ids(params)
     change_availability = False
     if params.availability:
+        if not params.availability.weekdays_avl and not params.availability.weekends_avl:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': token['user_id']})
         if availability_exists:
@@ -141,8 +141,16 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$lookup': {'from': Collections.EDUCATION, 'localField': 'talent_info.educational_institute.education', 'foreignField': '_id', 'as': 'educationData'}},
             {
                 '$addFields': {
-                    'talent_info.educational_institute.institution': {'$arrayElemAt': ['$instituteData', 0]},
-                    'talent_info.educational_institute.education': {'$arrayElemAt': ['$educationData', 0]},
+                    'talent_info.educational_institute': {
+                        '$map': {
+                            'input': '$talent_info.educational_institute',
+                            'as': 'ei',
+                            'in': {
+                                'institution': {'$arrayElemAt': ['$instituteData', {'$indexOfArray': ['$talent_info.educational_institute.institution', '$$ei.institution']}]},
+                                'education': {'$arrayElemAt': ['$educationData', {'$indexOfArray': ['$talent_info.educational_institute.education', '$$ei.education']}]},
+                            },
+                        }
+                    }
                 }
             },
             # education ends
@@ -187,8 +195,16 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$lookup': {'from': Collections.EDUCATION, 'localField': 'client_info.educational_institute.education', 'foreignField': '_id', 'as': 'educationData'}},
             {
                 '$addFields': {
-                    'client_info.educational_institute.institution': {'$arrayElemAt': ['$instituteData', 0]},
-                    'client_info.educational_institute.education': {'$arrayElemAt': ['$educationData', 0]},
+                    'client_info.educational_institute': {
+                        '$map': {
+                            'input': '$client_info.educational_institute',
+                            'as': 'ei',
+                            'in': {
+                                'institution': {'$arrayElemAt': ['$instituteData', {'$indexOfArray': ['$client_info.educational_institute.institution', '$$ei.institution']}]},
+                                'education': {'$arrayElemAt': ['$educationData', {'$indexOfArray': ['$client_info.educational_institute.education', '$$ei.education']}]},
+                            },
+                        }
+                    }
                 }
             },
             # education ends
@@ -196,6 +212,29 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
     return user_details[0] if user_details else {}
+
+
+async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
+    """
+    Asynchronously gets the user profile percentage.
+
+    Args:
+        user_id (str): A string representing the user ID.
+        user_type (enums.Role): A string representing the user type.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the user profile percentage.
+    """
+    user_details = (
+        await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, options={'projects_worked_on_count': 0, 'rating': 0})
+        if user_type == enums.Role.TALENT
+        else await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
+    )
+    total_values = len(user_details)
+    empty_keys = [key for key, value in user_details.items() if value in [None, '', []]]
+    filled_values = total_values - len(empty_keys)
+    percentage = round((filled_values / total_values) * 100)
+    return {'profile_completed': percentage, 'values_missing': empty_keys}
 
 
 async def check_residency(country: str, state: str, city: str):

@@ -30,3 +30,13 @@ async def get_user_details(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.
     data = await talent_onboarding.get_user_details(user_id, user_type)
 
     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/user/profile-percentage', summary='Get user profile percentage')
+async def get_user_profile_percentage(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    user_id = _token['user_id']
+    user_type = _token['user_type']
+
+    data = await talent_onboarding.get_user_profile_percentage(user_id, user_type)
+
+    return {'data': data, 'status': 'SUCCESS'}
