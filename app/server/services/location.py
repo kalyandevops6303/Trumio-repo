@@ -80,7 +80,7 @@ async def get_all_countries() -> list[dict[str, Any]]:
     Returns:
         A list of dictionaries, where each dictionary represents a country.
     """
-    return await core_service.read_many(Collections.COUNTRIES, data_filter={}, options=constants.COUNTRIES_DATA_FIELDS)
+    return await core_service.read_many(Collections.COUNTRIES, data_filter={}, options=constants.COUNTRIES_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_countries_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -96,7 +96,9 @@ async def get_all_countries_paginated(page: int, page_size: int, search_query: O
         list[dict[str, Any]]: A list of countries data as dictionaries.
     """
     aggregate_query: list[dict[str, Any]] = (
-        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.COUNTRIES_DATA_FIELDS}] if search_query else [{'$project': constants.COUNTRIES_DATA_FIELDS}]
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.COUNTRIES_DATA_FIELDS}, {'$sort': {'name': 1}}]
+        if search_query
+        else [{'$project': constants.COUNTRIES_DATA_FIELDS}, {'$sort': {'name': 1}}]
     )
     return await core_service.query_read(collection_name=Collections.COUNTRIES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
@@ -236,7 +238,7 @@ async def get_all_states_of_a_country(country_id: str) -> list[dict[str, Any]]:
         list[dict[str, Any]]: A list of dictionaries containing information
             about each state, including the state ID, name, and any other relevant details.
     """
-    return await core_service.read_many(Collections.STATES, data_filter={'country_id': country_id}, options=constants.STATE_DATA_FIELDS)
+    return await core_service.read_many(Collections.STATES, data_filter={'country_id': country_id}, options=constants.STATE_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_states_of_a_country_paginated(country_id: str, page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -392,7 +394,7 @@ async def get_all_cities_of_a_state(state_id: str) -> list[dict[str, Any]]:
     Returns:
         list[dict[str, Any]]: A list of dictionaries containing all the cities that belong to the given state ID.
     """
-    return await core_service.read_many(Collections.CITIES, data_filter={'state_id': state_id}, options=constants.CITIES_DATA_FIELDS)
+    return await core_service.read_many(Collections.CITIES, data_filter={'state_id': state_id}, options=constants.CITIES_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_cities_of_a_state_paginated(state_id: str, page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:

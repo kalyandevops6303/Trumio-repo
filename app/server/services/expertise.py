@@ -78,7 +78,7 @@ async def get_all_skills() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing skill documents.
     """
-    return await core_service.read_many(Collections.SKILLS, data_filter={}, options=constants.EXPERTISE_DATA_FIELDS)
+    return await core_service.read_many(Collections.SKILLS, data_filter={}, options=constants.EXPERTISE_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_skills_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -94,7 +94,9 @@ async def get_all_skills_paginated(page: int, page_size: int, search_query: Opti
         list[dict[str, Any]]: A list of skills data as dictionaries.
     """
     aggregate_query: list[dict[str, Any]] = (
-        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.EXPERTISE_DATA_FIELDS}] if search_query else [{'$project': constants.EXPERTISE_DATA_FIELDS}]
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.EXPERTISE_DATA_FIELDS}, {'$sort': {'name': 1}}]
+        if search_query
+        else [{'$project': constants.EXPERTISE_DATA_FIELDS}, {'$sort': {'name': 1}}]
     )
 
     return await core_service.query_read(collection_name=Collections.SKILLS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
@@ -196,7 +198,7 @@ async def get_all_tools() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing tool documents.
     """
-    return await core_service.read_many(Collections.TOOLS, data_filter={}, options=constants.EXPERTISE_DATA_FIELDS)
+    return await core_service.read_many(Collections.TOOLS, data_filter={}, options=constants.EXPERTISE_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_tools_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -212,7 +214,9 @@ async def get_all_tools_paginated(page: int, page_size: int, search_query: Optio
         list[dict[str, Any]]: A list of tools data as dictionaries.
     """
     aggregate_query: list[dict[str, Any]] = (
-        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.EXPERTISE_DATA_FIELDS}] if search_query else [{'$project': constants.EXPERTISE_DATA_FIELDS}]
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$sort': {'name': 1}}, {'$project': constants.EXPERTISE_DATA_FIELDS}]
+        if search_query
+        else [{'$sort': {'name': 1}}, {'$project': constants.EXPERTISE_DATA_FIELDS}]
     )
     return await core_service.query_read(collection_name=Collections.TOOLS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
@@ -313,7 +317,7 @@ async def get_all_certificates() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing certificate documents.
     """
-    return await core_service.read_many(Collections.CERTIFICATES, data_filter={}, options=constants.EXPERTISE_DATA_FIELDS)
+    return await core_service.read_many(Collections.CERTIFICATES, data_filter={}, sort={'name': 1}, options=constants.EXPERTISE_DATA_FIELDS)
 
 
 async def get_all_certificates_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -329,7 +333,9 @@ async def get_all_certificates_paginated(page: int, page_size: int, search_query
         list[dict[str, Any]]: A list of certificate data as dictionaries.
     """
     aggregate_query: list[dict[str, Any]] = (
-        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.EXPERTISE_DATA_FIELDS}] if search_query else [{'$project': constants.EXPERTISE_DATA_FIELDS}]
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$sort': {'name': 1}}, {'$project': constants.EXPERTISE_DATA_FIELDS}]
+        if search_query
+        else [{'$sort': {'name': 1}}, {'$project': constants.EXPERTISE_DATA_FIELDS}]
     )
     return await core_service.query_read(collection_name=Collections.CERTIFICATES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
