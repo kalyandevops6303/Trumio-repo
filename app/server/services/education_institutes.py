@@ -192,7 +192,7 @@ async def get_all_education() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing education documents.
     """
-    return await core_service.read_many(Collections.EDUCATION, data_filter={}, options=constants.EDUCATION_DATA_FIELDS)
+    return await core_service.read_many(Collections.EDUCATION, data_filter={}, options=constants.EDUCATION_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_education_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -208,7 +208,9 @@ async def get_all_education_paginated(page: int, page_size: int, search_query: O
         list[dict[str, Any]]: A list of education data as dictionaries.
     """
     aggregate_query: list[dict[str, Any]] = (
-        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.EDUCATION_DATA_FIELDS}] if search_query else [{'$project': constants.EDUCATION_DATA_FIELDS}]
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$sort': {'name': 1}}, {'$project': constants.EDUCATION_DATA_FIELDS}]
+        if search_query
+        else [{'$sort': {'name': 1}}, {'$project': constants.EDUCATION_DATA_FIELDS}]
     )
 
     return await core_service.query_read(collection_name=Collections.EDUCATION, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)

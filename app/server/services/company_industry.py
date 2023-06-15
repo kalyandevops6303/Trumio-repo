@@ -59,7 +59,7 @@ async def create_industry_batch(params: list[CompanyIndustryCreateRequest]):
 
 
 async def get_all_industry() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.COMPANY_INDUSTRIES, data_filter={}, options=constants.INDUSTRY_DATA_FIELDS)
+    return await core_service.read_many(Collections.COMPANY_INDUSTRIES, data_filter={}, sort={'name': 1}, options=constants.INDUSTRY_DATA_FIELDS)
 
 
 async def get_all_industry_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -75,7 +75,9 @@ async def get_all_industry_paginated(page: int, page_size: int, search_query: Op
         list[dict[str, Any]]: A list of industry data as dictionaries.
     """
     aggregate_query: list[dict[str, Any]] = (
-        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.INDUSTRY_DATA_FIELDS}] if search_query else [{'$project': constants.INDUSTRY_DATA_FIELDS}]
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$sort': {'name': 1}}, {'$project': constants.INDUSTRY_DATA_FIELDS}]
+        if search_query
+        else [{'$sort': {'name': 1}}, {'$project': constants.INDUSTRY_DATA_FIELDS}]
     )
 
     return await core_service.query_read(collection_name=Collections.COMPANY_INDUSTRIES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)

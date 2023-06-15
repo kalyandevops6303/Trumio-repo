@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from typing import Any
 
@@ -100,3 +101,10 @@ def date_format_validator(date_format: str = '%d-%m-%Y', no_past_date: bool = Fa
         return value
 
     return validate_date_format
+
+
+def no_special_characters(value: str) -> str:
+    pattern = re.compile(r'[\W_]+')  # matches any non-word character and underscore
+    if pattern.search(value):
+        raise ValueError('Field must not contain special characters')
+    return value
