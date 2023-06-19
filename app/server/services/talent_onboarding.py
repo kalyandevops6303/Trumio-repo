@@ -137,22 +137,14 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$unwind': {'path': '$talent_info.currency_preference', 'preserveNullAndEmptyArrays': True}},
             # currency preference end
             # education institutes starts
-            {'$lookup': {'from': Collections.EDUCATION_INSTITUTES, 'localField': 'talent_info.educational_institute.institution', 'foreignField': '_id', 'as': 'instituteData'}},
-            {'$lookup': {'from': Collections.EDUCATION, 'localField': 'talent_info.educational_institute.education', 'foreignField': '_id', 'as': 'educationData'}},
-            {
-                '$addFields': {
-                    'talent_info.educational_institute': {
-                        '$map': {
-                            'input': '$talent_info.educational_institute',
-                            'as': 'ei',
-                            'in': {
-                                'institution': {'$arrayElemAt': ['$instituteData', {'$indexOfArray': ['$talent_info.educational_institute.institution', '$$ei.institution']}]},
-                                'education': {'$arrayElemAt': ['$educationData', {'$indexOfArray': ['$talent_info.educational_institute.education', '$$ei.education']}]},
-                            },
-                        }
-                    }
-                }
-            },
+            {'$unwind': '$talent_info.educational_institute'},
+            {'$lookup': {'from': 'education_institutes', 'localField': 'talent_info.educational_institute.institution', 'foreignField': '_id', 'as': 'talent_info.educational_institute.institution'}},
+            {'$unwind': {'path': '$talent_info.educational_institute.institution', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': 'education', 'localField': 'talent_info.educational_institute.education', 'foreignField': '_id', 'as': 'talent_info.educational_institute.education'}},
+            {'$unwind': '$talent_info.educational_institute.education'},
+            {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$talent_info.educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
+            {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
+            {'$addFields': {'talent_info.educational_institute': '$educational_institute'}},
             # education ends
             {'$project': constants.TALENT_FIELDS},
         ]
@@ -191,22 +183,14 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$unwind': {'path': '$client_info.project_area_of_interest.area', 'preserveNullAndEmptyArrays': True}},
             # expertise end
             # education institutes starts
-            {'$lookup': {'from': Collections.EDUCATION_INSTITUTES, 'localField': 'client_info.educational_institute.institution', 'foreignField': '_id', 'as': 'instituteData'}},
-            {'$lookup': {'from': Collections.EDUCATION, 'localField': 'client_info.educational_institute.education', 'foreignField': '_id', 'as': 'educationData'}},
-            {
-                '$addFields': {
-                    'client_info.educational_institute': {
-                        '$map': {
-                            'input': '$client_info.educational_institute',
-                            'as': 'ei',
-                            'in': {
-                                'institution': {'$arrayElemAt': ['$instituteData', {'$indexOfArray': ['$client_info.educational_institute.institution', '$$ei.institution']}]},
-                                'education': {'$arrayElemAt': ['$educationData', {'$indexOfArray': ['$client_info.educational_institute.education', '$$ei.education']}]},
-                            },
-                        }
-                    }
-                }
-            },
+            {'$unwind': '$client_info.educational_institute'},
+            {'$lookup': {'from': 'education_institutes', 'localField': 'client_info.educational_institute.institution', 'foreignField': '_id', 'as': 'client_info.educational_institute.institution'}},
+            {'$unwind': {'path': '$client_info.educational_institute.institution', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': 'education', 'localField': 'client_info.educational_institute.education', 'foreignField': '_id', 'as': 'client_info.educational_institute.education'}},
+            {'$unwind': '$client_info.educational_institute.education'},
+            {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$client_info.educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
+            {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
+            {'$addFields': {'client_info.educational_institute': '$educational_institute'}},
             # education ends
             {'$project': constants.CLIENT_FIELDS},
         ]
