@@ -1,0 +1,81 @@
+from typing import Any
+
+from app.server.static.collections import Collections
+
+TALENT_INFO: list[dict[str, Any]] = [
+    {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'availability'}},
+    {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
+    {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
+    {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'role', 'foreignField': '_id', 'as': 'role'}},
+    {'$unwind': {'path': '$role', 'preserveNullAndEmptyArrays': True}},
+    # location start
+    {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'current_residency.country', 'foreignField': '_id', 'as': 'current_residency.country'}},
+    {'$unwind': {'path': '$current_residency.country', 'preserveNullAndEmptyArrays': True}},
+    {'$lookup': {'from': Collections.STATES, 'localField': 'current_residency.state', 'foreignField': '_id', 'as': 'current_residency.state'}},
+    {'$unwind': {'path': '$current_residency.state', 'preserveNullAndEmptyArrays': True}},
+    {'$lookup': {'from': Collections.CITIES, 'localField': 'current_residency.city', 'foreignField': '_id', 'as': 'current_residency.city'}},
+    {'$unwind': {'path': '$current_residency.city', 'preserveNullAndEmptyArrays': True}},
+    # location end
+    # expertise start
+    {'$lookup': {'from': Collections.SKILLS, 'localField': 'expertise.skills', 'foreignField': '_id', 'as': 'expertise.skills'}},
+    {'$lookup': {'from': Collections.TOOLS, 'localField': 'expertise.tools', 'foreignField': '_id', 'as': 'expertise.tools'}},
+    {'$lookup': {'from': Collections.CERTIFICATES, 'localField': 'expertise.certificates', 'foreignField': '_id', 'as': 'expertise.certificates'}},
+    # expertise end
+    # availability start
+    {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
+    {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
+    # availability end
+    # currency preference start
+    {'$lookup': {'from': Collections.CURRENCY, 'localField': 'currency_preference', 'foreignField': '_id', 'as': 'currency_preference'}},
+    {'$unwind': {'path': '$currency_preference', 'preserveNullAndEmptyArrays': True}},
+    # currency preference end
+    # education institutes starts
+    {'$unwind': '$educational_institute'},
+    {'$lookup': {'from': Collections.EDUCATION_INSTITUTES, 'localField': 'educational_institute.institution', 'foreignField': '_id', 'as': 'educational_institute.institution'}},
+    {'$unwind': {'path': '$educational_institute.institution', 'preserveNullAndEmptyArrays': True}},
+    {'$lookup': {'from': Collections.EDUCATION, 'localField': 'educational_institute.education', 'foreignField': '_id', 'as': 'educational_institute.education'}},
+    {'$unwind': '$educational_institute.education'},
+    {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
+    {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
+    # education ends
+]
+
+CLIENT_INFO: list[dict[str, Any]] = [
+    {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'availability'}},
+    {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
+    {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
+    {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_code', 'foreignField': 'dial_code', 'as': 'phone_country'}},
+    {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
+    {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
+    # company industry start
+    {'$lookup': {'from': Collections.COMPANY_INDUSTRIES, 'localField': 'company_industry', 'foreignField': '_id', 'as': 'company_industry'}},
+    {'$unwind': {'path': '$company_industry', 'preserveNullAndEmptyArrays': True}},
+    # company industry end
+    # location start
+    {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'office_address.country', 'foreignField': '_id', 'as': 'office_address.country'}},
+    {'$unwind': {'path': '$office_address.country', 'preserveNullAndEmptyArrays': True}},
+    {'$lookup': {'from': Collections.STATES, 'localField': 'office_address.state', 'foreignField': '_id', 'as': 'office_address.state'}},
+    {'$unwind': {'path': '$office_address.state', 'preserveNullAndEmptyArrays': True}},
+    {'$lookup': {'from': Collections.CITIES, 'localField': 'office_address.city', 'foreignField': '_id', 'as': 'office_address.city'}},
+    {'$unwind': {'path': '$office_address.city', 'preserveNullAndEmptyArrays': True}},
+    # location end
+    # availability start
+    {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
+    {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
+    # availability end
+    # expertise start
+    {'$lookup': {'from': Collections.SKILLS, 'localField': 'project_area_of_interest.skills', 'foreignField': '_id', 'as': 'project_area_of_interest.skills'}},
+    {'$lookup': {'from': Collections.TOOLS, 'localField': 'project_area_of_interest.tools', 'foreignField': '_id', 'as': 'project_area_of_interest.tools'}},
+    {'$lookup': {'from': Collections.PROJECT_AREA, 'localField': 'project_area_of_interest.area', 'foreignField': '_id', 'as': 'project_area_of_interest.area'}},
+    {'$unwind': {'path': '$project_area_of_interest.area', 'preserveNullAndEmptyArrays': True}},
+    # expertise end
+    # education institutes starts
+    {'$unwind': '$educational_institute'},
+    {'$lookup': {'from': 'education_institutes', 'localField': 'educational_institute.institution', 'foreignField': '_id', 'as': 'educational_institute.institution'}},
+    {'$unwind': {'path': '$educational_institute.institution', 'preserveNullAndEmptyArrays': True}},
+    {'$lookup': {'from': 'education', 'localField': 'educational_institute.education', 'foreignField': '_id', 'as': 'educational_institute.education'}},
+    {'$unwind': '$educational_institute.education'},
+    {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
+    {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
+    # education institutes ends
+]

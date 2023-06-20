@@ -6,7 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.talent_info import EducationInstitute, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateOnboardingDB, TalentInfoUpdateRequest
 from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
-from app.server.static import constants, enums, localization
+from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 
 
@@ -101,111 +101,19 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
 
 async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any]:
     aggregate_query: list[dict[str, Any]] = []
+    pipeline_query: list[dict[str, Any]] = [{'$match': {'$expr': {'$and': [{'$eq': ['$user_id', '$$user_id']}]}}}]
     if user_type == enums.Role.TALENT:
+        pipeline_query.extend(aggregate.TALENT_INFO)
         aggregate_query = [
             {'$match': {'_id': user_id}},
-            {'$lookup': {'from': Collections.TALENT_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'talent_info'}},
-            {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
-            {'$addFields': {'talent_info': {'$ifNull': ['$talent_info', {}]}}},
-            {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': '_id', 'foreignField': 'user_id', 'as': 'availability'}},
-            {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
-            {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
-            {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_code', 'foreignField': 'dial_code', 'as': 'phone_country'}},
-            {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
-            {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
-            {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'talent_info.role', 'foreignField': '_id', 'as': 'talent_info.role'}},
-            {'$unwind': {'path': '$talent_info.role', 'preserveNullAndEmptyArrays': True}},
-            # location start
-            {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'talent_info.current_residency.country', 'foreignField': '_id', 'as': 'talent_info.current_residency.country'}},
-            {'$unwind': {'path': '$talent_info.current_residency.country', 'preserveNullAndEmptyArrays': True}},
-            {'$lookup': {'from': Collections.STATES, 'localField': 'talent_info.current_residency.state', 'foreignField': '_id', 'as': 'talent_info.current_residency.state'}},
-            {'$unwind': {'path': '$talent_info.current_residency.state', 'preserveNullAndEmptyArrays': True}},
-            {'$lookup': {'from': Collections.CITIES, 'localField': 'talent_info.current_residency.city', 'foreignField': '_id', 'as': 'talent_info.current_residency.city'}},
-            {'$unwind': {'path': '$talent_info.current_residency.city', 'preserveNullAndEmptyArrays': True}},
-            # location end
-            # expertise start
-            {'$lookup': {'from': Collections.SKILLS, 'localField': 'talent_info.expertise.skills', 'foreignField': '_id', 'as': 'talent_info.expertise.skills'}},
-            {'$lookup': {'from': Collections.TOOLS, 'localField': 'talent_info.expertise.tools', 'foreignField': '_id', 'as': 'talent_info.expertise.tools'}},
-            {'$lookup': {'from': Collections.CERTIFICATES, 'localField': 'talent_info.expertise.certificates', 'foreignField': '_id', 'as': 'talent_info.expertise.certificates'}},
-            # expertise end
-            # availability start
-            {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
-            {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
-            # availability end
-            # currency preference start
-            {'$lookup': {'from': Collections.CURRENCY, 'localField': 'talent_info.currency_preference', 'foreignField': '_id', 'as': 'talent_info.currency_preference'}},
-            {'$unwind': {'path': '$talent_info.currency_preference', 'preserveNullAndEmptyArrays': True}},
-            # currency preference end
-            # education institutes starts
-            {'$unwind': {'path': '$talent_info.educational_institute', 'preserveNullAndEmptyArrays': True}},
-            {
-                '$lookup': {
-                    'from': Collections.EDUCATION_INSTITUTES,
-                    'localField': 'talent_info.educational_institute.institution',
-                    'foreignField': '_id',
-                    'as': 'talent_info.educational_institute.institution',
-                }
-            },
-            {'$unwind': {'path': '$talent_info.educational_institute.institution', 'preserveNullAndEmptyArrays': True}},
-            {'$lookup': {'from': Collections.EDUCATION, 'localField': 'talent_info.educational_institute.education', 'foreignField': '_id', 'as': 'talent_info.educational_institute.education'}},
-            {'$unwind': {'path': '$talent_info.educational_institute.education', 'preserveNullAndEmptyArrays': True}},
-            {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$talent_info.educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
-            {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
-            {'$addFields': {'talent_info.educational_institute': '$educational_institute'}},
-            # education ends
+            {'$lookup': {'from': Collections.TALENT_INFO, 'let': {'user_id': '$_id'}, 'pipeline': pipeline_query, 'as': 'talent_info'}},
             {'$project': constants.TALENT_FIELDS},
         ]
     else:
+        pipeline_query.extend(aggregate.CLIENT_INFO)
         aggregate_query = [
             {'$match': {'_id': user_id}},
-            {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'client_info'}},
-            {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
-            {'$addFields': {'client_info': {'$ifNull': ['$client_info', {}]}}},
-            {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': '_id', 'foreignField': 'user_id', 'as': 'availability'}},
-            {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
-            {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
-            {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_code', 'foreignField': 'dial_code', 'as': 'phone_country'}},
-            {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
-            {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
-            # company industry start
-            {'$lookup': {'from': Collections.COMPANY_INDUSTRIES, 'localField': 'client_info.company_industry', 'foreignField': '_id', 'as': 'client_info.company_industry'}},
-            {'$unwind': {'path': '$client_info.company_industry', 'preserveNullAndEmptyArrays': True}},
-            # company industry end
-            # location start
-            {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'client_info.office_address.country', 'foreignField': '_id', 'as': 'client_info.office_address.country'}},
-            {'$unwind': {'path': '$client_info.office_address.country', 'preserveNullAndEmptyArrays': True}},
-            {'$lookup': {'from': Collections.STATES, 'localField': 'client_info.office_address.state', 'foreignField': '_id', 'as': 'client_info.office_address.state'}},
-            {'$unwind': {'path': '$client_info.office_address.state', 'preserveNullAndEmptyArrays': True}},
-            {'$lookup': {'from': Collections.CITIES, 'localField': 'client_info.office_address.city', 'foreignField': '_id', 'as': 'client_info.office_address.city'}},
-            {'$unwind': {'path': '$client_info.office_address.city', 'preserveNullAndEmptyArrays': True}},
-            # location end
-            # availability start
-            {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
-            {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
-            # availability end
-            # expertise start
-            {'$lookup': {'from': Collections.SKILLS, 'localField': 'client_info.project_area_of_interest.skills', 'foreignField': '_id', 'as': 'client_info.project_area_of_interest.skills'}},
-            {'$lookup': {'from': Collections.TOOLS, 'localField': 'client_info.project_area_of_interest.tools', 'foreignField': '_id', 'as': 'client_info.project_area_of_interest.tools'}},
-            {'$lookup': {'from': Collections.PROJECT_AREA, 'localField': 'client_info.project_area_of_interest.area', 'foreignField': '_id', 'as': 'client_info.project_area_of_interest.area'}},
-            {'$unwind': {'path': '$client_info.project_area_of_interest.area', 'preserveNullAndEmptyArrays': True}},
-            # expertise end
-            # education institutes starts
-            {'$unwind': {'path': '$client_info.educational_institute', 'preserveNullAndEmptyArrays': True}},
-            {
-                '$lookup': {
-                    'from': Collections.EDUCATION_INSTITUTES,
-                    'localField': 'client_info.educational_institute.institution',
-                    'foreignField': '_id',
-                    'as': 'client_info.educational_institute.institution',
-                }
-            },
-            {'$unwind': {'path': '$client_info.educational_institute.institution', 'preserveNullAndEmptyArrays': True}},
-            {'$lookup': {'from': Collections.EDUCATION, 'localField': 'client_info.educational_institute.education', 'foreignField': '_id', 'as': 'client_info.educational_institute.education'}},
-            {'$unwind': {'path': '$client_info.educational_institute.education', 'preserveNullAndEmptyArrays': True}},
-            {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$client_info.educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
-            {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
-            {'$addFields': {'client_info.educational_institute': '$educational_institute'}},
-            # education ends
+            {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'user_id': '$_id'}, 'pipeline': pipeline_query, 'as': 'client_info'}},
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
