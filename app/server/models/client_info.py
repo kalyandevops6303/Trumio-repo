@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import EmailStr, constr, validator
+from pydantic import constr, validator
 
 from app.server.models import model_validators
 from app.server.models.generic import BaseModel
@@ -46,7 +46,6 @@ class ClientInfoCreateDB(BaseModel):
     user_id: str
     first_name: str
     last_name: str
-    email: EmailStr
     image_uri: Optional[str] = ''  # optional string
     company_name: Optional[str] = ''
     educational_institute: Optional[list[EducationInstitute]] = []
