@@ -25,19 +25,17 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
     Raises:
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
     """
+    user_id = token['user_id']
     client_data = params.dict(exclude_none=True)
-    client_data['user_id'] = token['user_id']
-    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
+    client_data['user_id'] = user_id
+    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
     if not user_details or user_details['is_deleted']:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ID_TOKEN_INVALID)
-    client_exists = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': token['user_id']})
-    if client_exists:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_CLIENT_EXISTS)
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
-    client_info = ClientInfoCreateDB(**client_data, email=user_details['email'])
+    client_info = ClientInfoCreateDB(**client_data).dict()
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            client_info = await core_service.create_one(Collections.CLIENT_INFO, client_info)
+            client_info = await core_service.update_one(collection_name=Collections.CLIENT_INFO, data_filter={'user_id': user_id}, update={'$set': client_info}, upsert=True)
             user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
     return {'message': 'Client account created successfully'}
 
