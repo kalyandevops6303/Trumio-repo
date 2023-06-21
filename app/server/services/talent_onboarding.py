@@ -106,14 +106,22 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         pipeline_query.extend(aggregate.TALENT_INFO)
         aggregate_query = [
             {'$match': {'_id': user_id}},
+            {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_code', 'foreignField': 'dial_code', 'as': 'phone_country'}},
+            {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
             {'$lookup': {'from': Collections.TALENT_INFO, 'let': {'user_id': '$_id'}, 'pipeline': pipeline_query, 'as': 'talent_info'}},
+            {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
             {'$project': constants.TALENT_FIELDS},
         ]
     else:
         pipeline_query.extend(aggregate.CLIENT_INFO)
         aggregate_query = [
             {'$match': {'_id': user_id}},
+            {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_code', 'foreignField': 'dial_code', 'as': 'phone_country'}},
+            {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
             {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'user_id': '$_id'}, 'pipeline': pipeline_query, 'as': 'client_info'}},
+            {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
