@@ -57,6 +57,8 @@ class ClientInfoCreateDB(BaseModel):
     social_links: list[SocialLinks] = []
     project_area_of_interest: Interest = Interest
     currency_preference: str = ''
+    rating: int = 0
+    projects_listed_count: int = 0
 
 
 class ClientInfoOnboardingDB(BaseModel):
