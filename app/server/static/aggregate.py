@@ -30,11 +30,11 @@ TALENT_INFO: list[dict[str, Any]] = [
     {'$unwind': {'path': '$currency_preference', 'preserveNullAndEmptyArrays': True}},
     # currency preference end
     # education institutes starts
-    {'$unwind': '$educational_institute'},
+    {'$unwind': {'path': '$educational_institute', 'preserveNullAndEmptyArrays': True}},
     {'$lookup': {'from': Collections.EDUCATION_INSTITUTES, 'localField': 'educational_institute.institution', 'foreignField': '_id', 'as': 'educational_institute.institution'}},
     {'$unwind': {'path': '$educational_institute.institution', 'preserveNullAndEmptyArrays': True}},
     {'$lookup': {'from': Collections.EDUCATION, 'localField': 'educational_institute.education', 'foreignField': '_id', 'as': 'educational_institute.education'}},
-    {'$unwind': '$educational_institute.education'},
+    {'$unwind': {'path': '$educational_institute.education', 'preserveNullAndEmptyArrays': True}},
     {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
     {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
     # education ends
@@ -70,11 +70,11 @@ CLIENT_INFO: list[dict[str, Any]] = [
     {'$unwind': {'path': '$project_area_of_interest.area', 'preserveNullAndEmptyArrays': True}},
     # expertise end
     # education institutes starts
-    {'$unwind': '$educational_institute'},
+    {'$unwind': {'path': '$educational_institute', 'preserveNullAndEmptyArrays': True}},
     {'$lookup': {'from': 'education_institutes', 'localField': 'educational_institute.institution', 'foreignField': '_id', 'as': 'educational_institute.institution'}},
     {'$unwind': {'path': '$educational_institute.institution', 'preserveNullAndEmptyArrays': True}},
     {'$lookup': {'from': 'education', 'localField': 'educational_institute.education', 'foreignField': '_id', 'as': 'educational_institute.education'}},
-    {'$unwind': '$educational_institute.education'},
+    {'$unwind': {'path': '$educational_institute.education', 'preserveNullAndEmptyArrays': True}},
     {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
     {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
     # education institutes ends
