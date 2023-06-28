@@ -22,7 +22,7 @@ RESET_PASSWORD_TOKEN_FIELDS = {'_id': 0, 'user_id': 1, 'user_type': 1, 'token': 
 
 ACCESS_TOKEN_FIELDS = {'_id': 0, 'user_id': 1, 'user_type': 1, 'access_token': 1, 'refresh_token': 1}
 
-AVAILABILITY = {'weekends_avl': 1, 'timezone': 1, 'weekdays_avl': 1}
+AVAILABILITY = {'weekends_avl': 1, 'timezone': {'name': 1, 'abbreviation': 1, 'offset': 1, 'offset_name': 1}, 'weekdays_avl': 1}
 
 TALENT_INFO_FIELDS = {
     'languages_speak': LANGUAGES_DATA_FIELDS,
