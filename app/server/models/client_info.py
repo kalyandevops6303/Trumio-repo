@@ -1,8 +1,7 @@
 from typing import Optional
 
-from pydantic import constr, validator
+from pydantic import constr
 
-from app.server.models import model_validators
 from app.server.models.generic import BaseModel
 from app.server.models.talent_info import CurrentResidency, EducationInstitute, SocialLinks
 from app.server.models.users_availability import UsersAvailabilityUpdate
@@ -19,8 +18,8 @@ class ClientInfoCreateRequest(BaseModel):
     first_name: constr(min_length=3, max_length=25)
     last_name: constr(min_length=3, max_length=25)
     image_uri: Optional[str]
-    _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
-    _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
+    # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
+    # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class ClientInfoUpdateRequest(BaseModel):
@@ -38,8 +37,8 @@ class ClientInfoUpdateRequest(BaseModel):
     project_area_of_interest: Optional[Interest]
     currency_preference: Optional[str]
     availability: Optional[UsersAvailabilityUpdate]
-    _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
-    _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
+    # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
+    # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class ClientInfoCreateDB(BaseModel):

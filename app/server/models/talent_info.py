@@ -1,8 +1,7 @@
 from typing import Optional
 
-from pydantic import constr, validator
+from pydantic import constr
 
-from app.server.models import model_validators
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdateDB
 
@@ -36,8 +35,8 @@ class TalentInfoCreateRequest(BaseModel):
     first_name: constr(min_length=3, max_length=25)
     last_name: constr(min_length=3, max_length=25)
     image_uri: Optional[str]
-    _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
-    _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
+    # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
+    # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class TalentInfoUpdateOnboardingDB(BaseModel):
@@ -76,8 +75,8 @@ class TalentInfoUpdateRequest(BaseModel):
     availability: Optional[UsersAvailabilityUpdateDB]
     rating: Optional[float]
     projects_worked_on_count: Optional[int]
-    _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
-    _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
+    # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
+    # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class TalentInfoCreateDB(BaseModel):
