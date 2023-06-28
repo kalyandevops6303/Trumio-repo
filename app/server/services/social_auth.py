@@ -46,6 +46,10 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
     # Processed details from id_token hash data.
     email = id_token_verified_dict['email']
     email_verified = id_token_verified_dict['email_verified']
+    full_name = id_token_verified_dict.get('name', None)
+    first_name = id_token_verified_dict.get('given_name', None)
+    last_name = id_token_verified_dict.get('family_name', None)
+    picture = id_token_verified_dict.get('picture', None)
 
     # Create a new user in database using transactions.
     async with await core_service.get_session() as session:
@@ -68,6 +72,12 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
 
             # Attaching the checkpoint for user's progress to complete the onboarding.
             token_data_response['checkpoint'] = existing_user['checkpoint']
+
+            # Adding additional details to the payload if they are available from google.
+            token_data_response['full_name'] = full_name
+            token_data_response['first_name'] = first_name
+            token_data_response['last_name'] = last_name
+            token_data_response['picture'] = picture
 
     return token_data_response
 
