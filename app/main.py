@@ -58,15 +58,15 @@ app.include_router(PROJECT_AREA_ROUTER, tags=['Project Area Data'], prefix='/api
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 
-# add middlewares
-app.add_middleware(GZipMiddleware, minimum_size=1000)
-app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
-
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)
+
+# add middlewares
 app.add_middleware(RequestsTrackerMiddleware)
 app.add_middleware(ExceptionHandlerMiddleware)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
 
 
 @app.get('/docs', include_in_schema=False)

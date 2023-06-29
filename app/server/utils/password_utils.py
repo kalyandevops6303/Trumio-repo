@@ -26,6 +26,6 @@ def check_password(password: str, password_hash: str) -> bool:
     """
     password_received = crypto_utils.sha256(password)
     if password_received != password_hash:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_PASSWORD_INVALID)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
 
     return True
