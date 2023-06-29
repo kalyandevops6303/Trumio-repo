@@ -49,30 +49,35 @@ async def _blob_sas(container_name: str, blob_name: str, expires_delta: timedelt
     )
 
 
-async def get_presigned_download_url(file_key: str, expires_delta: timedelta = timedelta(minutes=5)) -> str:
-    """
+async def get_presigned_download_url(file_key: str, is_private: bool = True, expires_delta: timedelta = timedelta(minutes=5)) -> str:
+    """Return a pre-signed URL for downloading a file.
+
     This async function takes a file key and an optional timedelta object that represents
     the time delta for the pre-signed URL to expire.
 
-    It returns a pre-signed URL string that can be used to download the file associated
-    with the given file key. The function first gets a reference to the blob by using the
-    given file key and container name. Then, it calls another async function to get a
-    shared access signature (SAS) token with the specified permissions and expiry time.
-    Finally, it constructs the pre-signed URL by appending the SAS token to the blob URL
-    and returns it.
-
     Args:
-        file_path: A string representing the key or URL of the file to be downloaded.
+        file_key: A string representing the key or URL of the file to be downloaded.
+        is_private: A boolean indicating whether the file is private or public. Default is True.
         expires_delta: An optional timedelta object representing the expiry time for
             the pre-signed URL. Default is 5 minutes.
 
     Returns:
         A string representing the pre-signed URL that can be used to download the file.
     """
+    # Determine the container name based on whether the file is private or public
+    container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+
+    # If the file key is a URL, extract the blob name from it
     if is_url(file_key):
         file_key = BlobClient.from_blob_url(file_key).blob_name
-    blob_client = blob_service_client.get_blob_client(container=config.AZURE_BLOB_CONTAINER_NAME, blob=file_key)
-    sas_token = await _blob_sas(config.AZURE_BLOB_CONTAINER_NAME, blob_name=file_key, expires_delta=expires_delta, read=True)
+
+    # Get the blob client for the specified container and file key
+    blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
+
+    # Get the shared access signature (SAS) token with read permission and the specified expiry time
+    sas_token = await _blob_sas(container_name=container_name, blob_name=file_key, expires_delta=expires_delta, read=True)
+
+    # Construct and return the pre-signed URL by appending the SAS token to the blob URL
     return f'{blob_client.url}?{sas_token}'
 
 
@@ -97,29 +102,36 @@ async def _upload_file_to_blob_storage(container_name: str, file_bytes: bytes, b
     return upload_res.url
 
 
-async def upload_file(folder: str, file: UploadFile) -> str:
+async def upload_file(folder: str, file: UploadFile, is_private: bool = True) -> str:
     """
     Asynchronously uploads a file and returns the path of the uploaded file in blob storage.
+
     Args:
         folder (str): The folder in which the file will be stored.
         file (UploadFile): The file to be uploaded.
+        is_private (bool): Flag indicating whether the file should be stored in a private or public blob container. Default is True.
+
     Returns:
         str: The path of the uploaded file in blob storage.
     """
+    # Determine the container name based on the value of the is_private flag
+    container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+
+    # Generate the file path using the folder and filename
     file_path = file_utils.get_temp_file_path(folder=folder, filename=file.filename)
-    return await _upload_file_to_blob_storage(container_name=config.AZURE_BLOB_CONTAINER_NAME, file_bytes=file.file.read(), blob_name=file_path, content_type=file.content_type)
+
+    # Upload the file to blob storage and return the path of the uploaded file
+    return await _upload_file_to_blob_storage(container_name=container_name, file_bytes=file.file.read(), blob_name=file_path, content_type=file.content_type)
 
 
-async def generate_presigned_upload_url(file_key: str, expires_delta: timedelta = timedelta(minutes=10)) -> str:
+async def generate_presigned_upload_url(file_key: str, is_private: bool = True, expires_delta: timedelta = timedelta(minutes=10)) -> str:
     """
-    Generates a pre-signed URL that can be used to upload a blob to Azure Blob Storage. The URL includes a time-limited
-    Shared Access Signature (SAS) token that grants write permissions to the blob. The generated SAS token expires
-    after the number of minutes specified by the `expires_delta` parameter.
+    Generates a pre-signed URL that can be used to upload a blob to Azure Blob Storage.
 
     Args:
         file_key (str): The name of the blob to upload.
-        expires_delta (timedelta, optional): The time delta for which the SAS token will be valid. Defaults to 10
-            minutes.
+        is_private (bool, optional): Indicates whether the blob should be uploaded to a private container. Defaults to True.
+        expires_delta (timedelta, optional): The time delta for which the SAS token will be valid. Defaults to 10 minutes.
 
     Returns:
         str: A URL with a time-limited SAS token for uploading the blob.
@@ -127,16 +139,22 @@ async def generate_presigned_upload_url(file_key: str, expires_delta: timedelta 
     # Set the desired expiry time for the SAS token
     sas_permissions = BlobSasPermissions(write=True)  # Adjust permissions as needed
     sas_expiry = datetime.now(timezone.utc) + expires_delta
-    blob_client = blob_service_client.get_blob_client(container=config.AZURE_BLOB_CONTAINER_NAME, blob=file_key)
+
+    # Determine the container name based on the `is_private` flag
+    container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+
+    # Get the blob client for the specified container and blob key
+    blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
 
     # Generate the SAS token for the blob
     sas_token = generate_blob_sas(
         account_name=blob_service_client.account_name,
-        container_name=config.AZURE_BLOB_CONTAINER_NAME,
+        container_name=container_name,
         blob_name=file_key,
         account_key=blob_service_client.credential.account_key,
         permission=sas_permissions,
         expiry=sas_expiry,
     )
 
+    # Return the pre-signed URL with the SAS token
     return f'{blob_client.url}?{sas_token}'
