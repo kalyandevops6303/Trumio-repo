@@ -63,7 +63,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                     'picture': id_token_verified_dict.get('picture', ''),
                 }
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
-                user_data_dict.update({'ouath_details': google_additional_data})
+                user_data_dict.update({'oauth_details': google_additional_data})
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict)
 
             # Check if the user is signed up via google auth.
