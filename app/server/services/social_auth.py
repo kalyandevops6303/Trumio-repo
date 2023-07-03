@@ -46,10 +46,6 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
     # Processed details from id_token hash data.
     email = id_token_verified_dict['email']
     email_verified = id_token_verified_dict['email_verified']
-    full_name = id_token_verified_dict.get('name', None)
-    first_name = id_token_verified_dict.get('given_name', None)
-    last_name = id_token_verified_dict.get('family_name', None)
-    picture = id_token_verified_dict.get('picture', None)
 
     # Create a new user in database using transactions.
     async with await core_service.get_session() as session:
@@ -60,7 +56,14 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
             if not existing_user:
                 if user_type is None:
                     raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, localization.EXCEPTION_SELECT_USER_TYPE)
+                google_additional_data = {
+                    'full_name': id_token_verified_dict.get('name', ''),
+                    'first_name': id_token_verified_dict.get('given_name', ''),
+                    'last_name': id_token_verified_dict.get('family_name', ''),
+                    'picture': id_token_verified_dict.get('picture', ''),
+                }
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
+                user_data_dict.update({'ouath_details': google_additional_data})
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict)
 
             # Check if the user is signed up via google auth.
@@ -72,12 +75,6 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
 
             # Attaching the checkpoint for user's progress to complete the onboarding.
             token_data_response['checkpoint'] = existing_user['checkpoint']
-
-            # Adding additional details to the payload if they are available from google.
-            token_data_response['full_name'] = full_name
-            token_data_response['first_name'] = first_name
-            token_data_response['last_name'] = last_name
-            token_data_response['picture'] = picture
 
     return token_data_response
 
