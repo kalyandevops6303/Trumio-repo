@@ -25,13 +25,6 @@ class SuperAdminCreateRequest(BaseModel):
     password: str
 
 
-class GoogleData(BaseModel):
-    full_name: str = ''
-    first_name: str = ''
-    last_name: str = ''
-    picture: str = ''
-
-
 class UserUpdateRequest(BaseModel):
     country_code: Optional[constr(min_length=1, max_length=5, strip_whitespace=True)]
     phone: Optional[constr(min_length=1, max_length=30, strip_whitespace=True)]
@@ -51,7 +44,6 @@ class UserCreateDB(BaseModel):
     phone_verified: bool = False
     checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD
     oauth_type: OAuthType = OAuthType.NONE
-    oauth_details: GoogleData = GoogleData()
     account_status: AccountStatus = AccountStatus.ACTIVE
 
 
