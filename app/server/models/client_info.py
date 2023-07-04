@@ -9,7 +9,7 @@ from app.server.static.enums import CompanyStrength
 
 
 class Interest(BaseModel):
-    skills: list[str]
+    skills: list[str] = []
     tools: Optional[list[str]] = []
     area: Optional[str] = ''
 
