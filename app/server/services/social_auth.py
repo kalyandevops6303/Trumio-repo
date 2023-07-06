@@ -71,12 +71,17 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict)
 
+                # This will update all the invitations sent to the user in the database from email to user_id.
+                await core_service.update_many(collection_name=Collections.INVITATIONS, data_filter={'user_id': existing_user['email']}, update={'$set': {'user_id': existing_user['_id']}})
+
                 # Checking if the first and last names are present.
                 if first_name == '' and last_name == '':
                     full_name_list = full_name.split()
                     if len(full_name_list) > 1:
                         first_name = full_name_list[0]
                         last_name = full_name_list[1]
+                    else:
+                        first_name = full_name
 
                 # Update the respective collection according to selected user type.
                 if existing_user['user_type'] == enums.Role.CLIENT.value:
