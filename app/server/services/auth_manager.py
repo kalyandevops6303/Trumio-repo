@@ -94,7 +94,7 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
             token_data_response = await create_tokens(user_created['_id'], request.user_type, user_agent)
 
             # This will update all the invitations sent to the user in the database from email to user_id.
-            await core_service.update_many(collection_name=Collections.INVITATIONS, data_filter={'user_id': existing_user['email']}, update={'$set': {'user_id': existing_user['_id']}})
+            await core_service.update_many(collection_name=Collections.INVITATIONS, data_filter={'user_id': user_created['email']}, update={'$set': {'user_id': user_created['_id']}})
 
     # Masking additional data.
     keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token']
