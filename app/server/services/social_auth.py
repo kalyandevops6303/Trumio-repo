@@ -1,3 +1,5 @@
+# pylint: skip-file
+
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
@@ -6,6 +8,8 @@ from google.oauth2 import id_token
 
 import app.server.database.core_data as core_service
 from app.server.config import config
+from app.server.models.client_info import ClientInfoCreateDB
+from app.server.models.talent_info import TalentInfoCreateDB
 from app.server.models.users import UserCreateDB
 from app.server.services.auth_manager import create_tokens
 from app.server.static import enums, localization
@@ -46,10 +50,6 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
     # Processed details from id_token hash data.
     email = id_token_verified_dict['email']
     email_verified = id_token_verified_dict['email_verified']
-    full_name = id_token_verified_dict.get('name', None)
-    first_name = id_token_verified_dict.get('given_name', None)
-    last_name = id_token_verified_dict.get('family_name', None)
-    picture = id_token_verified_dict.get('picture', None)
 
     # Create a new user in database using transactions.
     async with await core_service.get_session() as session:
@@ -60,8 +60,33 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
             if not existing_user:
                 if user_type is None:
                     raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, localization.EXCEPTION_SELECT_USER_TYPE)
+
+                profile_data = {}
+                profile_db = ''
+                full_name = id_token_verified_dict.get('name', '')
+                first_name = id_token_verified_dict.get('given_name', '')
+                last_name = id_token_verified_dict.get('family_name', '')
+                picture = id_token_verified_dict.get('picture', '')
+
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict)
+
+                # Checking if the first and last names are present.
+                if first_name == '' and last_name == '':
+                    full_name_list = full_name.split()
+                    if len(full_name_list) > 1:
+                        first_name = full_name_list[0]
+                        last_name = full_name_list[1]
+
+                # Update the respective collection according to selected user type.
+                if existing_user['user_type'] == enums.Role.CLIENT.value:
+                    profile_data = ClientInfoCreateDB(user_id=existing_user['_id'], first_name=first_name, last_name=last_name, image_uri=picture)
+                    profile_db = Collections.CLIENT_INFO
+                elif existing_user['user_type'] == enums.Role.TALENT.value:
+                    profile_data = TalentInfoCreateDB(user_id=existing_user['_id'], first_name=first_name, last_name=last_name, image_uri=picture)
+                    profile_db = Collections.TALENT_INFO
+
+                await core_service.create_one(collection_name=profile_db, data=profile_data)
 
             # Check if the user is signed up via google auth.
             if existing_user['oauth_type'] != 'google':
@@ -72,12 +97,6 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
 
             # Attaching the checkpoint for user's progress to complete the onboarding.
             token_data_response['checkpoint'] = existing_user['checkpoint']
-
-            # Adding additional details to the payload if they are available from google.
-            token_data_response['full_name'] = full_name
-            token_data_response['first_name'] = first_name
-            token_data_response['last_name'] = last_name
-            token_data_response['picture'] = picture
 
     return token_data_response
 
