@@ -58,7 +58,7 @@ async def create_timezone_batch(params: list[TimezoneCreateRequest]):
 
 
 async def get_all_timezone() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.TIMEZONES, data_filter={}, options=constants.TIMEZONE_DATA_FIELDS)
+    return await core_service.read_many(Collections.TIMEZONES, data_filter={}, options=constants.TIMEZONE_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_timezone_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -74,7 +74,9 @@ async def get_all_timezone_paginated(page: int, page_size: int, search_query: Op
         list[dict[str, Any]]: A list of timezone data as dictionaries.
     """
     aggregate_query: list[dict[str, Any]] = (
-        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.TIMEZONE_DATA_FIELDS}] if search_query else [{'$project': constants.TIMEZONE_DATA_FIELDS}]
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$sort': {'name': 1}}, {'$project': constants.TIMEZONE_DATA_FIELDS}]
+        if search_query
+        else [{'$sort': {'name': 1}}, {'$project': constants.TIMEZONE_DATA_FIELDS}]
     )
     return await core_service.query_read(collection_name=Collections.TIMEZONES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
