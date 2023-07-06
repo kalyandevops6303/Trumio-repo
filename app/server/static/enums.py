@@ -56,3 +56,13 @@ class CompanyStrength(int, Enum):
     UPTO_FIVE_HUNDRED = 500
     UPTO_THOUSAND = 1000
     MORE_THAN_THOUSAND = 1001
+
+
+class InvitationStatus(str, Enum):
+    REGISTERED = 'REGISTERED'
+    UNREGISTERED = 'UNREGISTERED'
+
+
+class InvitationType(str, Enum):
+    PROJECT = 'PROJECT'
+    TEAM = 'TEAM'
