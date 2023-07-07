@@ -231,8 +231,6 @@ async def update_many(collection_name: str, data_filter: dict[str, Any], update:
         model = await collection.update_many(data_filter, update, upsert=upsert, session=session)
     except Exception as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f'{collection_name}: Failed to update') from error
-    if model.modified_count == 0:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f'{collection_name}: Failed to update')
     return {'modifiedCount': model.modified_count}
 
 
