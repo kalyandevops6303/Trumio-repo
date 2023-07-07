@@ -69,10 +69,12 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                 picture = id_token_verified_dict.get('picture', '')
 
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
-                existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict)
+                existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict, session=session)
 
                 # This will update all the invitations sent to the user in the database from email to user_id.
-                await core_service.update_many(collection_name=Collections.INVITATIONS, data_filter={'user_id': existing_user['email']}, update={'$set': {'user_id': existing_user['_id']}})
+                await core_service.update_many(
+                    collection_name=Collections.INVITATIONS, data_filter={'user_id': existing_user['email']}, update={'$set': {'user_id': existing_user['_id']}}, session=session
+                )
 
                 # Checking if the first and last names are present.
                 if first_name == '' and last_name == '':
@@ -91,14 +93,14 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                     profile_data = TalentInfoCreateDB(user_id=existing_user['_id'], first_name=first_name, last_name=last_name, image_uri=picture)
                     profile_db = Collections.TALENT_INFO
 
-                await core_service.create_one(collection_name=profile_db, data=profile_data)
+                await core_service.create_one(collection_name=profile_db, data=profile_data, session=session)
 
             # Check if the user is signed up via google auth.
             if existing_user['oauth_type'] != 'google':
                 raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
 
             # Creating a new access token with a refresh token.
-            token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
+            token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent, session=session)
 
             # Attaching the checkpoint for user's progress to complete the onboarding.
             token_data_response['checkpoint'] = existing_user['checkpoint']

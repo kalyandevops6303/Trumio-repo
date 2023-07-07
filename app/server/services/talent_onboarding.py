@@ -34,8 +34,8 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
     talent_info = TalentInfoCreateDB(**talent_data).dict()
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            talent_info = await core_service.update_one(collection_name=Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_info}, upsert=True)
-            user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
+            talent_info = await core_service.update_one(collection_name=Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_info}, upsert=True, session=session)
+            user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
     return {'message': 'Talent account created successfully'}
 
 
@@ -54,11 +54,12 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
     """
     talent_data = params.dict(exclude_none=True)
-    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
+    user_id = token['user_id']
+    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
     if not user_details or user_details['is_deleted']:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
 
-    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': token['user_id']})
+    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
     if not talent_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
 
@@ -68,12 +69,12 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
         change_availability = True
-        availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': token['user_id']})
+        availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
         if availability_exists:
             availability_data = UsersAvailabilityUpdateDB(**talent_data['availability']).dict(exclude_none=True)
             avail = (False, availability_data)  # False means create is false i.e. we need to update on the database
         else:
-            availability_data = UsersAvailabilityCreateDB(user_id=token['user_id'], **talent_data['availability']).dict(exclude_none=True)
+            availability_data = UsersAvailabilityCreateDB(user_id=user_id, **talent_data['availability']).dict(exclude_none=True)
             avail = (True, availability_data)  # True means create is true i.e. we need to create on the database
         del talent_data['availability']
     talent_update = (
@@ -87,15 +88,15 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            talent_update = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update})
+            talent_update = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
             if user_update:
-                user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
+                user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
             if change_availability:
                 (crate_availibility, availability_data) = avail
                 if crate_availibility:
-                    await core_service.create_one(Collections.USER_AVAILABILITY, availability_data)
+                    await core_service.create_one(Collections.USER_AVAILABILITY, availability_data, session=session)
                 else:
-                    await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data})
+                    await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data}, session=session)
     return {'message': 'Talent Updated Successfully'}
 
 
@@ -149,11 +150,32 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     Returns:
         dict[str, Any]: A dictionary containing the user profile percentage.
     """
-    user_details = (
-        await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, options={'projects_worked_on_count': 0, 'rating': 0})
-        if user_type == enums.Role.TALENT
-        else await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
-    )
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'user_id': user_id}},
+        {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'availability'}},
+        {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
+        {
+            '$project': {
+                '_id': 0,
+                'user_id': 0,
+                'created_at': 0,
+                'updated_at': 0,
+                'is_deleted': 0,
+                'availability._id': 0,
+                'availability.user_id': 0,
+                'availability.created_at': 0,
+                'availability.updated_at': 0,
+                'availability.is_deleted': 0,
+                'projects_listed_count': 0,
+                'rating': 0,
+                'project_worked_on_count': 0,
+            }
+        },
+    ]
+    collection_name = Collections.TALENT_INFO if user_type == enums.Role.TALENT else Collections.CLIENT_INFO
+    user_details = await core_service.query_read(collection_name, aggregate_query)
+    user_details = user_details[0] if user_details else {}
     total_values, empty_keys = count_empty_fields(user_details)
     filled_values = total_values - len(empty_keys)
     percentage = round((filled_values / total_values) * 100)
@@ -365,7 +387,7 @@ async def check_all_ids(params: TalentInfoUpdateRequest):
 
 def count_empty_fields(dictionary: dict[str, Any], current_key: str = '') -> tuple[int, list[str]]:
     """
-    Count the number of empty fields in a dictionary recursively.
+    Count the number of empty fields in a dictionary.
 
     Args:
         dictionary (dict): The dictionary to be checked for empty fields.
@@ -378,14 +400,11 @@ def count_empty_fields(dictionary: dict[str, Any], current_key: str = '') -> tup
     empty_fields = []
 
     for key, value in dictionary.items():
+        print(key)
         total_fields += 1
         field_key = f'{current_key}.{key}' if current_key else key
 
-        if isinstance(value, dict):
-            nested_total, nested_empty = count_empty_fields(value, current_key=field_key)
-            total_fields += nested_total
-            empty_fields.extend(nested_empty)
-        elif value == '' or value == [] or value is None or value == {}:
+        if value == '' or value == [] or value is None or value == {}:
             empty_fields.append(field_key)
 
     return total_fields, empty_fields
