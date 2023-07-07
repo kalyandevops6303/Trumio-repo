@@ -154,8 +154,7 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
         if user_type == enums.Role.TALENT
         else await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
     )
-    total_values = len(user_details)
-    empty_keys = [key for key, value in user_details.items() if value in [None, '', []]]
+    total_values, empty_keys = count_empty_fields(user_details)
     filled_values = total_values - len(empty_keys)
     percentage = round((filled_values / total_values) * 100)
     return {'profile_completed': percentage, 'values_missing': empty_keys}
@@ -362,3 +361,31 @@ async def check_all_ids(params: TalentInfoUpdateRequest):
 
     if params.currency_preference:
         await check_currency(params.currency_preference)
+
+
+def count_empty_fields(dictionary: dict[str, Any], current_key: str = '') -> tuple[int, list[str]]:
+    """
+    Count the number of empty fields in a dictionary recursively.
+
+    Args:
+        dictionary (dict): The dictionary to be checked for empty fields.
+        current_key (str, optional): The current key in the recursive call. Defaults to ''.
+
+    Returns:
+        Tuple[int, List[str]]: A tuple containing the total number of fields and a list of empty fields.
+    """
+    total_fields = 0
+    empty_fields = []
+
+    for key, value in dictionary.items():
+        total_fields += 1
+        field_key = f'{current_key}.{key}' if current_key else key
+
+        if isinstance(value, dict):
+            nested_total, nested_empty = count_empty_fields(value, current_key=field_key)
+            total_fields += nested_total
+            empty_fields.extend(nested_empty)
+        elif value == '' or value == [] or value is None or value == {}:
+            empty_fields.append(field_key)
+
+    return total_fields, empty_fields
