@@ -2,7 +2,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from azure.storage.blob import BlobClient, BlobSasPermissions, ContentSettings, generate_blob_sas
-from fastapi import UploadFile
+from fastapi import HTTPException, UploadFile
 
 from app.server.config import config
 from app.server.utils import file_utils
@@ -73,7 +73,8 @@ async def get_presigned_download_url(file_key: str, is_private: bool = True, exp
 
     # Get the blob client for the specified container and file key
     blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
-
+    if not is_private:
+        return blob_client.url
     # Get the shared access signature (SAS) token with read permission and the specified expiry time
     sas_token = await _blob_sas(container_name=container_name, blob_name=file_key, expires_delta=expires_delta, read=True)
 
@@ -158,3 +159,16 @@ async def generate_presigned_upload_url(file_key: str, is_private: bool = True, 
 
     # Return the pre-signed URL with the SAS token
     return f'{blob_client.url}?{sas_token}'
+
+
+async def verify_blob(file_key: str, allowed_content_types: list[str] = None, is_private: bool = True):
+    # Determine the container name based on whether the file is private or public
+    container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+    blob_client = blob_service_client.get_blob_client(container_name, file_key)
+
+    # Get blob properties
+    properties = blob_client.get_blob_properties()
+    content_type = properties.content_settings.content_type
+    if allowed_content_types and all(allowed_type not in content_type for allowed_type in allowed_content_types):
+        raise HTTPException(status_code=400, detail=f'Content type is not valid for file {file_key}. Allowed content types are {allowed_content_types}')
+    return properties
