@@ -28,3 +28,6 @@ AZURE_PRIVATE_BLOB_CONTAINER_NAME = os.environ.get('AZURE_PRIVATE_BLOB_CONTAINER
 # Twilio
 SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY', '')
 EMAIL_SENDER = os.environ.get('EMAIL_SENDER', 'test@gmail.com')
+TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID', 'abc123')
+TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN', 'abc123')
+TWILIO_NUMBER = os.environ.get('TWILIO_NUMBER', '123')
