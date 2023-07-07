@@ -67,14 +67,13 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                 first_name = id_token_verified_dict.get('given_name', '')
                 last_name = id_token_verified_dict.get('family_name', '')
                 picture = id_token_verified_dict.get('picture', '')
+                email = id_token_verified_dict.get('email', '')
 
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict, session=session)
 
                 # This will update all the invitations sent to the user in the database from email to user_id.
-                await core_service.update_many(
-                    collection_name=Collections.INVITATIONS, data_filter={'user_id': existing_user['email']}, update={'$set': {'user_id': existing_user['_id']}}, session=session
-                )
+                await core_service.update_many(collection_name=Collections.INVITATIONS, data_filter={'user_id': email}, update={'$set': {'user_id': existing_user['_id']}}, session=session)
 
                 # Checking if the first and last names are present.
                 if first_name == '' and last_name == '':
@@ -99,12 +98,11 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
             if existing_user['oauth_type'] != 'google':
                 raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
 
-            # Creating a new access token with a refresh token.
-            token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent, session=session)
-
-            # Attaching the checkpoint for user's progress to complete the onboarding.
-            token_data_response['checkpoint'] = existing_user['checkpoint']
-
+    existing_user = await core_service.read_one(Collections.USERS, {'_id': existing_user['_id']})
+    # Creating a new access token with a refresh token.
+    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent, session=session)
+    # Attaching the checkpoint for user's progress to complete the onboarding.
+    token_data_response['checkpoint'] = existing_user['checkpoint']
     return token_data_response
 
 
