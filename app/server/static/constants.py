@@ -60,6 +60,7 @@ CLIENT_INFO_FIELDS = {
     'image_uri': 1,
     'email': 1,
     'project_area_of_interest': PROJECT_AREA_FIELDS,
+    'projects_listed_count': 1,
 }
 
 PHONE_COUNTRY_FIELDS = {'code': 1, 'dial_code': 1, 'name': 1}
