@@ -330,7 +330,8 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, user_
     rp_token_data = {'user_id': user_id, 'user_type': user_type, 'token': rp_token, 'token_type': enums.TokenType.RESET_PASSWORD.value, 'metadata': user_agent}
     rp_token_data = RequestTokenCreateDB(**rp_token_data)
 
-    return await core_service.create_one(Collections.REQUEST_TOKENS, rp_token_data, options=constants.RESET_PASSWORD_TOKEN_FIELDS, session=session)
+    await core_service.create_one(Collections.REQUEST_TOKENS, rp_token_data, options=constants.RESET_PASSWORD_TOKEN_FIELDS, session=session)
+    return {'user_id': rp_token_data.user_id, 'user_type': rp_token_data.user_type, 'token': rp_token_data.token, 'token_type': rp_token_data.token_type, 'is_used': rp_token_data.is_used}
 
 
 async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
@@ -528,7 +529,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
             # If passport data is not found, create it.
             if not passport_exists:
                 passport_data = PassportCreateDB(**passport_data, user_type=existing_user['user_type'])
-                passport_exists = await core_service.create_one(Collections.PASSPORT, passport_data)
+                passport_exists = await core_service.create_one(Collections.PASSPORT, passport_data, session=session)
                 # Update the checkpoint if the password is not created.
                 await core_service.update_one(
                     Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'checkpoint': enums.Checkpoint.MOBILE_VERIFICATION.value}}, session=session

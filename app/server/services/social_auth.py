@@ -55,6 +55,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': email})
+            user_type = existing_user.get('user_type') or user_type
 
             # Creating a new user.
             if not existing_user:
@@ -85,22 +86,22 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                         first_name = full_name
 
                 # Update the respective collection according to selected user type.
-                if existing_user['user_type'] == enums.Role.CLIENT.value:
+                if user_type == enums.Role.CLIENT.value:
                     profile_data = ClientInfoCreateDB(user_id=existing_user['_id'], first_name=first_name, last_name=last_name, image_uri=picture)
                     profile_db = Collections.CLIENT_INFO
-                elif existing_user['user_type'] == enums.Role.TALENT.value:
+                elif user_type == enums.Role.TALENT.value:
                     profile_data = TalentInfoCreateDB(user_id=existing_user['_id'], first_name=first_name, last_name=last_name, image_uri=picture)
                     profile_db = Collections.TALENT_INFO
 
                 await core_service.create_one(collection_name=profile_db, data=profile_data, session=session)
 
             # Check if the user is signed up via google auth.
-            if existing_user['oauth_type'] != 'google':
+            if existing_user.get('oauth_type') and existing_user.get('oauth_type') != 'google':
                 raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
 
     existing_user = await core_service.read_one(Collections.USERS, {'_id': existing_user['_id']})
     # Creating a new access token with a refresh token.
-    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent, session=session)
+    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
     # Attaching the checkpoint for user's progress to complete the onboarding.
     token_data_response['checkpoint'] = existing_user['checkpoint']
     return token_data_response
