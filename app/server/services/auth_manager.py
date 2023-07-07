@@ -94,9 +94,10 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
             token_data_response = await create_tokens(user_created['_id'], request.user_type, user_agent, session=session)
 
             # This will update all the invitations sent to the user in the database from email to user_id.
-            await core_service.update_many(collection_name=Collections.INVITATIONS, data_filter={'user_id': user_created['email']}, update={'$set': {'user_id': user_created['_id']}}, session=session)
+            await core_service.update_many(collection_name=Collections.INVITATIONS, data_filter={'user_id': request.email}, update={'$set': {'user_id': user_created['_id']}}, session=session)
 
     # Masking additional data.
+    # token_data_response = await core_service.read_one(Collections.ACCESS_TOKENS, {'user_id': user_created['_id']})
     keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token']
     token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
 
@@ -270,7 +271,9 @@ async def create_user(email: str, user_type: enums.Role, email_verified: bool = 
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_EMAIL_IN_USE)
     user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified}
     user_data = UserCreateDB(**user_data)
-    return await core_service.create_one(Collections.USERS, user_data, session=session)
+    return_data = await core_service.create_one(Collections.USERS, user_data, session=session)
+    return_data['checkpoint'] = user_data.checkpoint
+    return return_data
 
 
 async def create_tokens(user_id: str, user_type: enums.Role, user_agent: dict[str, Any], session: Any = None):
@@ -298,8 +301,10 @@ async def create_tokens(user_id: str, user_type: enums.Role, user_agent: dict[st
         'metadata': user_agent,
     }
 
-    token_data = UserTokensCreateDB(**token_data)
-    return await core_service.create_one(Collections.ACCESS_TOKENS, token_data, options=constants.ACCESS_TOKEN_FIELDS, session=session)
+    token_data_to_create = UserTokensCreateDB(**token_data)
+    token_data_create_result = await core_service.create_one(Collections.ACCESS_TOKENS, token_data_to_create, options=constants.ACCESS_TOKEN_FIELDS, session=session)
+    token_data['_id'] = token_data_create_result['_id']
+    return token_data
 
 
 async def create_reset_password_token(user_id: str, user_type: enums.Role, user_agent: dict[str, Any], session: Any = None):
