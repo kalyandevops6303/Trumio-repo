@@ -303,8 +303,7 @@ async def create_tokens(user_id: str, user_type: enums.Role, user_agent: dict[st
 
     token_data_to_create = UserTokensCreateDB(**token_data)
     token_data_create_result = await core_service.create_one(Collections.ACCESS_TOKENS, token_data_to_create, options=constants.ACCESS_TOKEN_FIELDS, session=session)
-    token_data['_id'] = token_data_create_result['_id']
-    return token_data
+    return token_data if session else token_data_create_result
 
 
 async def create_reset_password_token(user_id: str, user_type: enums.Role, user_agent: dict[str, Any], session: Any = None):
