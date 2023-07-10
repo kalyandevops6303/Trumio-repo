@@ -59,6 +59,7 @@ app.include_router(COMPANY_INDUSTRY_ROUTER, tags=['Company Industry Data'], pref
 app.include_router(PROJECT_AREA_ROUTER, tags=['Project Area Data'], prefix='/api/v1/static')
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
+app.include_router(FILE_UPLOAD_ROUTER, tags=['File Upload'], prefix='/api/v1')
 
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
