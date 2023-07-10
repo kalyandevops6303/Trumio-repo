@@ -22,6 +22,7 @@ from app.server.routes.currency import router as CURRENCY_ROUTER
 from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE_ROUTER
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
 from app.server.routes.fcm import fcm_router as FCM_ROUTER
+from app.server.routes.file_upload import router as FILE_UPLOAD_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
@@ -57,6 +58,7 @@ app.include_router(COMPANY_INDUSTRY_ROUTER, tags=['Company Industry Data'], pref
 app.include_router(PROJECT_AREA_ROUTER, tags=['Project Area Data'], prefix='/api/v1/static')
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
+app.include_router(FILE_UPLOAD_ROUTER, tags=['File Upload'], prefix='/api/v1')
 
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)

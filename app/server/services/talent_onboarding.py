@@ -8,6 +8,7 @@ from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
+from app.server.vendor import storage
 
 
 async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str, Any]) -> dict[str, Any]:
@@ -161,7 +162,10 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
-    return user_details[0] if user_details else {}
+    user_details = user_details[0] if user_details else {}
+    if user_details and user_details['talent_info'] and user_details['talent_info']['image_uri']:
+        user_details['talent_info']['image_uri'] = await storage.get_presigned_download_url(user_details['talent_info']['image_uri'], False)
+    return user_details
 
 
 async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
