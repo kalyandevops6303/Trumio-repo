@@ -80,17 +80,17 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
     talent_update = (
         TalentInfoUpdateDB(**talent_data).dict(exclude_none=True) if user_details['checkpoint'] == enums.Checkpoint.COMPLETE else TalentInfoUpdateOnboardingDB(**talent_data).dict(exclude_none=True)
     )
-    if user_details['checkpoint'] != enums.Checkpoint.COMPLETE and not params.availability:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_ONBOARDING_NOT_FOUND)
+    # if user_details['checkpoint'] != enums.Checkpoint.COMPLETE and not params.availability:
+    #     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_ONBOARDING_NOT_FOUND)
 
     # NOTE: this checkpoint needs to be set for for Payment details
-    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.COMPLETE).dict(exclude_none=True) if user_details['checkpoint'] != enums.Checkpoint.COMPLETE else False
+    # user_update = UserUpdateDB(checkpoint=enums.Checkpoint.COMPLETE).dict(exclude_none=True) if user_details['checkpoint'] != enums.Checkpoint.COMPLETE else False
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             talent_update = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
-            if user_update:
-                user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
+            # if user_update:
+            # user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
             if change_availability:
                 (crate_availibility, availability_data) = avail
                 if crate_availibility:

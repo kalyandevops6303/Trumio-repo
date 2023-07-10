@@ -10,8 +10,8 @@ from app.server.static.enums import CompanyStrength
 
 class Interest(BaseModel):
     skills: list[str] = []
-    tools: Optional[list[str]] = []
-    area: Optional[str] = ''
+    tools: list[str] = []
+    area: str = ''
 
 
 class ClientInfoCreateRequest(BaseModel):
@@ -45,16 +45,16 @@ class ClientInfoCreateDB(BaseModel):
     user_id: str
     first_name: str
     last_name: str
-    image_uri: Optional[str] = ''  # optional string
-    company_name: Optional[str] = ''
-    educational_institute: Optional[list[EducationInstitute]] = []
-    title: Optional[str] = ''
-    company_tagline: Optional[str] = ''
-    company_industry: Optional[str] = ''
+    image_uri: str = ''  # optional string
+    company_name: str = ''
+    educational_institute: list[EducationInstitute] = []
+    title: str = ''
+    company_tagline: str = ''
+    company_industry: str = ''
     company_strength: CompanyStrength = CompanyStrength.UPTO_HUNDRED
-    office_address: Optional[CurrentResidency] = ''
+    office_address: CurrentResidency = CurrentResidency()
     social_links: list[SocialLinks] = []
-    project_area_of_interest: Interest = Interest
+    project_area_of_interest: Interest = Interest()
     currency_preference: str = ''
     rating: int = 0
     projects_listed_count: int = 0

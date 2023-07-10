@@ -17,8 +17,8 @@ class CurrentResidency(BaseModel):
 
 class Expertise(BaseModel):
     skills: list[str] = []
-    tools: Optional[list[str]] = []
-    certificates: Optional[list[str]] = []
+    tools: list[str] = []
+    certificates: list[str] = []
 
 
 class EducationInstitute(BaseModel):
@@ -60,7 +60,7 @@ class TalentInfoUpdateRequest(BaseModel):
     last_name: Optional[constr(min_length=3, max_length=25)]
     image_uri: Optional[str]
     tagline: Optional[str]
-    role: Optional[str] = ''
+    role: Optional[str]
     professional_intro: Optional[str]
     current_residency: Optional[CurrentResidency]
     expertise: Optional[Expertise]
@@ -83,20 +83,20 @@ class TalentInfoCreateDB(BaseModel):
     user_id: str
     first_name: str
     last_name: str
-    image_uri: Optional[str] = ''
-    tagline: Optional[str] = ''
-    professional_intro: Optional[str] = ''
-    role: Optional[str] = ''
-    current_residency: CurrentResidency = CurrentResidency
-    expertise: Expertise = Expertise
-    languages_speak: Optional[list[str]] = []
-    languages_write: Optional[list[str]] = []
-    languages_read: Optional[list[str]] = []
+    image_uri: str = ''
+    tagline: str = ''
+    professional_intro: str = ''
+    role: str = ''
+    current_residency: CurrentResidency = CurrentResidency()
+    expertise: Expertise = Expertise()
+    languages_speak: list[str] = []
+    languages_write: list[str] = []
+    languages_read: list[str] = []
     educational_institute: list[EducationInstitute] = []
     currency_preference: str = ''
     hourly_rate: float = 0.0
-    work_experience: Optional[int] = 0
-    social_links: Optional[list[SocialLinks]] = []
+    work_experience: int = 0
+    social_links: list[SocialLinks] = []
     rating: float = 0.0
     projects_worked_on_count: int = 0
 
