@@ -1,5 +1,7 @@
 from typing import Optional
 
+from pydantic import Field
+
 from app.server.models.generic import BaseModel
 from app.server.static.enums import Weekdays, Weekends
 
@@ -7,13 +9,13 @@ from app.server.static.enums import Weekdays, Weekends
 class WeekDaysAvailability(BaseModel):
     start_time: int
     end_time: int
-    days: list[Weekdays]
+    days: list[Weekdays] = Field(..., min_items=1)
 
 
 class WeekEndAvailability(BaseModel):
     start_time: int
     end_time: int
-    days: list[Weekends]
+    days: list[Weekends] = Field(..., min_items=1)
 
 
 class UsersAvailabilityCreateRequest(BaseModel):
