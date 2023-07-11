@@ -30,8 +30,7 @@ class UserUpdateRequest(BaseModel):
     phone: Optional[constr(min_length=1, max_length=30, strip_whitespace=True)]
     # --------------------
     # @audit-info This is temporary for now.
-    iso_code: Optional[str]
-    country_name: Optional[str]
+    country_id: Optional[str]
     # --------------------
     password: Optional[constr(min_length=5, max_length=30, strip_whitespace=True)]
     oauth_type: Optional[OAuthType]
@@ -46,8 +45,7 @@ class UserCreateDB(BaseModel):
     phone: str = ''
     # --------------------
     # @audit-info This is temporary for now.
-    iso_code: str = ''
-    country_name: str = ''
+    country_id: str = ''
     # --------------------
     user_type: Role
     email_verified: bool = False
@@ -62,8 +60,7 @@ class UserUpdateDB(BaseModel):
     phone: Optional[str]
     # --------------------
     # @audit-info This is temporary for now.
-    iso_code: Optional[str]
-    country_name: Optional[str]
+    country_id: Optional[str]
     # --------------------
     password: Optional[str]
     oauth_type: Optional[OAuthType]

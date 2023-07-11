@@ -19,8 +19,7 @@ class PhoneOtpVerifyRequest(BaseModel):
     country_code: str
     phone: str
     code: str
-    iso_code: str
-    country_name: str
+    country_id: str
 
 
 class PhoneOtpCreateDB(BaseModel):
