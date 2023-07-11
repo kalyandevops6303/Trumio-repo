@@ -7,16 +7,15 @@ from app.server.vendor import storage
 
 async def get_profile_upload_url(filename: str, token: dict[str, Any]) -> dict[str, Any]:
     user_id = token['user_id']
-    filepath = file_utils.get_temp_file_path(folder=f'{user_id}/profile', filename=filename)
+    filepath = file_utils.get_temp_file_path(folder=f'profile/{user_id}', filename=filename)  # profile/{user_id}
 
     upload_url = await storage.generate_presigned_upload_url(file_key=filepath, is_private=False, expires_delta=timedelta(minutes=2))
 
     return {'upload_url': upload_url, 'file_key': filepath}
 
 
-async def get_project_upload_url(filename: str, token: dict[str, Any]) -> dict[str, Any]:
-    user_id = token['user_id']
-    filepath = file_utils.get_temp_file_path(folder=f'{user_id}/projects', filename=filename)
+async def get_project_upload_url(filename: str, project_id: str) -> dict[str, Any]:
+    filepath = file_utils.get_temp_file_path(folder=f'projects/{project_id}/', filename=filename)  # projects/{project_id}/
 
     upload_url = await storage.generate_presigned_upload_url(file_key=filepath, is_private=True, expires_delta=timedelta(minutes=5))
 
