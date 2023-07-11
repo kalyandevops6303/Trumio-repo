@@ -3,7 +3,7 @@ from typing import Optional
 from pydantic import constr
 
 from app.server.models.generic import BaseModel
-from app.server.models.talent_info import CurrentResidency, EducationInstitute, SocialLinks
+from app.server.models.talent_info import CurrentResidency, CurrentResidencyUpdateRequest, EducationInstitute, SocialLinks
 from app.server.models.users_availability import UsersAvailabilityUpdate
 from app.server.static.enums import CompanyStrength
 
@@ -12,6 +12,12 @@ class Interest(BaseModel):
     skills: list[str] = []
     tools: list[str] = []
     area: str = ''
+
+
+class InterestUpdateRequest(BaseModel):
+    skills: list[str]
+    tools: Optional[list[str]]
+    area: Optional[str]
 
 
 class ClientInfoCreateRequest(BaseModel):
@@ -34,7 +40,7 @@ class ClientInfoUpdateRequest(BaseModel):
     company_strength: Optional[CompanyStrength]
     office_address: Optional[CurrentResidency]
     social_links: Optional[list[SocialLinks]]
-    project_area_of_interest: Optional[Interest]
+    project_area_of_interest: Optional[InterestUpdateRequest]
     currency_preference: Optional[str]
     availability: Optional[UsersAvailabilityUpdate]
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
@@ -79,12 +85,12 @@ class ClientInfoUpdateDB(BaseModel):
     last_name: Optional[str]
     image_uri: Optional[str]
     company_name: Optional[str]
-    educational_institute: Optional[list[EducationInstitute]] = []
+    educational_institute: Optional[list[EducationInstitute]]
     title: Optional[str]
     company_tagline: Optional[str]
     company_industry: Optional[str]
     company_strength: Optional[CompanyStrength]
-    office_address: Optional[CurrentResidency]
+    office_address: Optional[CurrentResidencyUpdateRequest]
     social_links: Optional[list[SocialLinks]]
-    project_area_of_interest: Optional[Interest]
+    project_area_of_interest: Optional[InterestUpdateRequest]
     currency_preference: Optional[str]

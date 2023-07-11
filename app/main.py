@@ -55,7 +55,7 @@ app.include_router(TIMEZONE_ROUTER, tags=['Timezone Data'], prefix='/api/v1/stat
 app.include_router(CURRENCY_ROUTER, tags=['Currency Data'], prefix='/api/v1/static')
 app.include_router(COMPANY_INDUSTRY_ROUTER, tags=['Company Industry Data'], prefix='/api/v1/static')
 app.include_router(PROJECT_AREA_ROUTER, tags=['Project Area Data'], prefix='/api/v1/static')
-app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1')
+app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 
 # add exception handlers

@@ -15,10 +15,25 @@ class CurrentResidency(BaseModel):
     zip_code: Optional[str] = ''
 
 
+class CurrentResidencyUpdateRequest(BaseModel):
+    country: str
+    state: str
+    city: str
+    street_address: Optional[str]
+    house_number: Optional[str]
+    zip_code: Optional[str]
+
+
 class Expertise(BaseModel):
     skills: list[str] = []
     tools: list[str] = []
     certificates: list[str] = []
+
+
+class ExpertiseUpdateRequest(BaseModel):
+    skills: list[str]
+    tools: Optional[list[str]]
+    certificates: Optional[list[str]]
 
 
 class EducationInstitute(BaseModel):
@@ -62,8 +77,8 @@ class TalentInfoUpdateRequest(BaseModel):
     tagline: Optional[str]
     role: Optional[str]
     professional_intro: Optional[str]
-    current_residency: Optional[CurrentResidency]
-    expertise: Optional[Expertise]
+    current_residency: Optional[CurrentResidencyUpdateRequest]
+    expertise: Optional[ExpertiseUpdateRequest]
     languages_speak: Optional[list[str]]
     languages_write: Optional[list[str]]
     languages_read: Optional[list[str]]
@@ -108,7 +123,7 @@ class TalentInfoUpdateDB(BaseModel):
     tagline: Optional[str]
     professional_intro: Optional[str]
     current_residency: Optional[CurrentResidency]
-    expertise: Optional[Expertise]
+    expertise: Optional[ExpertiseUpdateRequest]
     languages_speak: Optional[list[str]]
     languages_write: Optional[list[str]]
     languages_read: Optional[list[str]]

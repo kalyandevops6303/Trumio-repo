@@ -5,15 +5,15 @@ from app.server.static.enums import Weekdays, Weekends
 
 
 class WeekDaysAvailability(BaseModel):
-    start_time: int = 0
-    end_time: int = 0
-    days: list[Weekdays] = []
+    start_time: int
+    end_time: int
+    days: list[Weekdays]
 
 
 class WeekEndAvailability(BaseModel):
-    start_time: int = 0
-    end_time: int = 0
-    days: list[Weekends] = 0
+    start_time: int
+    end_time: int
+    days: list[Weekends]
 
 
 class UsersAvailabilityCreateRequest(BaseModel):
@@ -31,8 +31,8 @@ class UsersAvailabilityUpdate(BaseModel):
 class UsersAvailabilityCreateDB(BaseModel):
     user_id: str
     timezone: str
-    weekdays_avl: WeekDaysAvailability = WeekDaysAvailability()
-    weekends_avl: WeekEndAvailability = WeekEndAvailability()
+    weekdays_avl: WeekDaysAvailability = {}
+    weekends_avl: WeekEndAvailability = {}
 
 
 class UsersAvailabilityUpdateDB(BaseModel):

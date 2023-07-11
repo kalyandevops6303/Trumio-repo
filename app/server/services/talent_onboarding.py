@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.talent_info import EducationInstitute, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateOnboardingDB, TalentInfoUpdateRequest
+from app.server.models.talent_info import EducationInstitute, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.static import aggregate, constants, enums, localization
@@ -77,14 +77,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
             availability_data = UsersAvailabilityCreateDB(user_id=user_id, **talent_data['availability']).dict(exclude_none=True)
             avail = (True, availability_data)  # True means create is true i.e. we need to create on the database
         del talent_data['availability']
-    talent_update = (
-        TalentInfoUpdateDB(**talent_data).dict(exclude_none=True) if user_details['checkpoint'] == enums.Checkpoint.COMPLETE else TalentInfoUpdateOnboardingDB(**talent_data).dict(exclude_none=True)
-    )
-    # if user_details['checkpoint'] != enums.Checkpoint.COMPLETE and not params.availability:
-    #     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_ONBOARDING_NOT_FOUND)
-
-    # NOTE: this checkpoint needs to be set for for Payment details
-    # user_update = UserUpdateDB(checkpoint=enums.Checkpoint.COMPLETE).dict(exclude_none=True) if user_details['checkpoint'] != enums.Checkpoint.COMPLETE else False
+    talent_update = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
