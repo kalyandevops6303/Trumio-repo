@@ -9,7 +9,7 @@ from app.server.utils.token_util import JWTAuthUser
 router = APIRouter()
 
 
-@router.get('/get-profile-pic-upload-url', summary='Get profile pic upload url')
+@router.get('/user/profile/image-url', summary='Get profile image upload url')
 async def get_profile_upload_url(filename: str, _token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     data = await file_upload.get_profile_upload_url(filename, _token)
 

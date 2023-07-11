@@ -45,6 +45,7 @@ app.include_router(SIGN_UP_ROUTER, tags=['Sign Up Flow'], prefix='/api/v1')
 app.include_router(SIGN_IN_ROUTER, tags=['Sign In Flow'], prefix='/api/v1')
 app.include_router(SOCIAL_AUTH_ROUTER, tags=['Social Sign Up / Sign In Flow'], prefix='/api/v1')
 app.include_router(FORGOT_PASSWORD_ROUTER, tags=['Forgot Password Flow'], prefix='/api/v1')
+app.include_router(FILE_UPLOAD_ROUTER, tags=['File Upload'], prefix='/api/v1')
 app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding Flow'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding Flow'], prefix='/api/v1')
 app.include_router(FCM_ROUTER, tags=['FCM Flow'], prefix='/api/v1')
@@ -58,7 +59,6 @@ app.include_router(COMPANY_INDUSTRY_ROUTER, tags=['Company Industry Data'], pref
 app.include_router(PROJECT_AREA_ROUTER, tags=['Project Area Data'], prefix='/api/v1/static')
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
-app.include_router(FILE_UPLOAD_ROUTER, tags=['File Upload'], prefix='/api/v1')
 
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
