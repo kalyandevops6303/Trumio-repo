@@ -11,9 +11,9 @@ class CurrentResidency(BaseModel):
     country: str = ''  # id
     state: str = ''  # id
     city: str = ''  # id
-    street_address: Optional[str] = ''
-    house_number: Optional[str] = ''
-    zip_code: Optional[str] = ''
+    street_address: str = ''
+    house_number: str = ''
+    zip_code: str = ''
 
 
 class CurrentResidencyUpdateRequest(BaseModel):
