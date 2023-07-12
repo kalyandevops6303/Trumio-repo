@@ -245,7 +245,9 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
 
     # Update the user data with the new checkpoint i.e ACCOUNT_DETAILS.
-    user_data_updated = UserUpdateDB(country_code=request.country_code, phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value).dict(exclude_none=True)
+    user_data_updated = UserUpdateDB(
+        country_code=request.country_code, country_id=request.country_id, phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value
+    ).dict(exclude_none=True)
     user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'], update={'$set': user_data_updated})
 
     return {'message': 'Phone number verified.', 'checkpoint': user_data_updated['checkpoint']}

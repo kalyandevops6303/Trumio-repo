@@ -37,6 +37,10 @@ class SuperAdminCreateRequest(BaseModel):
 class UserUpdateRequest(BaseModel):
     country_code: Optional[constr(min_length=1, max_length=5, strip_whitespace=True)]
     phone: Optional[constr(min_length=1, max_length=30, strip_whitespace=True)]
+    # --------------------
+    # @audit-info This is temporary for now.
+    country_id: Optional[str]
+    # --------------------
     password: Optional[constr(min_length=5, max_length=30, strip_whitespace=True)]
     oauth_type: Optional[OAuthType]
     email_verified: Optional[bool]
@@ -48,6 +52,10 @@ class UserCreateDB(BaseModel):
     email: str
     country_code: str = ''
     phone: str = ''
+    # --------------------
+    # @audit-info This is temporary for now.
+    country_id: str = ''
+    # --------------------
     user_type: Role
     email_verified: bool = False
     phone_verified: bool = False
@@ -59,6 +67,10 @@ class UserCreateDB(BaseModel):
 class UserUpdateDB(BaseModel):
     country_code: Optional[str]
     phone: Optional[str]
+    # --------------------
+    # @audit-info This is temporary for now.
+    country_id: Optional[str]
+    # --------------------
     password: Optional[str]
     oauth_type: Optional[OAuthType]
     email_verified: Optional[bool]

@@ -28,6 +28,7 @@ class PhoneOtpVerifyRequest(BaseModel):
     country_code: str
     phone: str
     code: str
+    country_id: str
 
     @validator('phone')
     def validate_phone(cls, phone, values):
