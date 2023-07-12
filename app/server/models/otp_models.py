@@ -1,5 +1,5 @@
 from fastapi import HTTPException, status
-from pydantic import validator
+from pydantic import constr, validator
 
 from app.server.models import model_validators
 from app.server.models.generic import BaseModel
@@ -16,7 +16,7 @@ class EmailOtpCreateDB(BaseModel):
 
 class PhoneOtpCreateRequest(BaseModel):
     country_code: str
-    phone: str
+    phone: constr(min_length=4)
 
     @validator('phone')
     def validate_phone(cls, phone, values):

@@ -119,7 +119,7 @@ def validate_and_normalize_phone(phone, country_code):
     try:
         parsed_phone = phonenumbers.parse(full_phone)
         if not phonenumbers.is_valid_number(parsed_phone):
-            raise ValueError(f'The phone number {full_phone} is invalid')
+            raise ValueError
         return parsed_phone.national_number
-    except phonenumbers.NumberParseException as error:
+    except Exception as error:
         raise ValueError(f'The phone number {full_phone} is invalid') from error
