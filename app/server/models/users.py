@@ -1,6 +1,7 @@
 from typing import Optional
 
-from pydantic import constr
+from fastapi import HTTPException, status
+from pydantic import constr, validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
@@ -16,6 +17,14 @@ class EmailVerifyRequest(BaseModel):
     email: EmailStr
     user_type: Role = Role.TALENT
     code: str
+
+    @validator('code')
+    def validate_code(cls, code):
+        if len(code) != 4:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Code should have 4 digits')
+        if not code.isdigit():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Code should only contain digits')
+        return code
 
 
 class SuperAdminCreateRequest(BaseModel):
