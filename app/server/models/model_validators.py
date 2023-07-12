@@ -2,6 +2,8 @@ import re
 from datetime import datetime
 from typing import Any
 
+import phonenumbers
+
 from app.server.models.custom_types import EmailStr
 
 # Generic reusable model validator
@@ -108,3 +110,16 @@ def no_special_characters(value: str) -> str:
     if pattern.search(value):
         raise ValueError('Field must not contain special characters')
     return value
+
+
+def validate_and_normalize_phone(phone, country_code):
+    if phone is None or country_code is None:
+        return phone
+    full_phone = f'{country_code}{phone}'
+    try:
+        parsed_phone = phonenumbers.parse(full_phone)
+        if not phonenumbers.is_valid_number(parsed_phone):
+            raise ValueError(f'The phone number {full_phone} is invalid')
+        return parsed_phone.national_number
+    except phonenumbers.NumberParseException as error:
+        raise ValueError(f'The phone number {full_phone} is invalid') from error
