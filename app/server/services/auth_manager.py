@@ -432,7 +432,7 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
 
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f'This email address uses {existing_user["oauth_type"]} Sign-In')
 
     # Generate OTP.
     await fp_create_email_otp(request.email)
