@@ -114,6 +114,7 @@ CLIENT_INFO: list[dict[str, Any]] = [
     {'$lookup': {'from': Collections.TOOLS, 'localField': 'project_area_of_interest.tools', 'foreignField': '_id', 'as': 'project_area_of_interest.tools'}},
     {'$lookup': {'from': Collections.PROJECT_AREA, 'localField': 'project_area_of_interest.area', 'foreignField': '_id', 'as': 'project_area_of_interest.area'}},
     {'$unwind': {'path': '$project_area_of_interest.area', 'preserveNullAndEmptyArrays': True}},
+    {'$addFields': {'project_area_of_interest.area': {'$ifNull': ['$project_area_of_interest.area', {}]}}},
     # expertise end
     # availability start
     {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},

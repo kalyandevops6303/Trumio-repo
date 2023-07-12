@@ -57,7 +57,7 @@ class ClientInfoCreateDB(BaseModel):
     title: str = ''
     company_tagline: str = ''
     company_industry: str = ''
-    company_strength: CompanyStrength = CompanyStrength.UPTO_HUNDRED
+    company_strength: CompanyStrength = CompanyStrength.NONE
     office_address: CurrentResidency = CurrentResidency()
     social_links: list[SocialLinks] = []
     project_area_of_interest: Interest = Interest()

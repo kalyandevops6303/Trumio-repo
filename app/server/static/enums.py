@@ -52,6 +52,7 @@ class Checkpoint(str, Enum):
 
 
 class CompanyStrength(int, Enum):
+    NONE = 0
     UPTO_HUNDRED = 100
     UPTO_FIVE_HUNDRED = 500
     UPTO_THOUSAND = 1000
