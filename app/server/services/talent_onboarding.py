@@ -93,7 +93,34 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
     return {'message': 'Talent Updated Successfully'}
 
 
+async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
+    """
+    Set a checkpoint to complete for a user.
+
+    Args:
+        user_id (str): The ID of the user.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the message 'Checkpoint updated successfully'.
+    """
+    user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
+
+    await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
+
+    return {'message': 'Checkpoint updated successfully'}
+
+
 async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any]:
+    """
+    Retrieves the details of a user based on their user ID and user type.
+
+    Args:
+        user_id (str): The ID of the user.
+        user_type (enums.Role): The type of user.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the user details. If no user is found, an empty dictionary is returned.
+    """
     aggregate_query: list[dict[str, Any]] = []
     pipeline_query: list[dict[str, Any]] = [{'$match': {'$expr': {'$and': [{'$eq': ['$user_id', '$$user_id']}]}}}]
     if user_type == enums.Role.TALENT:
