@@ -13,6 +13,7 @@ class InvitationIds(BaseModel):
 
 class InvitationCreateDB(BaseModel):
     user_id: Union[str, EmailStr]
+    user_type: enums.Role
     user_status: enums.InvitationStatus
     invitation_type: enums.InvitationType
     invited_by: str
