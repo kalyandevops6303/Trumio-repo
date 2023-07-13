@@ -9,6 +9,7 @@ loguru==0.7.0
 motor==3.1.1
 orjson==3.8.12
 pandas==1.4.3
+phonenumbers==8.13.16
 pip-licenses==4.3.2
 pybars3==0.9.7
 python-jose[cryptography]==3.3.0

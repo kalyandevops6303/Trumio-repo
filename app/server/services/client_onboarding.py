@@ -35,8 +35,8 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
     client_info = ClientInfoCreateDB(**client_data).dict()
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            client_info = await core_service.update_one(collection_name=Collections.CLIENT_INFO, data_filter={'user_id': user_id}, update={'$set': client_info}, upsert=True)
-            user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
+            client_info = await core_service.update_one(collection_name=Collections.CLIENT_INFO, data_filter={'user_id': user_id}, update={'$set': client_info}, upsert=True, session=session)
+            user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
     return {'message': 'Client account created successfully'}
 
 
@@ -55,11 +55,12 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
     """
     client_data = params.dict(exclude_none=True)
-    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id']})
+    user_id = token['user_id']
+    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
     if not user_details or user_details['is_deleted']:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
 
-    client_exists = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': token['user_id']})
+    client_exists = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
     if not client_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
 
@@ -70,12 +71,12 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
         change_availability = True
-        availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': token['user_id']})
+        availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
         if availability_exists:
             availability_data = UsersAvailabilityUpdateDB(**client_data['availability']).dict(exclude_none=True)
             avail = (False, availability_data)  # False means create is false i.e. we need to update on the database
         else:
-            availability_data = UsersAvailabilityCreateDB(user_id=token['user_id'], **client_data['availability']).dict(exclude_none=True)
+            availability_data = UsersAvailabilityCreateDB(user_id=user_id, **client_data['availability']).dict(exclude_none=True)
             avail = (True, availability_data)  # True means create is true i.e. we need to create on the database
         del client_data['availability']
     client_update = (
@@ -88,15 +89,15 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            client_update = await core_service.update_one(Collections.CLIENT_INFO, client_exists['_id'], update={'$set': client_update})
+            client_update = await core_service.update_one(Collections.CLIENT_INFO, client_exists['_id'], update={'$set': client_update}, session=session)
             if user_update:
-                user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update})
+                user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
             if change_availability:
                 (crate_availibility, availability_data) = avail
                 if crate_availibility:
-                    await core_service.create_one(Collections.USER_AVAILABILITY, availability_data)
+                    await core_service.create_one(Collections.USER_AVAILABILITY, availability_data, session=session)
                 else:
-                    await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data})
+                    await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data}, session=session)
 
     return {'message': 'Client profile details updated successfully'}
 

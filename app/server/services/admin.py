@@ -30,9 +30,9 @@ async def create_super_admin(params: SuperAdminCreateRequest):
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             user_data = UserCreateDB(**admin_data)
-            user_data = await core_service.create_one(Collections.USERS, user_data)
+            user_data = await core_service.create_one(Collections.USERS, user_data, session=session)
             passport_data = PassportCreateDB(user_id=user_data['_id'], password=crypto_utils.sha256(params.password), user_type=enums.Role.SUPER_ADMIN)
-            passport_data = await core_service.create_one(Collections.PASSPORT, passport_data)
+            passport_data = await core_service.create_one(Collections.PASSPORT, passport_data, session=session)
 
     return {'message': 'Super admin created successfully!'}
 

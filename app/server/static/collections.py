@@ -26,3 +26,4 @@ class Collections:
     COMPANY_INDUSTRIES = 'company_industries'
     PROJECT_AREA = 'project_area'
     CERTIFICATES = 'certificates'
+    INVITATIONS = 'invitations'

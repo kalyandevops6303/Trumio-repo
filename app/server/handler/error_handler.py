@@ -16,8 +16,14 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
     Returns:
         JSONResponse: Returns error data in the desired format
     """
-
-    return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response('Request validation error', status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors()))
+    if errors := exc.errors():
+        # Use only the first error message
+        first_error = errors[0]
+        error_message = f"Request validation error at ({first_error['loc'][-1]}): {first_error['msg']}"
+    else:
+        # No error, default message
+        error_message = 'Request validation error unknown'
+    return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response(error_message, status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors()))
 
 
 async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:

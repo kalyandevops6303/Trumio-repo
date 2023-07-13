@@ -2,13 +2,13 @@ BASE_DIR = 'data/'
 AUTH_URL = 'https://accounts.google.com/o/oauth2/auth'
 TOKEN_URL = 'https://oauth2.googleapis.com/token'
 
-COUNTRIES_DATA_FIELDS = {'name': 1, 'dial_code': 1, 'code': 1, 'latitude': 1, 'longitude': 1}
+COUNTRIES_DATA_FIELDS = {'name': 1, 'dial_code': 1, 'code': 1, 'latitude': 1, 'longitude': 1, '_id': 1}
 
-CITIES_DATA_FIELDS = {'name': 1, 'country_id': 1, 'state_id': 1}
+CITIES_DATA_FIELDS = {'name': 1, 'country_id': 1, 'state_id': 1, '_id': 1}
 
-STATE_DATA_FIELDS = {'name': 1, 'country_id': 1}
+STATE_DATA_FIELDS = {'name': 1, 'country_id': 1, '_id': 1}
 
-LOCATION_DATA_FIELDS = {'country': COUNTRIES_DATA_FIELDS, 'state': STATE_DATA_FIELDS, 'city': CITIES_DATA_FIELDS, 'street_address': 1, 'house_code': 1, 'zip_code': 1}
+LOCATION_DATA_FIELDS = {'country': COUNTRIES_DATA_FIELDS, 'state': STATE_DATA_FIELDS, 'city': CITIES_DATA_FIELDS, 'street_address': 1, 'house_number': 1, 'zip_code': 1}
 
 EXPERTISE_DATA_FIELDS = {'name': 1, '_id': 1}
 EDUCATION_DATA_FIELDS = {'name': 1, '_id': 1}
@@ -18,11 +18,11 @@ ROLE_DATA_FIELDS = {'name': 1, '_id': 1}
 PROJECT_AREA_FIELDS = {'name': 1, '_id': 1}
 TIMEZONE_DATA_FIELDS = {'_id': 1, 'name': 1, 'abbreviation': 1, 'offset': 1, 'offset_name': 1}
 LANGUAGES_DATA_FIELDS = {'name': 1, '_id': 1}
-RESET_PASSWORD_TOKEN_FIELDS = {'_id': 0, 'user_id': 1, 'user_type': 1, 'token': 1, 'token_type': 1, 'is_used': 1}
+RESET_PASSWORD_TOKEN_FIELDS = {'user_id': 1, 'user_type': 1, 'token': 1, 'token_type': 1, 'is_used': 1}
 
 ACCESS_TOKEN_FIELDS = {'_id': 0, 'user_id': 1, 'user_type': 1, 'access_token': 1, 'refresh_token': 1}
 
-AVAILABILITY = {'weekends_avl': 1, 'timezone': {'name': 1, 'abbreviation': 1, 'offset': 1, 'offset_name': 1}, 'weekdays_avl': 1}
+AVAILABILITY = {'weekends_avl': 1, 'timezone': {'_id': 1, 'name': 1, 'abbreviation': 1, 'offset': 1, 'offset_name': 1}, 'weekdays_avl': 1}
 
 TALENT_INFO_FIELDS = {
     'languages_speak': LANGUAGES_DATA_FIELDS,
@@ -59,7 +59,8 @@ CLIENT_INFO_FIELDS = {
     'company_industry': INDUSTRY_DATA_FIELDS,
     'image_uri': 1,
     'email': 1,
-    'project_area_of_interest': PROJECT_AREA_FIELDS,
+    'project_area_of_interest': {'skills': EXPERTISE_DATA_FIELDS, 'tools': EXPERTISE_DATA_FIELDS, 'area': EXPERTISE_DATA_FIELDS},
+    'projects_listed_count': 1,
 }
 
 PHONE_COUNTRY_FIELDS = {'code': 1, 'dial_code': 1, 'name': 1}

@@ -1,6 +1,7 @@
 from typing import Optional
 
-from pydantic import constr
+from fastapi import HTTPException, status
+from pydantic import constr, validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
@@ -17,6 +18,14 @@ class EmailVerifyRequest(BaseModel):
     user_type: Role = Role.TALENT
     code: str
 
+    @validator('code')
+    def validate_code(cls, code):
+        if len(code) != 4:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Code should have 4 digits')
+        if not code.isdigit():
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Code should only contain digits')
+        return code
+
 
 class SuperAdminCreateRequest(BaseModel):
     email: EmailStr
@@ -28,6 +37,10 @@ class SuperAdminCreateRequest(BaseModel):
 class UserUpdateRequest(BaseModel):
     country_code: Optional[constr(min_length=1, max_length=5, strip_whitespace=True)]
     phone: Optional[constr(min_length=1, max_length=30, strip_whitespace=True)]
+    # --------------------
+    # @audit-info This is temporary for now.
+    country_id: Optional[str]
+    # --------------------
     password: Optional[constr(min_length=5, max_length=30, strip_whitespace=True)]
     oauth_type: Optional[OAuthType]
     email_verified: Optional[bool]
@@ -39,6 +52,10 @@ class UserCreateDB(BaseModel):
     email: str
     country_code: str = ''
     phone: str = ''
+    # --------------------
+    # @audit-info This is temporary for now.
+    country_id: str = ''
+    # --------------------
     user_type: Role
     email_verified: bool = False
     phone_verified: bool = False
@@ -50,6 +67,10 @@ class UserCreateDB(BaseModel):
 class UserUpdateDB(BaseModel):
     country_code: Optional[str]
     phone: Optional[str]
+    # --------------------
+    # @audit-info This is temporary for now.
+    country_id: Optional[str]
+    # --------------------
     password: Optional[str]
     oauth_type: Optional[OAuthType]
     email_verified: Optional[bool]

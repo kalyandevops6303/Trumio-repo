@@ -21,8 +21,6 @@ def generate_otp(expires_delta: timedelta = timedelta(days=1)) -> tuple[str, int
     digits = '0123456789'
     # Create a random number of 6 digits
     otp = ''.join(digits[math.floor(random.random() * 10)] for _ in range(4))
-    # @audit hardcoded otp to 123456 for testing
-    otp = '1234'
     # Return the random number and the expiration time
     # return ((otp), int(round(expire.timestamp())) * 1000)
     return ((otp), int(round(expire.timestamp())) * 1000)
