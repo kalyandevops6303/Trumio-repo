@@ -188,6 +188,8 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
 
     # Creating the phone OTP data.
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
+    # @audit change the otp to random later
+    otp = '1234'
     otp_data = {
         'country_code': request.country_code,
         'phone': request.phone,
