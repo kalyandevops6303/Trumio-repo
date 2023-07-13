@@ -54,11 +54,6 @@ TALENT_INFO: list[dict[str, Any]] = [
     {'$lookup': {'from': Collections.LANGUAGES, 'localField': 'languages_speak', 'foreignField': '_id', 'as': 'languages_speak'}},
     {'$lookup': {'from': Collections.LANGUAGES, 'localField': 'languages_write', 'foreignField': '_id', 'as': 'languages_write'}},
     # languages end
-    # languages start
-    {'$lookup': {'from': Collections.LANGUAGES, 'localField': 'languages_read', 'foreignField': '_id', 'as': 'languages_read'}},
-    {'$lookup': {'from': Collections.LANGUAGES, 'localField': 'languages_speak', 'foreignField': '_id', 'as': 'languages_speak'}},
-    {'$lookup': {'from': Collections.LANGUAGES, 'localField': 'languages_write', 'foreignField': '_id', 'as': 'languages_write'}},
-    # languages end
     # education institutes starts
     {'$unwind': {'path': '$educational_institute', 'preserveNullAndEmptyArrays': True}},
     {'$lookup': {'from': Collections.EDUCATION_INSTITUTES, 'localField': 'educational_institute.institution', 'foreignField': '_id', 'as': 'educational_institute.institution'}},
@@ -121,10 +116,6 @@ CLIENT_INFO: list[dict[str, Any]] = [
     {'$unwind': {'path': '$project_area_of_interest.area', 'preserveNullAndEmptyArrays': True}},
     {'$addFields': {'project_area_of_interest.area': {'$ifNull': ['$project_area_of_interest.area', {}]}}},
     # expertise end
-    # currency preference start
-    {'$lookup': {'from': Collections.CURRENCY, 'localField': 'currency_preference', 'foreignField': '_id', 'as': 'currency_preference'}},
-    {'$unwind': {'path': '$currency_preference', 'preserveNullAndEmptyArrays': True}},
-    # currency preference end
     # availability start
     {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
     {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
