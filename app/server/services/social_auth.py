@@ -74,7 +74,12 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict, session=session)
 
                 # This will update all the invitations sent to the user in the database from email to user_id.
-                await core_service.update_many(collection_name=Collections.INVITATIONS, data_filter={'user_id': email}, update={'$set': {'user_id': existing_user['_id']}}, session=session)
+                await core_service.update_many(
+                    collection_name=Collections.INVITATIONS,
+                    data_filter={'user_id': email},
+                    update={'$set': {'user_id': existing_user['_id'], 'user_status': enums.InvitationStatus.REGISTERED.value}},
+                    session=session,
+                )
 
                 # Checking if the first and last names are present.
                 if first_name == '' and last_name == '':

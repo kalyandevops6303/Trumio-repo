@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.talent_info import EducationInstitute, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateOnboardingDB, TalentInfoUpdateRequest
+from app.server.models.talent_info import EducationInstitute, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.static import aggregate, constants, enums, localization
@@ -77,20 +77,13 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
             availability_data = UsersAvailabilityCreateDB(user_id=user_id, **talent_data['availability']).dict(exclude_none=True)
             avail = (True, availability_data)  # True means create is true i.e. we need to create on the database
         del talent_data['availability']
-    talent_update = (
-        TalentInfoUpdateDB(**talent_data).dict(exclude_none=True) if user_details['checkpoint'] == enums.Checkpoint.COMPLETE else TalentInfoUpdateOnboardingDB(**talent_data).dict(exclude_none=True)
-    )
-    if user_details['checkpoint'] != enums.Checkpoint.COMPLETE and not params.availability:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_ONBOARDING_NOT_FOUND)
-
-    # NOTE: this checkpoint needs to be set for for Payment details
-    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.COMPLETE).dict(exclude_none=True) if user_details['checkpoint'] != enums.Checkpoint.COMPLETE else False
+    talent_update = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             talent_update = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
-            if user_update:
-                user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
+            # if user_update:
+            # user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
             if change_availability:
                 (crate_availibility, availability_data) = avail
                 if crate_availibility:
@@ -100,7 +93,34 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
     return {'message': 'Talent Updated Successfully'}
 
 
+async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
+    """
+    Set a checkpoint to complete for a user.
+
+    Args:
+        user_id (str): The ID of the user.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the message 'Checkpoint updated successfully'.
+    """
+    user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
+
+    await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
+
+    return {'message': 'Checkpoint updated successfully'}
+
+
 async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any]:
+    """
+    Retrieves the details of a user based on their user ID and user type.
+
+    Args:
+        user_id (str): The ID of the user.
+        user_type (enums.Role): The type of user.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the user details. If no user is found, an empty dictionary is returned.
+    """
     aggregate_query: list[dict[str, Any]] = []
     pipeline_query: list[dict[str, Any]] = [{'$match': {'$expr': {'$and': [{'$eq': ['$user_id', '$$user_id']}]}}}]
     if user_type == enums.Role.TALENT:
