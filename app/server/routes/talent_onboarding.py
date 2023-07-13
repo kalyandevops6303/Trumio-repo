@@ -40,3 +40,11 @@ async def get_user_profile_percentage(_token=Depends(JWTAuthUser([enums.Role.TAL
     data = await talent_onboarding.get_user_profile_percentage(user_id, user_type)
 
     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/user/checkpoint/complete', summary='Set user checkpoint to complete')
+async def set_checkpoint_to_complete(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    user_id = _token['user_id']
+    data = await talent_onboarding.set_checkpoint_to_complete(user_id)
+
+    return {'data': data, 'status': 'SUCCESS'}
