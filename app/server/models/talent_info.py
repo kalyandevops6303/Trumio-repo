@@ -123,6 +123,7 @@ class TalentInfoUpdateDB(BaseModel):
     last_name: Optional[str]
     image_uri: Optional[str]
     tagline: Optional[str]
+    role: Optional[str]
     professional_intro: Optional[str]
     current_residency: Optional[CurrentResidency]
     expertise: Optional[Expertise]
