@@ -405,7 +405,7 @@ async def check_all_ids(params: TalentInfoUpdateRequest):
         await check_currency(params.currency_preference)
 
 
-def count_empty_fields(dictionary: dict[str, Any], current_key: str = '') -> tuple[int, list[str]]:
+def count_empty_fields(dictionary: dict[str, Any]) -> tuple[int, list[str]]:
     """
     Count the number of empty fields in a dictionary.
 
@@ -420,11 +420,16 @@ def count_empty_fields(dictionary: dict[str, Any], current_key: str = '') -> tup
     empty_fields = []
 
     for key, value in dictionary.items():
-        print(key)
         total_fields += 1
-        field_key = f'{current_key}.{key}' if current_key else key
 
-        if value == '' or value == [] or value is None or value == {}:
-            empty_fields.append(field_key)
+        if key in ['expertise', 'project_area_of_interest'] and value['skills'] == []:
+            empty_fields.append(key)
+            continue
+        if key in ['current_residency', 'office_address'] and value['country'] == '':
+            empty_fields.append(key)
+            continue
+
+        if value == '' or value == [] or value is None or value == {} or value == 0:
+            empty_fields.append(key)
 
     return total_fields, empty_fields
