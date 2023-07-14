@@ -189,7 +189,7 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
                 'availability.is_deleted': 0,
                 'projects_listed_count': 0,
                 'rating': 0,
-                'project_worked_on_count': 0,
+                'projects_worked_on_count': 0,
             }
         },
     ]
