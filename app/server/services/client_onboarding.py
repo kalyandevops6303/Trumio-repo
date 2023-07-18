@@ -33,7 +33,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
     if client_details:
         client_info = ClientInfoUpdateDB(**client_data).dict(exclude_none=True)
     else:
-        client_details['user_id'] = user_id
+        client_data['user_id'] = user_id
         client_info = ClientInfoCreateDB(**client_data).dict()
         update_user = True
 
