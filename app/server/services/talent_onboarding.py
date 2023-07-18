@@ -26,16 +26,20 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
     """
     user_id = token['user_id']
     talent_data = params.dict(exclude_none=True)
-    talent_data['user_id'] = user_id
-    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
-    if not user_details or user_details['is_deleted']:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ID_TOKEN_INVALID)
+    talent_details = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
-    talent_info = TalentInfoCreateDB(**talent_data).dict()
+    update_user = False
+    if talent_details:
+        talent_info = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
+    else:
+        talent_info = TalentInfoCreateDB(**talent_data).dict()
+        update_user = True
+
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            talent_info = await core_service.update_one(collection_name=Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_info}, upsert=True, session=session)
-            user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
+            talent_info = await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_info}, upsert=True, session=session)
+            if update_user:
+                user_update = await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
     return {'message': 'Talent account created successfully'}
 
 
