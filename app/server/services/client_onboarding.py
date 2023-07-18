@@ -9,6 +9,7 @@ from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
+from app.server.vendor import storage
 
 
 async def create_client_account(params: ClientInfoCreateRequest, token=dict[str, Any]) -> dict[str, Any]:
@@ -30,6 +31,8 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
     client_details = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
     update_user = False
+    if params.image_uri:
+        await storage.verify_blob(params.image_uri, ['jpeg', 'jpg', 'png'], False)
     if client_details:
         client_info = ClientInfoUpdateDB(**client_data).dict(exclude_none=True)
     else:
@@ -70,6 +73,10 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
 
     await check_all_ids(params)
+    if params.company_logo:
+        await storage.verify_blob(params.company_logo, ['jpeg', 'jpg', 'png'], False)
+    if params.image_uri:
+        await storage.verify_blob(params.image_uri, ['jpeg', 'jpg', 'png'], False)
 
     change_availability = False
     if params.availability:

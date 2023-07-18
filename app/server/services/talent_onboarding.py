@@ -30,6 +30,8 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
     talent_details = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
     update_user = False
+    if params.image_uri:
+        await storage.verify_blob(params.image_uri, ['jpeg', 'jpg', 'png'], False)
     if talent_details:
         talent_info = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
     else:
@@ -70,6 +72,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
 
     await check_all_ids(params)
+    if params.image_uri:
+        await storage.verify_blob(params.image_uri, ['jpeg', 'jpg', 'png'], False)
     change_availability = False
     if params.availability:
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
