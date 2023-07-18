@@ -35,7 +35,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
     if talent_details:
         talent_info = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
     else:
-        talent_details['user_id'] = user_id
+        talent_data['user_id'] = user_id
         talent_info = TalentInfoCreateDB(**talent_data).dict()
         update_user = True
 
