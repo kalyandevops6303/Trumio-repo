@@ -10,7 +10,7 @@ from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeReques
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
-from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB, UserUpdateDB
+from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserUpdateDB
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, template_util, token_util
@@ -553,3 +553,26 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                 action = 'updated'
 
     return f'The password has been {action}'
+
+
+async def reset_password(request: ResetPasswordRequest, token_data: dict[str, Any]):
+    """
+    A handler function that resets the password for a user.
+
+    Args:
+        request: The ResetPasswordRequest model.
+        token_data: A dictionary containing token details.
+    Returns:
+        A string indicating whether the password was reset or not.
+    """
+
+    existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']})
+    if not existing_passport:
+        raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
+
+    # Check the password received from the user input and compare it with the one stored in the passport collection
+    password_utils.check_password(request.current_password, existing_passport['password'])
+
+    await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']}, update={'$set': {'password': crypto_utils.sha256(request.new_password)}})
+
+    return 'Password reset successful!'
