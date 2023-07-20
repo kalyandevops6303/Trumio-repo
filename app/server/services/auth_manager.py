@@ -573,6 +573,11 @@ async def reset_password(request: ResetPasswordRequest, token_data: dict[str, An
     # Check the password received from the user input and compare it with the one stored in the passport collection
     password_utils.check_password(request.current_password, existing_passport['password'])
 
-    await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']}, update={'$set': {'password': crypto_utils.sha256(request.new_password)}})
+    new_password = crypto_utils.sha256(request.new_password)
+
+    if existing_passport['password'] == new_password:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_SAME_NEW_PASSWORD)
+
+    await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']}, update={'$set': {'password': new_password}})
 
     return 'Password reset successful!'
