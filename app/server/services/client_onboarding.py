@@ -76,11 +76,11 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
     await check_all_ids(params)
     if params.company_logo:
         await storage.verify_blob(params.company_logo, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        params.company_logo = await storage.generate_download_url(params.company_logo, False)
+        client_data['company_logo'] = await storage.generate_download_url(params.company_logo, False)
 
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        params.image_uri = await storage.generate_download_url(params.image_uri, False)
+        client_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
 
     change_availability = False
     if params.availability:
