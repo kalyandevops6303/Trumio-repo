@@ -32,7 +32,8 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
     update_user = False
     if params.image_uri:
-        await storage.verify_blob(params.image_uri, ['jpeg', 'jpg', 'png'], False)
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        params.image_uri = await storage.generate_download_url(params.image_uri, False)
     if client_details:
         client_info = ClientInfoUpdateDB(**client_data).dict(exclude_none=True)
     else:
@@ -74,9 +75,12 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
 
     await check_all_ids(params)
     if params.company_logo:
-        await storage.verify_blob(params.company_logo, ['jpeg', 'jpg', 'png'], False)
+        await storage.verify_blob(params.company_logo, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        params.company_logo = await storage.generate_download_url(params.company_logo, False)
+
     if params.image_uri:
-        await storage.verify_blob(params.image_uri, ['jpeg', 'jpg', 'png'], False)
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        params.image_uri = await storage.generate_download_url(params.image_uri, False)
 
     change_availability = False
     if params.availability:

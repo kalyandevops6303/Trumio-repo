@@ -73,7 +73,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
 
     await check_all_ids(params)
     if params.image_uri:
-        await storage.verify_blob(params.image_uri, ['jpeg', 'jpg', 'png'], False)
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        params.image_uri = storage.generate_download_url(params.image_uri, False)
     change_availability = False
     if params.availability:
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
@@ -167,15 +168,6 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
     user_details = user_details[0] if user_details else {}
-    if user_details and user_details.get('talent_info') and user_details['talent_info']['image_uri'] and user_details['oauth_type'] == enums.OAuthType.NONE:
-        user_details['talent_info']['image_uri'] = await storage.get_presigned_download_url(user_details['talent_info']['image_uri'], False)
-    if user_details and user_details.get('client_info'):
-        client_info: dict[str, Any] = user_details.get('client_info')
-        if client_info.get('image_uri') and user_details['oauth_type'] == enums.OAuthType.NONE:
-            user_details['client_info']['image_uri'] = await storage.get_presigned_download_url(user_details['client_info']['image_uri'], False)
-        if client_info.get('company_logo'):
-            user_details['client_info']['company_logo'] = await storage.get_presigned_download_url(user_details['client_info']['company_logo'], False)
-
     return user_details
 
 

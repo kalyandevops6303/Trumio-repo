@@ -82,6 +82,28 @@ async def get_presigned_download_url(file_key: str, is_private: bool = True, exp
     return f'{blob_client.url}?{sas_token}'
 
 
+async def generate_download_url(file_key: str, is_private: bool = True):
+    """
+    Generates a URL for a file based on its file key.
+
+    Args:
+        file_key (str): The file key.
+        is_private (bool, optional): Whether the file is private or public. Defaults to True.
+
+    Returns:
+        str: The generated URL for the file.
+    """
+    container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+
+    # If the file key is a URL, extract the blob name from it
+    if is_url(file_key):
+        file_key = BlobClient.from_blob_url(file_key).blob_name
+
+    # Get the blob client for the specified container and file key
+    blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
+    return blob_client.url
+
+
 async def _upload_file_to_blob_storage(container_name: str, file_bytes: bytes, blob_name: str, content_type: str) -> str:
     """
     Uploads a file to Blob Storage container.
@@ -169,6 +191,9 @@ async def verify_blob(file_key: str, allowed_content_types: list[str] = None, is
     # Get blob properties
     properties = blob_client.get_blob_properties()
     content_type = properties.content_settings.content_type
-    if allowed_content_types and all(allowed_type not in content_type for allowed_type in allowed_content_types):
-        raise HTTPException(status_code=400, detail=f'Content type is not valid for file {file_key}. Allowed content types are {allowed_content_types}')
-    return properties
+    for allowed_type in allowed_content_types:
+        # Replace wildcard character with regex equivalent
+        pattern = '^' + allowed_type.replace('*', '.*') + '$'
+        if re.match(pattern, content_type):
+            return properties
+    raise HTTPException(status_code=400, detail=f'Content type is not valid for file {file_key}. Allowed content types are {allowed_content_types}')
