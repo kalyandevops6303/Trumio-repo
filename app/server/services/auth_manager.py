@@ -189,12 +189,13 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     # Invalidating the previously created OTP for the user, if found.
     existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': existing_user['_id'], 'is_used': False})
     if existing_otp:
+
+        # Wait for at least 60 seconds to generate a new OTP.
+        if existing_otp['created_at'] + 60000 > date_utils.get_current_timestamp():
+            raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_GENERATED_OTP_WAIT_PERIOD)
+
         existing_otp['is_used'] = True
         await core_service.update_one(Collections.PHONE_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
-
-    # Wait for at least 60 seconds to generate a new OTP.
-    if existing_otp['created_at'] + 60000 > date_utils.get_current_timestamp():
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_GENERATED_OTP_WAIT_PERIOD)
 
     # Creating the phone OTP data.
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
