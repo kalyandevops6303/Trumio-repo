@@ -33,7 +33,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
     update_user = False
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        params.image_uri = await storage.generate_download_url(params.image_uri, False)
+        client_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
     if client_details:
         client_info = ClientInfoUpdateDB(**client_data).dict(exclude_none=True)
     else:
