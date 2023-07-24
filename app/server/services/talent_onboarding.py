@@ -428,3 +428,16 @@ def count_empty_fields(dictionary: dict[str, Any], current_key: str = '') -> tup
             empty_fields.append(field_key)
 
     return total_fields, empty_fields
+
+
+async def get_talent(talent_id: str) -> dict[str, Any]:
+    """
+    Asynchronously gets a talent by its ID.
+
+    Args:
+        talent_id (str): The ID of the talent to be retrieved.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the talent's information.
+    """
+    return await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': talent_id})

@@ -2,6 +2,7 @@ class Collections:
     USERS = 'users'
     TALENT_INFO = 'talent_info'
     CLIENT_INFO = 'client_info'
+    TEAM_INFO = 'team_info'
     USER_AVAILABILITY = 'user_availability'
     PASSPORT = 'passports'
     ACCESS_TOKENS = 'user_tokens'
@@ -27,3 +28,4 @@ class Collections:
     PROJECT_AREA = 'project_area'
     CERTIFICATES = 'certificates'
     INVITATIONS = 'invitations'
+    TEAM_MEMBERS = 'team_members'
