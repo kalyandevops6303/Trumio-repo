@@ -75,7 +75,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
     await check_all_ids(params)
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        talent_data['image_url'] = await storage.generate_download_url(params.image_uri, False)
+        talent_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
     change_availability = False
     if params.availability:
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
