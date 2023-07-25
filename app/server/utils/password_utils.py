@@ -14,7 +14,7 @@ def generate_random_password(length):
     return ''.join(secrets.choice(characters) for _ in range(length))
 
 
-def check_password(password: str, password_hash: str) -> bool:
+def check_password(password: str, password_hash: str, reset: bool = False) -> bool:
     """
     Checks if a given password is valid by comparing it with a password hash.
 
@@ -26,6 +26,8 @@ def check_password(password: str, password_hash: str) -> bool:
     """
     password_received = crypto_utils.sha256(password)
     if password_received != password_hash:
+        if reset:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INCORRECT_IN_RESET)
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
 
     return True

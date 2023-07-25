@@ -67,3 +67,9 @@ class InvitationStatus(str, Enum):
 class InvitationType(str, Enum):
     PROJECT = 'PROJECT'
     TEAM = 'TEAM'
+
+
+class AvailabilityEnityType(str, Enum):
+    TALENT = 'TALENT'
+    CLIENT = 'CLIENT'
+    TEAM = 'TEAM'

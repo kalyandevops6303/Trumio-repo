@@ -578,7 +578,7 @@ async def reset_password(request: ResetPasswordRequest, token_data: dict[str, An
         raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
 
     # Check the password received from the user input and compare it with the one stored in the passport collection
-    password_utils.check_password(request.current_password, existing_passport['password'])
+    password_utils.check_password(request.current_password, existing_passport['password'], reset=True)
 
     new_password = crypto_utils.sha256(request.new_password)
 
