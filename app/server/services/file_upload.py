@@ -14,8 +14,8 @@ async def get_profile_upload_url(filename: str, token: dict[str, Any]) -> dict[s
     return {'upload_url': upload_url, 'file_key': filepath}
 
 
-async def get_project_upload_url(filename: str, project_id: str) -> dict[str, Any]:
-    filepath = file_utils.get_temp_file_path(folder=f'projects/{project_id}/', filename=filename)  # projects/{project_id}/
+async def get_project_upload_url(filename: str, user_id: str) -> dict[str, Any]:
+    filepath = file_utils.get_temp_file_path(folder=f'projects/{user_id}/', filename=filename)  # projects/{user_id}/
 
     upload_url = await storage.generate_presigned_upload_url(file_key=filepath, is_private=True, expires_delta=timedelta(minutes=5))
 
