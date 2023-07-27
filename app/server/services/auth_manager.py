@@ -15,6 +15,7 @@ from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, template_util, token_util
 from app.server.vendor.email import send_email
+from app.server.vendor.sms import send_sms
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
@@ -198,8 +199,7 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
 
     # Creating the phone OTP data.
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
-    # @todo Make this random.
-    otp = '1234'
+
     otp_data = {
         'country_code': request.country_code,
         'phone': request.phone,
@@ -214,7 +214,7 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     # Create the new phone OTP in the database.
     await core_service.create_one(Collections.PHONE_OTP_COLLECTION, otp_data)
 
-    # await send_sms(request.country_code + request.phone, f'{otp} is your Trumio mobile verification OTP. Thank you for registering.')
+    await send_sms(request.country_code + request.phone, f'{otp} is your mobile verification code for Trumio. Thank you for registering. (Valid for 5 minutes)')
 
     return {'message': f'OTP sent to ({request.country_code}) {request.phone}', 'checkpoint': existing_user['checkpoint']}
 
