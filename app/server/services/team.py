@@ -4,52 +4,103 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models import team_info as team_models
-from app.server.services import validators_helper
+from app.server.services import talent_onboarding, team_member, validators_helper
 from app.server.static import localization
 from app.server.static.collections import Collections
 
 
 async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Creates a team with the given parameters.
+
+    Args:
+        params (team_models.TeamInfoCreateRequest): The parameters for creating the team.
+        _token (dict[str, Any]): The authentication token.
+
+    Returns:
+        dict[str, Any]: The created team.
+
+    Raises:
+        validators_helper.ValidationException: If the model metadata fails validation.
+        talent_onboarding.TalentException: If getting the talent fails.
+
+    TODO:
+        There is no metadata for the services field in mongo yet.
+    """
     params = params.dict(exclude_none=True)
 
     # TODO - there is no metadata for services field in mongo yet
     await validators_helper.validate_model_metadata(params)
-
-    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': _token['user_id']})
-    if not talent_exists:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
+    await talent_onboarding.get_talent(_token['user_id'], validate_only=True)
 
     params['created_by'] = _token['user_id']
     params = team_models.TeamInfoCreateDB(**params).dict(exclude_none=True)
     team = await core_service.create_one(Collections.TEAM_INFO, data=params)
+
+    # add creator as a team member
+    await team_member.add_team_member(_token['user_id'], team['_id'])
     return team
 
 
 async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[str, Any]) -> dict[str, Any]:
-    # TODO - who can update team - any team member can.
+    """
+    Update team information.
+
+    Args:
+        params (team_models.TeamInfoUpdateRequest): The updated team information.
+        _token (dict[str, Any]): The user token.
+
+    Returns:
+        dict[str, Any]: The updated team information.
+
+    """
     params = params.dict(exclude_none=True, by_alias=True)
     team_id = params['_id']
     del params['_id']
 
     await validators_helper.validate_model_metadata(params)
-
-    team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': team_id})
-    if not team:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
+    await get_team(team_id, validate_only=True)
 
     team = await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': params})
+    # TODO - validate user availability
     return team
 
 
-async def get_team(team_id: str) -> dict[str, Any]:
+async def get_team(team_id: str, validate_only=False) -> Optional[dict[str, Any]]:
+    """
+    Retrieves team information based on the provided team ID.
+
+    Parameters:
+        team_id (str): The ID of the team to retrieve information for.
+        validate_only (bool, optional): If True, the function will only validate the existence of the team without returning the team information. Defaults to False.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the team information.
+
+    Raises:
+        HTTPException: Raised if the team does not exist.
+    """
     team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': team_id})
     if not team:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
 
+    if validate_only:
+        return None
     return team
 
 
 async def get_all_teams_paginated(page: int, page_size: int, search_query: Optional[str]) -> dict[str, Any]:
+    """
+    Retrieves all teams in a paginated manner based on the specified parameters.
+
+    Parameters:
+        page (int): The page number to retrieve.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the teams by name.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the paginated team data.
+    """
     if search_query:
         search_filter = {'$match': {'name': {'$regex': search_query, '$options': 'i'}}}
 
@@ -58,10 +109,47 @@ async def get_all_teams_paginated(page: int, page_size: int, search_query: Optio
     return data
 
 
-async def delete_team(team_id: str):
-    # TODO - who can delete? - functionality not in this milestone
-    team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': team_id})
-    if not team:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
+async def get_teams_by_talent(talent_id: str, page: int, page_size: int, search_query: Optional[str]) -> dict[str, Any]:
+    """
+    Retrieves all teams in a paginated manner based on the specified parameters.
 
+    Parameters:
+        page (int): The page number to retrieve.
+        page_size (int): The number of items per page.
+        search_query (Optional[str]): An optional search query to filter the teams by name.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the paginated team data.
+    """
+    pipelines: list[dict[str, Any]] = []
+    if search_query:
+        search_filter = {'$match': {'name': {'$regex': search_query, '$options': 'i'}}}
+        pipelines.append(search_filter)
+
+    filter_dict = {'$match': {'user_id': talent_id}}
+
+    team_details_lookup = {'$lookup': {'from': 'team_info', 'let': {'team_id': '$team_id'}, 'pipeline': [{'$match': {'$expr': {'$eq': ['$_id', '$$team_id']}}}], 'as': 'team_details'}}
+
+    unwind_team_details = {'$unwind': '$team_details'}
+    replace_root_stage = {'$replaceRoot': {'newRoot': '$team_details'}}
+
+    pipelines.extend([filter_dict, team_details_lookup, unwind_team_details, replace_root_stage])
+
+    data = await core_service.query_read(Collections.TEAM_MEMBERS, aggregate=pipelines, page=page, page_size=page_size, paging_data=True)
+
+    return data
+
+
+async def delete_team(team_id: str):
+    """
+    Deletes a team with the given team ID.
+
+    Args:
+        team_id (str): The ID of the team to be deleted.
+
+    Returns:
+        None
+    """
+    # TODO - who can delete? - functionality not in this milestone
+    await get_team(team_id, validate_only=True)
     await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': {'is_deleted': True}})

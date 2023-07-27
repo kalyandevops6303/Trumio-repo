@@ -29,6 +29,7 @@ from app.server.routes.satic_role import router as ROLES_ROUTER
 from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
 from app.server.routes.team import router as TEAM_ROUTER
+from app.server.routes.team_member import router as TEAM_MEMBER_ROUTER
 from app.server.routes.timezone import router as TIMEZONE_ROUTER
 from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
@@ -48,6 +49,7 @@ app.include_router(FORGOT_PASSWORD_ROUTER, tags=['Forgot Password Flow'], prefix
 app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding Flow'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding Flow'], prefix='/api/v1')
 app.include_router(TEAM_ROUTER, tags=['Team'], prefix='/api/v1')
+app.include_router(TEAM_MEMBER_ROUTER, tags=['Team Member'], prefix='/api/v1')
 app.include_router(FCM_ROUTER, tags=['FCM Flow'], prefix='/api/v1')
 app.include_router(LOCATION_DATA_ROUTER, tags=['Location Data'], prefix='/api/v1/static')
 app.include_router(LANGUAGE_DATA_ROUTER, tags=['Language Data'], prefix='/api/v1/static')

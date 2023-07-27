@@ -1,10 +1,12 @@
 from typing import Optional
 
-from pydantic import Field, constr
+from fastapi import HTTPException, status
+from pydantic import Field, constr, validator
 
+from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdate
-from app.server.static.enums import TeamMemberStatus
+from app.server.static import enums, localization
 
 
 class TeamInfoCreateRequest(BaseModel):
@@ -49,18 +51,41 @@ class TeamInfoCreateDB(BaseModel):
 
 
 class TeamMemberInviteRequest(BaseModel):
-    user_id: str
+    user_id: Optional[str] = ''
     team_id: str
     message: str
+    email: Optional[EmailStr]
+    redirect_url: str
+
+    @validator('user_id', 'email')
+    def validate_user_id_or_email(cls, value, values):
+        # at least and only one of the two params allowed
+        exception = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ID_OR_EMAIL)
+        if not value and not values.get('email'):
+            raise exception
+        if value and values.get('email'):
+            raise exception
+        return value
 
 
 class TeamMemberDB(BaseModel):
     user_id: str
     team_id: str
-    status: list[TeamMemberStatus] = Field(..., min_items=1)
+    is_deleted = False
 
 
-class TeamMemberUpdateRequest(BaseModel):
-    user_id: str
-    team_id: str
-    status: list[TeamMemberStatus] = Field(..., min_items=1)
+class DeepLinkToken(BaseModel):
+    token: str
+
+
+class TeamMemberUpdateInvite(BaseModel):
+    token: str
+    status: enums.InvitationStatus
+    user_id: Optional[str]
+
+    @validator('status')
+    def validate_status(cls, value):
+        allowed_values = {enums.InvitationStatus.ACCEPTED, enums.InvitationStatus.DECLINED, enums.InvitationStatus.VISITED}
+        if value not in allowed_values:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_STATUS)
+        return value

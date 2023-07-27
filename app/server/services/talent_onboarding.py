@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
@@ -430,14 +430,10 @@ def count_empty_fields(dictionary: dict[str, Any], current_key: str = '') -> tup
     return total_fields, empty_fields
 
 
-async def get_talent(talent_id: str) -> dict[str, Any]:
-    """
-    Asynchronously gets a talent by its ID.
-
-    Args:
-        talent_id (str): The ID of the talent to be retrieved.
-
-    Returns:
-        dict[str, Any]: A dictionary containing the talent's information.
-    """
-    return await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': talent_id})
+async def get_talent(talent_id: str, validate_only=False) -> Optional[dict[str, Any]]:
+    talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': talent_id})
+    if not talent:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
+    if validate_only:
+        return None
+    return talent

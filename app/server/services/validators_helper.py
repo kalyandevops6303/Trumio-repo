@@ -1,4 +1,5 @@
-from typing import Any
+from collections.abc import Awaitable
+from typing import Any, Callable
 
 from fastapi import HTTPException, status
 
@@ -56,7 +57,7 @@ async def check_languages(languages: list[str]):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND + ', '.join(language_result))
 
 
-async def check_expertise(expertise: dict[str, Any]):
+async def check_expertise(expertise: dict[str, Any]) -> None:
     """
     Checks the validity of expertise dictionary by validating its skills and tools.
 
@@ -84,7 +85,7 @@ async def check_expertise(expertise: dict[str, Any]):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND + ', '.join(tools_result))
 
 
-async def check_education_details(educations: list[EducationInstitute]):
+async def check_education_details(educations: list[EducationInstitute]) -> None:
     """
     Validates a list of education institutes and degrees to ensure that they exist in the database.
 
@@ -112,7 +113,7 @@ async def check_education_details(educations: list[EducationInstitute]):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND + ', '.join(degree_result))
 
 
-async def check_role(role: str):
+async def check_role(role: str) -> None:
     """
     An asynchronous function that checks if a given role is valid.
 
@@ -130,7 +131,7 @@ async def check_role(role: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_ROLE_NOT_FOUND)
 
 
-async def check_currency(currency: str):
+async def check_currency(currency: str) -> None:
     """
     Asynchronously checks if a given currency is valid by verifying its ID.
 
@@ -169,66 +170,46 @@ async def check_if_id_is_valid(ids: list[str], collection: str) -> list[str]:
     return [item['_id'] for item in result if item['_id'] not in ids]
 
 
-async def check_timezone(timezone):
+async def check_timezone(timezone) -> None:
     timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'abbreviation': timezone})
     if not timezone_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TIMEZONE_NOT_FOUND)
 
 
-async def check_metadata_breakup2(params_dict: dict[str, Any]):
-    if params_dict.get('expertise'):
-        await check_expertise(params_dict['expertise'])
+async def check_services(services) -> None:
+    services_result = await check_if_id_is_valid(services, Collections.SERVICES)
 
-    if params_dict.get('educational_institute'):
-        await check_education_details(params_dict['educational_institute'])
-
-    if params_dict.get('role'):
-        await check_role(params_dict['role'])
-
-    if params_dict.get('currency_preference'):
-        await check_currency(params_dict['currency_preference'])
-
-    if params_dict.get('languages_supported'):
-        languages = params_dict['languages_supported']
-        await check_languages(languages)
-
-    if params_dict.get('timezone'):
-        await check_timezone(params_dict['timezone'])
-
-
-async def check_metadata_breakup1(params_dict: dict[str, Any]):
-    if params_dict.get('current_residency'):
-        country = params_dict['current_residency'].get('country')
-        state = params_dict['current_residency'].get('state')
-        city = params_dict['current_residency'].get('city')
-        await check_residency(country, state, city)
-
-    if params_dict.get('languages_read') or params_dict.get('languages_speak') or params_dict.get('languages_write'):
-        languages = params_dict.get('languages_read', [])
-        if params_dict.get('languages_write'):
-            languages += params_dict['languages_write']
-
-        if params_dict.get('languages_speak'):
-            languages += params_dict['languages_speak']
-
-        await check_languages(languages)
-
-
-async def check_metadata_breakup3(params_dict: dict[str, Any]):
-    expertise = {}
-    if params_dict.get('skills'):
-        expertise['skills'] = params_dict['skills']
-    if params_dict.get('tools'):
-        expertise['tools'] = params_dict['tools']
-    if expertise:
-        await check_expertise(expertise)
-
-    if params_dict.get('services'):
-        print('todo')
+    if services_result:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SERVICE_NOT_FOUND + ', '.join(services_result))
 
 
 async def validate_model_metadata(params_dict: dict[str, Any]):
-    # TODO - refactor this function
-    await check_metadata_breakup1(params_dict)
-    await check_metadata_breakup2(params_dict)
-    await check_metadata_breakup3(params_dict)
+    country = params_dict.get('current_residency', {}).get('country')
+    state = params_dict.get('current_residency', {}).get('state')
+    city = params_dict.get('current_residency', {}).get('city')
+    if all([country, state, city]):
+        await check_residency(country, state, city)
+
+    languages = params_dict.get('languages_read', []) + params_dict.get('languages_write', []) + params_dict.get('languages_speak', [])
+    await check_languages(languages)
+
+    # Define the types for the check functions.
+    CheckFunction = Callable[[Any], Awaitable[None]]
+
+    fields_to_check: list[tuple[str, CheckFunction]] = [
+        ('expertise', check_expertise),
+        ('educational_institute', check_education_details),
+        ('role', check_role),
+        ('currency_preference', check_currency),
+        ('languages_supported', check_languages),
+        ('timezone', check_timezone),
+        ('services', check_services),
+    ]
+
+    for field, check_func in fields_to_check:
+        if params_dict.get(field):
+            await check_func(params_dict[field])
+
+    expertise = {'skills': params_dict.get('skills'), 'tools': params_dict.get('tools')}
+    if any(expertise.values()):
+        await check_expertise(expertise)

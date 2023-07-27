@@ -3,9 +3,6 @@ from typing import Any, Optional
 from fastapi import HTTPException, status
 from firebase_admin import messaging
 
-import app.server.database.core_data as core_service
-from app.server.models.fcm import NotificationDB
-from app.server.static.collections import Collections
 from app.server.vendor.client import firebase_client
 
 
@@ -127,7 +124,7 @@ def get_message(custom_payload: dict[str, Any], title: str, message: str, topic:
     )
 
 
-async def send(custom_payload: dict[str, Any], title: str, message: str, topic: str = None, device_token: str = None):
+async def send(title: str, message: str, topic: str = None, device_token: str = None, custom_payload: Optional[dict[str, Any]] = None):
     """
     Sends a notification message to a device or topic using Firebase Cloud Messaging service.
 
@@ -146,11 +143,6 @@ async def send(custom_payload: dict[str, Any], title: str, message: str, topic: 
 
     if not custom_payload:
         custom_payload = {}
-
-    notification_data = {'title': title, 'message': message, 'topic': f'a{topic}', 'custom_payload': custom_payload}
-    notification_data = NotificationDB(**notification_data)
-
-    await core_service.create_one(Collections.NOTIFICATIONS, notification_data)
 
     push_message = get_message(custom_payload, title, message, topic, device_token)
 

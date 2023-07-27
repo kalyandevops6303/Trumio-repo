@@ -85,6 +85,23 @@
 
     .bottom-margin {
       margin-bottom: 35px;
+      font-size: 8px
+    }
+
+    .btn-container {
+      margin: 30px 0 8px 0;
+    }
+
+    .btn {
+      display: inline-block;
+      background-color: #007bff;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 4px;
+      text-decoration: none;
+      font-family: "Montserrat", sans-serif;
+      font-size: 18px;
+      font-weight: bold;
     }
   </style>
 </head>
@@ -95,14 +112,14 @@
     <section class="details-container">
       <h1>Team Invite</h1>
       <p>Dear User,</p>
-      <p>You were invited by {{invited_by}} to join {{team}}. Click below to accept</p>
-      <div class="otp-container">
-        <p class="otp">{{invite_link}}</p>
+      <p>You were invited by {{invited_by}} to join {{team}}. Click below to view</p>
+      <div class="btn-container">
+        <a class="btn" href="{{ invite_link }}" target="_blank">View Invite</a>
       </div>
-      <p class="warning-text">Valid for 5 Minutes only</p>
+      <p class="warning-text">Valid for 1 day</p>
       <h4 class="bottom-margin">
         This is an automated message, please do not reply. If you do not
-        wish to join the team, request this verification code, please ignore this email. Your privacy
+        wish to join the team,please ignore this email. Your privacy
         is important to us. We will never share your information without your
         consent.
       </h4>
