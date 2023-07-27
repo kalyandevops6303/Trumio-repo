@@ -47,6 +47,7 @@ TALENT_INFO_FIELDS = {
 
 CLIENT_INFO_FIELDS = {
     'company_tagline': 1,
+    'company_logo': 1,
     'educational_institute': {'institution': EDUCATION_DATA_FIELDS, 'education': EDUCATION_DATA_FIELDS},
     'company_name': 1,
     'title': 1,

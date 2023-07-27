@@ -77,3 +77,8 @@ class UserUpdateDB(BaseModel):
     phone_verified: Optional[bool]
     checkpoint: Optional[Checkpoint]
     is_deleted: Optional[bool]
+
+
+class ResetPasswordRequest(BaseModel):
+    current_password: str
+    new_password: str
