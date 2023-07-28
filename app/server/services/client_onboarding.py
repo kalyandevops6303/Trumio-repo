@@ -93,7 +93,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
             avail = (False, availability_data)  # False means create is false i.e. we need to update on the database
         else:
             availability_data = UsersAvailabilityCreateDB(user_id=user_id, **client_data['availability']).dict(exclude_none=True)
-            availability_data['entity'] = enums.AvailabilityEnityType.CLIENT
+            availability_data['entity'] = enums.ProfileType.CLIENT
             avail = (True, availability_data)  # True means create is true i.e. we need to create on the database
         del client_data['availability']
 
@@ -257,7 +257,6 @@ async def check_if_id_is_valid(ids: list[str], collection: str) -> list[str]:
 
 
 async def check_all_ids(params: ClientInfoUpdateRequest):
-
     """
     Asynchronously checks all the given parameters for validity.
 
