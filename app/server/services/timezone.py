@@ -58,7 +58,7 @@ async def create_timezone_batch(params: list[TimezoneCreateRequest]):
 
 
 async def get_all_timezone() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.TIMEZONES, data_filter={}, options=constants.TIMEZONE_DATA_FIELDS, sort={'name': 1})
+    return await core_service.read_many(Collections.TIMEZONES, data_filter={'is_deleted': False}, options=constants.TIMEZONE_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_timezone_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:

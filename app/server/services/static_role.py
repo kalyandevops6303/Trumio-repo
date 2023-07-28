@@ -60,7 +60,7 @@ async def create_talent_role_batch(params: list[CreateRoleRequest]):
 
 
 async def get_all_talent_roles() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.TALENT_ROLES, data_filter={}, options=constants.ROLE_DATA_FIELDS, sort={'name': 1})
+    return await core_service.read_many(Collections.TALENT_ROLES, data_filter={'is_deleted': False}, options=constants.ROLE_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_talent_roles_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:

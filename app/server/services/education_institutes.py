@@ -74,7 +74,7 @@ async def get_all_education_institutes() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing education institute documents.
     """
-    return await core_service.read_many(Collections.EDUCATION_INSTITUTES, data_filter={}, options=constants.EDUCATION_DATA_FIELDS, sort={'name': 1})
+    return await core_service.read_many(Collections.EDUCATION_INSTITUTES, data_filter={'is_deleted': False}, options=constants.EDUCATION_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_education_institutes_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -194,7 +194,7 @@ async def get_all_education() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing education documents.
     """
-    return await core_service.read_many(Collections.EDUCATION, data_filter={}, options=constants.EDUCATION_DATA_FIELDS, sort={'name': 1})
+    return await core_service.read_many(Collections.EDUCATION, data_filter={'is_deleted': False}, options=constants.EDUCATION_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_education_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:

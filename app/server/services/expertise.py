@@ -78,7 +78,7 @@ async def get_all_skills() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing skill documents.
     """
-    return await core_service.read_many(Collections.SKILLS, data_filter={}, options=constants.EXPERTISE_DATA_FIELDS, sort={'name': 1})
+    return await core_service.read_many(Collections.SKILLS, data_filter={'is_deleted': False}, options=constants.EXPERTISE_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_skills_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -198,7 +198,7 @@ async def get_all_tools() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing tool documents.
     """
-    return await core_service.read_many(Collections.TOOLS, data_filter={}, options=constants.EXPERTISE_DATA_FIELDS, sort={'name': 1})
+    return await core_service.read_many(Collections.TOOLS, data_filter={'is_deleted': False}, options=constants.EXPERTISE_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_tools_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -317,7 +317,7 @@ async def get_all_certificates() -> list[dict[str, Any]]:
     Returns:
         A dictionary containing certificate documents.
     """
-    return await core_service.read_many(Collections.CERTIFICATES, data_filter={}, sort={'name': 1}, options=constants.EXPERTISE_DATA_FIELDS)
+    return await core_service.read_many(Collections.CERTIFICATES, data_filter={'is_deleted': False}, sort={'name': 1}, options=constants.EXPERTISE_DATA_FIELDS)
 
 
 async def get_all_certificates_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
