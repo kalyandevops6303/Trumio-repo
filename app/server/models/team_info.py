@@ -1,0 +1,91 @@
+from typing import Optional
+
+from fastapi import HTTPException, status
+from pydantic import Field, constr, validator
+
+from app.server.models.custom_types import EmailStr
+from app.server.models.generic import BaseModel
+from app.server.models.users_availability import UsersAvailabilityUpdate
+from app.server.static import enums, localization
+
+
+class TeamInfoCreateRequest(BaseModel):
+    name: str
+    team_logo: str = ''
+    tagline: str
+    introduction: str
+    services: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
+    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
+    tools: list[str]
+    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
+    timezone: str
+    availability: UsersAvailabilityUpdate
+
+
+class TeamInfoUpdateRequest(BaseModel):
+    id: str = Field(..., alias='_id')
+    name: Optional[str]
+    team_logo: Optional[str] = ''
+    tagline: Optional[str]
+    introduction: Optional[str]
+    services: Optional[list[constr(min_length=24, max_length=24)]]
+    languages_supported: Optional[list[constr(min_length=24, max_length=24)]]
+    tools: Optional[list[constr(min_length=24, max_length=24)]]
+    skills: Optional[list[constr(min_length=24, max_length=24)]]
+    timezone: Optional[str]
+    availability: Optional[UsersAvailabilityUpdate]
+
+
+class TeamInfoCreateDB(BaseModel):
+    name: str
+    team_logo: str
+    tagline: str
+    introduction: str
+    services: list[str]
+    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
+    tools: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
+    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
+    timezone: str
+    availability: UsersAvailabilityUpdate
+    created_by: str
+
+
+class TeamMemberInviteRequest(BaseModel):
+    user_id: Optional[str] = ''
+    team_id: str
+    message: str
+    email: Optional[EmailStr]
+    redirect_url: str
+
+    @validator('user_id', 'email')
+    def validate_user_id_or_email(cls, value, values):
+        # at least and only one of the two params allowed
+        exception = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ID_OR_EMAIL)
+        if not value and not values.get('email'):
+            raise exception
+        if value and values.get('email'):
+            raise exception
+        return value
+
+
+class TeamMemberDB(BaseModel):
+    user_id: str
+    team_id: str
+    is_deleted = False
+
+
+class DeepLinkToken(BaseModel):
+    token: str
+
+
+class TeamMemberUpdateInvite(BaseModel):
+    token: str
+    status: enums.InvitationStatus
+    user_id: Optional[str]
+
+    @validator('status')
+    def validate_status(cls, value):
+        allowed_values = {enums.InvitationStatus.ACCEPTED, enums.InvitationStatus.DECLINED, enums.InvitationStatus.VISITED}
+        if value not in allowed_values:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_STATUS)
+        return value

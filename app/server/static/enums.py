@@ -1,5 +1,9 @@
 from enum import Enum
 
+from fastapi import HTTPException, status
+
+from app.server.static import localization
+
 
 class TokenType(str, Enum):
     BEARER = 'bearer'
@@ -59,7 +63,7 @@ class CompanyStrength(int, Enum):
     MORE_THAN_THOUSAND = 1001
 
 
-class InvitationStatus(str, Enum):
+class UserStatus(str, Enum):
     REGISTERED = 'REGISTERED'
     UNREGISTERED = 'UNREGISTERED'
 
@@ -69,7 +73,39 @@ class InvitationType(str, Enum):
     TEAM = 'TEAM'
 
 
-class AvailabilityEnityType(str, Enum):
+class InvitationStatus(str, Enum):
+    PENDING = 'PENDING'
+    VISITED = 'VISITED'  # remove visited
+    VIEW_ONLY = 'VIEW_ONLY'
+    ACCEPTED = 'ACCEPTED'
+    DECLINED = 'DECLINED'
+
+
+class ProfileType(str, Enum):
+    SUPER_ADMIN = 'SUPER_ADMIN'
     TALENT = 'TALENT'
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
+
+
+class TeamMemberStatusChange(str, Enum):
+    PENDING = [InvitationStatus.VISITED]
+    VISITED = [InvitationStatus.ACCEPTED, InvitationStatus.DECLINED]
+    VIEW_ONLY = None
+    ACCEPTED = None
+    DECLINED = None
+
+    @classmethod
+    def get_allowed_changes(cls, current_status: str) -> list[str]:
+        try:
+            current_status_enum = cls[current_status.upper()]
+            return current_status_enum.value
+        except KeyError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_STATUS) from exc
+
+
+class NotificationPriority(str, Enum):
+    PRIORITY_1 = 'PRIORITY_1'
+    PRIORITY_2 = 'PRIORITY_2'
+    PRIORITY_3 = 'PRIORITY_3'
+    PRIORITY_4 = 'PRIORITY_4'
