@@ -77,7 +77,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                 await core_service.update_many(
                     collection_name=Collections.INVITATIONS,
                     data_filter={'user_id': email},
-                    update={'$set': {'user_id': existing_user['_id'], 'user_status': enums.InvitationStatus.REGISTERED.value}},
+                    update={'$set': {'user_id': existing_user['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
                     session=session,
                 )
 
