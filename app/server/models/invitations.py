@@ -1,6 +1,6 @@
-from typing import Union
+from typing import Optional, Union
 
-from pydantic import EmailStr
+from pydantic import EmailStr, Field
 
 from app.server.models.generic import BaseModel
 from app.server.static import enums
@@ -18,3 +18,27 @@ class InvitationCreateDB(BaseModel):
     invitation_type: enums.InvitationType
     invited_by: str
     invited_for: InvitationIds
+
+
+class InvitedBy(BaseModel):
+    type: enums.ProfileType
+    id: str = Field(..., alias='_id')
+    user_id: Optional[str] = ''
+
+
+class InviteeId(BaseModel):
+    type: enums.ProfileType
+    id: str = Field(alias='_id', default='')
+
+
+class TeamInvitationCreateDB(BaseModel):
+    user_status: enums.UserStatus
+    invite_status: enums.InvitationStatus
+    invitation_type: enums.InvitationType
+    invited_by: InvitedBy
+    invited_for: InvitationIds
+    invitee: InviteeId
+    invite_message: str
+    # expires_at: int
+    redirect_url: str
+    # token: str
