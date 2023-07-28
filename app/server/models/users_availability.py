@@ -3,7 +3,7 @@ from typing import Optional
 from pydantic import Field
 
 from app.server.models.generic import BaseModel
-from app.server.static.enums import AvailabilityEnityType, Weekdays, Weekends
+from app.server.static.enums import ProfileType, Weekdays, Weekends
 
 
 class WeekDaysAvailability(BaseModel):
@@ -32,7 +32,7 @@ class UsersAvailabilityUpdate(BaseModel):
 
 class UsersAvailabilityCreateDB(BaseModel):
     user_id: str
-    entity: AvailabilityEnityType = AvailabilityEnityType.TALENT
+    entity: ProfileType = ProfileType.TALENT
     timezone: str
     weekdays_avl: WeekDaysAvailability = {}
     weekends_avl: WeekEndAvailability = {}
