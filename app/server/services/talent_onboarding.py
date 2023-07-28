@@ -8,6 +8,7 @@ from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
+from app.server.vendor import storage
 
 
 async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str, Any]) -> dict[str, Any]:
@@ -26,16 +27,24 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
     """
     user_id = token['user_id']
     talent_data = params.dict(exclude_none=True)
-    talent_data['user_id'] = user_id
-    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
-    if not user_details or user_details['is_deleted']:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ID_TOKEN_INVALID)
+    talent_details = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
-    talent_info = TalentInfoCreateDB(**talent_data).dict()
+    update_user = False
+    if params.image_uri:
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        talent_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
+    if talent_details:
+        talent_info = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
+    else:
+        talent_data['user_id'] = user_id
+        talent_info = TalentInfoCreateDB(**talent_data).dict()
+        update_user = True
+
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            talent_info = await core_service.update_one(collection_name=Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_info}, upsert=True, session=session)
-            user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
+            talent_info = await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_info}, upsert=True, session=session)
+            if update_user:
+                user_update = await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
     return {'message': 'Talent account created successfully'}
 
 
@@ -64,6 +73,9 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
 
     await check_all_ids(params)
+    if params.image_uri:
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        talent_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
     change_availability = False
     if params.availability:
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
@@ -156,7 +168,8 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
-    return user_details[0] if user_details else {}
+    user_details = user_details[0] if user_details else {}
+    return user_details
 
 
 async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
@@ -189,7 +202,7 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
                 'availability.is_deleted': 0,
                 'projects_listed_count': 0,
                 'rating': 0,
-                'project_worked_on_count': 0,
+                'projects_worked_on_count': 0,
             }
         },
     ]
@@ -405,7 +418,7 @@ async def check_all_ids(params: TalentInfoUpdateRequest):
         await check_currency(params.currency_preference)
 
 
-def count_empty_fields(dictionary: dict[str, Any], current_key: str = '') -> tuple[int, list[str]]:
+def count_empty_fields(dictionary: dict[str, Any]) -> tuple[int, list[str]]:
     """
     Count the number of empty fields in a dictionary.
 
@@ -420,12 +433,17 @@ def count_empty_fields(dictionary: dict[str, Any], current_key: str = '') -> tup
     empty_fields = []
 
     for key, value in dictionary.items():
-        print(key)
         total_fields += 1
-        field_key = f'{current_key}.{key}' if current_key else key
 
-        if value == '' or value == [] or value is None or value == {}:
-            empty_fields.append(field_key)
+        if key in ['expertise', 'project_area_of_interest'] and value['skills'] == []:
+            empty_fields.append(key)
+            continue
+        if key in ['current_residency', 'office_address'] and value['country'] == '':
+            empty_fields.append(key)
+            continue
+
+        if value == '' or value == [] or value is None or value == {} or value == 0:
+            empty_fields.append(key)
 
     return total_fields, empty_fields
 

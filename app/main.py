@@ -22,6 +22,7 @@ from app.server.routes.currency import router as CURRENCY_ROUTER
 from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE_ROUTER
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
 from app.server.routes.fcm import fcm_router as FCM_ROUTER
+from app.server.routes.file_upload import router as FILE_UPLOAD_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
@@ -46,6 +47,7 @@ app.include_router(SIGN_UP_ROUTER, tags=['Sign Up Flow'], prefix='/api/v1')
 app.include_router(SIGN_IN_ROUTER, tags=['Sign In Flow'], prefix='/api/v1')
 app.include_router(SOCIAL_AUTH_ROUTER, tags=['Social Sign Up / Sign In Flow'], prefix='/api/v1')
 app.include_router(FORGOT_PASSWORD_ROUTER, tags=['Forgot Password Flow'], prefix='/api/v1')
+app.include_router(FILE_UPLOAD_ROUTER, tags=['File Upload'], prefix='/api/v1')
 app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding Flow'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding Flow'], prefix='/api/v1')
 app.include_router(TEAM_ROUTER, tags=['Team'], prefix='/api/v1')

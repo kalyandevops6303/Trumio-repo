@@ -6,7 +6,7 @@ from app.server.middlewares.headers import get_user_agent
 from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.otp_models import PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateRequest
-from app.server.models.users import EmailCreateRequest, EmailVerifyRequest
+from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest
 from app.server.services import auth_manager
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
@@ -165,5 +165,21 @@ async def forgot_password_change(
     """
 
     data = await auth_manager.fp_change_handler(request, token_data)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@forgot_password_router.post('/user/reset-password', summary="Resets the user's password")
+async def reset_password(request: Annotated[ResetPasswordRequest, Body()], token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Handles the POST request to reset the user's password.
+
+    ### Args:
+    - **request**: Annotated instance representing the request body.
+    ### Returns:
+    - A dictionary containing the updated status and data (if any).
+    """
+
+    data = await auth_manager.reset_password(request, token_data)
 
     return {'status': 'SUCCESS', 'data': data}

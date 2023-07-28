@@ -9,6 +9,7 @@ from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
+from app.server.vendor import storage
 
 
 async def create_client_account(params: ClientInfoCreateRequest, token=dict[str, Any]) -> dict[str, Any]:
@@ -27,16 +28,24 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
     """
     user_id = token['user_id']
     client_data = params.dict(exclude_none=True)
-    client_data['user_id'] = user_id
-    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
-    if not user_details or user_details['is_deleted']:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ID_TOKEN_INVALID)
+    client_details = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
-    client_info = ClientInfoCreateDB(**client_data).dict()
+    update_user = False
+    if params.image_uri:
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        client_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
+    if client_details:
+        client_info = ClientInfoUpdateDB(**client_data).dict(exclude_none=True)
+    else:
+        client_data['user_id'] = user_id
+        client_info = ClientInfoCreateDB(**client_data).dict()
+        update_user = True
+
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            client_info = await core_service.update_one(collection_name=Collections.CLIENT_INFO, data_filter={'user_id': user_id}, update={'$set': client_info}, upsert=True, session=session)
-            user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
+            client_info = await core_service.update_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id}, update={'$set': client_info}, upsert=True, session=session)
+            if update_user:
+                user_update = await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
     return {'message': 'Client account created successfully'}
 
 
@@ -65,6 +74,13 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
 
     await check_all_ids(params)
+    if params.company_logo:
+        await storage.verify_blob(params.company_logo, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        client_data['company_logo'] = await storage.generate_download_url(params.company_logo, False)
+
+    if params.image_uri:
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        client_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
 
     change_availability = False
     if params.availability:
@@ -77,6 +93,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
             avail = (False, availability_data)  # False means create is false i.e. we need to update on the database
         else:
             availability_data = UsersAvailabilityCreateDB(user_id=user_id, **client_data['availability']).dict(exclude_none=True)
+            availability_data['entity'] = 'CLIENT'
             avail = (True, availability_data)  # True means create is true i.e. we need to create on the database
         del client_data['availability']
 

@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 from pydantic import Field, constr, validator
 
 from app.server.models.generic import BaseModel
-from app.server.models.users_availability import UsersAvailabilityUpdateDB
+from app.server.models.users_availability import UsersAvailabilityUpdate
 
 
 class CurrentResidency(BaseModel):
@@ -89,7 +89,7 @@ class TalentInfoUpdateRequest(BaseModel):
     hourly_rate: Optional[float]
     work_experience: Optional[int]
     social_links: Optional[list[SocialLinks]]
-    availability: Optional[UsersAvailabilityUpdateDB]
+    availability: Optional[UsersAvailabilityUpdate]
     rating: Optional[float]
     projects_worked_on_count: Optional[int]
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)

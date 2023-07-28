@@ -10,11 +10,12 @@ from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeReques
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
-from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, UserCreateDB, UserUpdateDB
+from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserUpdateDB
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, template_util, token_util
 from app.server.vendor.email import send_email
+from app.server.vendor.sms import send_sms
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
@@ -188,13 +189,17 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     # Invalidating the previously created OTP for the user, if found.
     existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': existing_user['_id'], 'is_used': False})
     if existing_otp:
+
+        # Wait for at least 60 seconds to generate a new OTP.
+        if existing_otp['created_at'] + 60000 > date_utils.get_current_timestamp():
+            raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_GENERATED_OTP_WAIT_PERIOD)
+
         existing_otp['is_used'] = True
         await core_service.update_one(Collections.PHONE_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
     # Creating the phone OTP data.
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
-    # @audit change the otp to random later
-    otp = '1234'
+
     otp_data = {
         'country_code': request.country_code,
         'phone': request.phone,
@@ -208,6 +213,11 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
 
     # Create the new phone OTP in the database.
     await core_service.create_one(Collections.PHONE_OTP_COLLECTION, otp_data)
+
+    try:
+        await send_sms(request.country_code + request.phone, f'{otp} is your mobile verification code for Trumio. Thank you for registering. (Valid for 5 minutes)')
+    except Exception as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, localization.EXCEPTION_PHONE_NOT_IN_USE) from exc
 
     return {'message': f'OTP sent to ({request.country_code}) {request.phone}', 'checkpoint': existing_user['checkpoint']}
 
@@ -553,3 +563,31 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                 action = 'updated'
 
     return f'The password has been {action}'
+
+
+async def reset_password(request: ResetPasswordRequest, token_data: dict[str, Any]):
+    """
+    A handler function that resets the password for a user.
+
+    Args:
+        request: The ResetPasswordRequest model.
+        token_data: A dictionary containing token details.
+    Returns:
+        A string indicating whether the password was reset or not.
+    """
+
+    existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']})
+    if not existing_passport:
+        raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
+
+    # Check the password received from the user input and compare it with the one stored in the passport collection
+    password_utils.check_password(request.current_password, existing_passport['password'], reset=True)
+
+    new_password = crypto_utils.sha256(request.new_password)
+
+    if existing_passport['password'] == new_password:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_SAME_NEW_PASSWORD)
+
+    await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']}, update={'$set': {'password': new_password}})
+
+    return 'Password reset successful!'

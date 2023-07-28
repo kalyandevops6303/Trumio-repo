@@ -33,6 +33,7 @@ class ClientInfoUpdateRequest(BaseModel):
     last_name: Optional[constr(min_length=3, max_length=25)]
     image_uri: Optional[str]
     company_name: Optional[str]
+    company_logo: Optional[str]
     educational_institute: Optional[list[EducationInstituteRequest]]
     title: Optional[str]
     company_tagline: Optional[str]
@@ -52,6 +53,7 @@ class ClientInfoCreateDB(BaseModel):
     first_name: str
     last_name: str
     image_uri: str = ''  # optional string
+    company_logo: str = ''
     company_name: str = ''
     educational_institute: list[EducationInstitute] = []
     title: str = ''
@@ -71,6 +73,7 @@ class ClientInfoUpdateDB(BaseModel):
     last_name: Optional[str]
     image_uri: Optional[str]
     company_name: Optional[str]
+    company_logo: Optional[str]
     educational_institute: Optional[list[EducationInstitute]]
     title: Optional[str]
     company_tagline: Optional[str]
