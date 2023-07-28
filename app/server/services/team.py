@@ -117,7 +117,7 @@ async def get_teams_by_talent(talent_id: str, page: int, page_size: int, search_
         page (int): The page number to retrieve.
         page_size (int): The number of items per page.
         search_query (Optional[str]): An optional search query to filter the teams by name.
-
+        talent_id (str): The ID of the talent.
     Returns:
         dict[str, Any]: A dictionary containing the paginated team data.
     """

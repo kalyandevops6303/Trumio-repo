@@ -23,7 +23,7 @@ class InvitationCreateDB(BaseModel):
 class InvitedBy(BaseModel):
     type: enums.ProfileType
     id: str = Field(..., alias='_id')
-    user_id: Optional[str]
+    user_id: Optional[str] = ''
 
 
 class InviteeId(BaseModel):
@@ -37,8 +37,8 @@ class TeamInvitationCreateDB(BaseModel):
     invitation_type: enums.InvitationType
     invited_by: InvitedBy
     invited_for: InvitationIds
-    invitee_id: InviteeId
+    invitee: InviteeId
     invite_message: str
     # expires_at: int
     redirect_url: str
-    token: str
+    # token: str

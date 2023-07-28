@@ -75,7 +75,7 @@ class InvitationType(str, Enum):
 
 class InvitationStatus(str, Enum):
     PENDING = 'PENDING'
-    VISITED = 'VISITED'
+    VISITED = 'VISITED'  # remove visited
     VIEW_ONLY = 'VIEW_ONLY'
     ACCEPTED = 'ACCEPTED'
     DECLINED = 'DECLINED'
