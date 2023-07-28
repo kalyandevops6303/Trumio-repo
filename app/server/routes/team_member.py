@@ -10,19 +10,19 @@ from app.server.utils.token_util import JWTAuthUser
 router = APIRouter()
 
 
-@router.post('/team/invite_member', summary='Invite a member')
+@router.post('/team/invite-member', summary='Invite a member')
 async def add_team_member(invite_request: team_models.TeamMemberInviteRequest, _token=Depends(JWTAuthUser([Role.TALENT])), team_profile_id: str = None):
     await team_member.invite_team_member(invite_request, _token, team_profile_id)
     return {'status': 'SUCCESS'}
 
 
-@router.post('/team/invite_member/update_invite', summary='Validate deep link')
+@router.post('/team/invite-member/update-invite', summary='Validate deep link')
 async def visited_invite_link(update_request: team_models.TeamMemberUpdateInvite, _token: Optional[str] = Depends(JWTAuthUser([Role.TALENT]))):
     await team_member.update_invite(update_request, _token)
     return {'status': 'SUCCESS'}
 
 
-@router.delete('/team/delete_member', summary='Update a member')
+@router.delete('/team/delete-member', summary='Update a member')
 async def delete_member(update_team_member: team_models.TeamMemberDB, _token=Depends(JWTAuthUser([Role.TALENT]))):
     await team_member.delete_member(update_team_member, _token)
     return {'status': 'SUCCESS'}
