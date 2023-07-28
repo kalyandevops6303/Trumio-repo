@@ -216,7 +216,10 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     # Create the new phone OTP in the database.
     await core_service.create_one(Collections.PHONE_OTP_COLLECTION, otp_data)
 
-    # await send_sms(request.country_code + request.phone, f'{otp} is your mobile verification code for Trumio. Thank you for registering. (Valid for 5 minutes)')
+    # try:
+    #     await send_sms(request.country_code + request.phone, f'{otp} is your mobile verification code for Trumio. Thank you for registering. (Valid for 5 minutes)')
+    # except Exception as exc:
+    #     raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, localization.EXCEPTION_PHONE_NOT_IN_USE) from exc
 
     return {'message': f'OTP sent to ({request.country_code}) {request.phone}', 'checkpoint': existing_user['checkpoint']}
 
