@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trumio</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Raleway:wght@400;500&display=swap");
+
+    .container {
+      width: 500px;
+      margin: 0 auto;
+      text-align: center;
+      padding: 40px 0;
+    }
+
+    h1 {
+      font-family: "Raleway", sans-serif;
+      font-style: normal;
+      font-weight: 500;
+      font-size: 32px;
+      line-height: 36px;
+      letter-spacing: 0.4px;
+      color: #212121;
+      margin: 0 0 8px 0;
+    }
+
+    h4 {
+      font-family: "Raleway", sans-serif;
+      font-style: normal;
+      font-weight: 400;
+      font-size: 20px;
+      line-height: 26px;
+      letter-spacing: 0.4px;
+      color: #212121;
+      margin: 0;
+    }
+
+    .otp-container {
+      background: #eeeeee;
+      padding: 12px 42px;
+      width: fit-content;
+      margin: 30px 0 8px 0;
+    }
+
+    .otp {
+      font-family: "Montserrat", sans-serif;
+      font-style: normal;
+      font-weight: 500;
+      font-size: 32px;
+      line-height: 36px;
+      letter-spacing: 10px;
+      color: #212121;
+      margin: 0;
+    }
+
+    .warning-text {
+      font-family: "Raleway";
+      font-style: normal;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 26px;
+      letter-spacing: 0.4px;
+      color: #ea5455;
+      margin: 0 0 30px 0;
+    }
+
+    .team-text {
+      font-family: "Raleway";
+      font-style: normal;
+      font-weight: 400;
+      font-size: 16px;
+      line-height: 18px;
+      letter-spacing: 0.4px;
+      color: #212121;
+      margin: 8px 0 0 0;
+    }
+
+    .details-container {
+      text-align: left;
+      margin-top: 30px;
+    }
+
+    .bottom-margin {
+      margin-bottom: 35px;
+      font-size: 8px
+    }
+
+    .btn-container {
+      margin: 30px 0 8px 0;
+    }
+
+    .btn {
+      display: inline-block;
+      background-color: #007bff;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 4px;
+      text-decoration: none;
+      font-family: "Montserrat", sans-serif;
+      font-size: 18px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <img src="https://trumiodev.blob.core.windows.net/trumio-public/assets/trumio_logo.png" alt="logo" width="250" />
+    <section class="details-container">
+      <h1>Team Invite</h1>
+      <p>Dear User,</p>
+      <p>You were invited by {{invited_by}} to join {{team}}. Click below to view</p>
+      <div class="btn-container">
+        <a class="btn" href="{{ invite_link }}" target="_blank">View Invite</a>
+      </div>
+      <p class="warning-text">Valid for 1 day</p>
+      <h4 class="bottom-margin">
+        This is an automated message, please do not reply. If you do not
+        wish to join the team,please ignore this email. Your privacy
+        is important to us. We will never share your information without your
+        consent.
+      </h4>
+      <h4>Thank you,</h4>
+      <p class="team-text">Team Trumio</p>
+    </section>
+  </div>
+</body>
+
+</html>

@@ -333,7 +333,6 @@ async def query_read(collection_name: str, aggregate: list[dict[str, Any]], page
         result = await collection.aggregate(aggregate).to_list(None)
         return result[0]
     aggregate += [{'$skip': skip}, {'$limit': page_size}]
-
     return await collection.aggregate(aggregate).to_list(None)
 
 

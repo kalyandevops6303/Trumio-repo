@@ -40,7 +40,7 @@ async def send_email(recipients: list[EmailStr], subject: str, body: str, is_htm
     Returns:
         A dictionary with a message indicating whether the email was sent successfully or not.
     """
-
+    print('inside send email!')
     mail_html = None
     mail_txt = None
 
@@ -55,5 +55,5 @@ async def send_email(recipients: list[EmailStr], subject: str, body: str, is_htm
     # NOTE: Suppressing the exception when an email fails.
     with contextlib.suppress(Exception):
         email_client.send(message)
-
+    print('Email sent')
     return {'message': 'Successfully sent email'}

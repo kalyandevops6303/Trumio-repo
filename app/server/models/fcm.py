@@ -1,6 +1,7 @@
 from typing import Optional
 
 from app.server.models.generic import BaseModel
+from app.server.static import enums
 
 
 class SubscribeTopic(BaseModel):
@@ -40,6 +41,7 @@ class Notification(BaseModel):
 
 
 class NotificationDB(BaseModel):
+    priority: enums.NotificationPriority
     title: str
     message: str
     topic: str
