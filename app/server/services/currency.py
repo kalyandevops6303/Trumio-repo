@@ -59,7 +59,7 @@ async def create_currency_batch(params: list[CurrencyCreateRequest]):
 
 
 async def get_all_currency() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.CURRENCY, data_filter={}, sort={'name': 1}, options=constants.CURRENCY_DATA_FIELDS)
+    return await core_service.read_many(Collections.CURRENCY, data_filter={'is_deleted': False}, sort={'name': 1}, options=constants.CURRENCY_DATA_FIELDS)
 
 
 async def get_all_currency_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:

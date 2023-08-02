@@ -59,7 +59,7 @@ async def create_area_batch(params: list[ProjectAreaCreateRequest]):
 
 
 async def get_all_area() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.PROJECT_AREA, data_filter={}, sort={'name': 1}, options=constants.PROJECT_AREA_FIELDS)
+    return await core_service.read_many(Collections.PROJECT_AREA, data_filter={'is_deleted': False}, sort={'name': 1}, options=constants.PROJECT_AREA_FIELDS)
 
 
 async def get_all_area_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:

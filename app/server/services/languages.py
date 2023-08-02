@@ -59,7 +59,7 @@ async def create_language_batch(params: list[LanguageCreateRequest]):
 
 
 async def get_all_language() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.LANGUAGES, data_filter={}, options=constants.LANGUAGES_DATA_FIELDS, sort={'name': 1})
+    return await core_service.read_many(Collections.LANGUAGES, data_filter={'is_deleted': False}, options=constants.LANGUAGES_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_language_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:

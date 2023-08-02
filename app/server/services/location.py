@@ -80,7 +80,7 @@ async def get_all_countries() -> list[dict[str, Any]]:
     Returns:
         A list of dictionaries, where each dictionary represents a country.
     """
-    return await core_service.read_many(Collections.COUNTRIES, data_filter={}, options=constants.COUNTRIES_DATA_FIELDS, sort={'name': 1})
+    return await core_service.read_many(Collections.COUNTRIES, data_filter={'is_deleted': False}, options=constants.COUNTRIES_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_countries_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -238,7 +238,7 @@ async def get_all_states_of_a_country(country_id: str) -> list[dict[str, Any]]:
         list[dict[str, Any]]: A list of dictionaries containing information
             about each state, including the state ID, name, and any other relevant details.
     """
-    return await core_service.read_many(Collections.STATES, data_filter={'country_id': country_id}, options=constants.STATE_DATA_FIELDS, sort={'name': 1})
+    return await core_service.read_many(Collections.STATES, data_filter={'country_id': country_id, 'is_deleted': False}, options=constants.STATE_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_states_of_a_country_paginated(country_id: str, page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -394,7 +394,7 @@ async def get_all_cities_of_a_state(state_id: str) -> list[dict[str, Any]]:
     Returns:
         list[dict[str, Any]]: A list of dictionaries containing all the cities that belong to the given state ID.
     """
-    return await core_service.read_many(Collections.CITIES, data_filter={'state_id': state_id}, options=constants.CITIES_DATA_FIELDS, sort={'name': 1})
+    return await core_service.read_many(Collections.CITIES, data_filter={'state_id': state_id, 'is_deleted': False}, options=constants.CITIES_DATA_FIELDS, sort={'name': 1})
 
 
 async def get_all_cities_of_a_state_paginated(state_id: str, page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
@@ -417,7 +417,7 @@ async def get_city_by_id(city_id: str) -> dict[str, Any]:
     Returns:
         A dictionary representing the city.
     """
-    return await core_service.read_one(Collections.CITIES, data_filter={'_id': city_id}, options=constants.CITIES_DATA_FIELDS)
+    return await core_service.read_one(Collections.CITIES, data_filter={'_id': city_id, 'is_deleted': False}, options=constants.CITIES_DATA_FIELDS)
 
 
 async def get_city_by_name(state_name: str, city_name: str) -> dict[str, Any]:
@@ -431,7 +431,7 @@ async def get_city_by_name(state_name: str, city_name: str) -> dict[str, Any]:
     Returns:
         A dictionary representing the city.
     """
-    return await core_service.read_one(Collections.CITIES, data_filter={'name': city_name, 'state_name': state_name}, options=constants.CITIES_DATA_FIELDS)
+    return await core_service.read_one(Collections.CITIES, data_filter={'name': city_name, 'state_name': state_name, 'is_deleted': False}, options=constants.CITIES_DATA_FIELDS)
 
 
 async def update_city(params: CityUpdateRequest) -> dict[str, Any]:

@@ -59,7 +59,7 @@ async def create_industry_batch(params: list[CompanyIndustryCreateRequest]):
 
 
 async def get_all_industry() -> list[dict[str, Any]]:
-    return await core_service.read_many(Collections.COMPANY_INDUSTRIES, data_filter={}, sort={'name': 1}, options=constants.INDUSTRY_DATA_FIELDS)
+    return await core_service.read_many(Collections.COMPANY_INDUSTRIES, data_filter={'is_deleted': False}, sort={'name': 1}, options=constants.INDUSTRY_DATA_FIELDS)
 
 
 async def get_all_industry_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:

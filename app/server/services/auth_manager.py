@@ -98,7 +98,7 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
             await core_service.update_many(
                 collection_name=Collections.INVITATIONS,
                 data_filter={'user_id': request.email},
-                update={'$set': {'user_id': user_created['_id'], 'user_status': enums.InvitationStatus.REGISTERED.value}},
+                update={'$set': {'user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
                 session=session,
             )
 
@@ -189,7 +189,6 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     # Invalidating the previously created OTP for the user, if found.
     existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': existing_user['_id'], 'is_used': False})
     if existing_otp:
-
         # Wait for at least 60 seconds to generate a new OTP.
         if existing_otp['created_at'] + 60000 > date_utils.get_current_timestamp():
             raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_GENERATED_OTP_WAIT_PERIOD)
@@ -486,7 +485,6 @@ async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_age
     # Indicates successful OTP verification
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-
             # Check if the OTP has expired or not
             if date_utils.has_expired(existing_otp['expiry']):
                 await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp}, session=session)
@@ -530,7 +528,6 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-
             # Check if the user exists with user_id from token.
             existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token_data['user_id'], 'is_deleted': False})
             if not existing_user:
