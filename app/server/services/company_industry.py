@@ -83,11 +83,12 @@ async def get_all_industry_paginated(page: int, page_size: int, search_query: Op
     return await core_service.query_read(collection_name=Collections.COMPANY_INDUSTRIES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_industry(params: CompanyIndustryUpdateRequest) -> dict[str, Any]:
+async def update_industry(industry_id: str, params: CompanyIndustryUpdateRequest) -> dict[str, Any]:
     """
     Updates a industry in the database.
 
     Args:
+        industry_id: A string representing the id of the industry to update.
         params: A `CompanyIndustryUpdateRequest` object containing the industry's information.
 
     Returns:
@@ -99,14 +100,14 @@ async def update_industry(params: CompanyIndustryUpdateRequest) -> dict[str, Any
 
     industry = params.dict(exclude_none=True)
 
-    industry_exists = await core_service.read_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': params.id})
+    industry_exists = await core_service.read_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': industry_id})
 
     if not industry_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_INDUSTRY_NOT_FOUND)
 
     industry = CompanyIndustryUpdateDB(name=params.name).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': params.id}, update={'$set': industry})
+    return await core_service.update_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': industry_id}, update={'$set': industry})
 
 
 async def delete_industry(industry_id: str):

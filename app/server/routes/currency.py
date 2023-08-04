@@ -34,9 +34,9 @@ async def get_currency_paginated(page: int = 1, page_size: int = 10, search_quer
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/currency/update', summary='Updates a currency')
-async def update_currency(params: CurrencyUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await currency.update_currency(params)
+@router.put('/currency/update/{currency_id}', summary='Updates a currency')
+async def update_currency(currency_id: str, params: CurrencyUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await currency.update_currency(currency_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 

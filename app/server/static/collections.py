@@ -27,6 +27,7 @@ class Collections:
     CURRENCY = 'currency'
     COMPANY_INDUSTRIES = 'company_industries'
     PROJECT_AREA = 'project_area'
+    TEAM_SERVICES = 'team_services'
     CERTIFICATES = 'certificates'
     INVITATIONS = 'invitations_test'
     TEAM_MEMBERS = 'team_members'

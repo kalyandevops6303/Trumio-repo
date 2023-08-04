@@ -34,9 +34,9 @@ async def get_all_skills_paginated(page: int = 1, page_size: int = 10, search_qu
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/skills/update', summary='Updates a skill')
-async def update_education_institute(params: SkillsUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await expertise.update_skill(params)
+@router.put('/skills/update/{skill_id}', summary='Updates a skill')
+async def update_education_institute(skill_id: str, params: SkillsUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await expertise.update_skill(skill_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -70,15 +70,15 @@ async def get_all_tools_paginated(page: int = 1, page_size: int = 10, search_que
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/tools/update', summary='Updates a tool')
-async def update_tools(params: ToolsUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await expertise.update_tool(params)
+@router.put('/tools/update/{tool_id}', summary='Updates a tool')
+async def update_tools(tool_id: str, params: ToolsUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await expertise.update_tool(tool_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.delete('/tools/delete/{tools_id}', summary='Deletes a tool')
-async def delete_tools(tools_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await expertise.delete_tool(tools_id)
+@router.delete('/tools/delete/{tool_id}', summary='Deletes a tool')
+async def delete_tools(tool_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await expertise.delete_tool(tool_id)
     return {'status': 'SUCCESS', 'data': data}
 
 
@@ -106,9 +106,9 @@ async def get_all_certificates_paginated(page: int = 1, page_size: int = 10, sea
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/certificates/update', summary='Updates a certificate')
-async def update_certificate(params: CertificateUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await expertise.update_certificate(params)
+@router.put('/certificates/update/{certificate_id}', summary='Updates a certificate')
+async def update_certificate(certificate_id: str, params: CertificateUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await expertise.update_certificate(certificate_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 

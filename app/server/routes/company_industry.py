@@ -34,9 +34,9 @@ async def get_all_industry_paginated(page: int = 1, page_size: int = 10, search_
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/company-industry/update', summary='Updates a company-industry')
-async def update_industry(params: CompanyIndustryUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await company_industry.update_industry(params)
+@router.put('/company-industry/update/{industry_id}', summary='Updates a company-industry')
+async def update_industry(industry_id: str, params: CompanyIndustryUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await company_industry.update_industry(industry_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 

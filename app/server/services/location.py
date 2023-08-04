@@ -129,11 +129,12 @@ async def get_country_by_name(country_name: str) -> dict[str, Any]:
     return await core_service.read_one(Collections.COUNTRIES, data_filter={'name': country_name}, options=constants.COUNTRIES_DATA_FIELDS)
 
 
-async def update_country(params: CountryUpdateRequest) -> dict[str, Any]:
+async def update_country(country_id: str, params: CountryUpdateRequest) -> dict[str, Any]:
     """
     Updates an existing country document in the database with the provided `params`.
 
     Args:
+        country_id (str): The unique identifier of the country to be updated.
         params (CountryUpdateRequest): An instance of `CountryUpdateRequest` containing the parameters to be updated.
 
     Returns:
@@ -142,7 +143,7 @@ async def update_country(params: CountryUpdateRequest) -> dict[str, Any]:
     Raises:
         HTTPException: If the country document with the given ID cannot be found in the database.
     """
-    country = await core_service.read_one(Collections.COUNTRIES, {'_id': params.id})
+    country = await core_service.read_one(Collections.COUNTRIES, {'_id': country_id})
 
     if not country:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
@@ -151,7 +152,7 @@ async def update_country(params: CountryUpdateRequest) -> dict[str, Any]:
     del to_update['id']
     country = CountryUpdateDB(**to_update).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.COUNTRIES, data_filter={'_id': params.id}, update={'$set': country})
+    return await core_service.update_one(Collections.COUNTRIES, data_filter={'_id': country_id}, update={'$set': country})
 
 
 async def delete_country(country_id: str):
@@ -278,17 +279,18 @@ async def get_state_by_name(state_name: str) -> dict[str, Any]:
     return await core_service.read_one(Collections.STATES, data_filter={'name': state_name}, options=constants.STATE_DATA_FIELDS)
 
 
-async def update_state(params: StateUpdateRequest) -> dict[str, Any]:
+async def update_state(state_id: str, params: StateUpdateRequest) -> dict[str, Any]:
     """
     Asynchronously updates a state in the database.
 
     Args:
+        state_id (str): The unique identifier of the state to be updated.
         params: The request parameters for updating the state.
 
     Returns:
         A dictionary containing the updated state.
     """
-    state = await core_service.read_one(Collections.STATES, {'_id': params.id})
+    state = await core_service.read_one(Collections.STATES, {'_id': state_id})
 
     if not state:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_STATE_NOT_FOUND)
@@ -297,7 +299,7 @@ async def update_state(params: StateUpdateRequest) -> dict[str, Any]:
     del to_update['id']
     state = StateUpdateDB(**to_update).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.STATES, data_filter={'_id': params.id}, update={'$set': state})
+    return await core_service.update_one(Collections.STATES, data_filter={'_id': state_id}, update={'$set': state})
 
 
 async def delete_state(state_id: str):
@@ -434,11 +436,12 @@ async def get_city_by_name(state_name: str, city_name: str) -> dict[str, Any]:
     return await core_service.read_one(Collections.CITIES, data_filter={'name': city_name, 'state_name': state_name, 'is_deleted': False}, options=constants.CITIES_DATA_FIELDS)
 
 
-async def update_city(params: CityUpdateRequest) -> dict[str, Any]:
+async def update_city(city_id: str, params: CityUpdateRequest) -> dict[str, Any]:
     """
     Asynchronously updates a city in the database.
 
     Args:
+        city_id (str): The unique identifier of the city to be updated.
         params (CityUpdateRequest): An instance of CityUpdateRequest model representing the city to be updated.
 
     Returns:
@@ -447,7 +450,7 @@ async def update_city(params: CityUpdateRequest) -> dict[str, Any]:
     Raises:
         HTTPException: If the city to be updated is not found.
     """
-    city = await core_service.read_one(Collections.CITIES, {'_id': params.id})
+    city = await core_service.read_one(Collections.CITIES, {'_id': city_id})
 
     if not city:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_CITY_NOT_FOUND)
@@ -455,7 +458,7 @@ async def update_city(params: CityUpdateRequest) -> dict[str, Any]:
     to_update = params.dict(exclude_none=True)
     city = CityUpdateDB(**to_update).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.CITIES, data_filter={'_id': params.id}, update={'$set': city})
+    return await core_service.update_one(Collections.CITIES, data_filter={'_id': city_id}, update={'$set': city})
 
 
 async def delete_city(city_id: str):

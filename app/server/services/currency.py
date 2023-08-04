@@ -87,11 +87,12 @@ async def get_all_currency_paginated(page: int, page_size: int, search_query: Op
     return await core_service.query_read(collection_name=Collections.CURRENCY, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_currency(params: CurrencyUpdateRequest) -> dict[str, Any]:
+async def update_currency(currency_id: str, params: CurrencyUpdateRequest) -> dict[str, Any]:
     """
     Updates a currency in the database.
 
     Args:
+        currency_id (str): A string representing the id of the currency to update.
         params: A `CurrencyUpdateRequest` object containing the currency's information.
 
     Returns:
@@ -103,7 +104,7 @@ async def update_currency(params: CurrencyUpdateRequest) -> dict[str, Any]:
 
     currency = params.dict(exclude_none=True)
 
-    currency_exists = await core_service.read_one(Collections.CURRENCY, data_filter={'_id': params.id})
+    currency_exists = await core_service.read_one(Collections.CURRENCY, data_filter={'_id': currency_id})
 
     if not currency_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CURRENCY_NOT_FOUND)
@@ -112,7 +113,7 @@ async def update_currency(params: CurrencyUpdateRequest) -> dict[str, Any]:
     del to_update['id']
     currency = CurrencyUpdateDB(**to_update).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.CURRENCY, data_filter={'_id': params.id}, update={'$set': currency})
+    return await core_service.update_one(Collections.CURRENCY, data_filter={'_id': currency_id}, update={'$set': currency})
 
 
 async def delete_currency(currency_id: str):

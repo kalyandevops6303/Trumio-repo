@@ -31,6 +31,7 @@ from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
 from app.server.routes.team import router as TEAM_ROUTER
 from app.server.routes.team_member import router as TEAM_MEMBER_ROUTER
+from app.server.routes.team_services import router as SERVICES_ROUTER
 from app.server.routes.timezone import router as TIMEZONE_ROUTER
 from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
@@ -62,6 +63,7 @@ app.include_router(CURRENCY_ROUTER, tags=['Currency Data'], prefix='/api/v1/stat
 app.include_router(COMPANY_INDUSTRY_ROUTER, tags=['Company Industry Data'], prefix='/api/v1/static')
 app.include_router(PROJECT_AREA_ROUTER, tags=['Project Area Data'], prefix='/api/v1/static')
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1/static')
+app.include_router(SERVICES_ROUTER, tags=['Team Services'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 
 

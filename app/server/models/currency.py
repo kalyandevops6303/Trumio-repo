@@ -11,7 +11,6 @@ class CurrencyCreateRequest(BaseModel):
 
 
 class CurrencyUpdateRequest(BaseModel):
-    id: str
     name: Optional[constr(min_length=3, max_length=50, strip_whitespace=True)]
     code: Optional[constr(min_length=3, max_length=10, strip_whitespace=True)]
 

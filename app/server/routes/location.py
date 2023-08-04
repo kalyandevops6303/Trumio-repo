@@ -51,9 +51,9 @@ async def get_country_by_name(country_name: str) -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/country', summary='Updates a country')
-async def update_country(params: CountryUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.update_country(params)
+@router.put('/country/{country_id}', summary='Updates a country')
+async def update_country(country_id: str, params: CountryUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await location.update_country(country_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -93,9 +93,9 @@ async def get_state_by_name(state_name: str) -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/state', summary='Updates a state')
-async def update_state(params: StateUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.update_state(params)
+@router.put('/state/{state_id}', summary='Updates a state')
+async def update_state(state_id: str, params: StateUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await location.update_state(state_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -135,9 +135,9 @@ async def get_city_by_name(city_name: str, state_name: str) -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/city', summary='Updates a city')
-async def update_city(params: CityUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.update_city(params)
+@router.put('/city/{city_id}', summary='Updates a city')
+async def update_city(city_id: str, params: CityUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await location.update_city(city_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 

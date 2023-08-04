@@ -8,7 +8,6 @@ class InstituteCreateRequest(BaseModel):
 
 
 class InstituteUpdateRequest(BaseModel):
-    id: str
     name: constr(min_length=3, max_length=250, strip_whitespace=True)
 
 
@@ -25,7 +24,6 @@ class EducationCreateRequest(BaseModel):
 
 
 class EducationUpdateRequest(BaseModel):
-    id: str
     name: constr(min_length=3, max_length=250, strip_whitespace=True)
 
 
