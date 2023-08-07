@@ -51,9 +51,9 @@ async def get_country_by_name(country_name: str) -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/country', summary='Updates a country')
-async def update_country(params: CountryUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.update_country(params)
+@router.put('/country/{country_id}', summary='Updates a country')
+async def update_country(country_id: str, params: CountryUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await location.update_country(country_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -87,15 +87,15 @@ async def get_all_states_of_a_country_paginated(country_id: str, page: int = 1, 
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/state-by-name/{state_name}', summary='Gets a state by its name')
-async def get_state_by_name(state_name: str) -> dict[str, Any]:
-    data = await location.get_state_by_name(state_name)
+@router.get('/state-by-name/{country_name}/{state_name}', summary='Gets a state by its name')
+async def get_state_by_name(country_name: str, state_name: str) -> dict[str, Any]:
+    data = await location.get_state_by_name(country_name, state_name)
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/state', summary='Updates a state')
-async def update_state(params: StateUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.update_state(params)
+@router.put('/state/{state_id}', summary='Updates a state')
+async def update_state(state_id: str, params: StateUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await location.update_state(state_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -129,15 +129,15 @@ async def get_all_cities_of_a_state_paginated(state_id: str, page: int = 1, page
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/city/{city_name}/{state_name}', summary='Gets a city by its country and state')
-async def get_city_by_name(city_name: str, state_name: str) -> dict[str, Any]:
-    data = await location.get_city_by_name(state_name, city_name)
+@router.get('/city/{country_name}/{state_name}/{city_name}', summary='Gets a city by its country and state')
+async def get_city_by_name(country_name: str, state_name: str, city_name: str) -> dict[str, Any]:
+    data = await location.get_city_by_name(country_name, state_name, city_name)
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/city', summary='Updates a city')
-async def update_city(params: CityUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await location.update_city(params)
+@router.put('/city/{city_id}', summary='Updates a city')
+async def update_city(city_id: str, params: CityUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await location.update_city(city_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 

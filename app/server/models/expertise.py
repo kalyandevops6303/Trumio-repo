@@ -8,7 +8,6 @@ class SkillsCreateRequest(BaseModel):
 
 
 class SkillsUpdateRequest(BaseModel):
-    id: str
     name: constr(min_length=3, max_length=70, strip_whitespace=True)
 
 
@@ -25,7 +24,6 @@ class ToolsCreateRequest(BaseModel):
 
 
 class ToolsUpdateRequest(BaseModel):
-    id: str
     name: constr(min_length=3, max_length=70, strip_whitespace=True)
 
 
@@ -42,7 +40,6 @@ class CertificateCreateRequest(BaseModel):
 
 
 class CertificateUpdateRequest(BaseModel):
-    id: str
     name: constr(min_length=3, max_length=120, strip_whitespace=True)
 
 

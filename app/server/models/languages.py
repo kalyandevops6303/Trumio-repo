@@ -8,7 +8,6 @@ class LanguageCreateRequest(BaseModel):
 
 
 class LanguageUpdateRequest(BaseModel):
-    id: str
     name: constr(min_length=3, max_length=50, strip_whitespace=True)
 
 
