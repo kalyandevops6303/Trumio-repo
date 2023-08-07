@@ -34,9 +34,9 @@ async def get_all_language_paginated(page: int = 1, page_size: int = 10, search_
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/language/update', summary='Updates a language')
-async def update_language(params: LanguageUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await languages.update_language(params)
+@router.put('/language/update/{language_id}', summary='Updates a language')
+async def update_language(language_id: str, params: LanguageUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await languages.update_language(language_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 

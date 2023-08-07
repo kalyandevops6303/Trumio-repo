@@ -98,11 +98,12 @@ async def get_all_education_institutes_paginated(page: int, page_size: int, sear
     return await core_service.query_read(collection_name=Collections.EDUCATION_INSTITUTES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_education_institute(params: InstituteUpdateRequest) -> dict[str, Any]:
+async def update_education_institute(institute_id: str, params: InstituteUpdateRequest) -> dict[str, Any]:
     """
     Updates an existing education institute in the database.
 
     Args:
+        institute_id: The id of the education institute to be updated.
         params: A `InstituteUpdateRequest` object containing the education institute's information.
 
     Returns:
@@ -112,14 +113,14 @@ async def update_education_institute(params: InstituteUpdateRequest) -> dict[str
         HTTPException: If the education institute does not exist.
     """
 
-    education_institute_exists = await core_service.read_one(Collections.EDUCATION_INSTITUTES, data_filter={'_id': params.id}, options={'_id': 1})
+    education_institute_exists = await core_service.read_one(Collections.EDUCATION_INSTITUTES, data_filter={'_id': institute_id}, options={'_id': 1})
 
     if not education_institute_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND)
 
     updated_education_institute = InstituteUpdateDB(name=params.name).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.EDUCATION_INSTITUTES, data_filter={'_id': params.id}, update={'$set': updated_education_institute})
+    return await core_service.update_one(Collections.EDUCATION_INSTITUTES, data_filter={'_id': institute_id}, update={'$set': updated_education_institute})
 
 
 async def delete_education_institute(institute_id: str):
@@ -218,11 +219,12 @@ async def get_all_education_paginated(page: int, page_size: int, search_query: O
     return await core_service.query_read(collection_name=Collections.EDUCATION, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_education(params: EducationUpdateRequest) -> dict[str, Any]:
+async def update_education(education_id: str, params: EducationUpdateRequest) -> dict[str, Any]:
     """
     Updates an existing education  in the database.
 
     Args:
+        education_id: The id of the education to be updated.
         params: A `EducationUpdateRequest` object containing the education's information.
 
     Returns:
@@ -232,14 +234,14 @@ async def update_education(params: EducationUpdateRequest) -> dict[str, Any]:
         HTTPException: If the education  does not exist.
     """
 
-    education_exists = await core_service.read_one(Collections.EDUCATION, data_filter={'_id': params.id}, options={'_id': 1})
+    education_exists = await core_service.read_one(Collections.EDUCATION, data_filter={'_id': education_id}, options={'_id': 1})
 
     if not education_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND)
 
     updated_education = EducationUpdateDB(degree=params.degree).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.EDUCATION, data_filter={'_id': params.id}, update={'$set': updated_education})
+    return await core_service.update_one(Collections.EDUCATION, data_filter={'_id': education_id}, update={'$set': updated_education})
 
 
 async def delete_education(education_id: str):

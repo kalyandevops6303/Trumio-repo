@@ -33,9 +33,9 @@ async def get_all_talent_roles_paginated(page: int = 1, page_size: int = 10, sea
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/talent-role', summary='Updates a talent role')
-async def update_talent_role(params: UpdateRoleRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await static_role.update_talent_role(params)
+@router.put('/talent-role/{role_id}', summary='Updates a talent role')
+async def update_talent_role(role_id: str, params: UpdateRoleRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await static_role.update_talent_role(role_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 

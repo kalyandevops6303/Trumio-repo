@@ -102,11 +102,12 @@ async def get_all_skills_paginated(page: int, page_size: int, search_query: Opti
     return await core_service.query_read(collection_name=Collections.SKILLS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_skill(params: SkillsUpdateRequest) -> dict[str, Any]:
+async def update_skill(skill_id: str, params: SkillsUpdateRequest) -> dict[str, Any]:
     """
     Updates an existing skill in the database.
 
     Args:
+        skill_id: The id of the skill to be updated.
         params: A `SkillsUpdateRequest` object containing the skill's information.
 
     Returns:
@@ -116,14 +117,14 @@ async def update_skill(params: SkillsUpdateRequest) -> dict[str, Any]:
         HTTPException: If the skill does not exist.
     """
 
-    skills_exists = await core_service.read_one(Collections.SKILLS, data_filter={'_id': params.id}, options={'_id': 1})
+    skills_exists = await core_service.read_one(Collections.SKILLS, data_filter={'_id': skill_id}, options={'_id': 1})
 
     if not skills_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SKILL_NOT_FOUND)
 
     updated_skill = SkillsUpdateDB(name=params.name).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.SKILLS, data_filter={'_id': params.id}, update={'$set': updated_skill})
+    return await core_service.update_one(Collections.SKILLS, data_filter={'_id': skill_id}, update={'$set': updated_skill})
 
 
 async def delete_skill(skill_id: str):
@@ -221,11 +222,12 @@ async def get_all_tools_paginated(page: int, page_size: int, search_query: Optio
     return await core_service.query_read(collection_name=Collections.TOOLS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_tool(params: ToolsUpdateRequest) -> dict[str, Any]:
+async def update_tool(tool_id: str, params: ToolsUpdateRequest) -> dict[str, Any]:
     """
     Updates an existing tool  in the database.
 
     Args:
+        tool_id: The id of the tool to be updated.
         params: A `ToolsUpdateRequest` object containing the tool's information.
 
     Returns:
@@ -235,14 +237,14 @@ async def update_tool(params: ToolsUpdateRequest) -> dict[str, Any]:
         HTTPException: If the tool  does not exist.
     """
 
-    tool_exists = await core_service.read_one(Collections.TOOLS, data_filter={'_id': params.id}, options={'_id': 1})
+    tool_exists = await core_service.read_one(Collections.TOOLS, data_filter={'_id': tool_id}, options={'_id': 1})
 
     if not tool_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND)
 
     updated_tool = ToolsUpdateDB(name=params.name).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.TOOLS, data_filter={'_id': params.id}, update={'$set': updated_tool})
+    return await core_service.update_one(Collections.TOOLS, data_filter={'_id': tool_id}, update={'$set': updated_tool})
 
 
 async def delete_tool(tool_id: str):
@@ -340,11 +342,12 @@ async def get_all_certificates_paginated(page: int, page_size: int, search_query
     return await core_service.query_read(collection_name=Collections.CERTIFICATES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_certificate(params: CertificateUpdateRequest) -> dict[str, Any]:
+async def update_certificate(certificate_id, params: CertificateUpdateRequest) -> dict[str, Any]:
     """
     Updates an existing certificate  in the database.
 
     Args:
+        certificate_id: The id of the certificate to be updated.
         params: A `CertificateUpdateRequest` object containing the certificate's information.
 
     Returns:
@@ -354,14 +357,14 @@ async def update_certificate(params: CertificateUpdateRequest) -> dict[str, Any]
         HTTPException: If the certificate  does not exist.
     """
 
-    certificate_exists = await core_service.read_one(Collections.CERTIFICATES, data_filter={'_id': params.id}, options={'_id': 1})
+    certificate_exists = await core_service.read_one(Collections.CERTIFICATES, data_filter={'_id': certificate_id}, options={'_id': 1})
 
     if not certificate_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CERTIFICATE_NOT_FOUND)
 
     updated_certificate = CertificateUpdateDB(name=params.name).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.CERTIFICATES, data_filter={'_id': params.id}, update={'$set': updated_certificate})
+    return await core_service.update_one(Collections.CERTIFICATES, data_filter={'_id': certificate_id}, update={'$set': updated_certificate})
 
 
 async def delete_certificate(certificate_id: str):

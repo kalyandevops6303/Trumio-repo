@@ -81,11 +81,12 @@ async def get_all_timezone_paginated(page: int, page_size: int, search_query: Op
     return await core_service.query_read(collection_name=Collections.TIMEZONES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_timezone(params: TimezoneUpdateRequest) -> dict[str, Any]:
+async def update_timezone(timezone_id: str, params: TimezoneUpdateRequest) -> dict[str, Any]:
     """
     Updates a timezone in the database.
 
     Args:
+        timezone_id: A string representing the id of the timezone to update.
         params: A `TimezoneUpdateRequest` object containing the timezone's information.
 
     Returns:
@@ -97,12 +98,11 @@ async def update_timezone(params: TimezoneUpdateRequest) -> dict[str, Any]:
 
     timezone = params.dict(exclude_none=True)
 
-    timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'_id': params.id})
+    timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'_id': timezone_id})
 
     if not timezone_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TIMEZONE_NOT_FOUND)
 
-    del timezone['id']
     timezone = TimezoneUpdateDB(**timezone).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.TIMEZONES, data_filter={'_id': params.id}, update={'$set': timezone})

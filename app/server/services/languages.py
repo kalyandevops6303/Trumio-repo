@@ -82,11 +82,12 @@ async def get_all_language_paginated(page: int, page_size: int, search_query: Op
     return await core_service.query_read(collection_name=Collections.LANGUAGES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_language(params: LanguageUpdateRequest) -> dict[str, Any]:
+async def update_language(language_id: str, params: LanguageUpdateRequest) -> dict[str, Any]:
     """
     Updates a language in the database.
 
     Args:
+        language_id (str): A string representing the id of the language to update.
         params: A `LanguageUpdateRequest` object containing the language's information.
 
     Returns:
@@ -98,14 +99,14 @@ async def update_language(params: LanguageUpdateRequest) -> dict[str, Any]:
 
     language = params.dict(exclude_none=True)
 
-    language_exists = await core_service.read_one(Collections.LANGUAGES, data_filter={'_id': params.id})
+    language_exists = await core_service.read_one(Collections.LANGUAGES, data_filter={'_id': language_id})
 
     if not language_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND)
 
     language = LanguageUpdateDB(name=params.name).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.LANGUAGES, data_filter={'_id': params.id}, update={'$set': language})
+    return await core_service.update_one(Collections.LANGUAGES, data_filter={'_id': language_id}, update={'$set': language})
 
 
 async def delete_language(language_id: str):
