@@ -285,7 +285,7 @@ async def get_state_by_name(country_name: str, state_name: str) -> dict[str, Any
     ]
 
     result = await core_service.query_read(collection_name=Collections.STATES, aggregate=aggregate_query)
-    return result[0]
+    return result[0] if result else {}
 
 
 async def update_state(state_id: str, params: StateUpdateRequest) -> dict[str, Any]:
@@ -446,14 +446,14 @@ async def get_city_by_name(country_name: str, state_name: str, city_name: str) -
     aggregate_query: list[dict[str, Any]] = [
         {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'country'}},
         {'$unwind': {'path': '$country', 'preserveNullAndEmptyArrays': True}},
-        {'$lookup': {'from': Collections.STATES, 'localField': 'state_id', 'foreignField': '_id', 'as': 'country'}},
+        {'$lookup': {'from': Collections.STATES, 'localField': 'state_id', 'foreignField': '_id', 'as': 'state'}},
         {'$unwind': {'path': '$state', 'preserveNullAndEmptyArrays': True}},
         {'$match': {'$and': [{'country.name': country_name}, {'state.name': state_name}, {'name': city_name}]}},
         {'$project': constants.CITIES_DATA_FIELDS},
     ]
 
     result = await core_service.query_read(collection_name=Collections.CITIES, aggregate=aggregate_query)
-    return result[0]
+    return result[0] if result else {}
 
 
 async def update_city(city_id: str, params: CityUpdateRequest) -> dict[str, Any]:
