@@ -87,9 +87,9 @@ async def get_all_states_of_a_country_paginated(country_id: str, page: int = 1, 
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/state-by-name/{state_name}', summary='Gets a state by its name')
-async def get_state_by_name(state_name: str) -> dict[str, Any]:
-    data = await location.get_state_by_name(state_name)
+@router.get('/state-by-name/{country_name}/{state_name}', summary='Gets a state by its name')
+async def get_state_by_name(country_name: str, state_name: str) -> dict[str, Any]:
+    data = await location.get_state_by_name(country_name, state_name)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -129,9 +129,9 @@ async def get_all_cities_of_a_state_paginated(state_id: str, page: int = 1, page
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/city/{city_name}/{state_name}', summary='Gets a city by its country and state')
-async def get_city_by_name(city_name: str, state_name: str) -> dict[str, Any]:
-    data = await location.get_city_by_name(state_name, city_name)
+@router.get('/city/{country_name}/{state_name}/{city_name}', summary='Gets a city by its country and state')
+async def get_city_by_name(country_name: str, state_name: str, city_name: str) -> dict[str, Any]:
+    data = await location.get_city_by_name(country_name, state_name, city_name)
     return {'data': data, 'status': 'SUCCESS'}
 
 

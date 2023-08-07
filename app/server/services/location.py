@@ -266,17 +266,26 @@ async def get_state_by_id(state_id: str) -> dict[str, Any]:
     return await core_service.read_one(Collections.STATES, data_filter={'_id': state_id}, options=constants.STATE_DATA_FIELDS)
 
 
-async def get_state_by_name(state_name: str) -> dict[str, Any]:
+async def get_state_by_name(country_name: str, state_name: str) -> dict[str, Any]:
     """
     Retrieves a state from the database asynchronously.
 
     Args:
+        country_name (str): The name of the country.
         state_name (str): The name of the country to be retrieved.
 
     Returns:
         A dictionary representing the state.
     """
-    return await core_service.read_one(Collections.STATES, data_filter={'name': state_name}, options=constants.STATE_DATA_FIELDS)
+    aggregate_query: list[dict[str, Any]] = [
+        {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'country'}},
+        {'$unwind': {'path': '$country', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'$and': [{'country.name': country_name}, {'name': state_name}]}},
+        {'$project': constants.STATE_DATA_FIELDS},
+    ]
+
+    result = await core_service.query_read(collection_name=Collections.STATES, aggregate=aggregate_query)
+    return result[0]
 
 
 async def update_state(state_id: str, params: StateUpdateRequest) -> dict[str, Any]:
@@ -422,18 +431,29 @@ async def get_city_by_id(city_id: str) -> dict[str, Any]:
     return await core_service.read_one(Collections.CITIES, data_filter={'_id': city_id, 'is_deleted': False}, options=constants.CITIES_DATA_FIELDS)
 
 
-async def get_city_by_name(state_name: str, city_name: str) -> dict[str, Any]:
+async def get_city_by_name(country_name: str, state_name: str, city_name: str) -> dict[str, Any]:
     """
     Retrieves a city from the database asynchronously.
 
     Args:
+        country_name (str): The name of the country.
         city_name (str): The name of the city to be retrieved.
         state_name (str): The name of the state of the city to be retrieved.
 
     Returns:
         A dictionary representing the city.
     """
-    return await core_service.read_one(Collections.CITIES, data_filter={'name': city_name, 'state_name': state_name, 'is_deleted': False}, options=constants.CITIES_DATA_FIELDS)
+    aggregate_query: list[dict[str, Any]] = [
+        {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'country'}},
+        {'$unwind': {'path': '$country', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.STATES, 'localField': 'state_id', 'foreignField': '_id', 'as': 'country'}},
+        {'$unwind': {'path': '$state', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'$and': [{'country.name': country_name}, {'state.name': state_name}, {'name': city_name}]}},
+        {'$project': constants.CITIES_DATA_FIELDS},
+    ]
+
+    result = await core_service.query_read(collection_name=Collections.CITIES, aggregate=aggregate_query)
+    return result[0]
 
 
 async def update_city(city_id: str, params: CityUpdateRequest) -> dict[str, Any]:
