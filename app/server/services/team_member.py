@@ -12,7 +12,7 @@ from app.server.models.fcm import NotificationDB
 from app.server.services import talent_onboarding, users
 from app.server.static import localization
 from app.server.static.collections import Collections
-from app.server.static.enums import InvitationStatus, InvitationType, NotificationPriority, ProfileType, TeamMemberStatusChange, UserStatus
+from app.server.static.enums import Entity, InvitationStatus, InvitationType, NotificationPriority, TeamMemberStatusChange, UserStatus
 from app.server.utils import template_util, token_util
 from app.server.vendor.email import send_email
 from app.server.vendor.fcm import send as send_push_notification
@@ -144,24 +144,22 @@ async def get_invite_obj(invite_request: team_models.TeamMemberInviteRequest, _t
     # TODO - change _id to user_id and add team_id
     invited_by = {}
     if team_profile_id:
-        invited_by = {'type': ProfileType.TEAM, '_id': team_profile_id, 'user_id': _token['user_id']}
+        invited_by = {'entity': Entity.TEAM, 'team_id': team_profile_id, 'user_id': _token['user_id']}
     else:
-        invited_by = {'type': ProfileType.TALENT, '_id': _token['user_id']}
+        invited_by = {'entity': Entity.TALENT, 'user_id': _token['user_id']}
 
     user_status = UserStatus.UNREGISTERED if invite_request.email else UserStatus.REGISTERED
 
-    invitee = {'type': ProfileType.TALENT, '_id': invite_request.user_id if invite_request.user_id else ''}
+    invitee = {'entity': Entity.TALENT, 'user_id': invite_request.user_id if invite_request.user_id else ''}
 
     invite_obj = {
-        'invited_for': {'team_id': invite_request.team_id},
-        'invitation_type': InvitationType.TEAM,
+        'invited_for': {'team_id': invite_request.team_id, 'invitation_type': InvitationType.TEAM},
         'invited_by': invited_by,
         'user_status': user_status,
         'invitee': invitee,
         'invite_message': invite_request.message,
-        'invite_status': InvitationStatus.PENDING,
+        'invitation_status': InvitationStatus.PENDING,
         'redirect_url': invite_request.redirect_url,
-        # "token": str(uuid4()),
     }
     return invite_obj
 
@@ -226,13 +224,13 @@ async def validate_invite_data(invite_data, _token, update_request):
 
     if update_request.user_id:
         # if previously UNREGISTERED user registered, user_id needs to be updated in the invite_data
-        if not invite_data['invitee'].get('_id'):
-            invite_data['invitee']['_id'] = update_request.user_id
+        if not invite_data['invitee'].get('user_id'):
+            invite_data['invitee']['user_id'] = update_request.user_id
 
-    if invite_data['invitee'].get('_id'):
-        if invite_data['invitee']['_id'] != _token['user_id']:
+    if invite_data['invitee'].get('user_id'):
+        if invite_data['invitee']['user_id'] != _token['user_id']:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
-    if not invite_data['invitee'].get('_id') and update_request.status != InvitationStatus.VISITED:
+    if not invite_data['invitee'].get('user_id') and update_request.status != InvitationStatus.VISITED:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ID_REQUIRED)
 
     return invite_data
@@ -269,7 +267,7 @@ async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest
     await get_team_member(_token['user_id'], invite_request.team_id, validate_only=True, raise_exception=True, custom_exception=localization.EXCEPTION_ONLY_TEAM_MEMBER_ACCESS)
 
     invite_obj = await get_invite_obj(invite_request, _token, team_profile_id)
-    invite_obj = invitation_models.TeamInvitationCreateDB(**invite_obj)
+    invite_obj = invitation_models.InvitationCreateDB(**invite_obj)
 
     invite_obj = await core_service.create_one(Collections.INVITATIONS, invite_obj)
 
@@ -297,11 +295,11 @@ async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _tok
 
     invite_data = await validate_invite_data(invite_data, _token, update_request)
 
-    allow_statuses = TeamMemberStatusChange.get_allowed_changes(invite_data['invite_status'])
+    allow_statuses = TeamMemberStatusChange.get_allowed_changes(invite_data['invitation_status'])
     if update_request.status not in allow_statuses:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
 
-    update_obj = {'invite_status': update_request.status}
+    update_obj = {'invitation_status': update_request.status}
     if update_request.user_id:
         update_obj['invitee']['_id'] = update_request.user_id
 
@@ -310,7 +308,7 @@ async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _tok
     # leaving UNREGISTERED as user_status as it is as discussed
 
     if update_request.status == InvitationStatus.ACCEPTED:
-        await add_team_member(invite_data['invitee']['_id'], invite_data['invited_for']['team_id'])
+        await add_team_member(invite_data['invitee']['user_id'], invite_data['invited_for']['team_id'])
 
 
 async def delete_member(update_team_member: team_models.TeamMemberDB, _token):

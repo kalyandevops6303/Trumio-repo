@@ -1,44 +1,32 @@
-from typing import Optional, Union
-
-from pydantic import EmailStr, Field
+from typing import Optional
 
 from app.server.models.generic import BaseModel
 from app.server.static import enums
 
 
-class InvitationIds(BaseModel):
-    project_id: str = ''
-    team_id: str = ''
-
-
-class InvitationCreateDB(BaseModel):
-    user_id: Union[str, EmailStr]
-    user_type: enums.Role
-    user_status: enums.InvitationStatus
+class InvitedFor(BaseModel):
+    project_id: Optional[str] = ''
+    team_id: Optional[str] = ''
     invitation_type: enums.InvitationType
-    invited_by: str
-    invited_for: InvitationIds
 
 
 class InvitedBy(BaseModel):
-    type: enums.ProfileType
-    id: str = Field(..., alias='_id')
+    team_id: Optional[str] = ''
+    user_id: str
+    entity: enums.Entity
+
+
+class Invitee(BaseModel):
+    team_id: Optional[str] = ''
     user_id: Optional[str] = ''
+    entity: enums.Entity
 
 
-class InviteeId(BaseModel):
-    type: enums.ProfileType
-    id: str = Field(alias='_id', default='')
-
-
-class TeamInvitationCreateDB(BaseModel):
+class InvitationCreateDB(BaseModel):
     user_status: enums.UserStatus
-    invite_status: enums.InvitationStatus
-    invitation_type: enums.InvitationType
+    invitation_status: enums.InvitationStatus
     invited_by: InvitedBy
-    invited_for: InvitationIds
-    invitee: InviteeId
+    invited_for: InvitedFor
+    invitee: Invitee
     invite_message: str
-    # expires_at: int
     redirect_url: str
-    # token: str
