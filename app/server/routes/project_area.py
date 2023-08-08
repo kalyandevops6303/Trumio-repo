@@ -34,9 +34,9 @@ async def get_all_area_paginated(page: int = 1, page_size: int = 10, search_quer
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/project-area/update', summary='Updates a project-area')
-async def update_language(params: ProjectAreaUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await project_area.update_area(params)
+@router.put('/project-area/update/{area_id}', summary='Updates a project-area')
+async def update_language(area_id: str, params: ProjectAreaUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await project_area.update_area(area_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 

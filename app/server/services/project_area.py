@@ -82,11 +82,12 @@ async def get_all_area_paginated(page: int, page_size: int, search_query: Option
     return await core_service.query_read(collection_name=Collections.PROJECT_AREA, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_area(params: ProjectAreaUpdateRequest) -> dict[str, Any]:
+async def update_area(area_id: str, params: ProjectAreaUpdateRequest) -> dict[str, Any]:
     """
     Updates an area in the database.
 
     Args:
+        area_id: A string representing the id of the area to update.
         params: A `ProjectAreaUpdateRequest` object containing the area's information.
 
     Returns:
@@ -98,14 +99,14 @@ async def update_area(params: ProjectAreaUpdateRequest) -> dict[str, Any]:
 
     area = params.dict(exclude_none=True)
 
-    area_exists = await core_service.read_one(Collections.PROJECT_AREA, data_filter={'_id': params.id})
+    area_exists = await core_service.read_one(Collections.PROJECT_AREA, data_filter={'_id': area_id})
 
     if not area_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_AREA_NOT_FOUND)
 
     area = ProjectAreaUpdateDB(name=params.name).dict(exclude_none=True)
 
-    return await core_service.update_one(Collections.PROJECT_AREA, data_filter={'_id': params.id}, update={'$set': area})
+    return await core_service.update_one(Collections.PROJECT_AREA, data_filter={'_id': area_id}, update={'$set': area})
 
 
 async def delete_area(area_id: str):

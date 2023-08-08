@@ -34,9 +34,9 @@ async def get_all_education_institutes_paginated(page: int = 1, page_size: int =
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/institute/update', summary='Updates an institute')
-async def update_education_institute(params: InstituteUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await education_institutes.update_education_institute(params)
+@router.put('/institute/update/{institute_id}', summary='Updates an institute')
+async def update_education_institute(institute_id: str, params: InstituteUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await education_institutes.update_education_institute(institute_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -70,9 +70,9 @@ async def get_all_education_paginated(page: int = 1, page_size: int = 10, search
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/education/update', summary='Updates an education')
-async def update_education(params: EducationUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await education_institutes.update_education(params)
+@router.put('/education/update/{education_id}', summary='Updates an education')
+async def update_education(education_id: str, params: EducationUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await education_institutes.update_education(education_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 

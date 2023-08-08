@@ -83,11 +83,12 @@ async def get_all_talent_roles_paginated(page: int, page_size: int, search_query
     return await core_service.query_read(collection_name=Collections.TALENT_ROLES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def update_talent_role(params: UpdateRoleRequest) -> dict[str, Any]:
+async def update_talent_role(talent_role_id: str, params: UpdateRoleRequest) -> dict[str, Any]:
     """
     Updates a talent role in the database.
 
-    Args:
+    Args:]
+        talent_role_id: A string representing the id of the talent role to update.
         params: A `UpdateRoleRequest` object containing the talent role's information.
 
     Returns:
@@ -96,7 +97,7 @@ async def update_talent_role(params: UpdateRoleRequest) -> dict[str, Any]:
     Raises:
         HTTPException: If a talent role with the same name does not exist.
     """
-    talent_role_exists = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'name': params.name}, options={'_id': 1})
+    talent_role_exists = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': talent_role_id})
 
     if not talent_role_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_TALENT_ROLE_NOT_FOUND)
