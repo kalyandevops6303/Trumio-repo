@@ -88,6 +88,12 @@ class ProfileType(str, Enum):
     TEAM = 'TEAM'
 
 
+class Entity(str, Enum):
+    TALENT = 'TALENT'
+    CLIENT = 'CLIENT'
+    TEAM = 'TEAM'
+
+
 class TeamMemberStatusChange(str, Enum):
     PENDING = [InvitationStatus.VISITED]
     VISITED = [InvitationStatus.ACCEPTED, InvitationStatus.DECLINED]

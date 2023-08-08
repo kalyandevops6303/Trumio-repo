@@ -14,11 +14,10 @@ class TeamInfoCreateRequest(BaseModel):
     team_logo: str = ''
     tagline: str
     introduction: str
-    services: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    tools: list[str]
-    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    timezone: str
+    services: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    tools: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
     availability: UsersAvailabilityUpdate
 
 
@@ -28,11 +27,10 @@ class TeamInfoUpdateRequest(BaseModel):
     team_logo: Optional[str] = ''
     tagline: Optional[str]
     introduction: Optional[str]
-    services: Optional[list[constr(min_length=24, max_length=24)]]
-    languages_supported: Optional[list[constr(min_length=24, max_length=24)]]
-    tools: Optional[list[constr(min_length=24, max_length=24)]]
-    skills: Optional[list[constr(min_length=24, max_length=24)]]
-    timezone: Optional[str]
+    services: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
+    languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
+    tools: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
+    skills: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
     availability: Optional[UsersAvailabilityUpdate]
 
 
@@ -42,10 +40,9 @@ class TeamInfoCreateDB(BaseModel):
     tagline: str
     introduction: str
     services: list[str]
-    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    tools: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    timezone: str
+    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    tools: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
     availability: UsersAvailabilityUpdate
     created_by: str
 

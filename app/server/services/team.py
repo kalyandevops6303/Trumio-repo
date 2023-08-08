@@ -101,10 +101,11 @@ async def get_all_teams_paginated(page: int, page_size: int, search_query: Optio
     Returns:
         dict[str, Any]: A dictionary containing the paginated team data.
     """
+    aggregate = []
     if search_query:
         search_filter = {'$match': {'name': {'$regex': search_query, '$options': 'i'}}}
-
-    data = await core_service.query_read(Collections.TEAM_INFO, aggregate=[search_filter], page=page, page_size=page_size, paging_data=True)
+        aggregate = [search_filter]
+    data = await core_service.query_read(Collections.TEAM_INFO, aggregate=aggregate, page=page, page_size=page_size, paging_data=True)
 
     return data
 
