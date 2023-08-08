@@ -13,7 +13,6 @@ class TimezoneCreateRequest(BaseModel):
 
 
 class TimezoneUpdateRequest(BaseModel):
-    id: str
     name: Optional[constr(min_length=3, max_length=30, strip_whitespace=True)]
     offset: Optional[int]
     offset_name: Optional[constr(min_length=3, max_length=20, strip_whitespace=True)]

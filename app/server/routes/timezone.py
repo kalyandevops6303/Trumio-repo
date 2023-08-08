@@ -34,9 +34,9 @@ async def get_all_timezone_paginated(page: int = 1, page_size: int = 10, search_
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/timezone/update', summary='Updates a timezone')
-async def update_timezone(params: TimezoneUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    data = await timezone.update_timezone(params)
+@router.put('/timezone/update/{timezone_id}', summary='Updates a timezone')
+async def update_timezone(timezone_id: str, params: TimezoneUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await timezone.update_timezone(timezone_id, params)
     return {'data': data, 'status': 'SUCCESS'}
 
 

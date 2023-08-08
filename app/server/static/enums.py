@@ -115,3 +115,9 @@ class NotificationPriority(str, Enum):
     PRIORITY_2 = 'PRIORITY_2'
     PRIORITY_3 = 'PRIORITY_3'
     PRIORITY_4 = 'PRIORITY_4'
+
+
+class AvailabilityEnityType(str, Enum):
+    TALENT = 'TALENT'
+    CLIENT = 'CLIENT'
+    TEAM = 'TEAM'
