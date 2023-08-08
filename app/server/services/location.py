@@ -219,7 +219,7 @@ async def create_state_batch(params: list[StateCreateRequest]):
         A dictionary containing the result of the create operation.
         The keys of the dictionary are the IDs of the created states.
     """
-    total_sates = [state.dict for state in params]
+    total_sates = [state.dict() for state in params]
     states = json_utils.filter_duplicates(total_sates)
 
     states_create = [StateCreateDB(**state).dict() for state in states]
