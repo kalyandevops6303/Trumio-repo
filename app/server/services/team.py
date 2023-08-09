@@ -7,6 +7,7 @@ from app.server.models import team_info as team_models
 from app.server.services import talent_onboarding, team_member, validators_helper
 from app.server.static import localization
 from app.server.static.collections import Collections
+from app.server.vendor import storage
 
 
 async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[str, Any]) -> dict[str, Any]:
@@ -27,15 +28,20 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
     TODO:
         There is no metadata for the services field in mongo yet.
     """
-    params = params.dict(exclude_none=True)
+    params_dict: dict[str, Any] = params.dict(exclude_none=True)
+
+    if params_dict.get('team_logo'):
+        logo_uri: str = params_dict.get('team_logo')
+        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        params_dict['team_logo'] = await storage.generate_download_url(logo_uri, False)
 
     # TODO - there is no metadata for services field in mongo yet
-    await validators_helper.validate_model_metadata(params)
+    await validators_helper.validate_model_metadata(params_dict)
     await talent_onboarding.get_talent(_token['user_id'], validate_only=True)
 
-    params['created_by'] = _token['user_id']
-    params = team_models.TeamInfoCreateDB(**params).dict(exclude_none=True)
-    team = await core_service.create_one(Collections.TEAM_INFO, data=params)
+    params_dict['created_by'] = _token['user_id']
+    params_dict = team_models.TeamInfoCreateDB(**params_dict).dict(exclude_none=True)
+    team = await core_service.create_one(Collections.TEAM_INFO, data=params_dict)
 
     # add creator as a team member
     await team_member.add_team_member(_token['user_id'], team['_id'])
@@ -54,14 +60,19 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
         dict[str, Any]: The updated team information.
 
     """
-    params = params.dict(exclude_none=True, by_alias=True)
-    team_id = params['_id']
-    del params['_id']
+    params_dict: dict[str, Any] = params.dict(exclude_none=True, by_alias=True)
+    team_id = params_dict['_id']
+    del params_dict['_id']
 
-    await validators_helper.validate_model_metadata(params)
+    if params_dict.get('team_logo'):
+        logo_uri: str = params_dict.get('team_logo')
+        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        params_dict['team_logo'] = await storage.generate_download_url(logo_uri, False)
+
+    await validators_helper.validate_model_metadata(params_dict)
     await get_team(team_id, validate_only=True)
 
-    team = await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': params})
+    team = await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': params_dict})
     # TODO - validate user availability
     return team
 
