@@ -153,11 +153,11 @@ async def get_invite_obj(invite_request: team_models.TeamMemberInviteRequest, _t
     invitee = {'entity': Entity.TALENT, 'user_id': invite_request.user_id if invite_request.user_id else ''}
 
     invite_obj = {
-        'invited_for': {'team_id': invite_request.team_id, 'invitation_type': InvitationType.TEAM},
-        'invited_by': invited_by,
+        'invitation_for': {'team_id': invite_request.team_id, 'invitation_type': InvitationType.TEAM},
+        'invitation_by': invited_by,
         'user_status': user_status,
-        'invitee': invitee,
-        'invite_message': invite_request.message,
+        'invitation_to': invitee,
+        'invitation_message': invite_request.message,
         'invitation_status': InvitationStatus.PENDING,
         'redirect_url': invite_request.redirect_url,
     }

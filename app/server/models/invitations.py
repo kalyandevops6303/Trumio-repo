@@ -25,8 +25,8 @@ class Invitee(BaseModel):
 class InvitationCreateDB(BaseModel):
     user_status: enums.UserStatus
     invitation_status: enums.InvitationStatus
-    invited_by: InvitedBy
-    invited_for: InvitedFor
-    invitee: Invitee
-    invite_message: str
+    invitation_by: InvitedBy
+    invitation_for: InvitedFor
+    invitation_to: Invitee
+    invitation_message: str
     redirect_url: str
