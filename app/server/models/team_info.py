@@ -80,6 +80,10 @@ class DeepLinkToken(BaseModel):
     token: str
 
 
+class TeamMemberValidateLink(BaseModel):
+    token: str
+
+
 class TeamMemberUpdateInvite(BaseModel):
     token: str
     status: Optional[enums.InvitationStatus]
