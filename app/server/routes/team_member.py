@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Optional
 
 from fastapi import APIRouter, Depends
 
@@ -33,9 +33,3 @@ async def visited_invite_link(update_request: team_models.TeamMemberUpdateInvite
 async def delete_member(update_team_member: team_models.TeamMemberDB, _token=Depends(JWTAuthUser([Role.TALENT]))):
     await team_member.delete_member(update_team_member, _token)
     return {'status': 'SUCCESS'}
-
-
-@router.get('/team/get-members', summary='Gets all team members (Paginated)')
-async def get_all_team_members(team_id: str, page: int = 1, page_size: int = 10, search_name: Optional[str] = None) -> dict[str, Any]:
-    data = await team_member.get_all_teams_members_paginated(team_id=team_id, page=page, page_size=page_size, search_name=search_name)
-    return {'data': data, 'status': 'SUCCESS'}
