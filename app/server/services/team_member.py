@@ -347,7 +347,61 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
     await core_service.delete_one(Collections.TEAM_MEMBERS, data_filter={'_id': team_member['_id']})
 
 
-async def get_all_teams_members_paginated(page, page_size, search_query):
-    print(page, page_size, search_query)
-    # get team members with their talent details
-    return {}
+async def get_all_teams_members_paginated(team_id, page, page_size, search_name):
+    """
+    Retrieves all team members paginated.
+
+    Args:
+        team_id (str): The ID of the team.
+        page (int): The page number.
+        page_size (int): The number of items per page.
+        search_name (str): The name to search for.
+
+    Returns:
+        dict: The paginated team members data.
+    """
+    # validate team_id
+    await get_team(team_id, validate_only=True)
+
+    # Build the aggregation pipeline
+    pipelines = []
+
+    # Match team_id
+    filter_dict = {'$match': {'team_id': team_id}}
+
+    # Lookup talent_info collection using user_id
+    lookup_talent_info = {'$lookup': {'from': 'talent_info', 'let': {'user_id': '$user_id'}, 'pipeline': [{'$match': {'$expr': {'$eq': ['$user_id', '$$user_id']}}}], 'as': 'talent_info'}}
+
+    # Add search_name match stage if search_name is provided
+    if search_name:
+        search_match = {'$match': {'$or': [{'first_name': {'$regex': search_name, '$options': 'i'}}, {'last_name': {'$regex': search_name, '$options': 'i'}}]}}
+        lookup_talent_info['$lookup']['pipeline'].append(search_match)
+
+    # Unwind talent_info
+    unwind_talent_details = {'$unwind': '$talent_info'}
+
+    # Lookup role collection using role field in talent_info
+    lookup_role = {'$lookup': {'from': 'roles', 'localField': 'talent_info.role', 'foreignField': '_id', 'as': 'talent_info.role_info'}}
+
+    # Unwind role_info
+    unwind_role_details = {'$unwind': '$talent_info.role_info'}
+
+    # Add fields to the document
+    add_fields_stage = {
+        '$addFields': {
+            'role': '$talent_info.role_info.name',
+            'user_id': '$talent_info.user_id',  # Exclude the _id field from the result
+            'first_name': '$talent_info.first_name',
+            'last_name': '$talent_info.last_name',
+        }
+    }
+
+    # Project the desired fields
+    project_stage = {'$project': {'role': 1, 'created_at': 1, 'first_name': 1, 'last_name': 1, 'user_id': 1}}
+
+    # Add all stages to the pipeline
+    pipelines.extend([filter_dict, lookup_talent_info, unwind_talent_details, lookup_role, unwind_role_details, add_fields_stage, project_stage])
+
+    # Query the database using the aggregation pipeline
+    data = await core_service.query_read(Collections.TEAM_MEMBERS, aggregate=pipelines, page=page, page_size=page_size, paging_data=True)
+    return data

@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -35,11 +35,7 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token=Dep
     return {'status': 'SUCCESS'}
 
 
-# @router.get("/team/all_members", summary="Gets all team members (Paginated)")
-# async def get_all_team_members(
-#     page: int = 1, page_size: int = 10, search_query: Optional[str] = None
-# ) -> dict[str, Any]:
-#     data = await team_member.get_all_teams_members_paginated(
-#         page=page, page_size=page_size, search_query=search_query
-#     )
-#     return {"data": data, "status": "SUCCESS"}
+@router.get('/team/get-members', summary='Gets all team members (Paginated)')
+async def get_all_team_members(team_id: str, page: int = 1, page_size: int = 10, search_name: Optional[str] = None) -> dict[str, Any]:
+    data = await team_member.get_all_teams_members_paginated(team_id=team_id, page=page, page_size=page_size, search_name=search_name)
+    return {'data': data, 'status': 'SUCCESS'}
