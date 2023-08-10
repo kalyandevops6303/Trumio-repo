@@ -90,7 +90,7 @@ async def add_team_member(user_id: str, team_id: str):
     await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member_obj)
 
 
-async def generate_deep_link(redirect_url: str, variables_dict: dict[str, Any]):
+async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[str, Any]):
     """
     Generates a deep link using the given redirect URL and variables dictionary.
 
@@ -182,7 +182,9 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
     team_name = await get_team(invite_request.team_id)
     team_name = team_name['name']
 
-    template_body = await template_util.get_template('app/server/templates/invite_team_member.html', message=invite_obj['invite_message'], invited_by=invited_by, team=team_name, invite_link=deep_link)
+    template_body = await template_util.get_template(
+        'app/server/templates/invite_team_member.html', message=invite_obj['invitation_message'], invited_by=invited_by, team=team_name, invite_link=deep_link
+    )
 
     if invite_request.user_id and not invite_request.email:
         invite_request.email = await users.get_user({'_id': invite_request.user_id}, raise_exception=True)
@@ -224,19 +226,19 @@ async def validate_invite_data(invite_data, _token, update_request):
 
     if update_request.user_id:
         # if previously UNREGISTERED user registered, user_id needs to be updated in the invite_data
-        if not invite_data['invitee'].get('user_id'):
-            invite_data['invitee']['user_id'] = update_request.user_id
+        if not invite_data['invitation_to'].get('user_id'):
+            invite_data['invitation_to']['user_id'] = update_request.user_id
 
-    if invite_data['invitee'].get('user_id'):
-        if invite_data['invitee']['user_id'] != _token['user_id']:
+    if invite_data['invitation_to'].get('user_id') and _token:
+        if invite_data['invitation_to']['user_id'] != _token['user_id']:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
-    if not invite_data['invitee'].get('user_id') and update_request.status != InvitationStatus.VISITED:
+    if not invite_data['invitation_to'].get('user_id') and update_request.status != InvitationStatus.VISITED:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ID_REQUIRED)
 
     return invite_data
 
 
-async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest, _token, team_profile_id: str = None):
+async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest, _token, redirect_url, team_profile_id: str = None):
     """
     Invite a team member to join a team.
 
@@ -249,6 +251,7 @@ async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest
     :return: A dictionary with a message indicating that the invitation is sent.
     :rtype: dict
     """
+    invite_request.redirect_url = redirect_url
     if invite_request.user_id:
         await talent_onboarding.get_talent(invite_request.user_id, validate_only=True)
         # check if team member already exists
@@ -277,7 +280,7 @@ async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest
     return {'message': 'Invitation is sent'}
 
 
-async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _token):
+async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _token=None):
     """
     Updates an invite based on the provided update request.
 

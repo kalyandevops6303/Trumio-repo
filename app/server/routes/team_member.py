@@ -11,14 +11,21 @@ router = APIRouter()
 
 
 @router.post('/team/invite-member', summary='Invite a member')
-async def add_team_member(invite_request: team_models.TeamMemberInviteRequest, _token=Depends(JWTAuthUser([Role.TALENT])), team_profile_id: str = None):
-    await team_member.invite_team_member(invite_request, _token, team_profile_id)
+async def add_team_member(invite_data: team_models.TeamInvites, _token=Depends(JWTAuthUser([Role.TALENT])), team_profile_id: str = None):
+    for invite in invite_data.invite_data:
+        await team_member.invite_team_member(invite, _token, invite_data.redirect_url, team_profile_id)
     return {'status': 'SUCCESS'}
 
 
-@router.post('/team/invite-member/update-invite', summary='Validate deep link')
-async def visited_invite_link(update_request: team_models.TeamMemberUpdateInvite, _token: Optional[str] = Depends(JWTAuthUser([Role.TALENT]))):
+@router.post('/team/invite-member/update-invite', summary='Update Invite')
+async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _token: Optional[str] = Depends(JWTAuthUser([Role.TALENT]))):
     await team_member.update_invite(update_request, _token)
+    return {'status': 'SUCCESS'}
+
+
+@router.post('/team/invite-member/validate-deep-link', summary='Validate deep link')
+async def visited_invite_link(update_request: team_models.TeamMemberUpdateInvite):
+    await team_member.update_invite(update_request)
     return {'status': 'SUCCESS'}
 
 

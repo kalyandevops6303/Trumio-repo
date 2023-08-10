@@ -52,7 +52,7 @@ class TeamMemberInviteRequest(BaseModel):
     team_id: str
     message: str
     email: Optional[EmailStr]
-    redirect_url: str
+    redirect_url: Optional[str]
 
     @validator('user_id', 'email')
     def validate_user_id_or_email(cls, value, values):
@@ -63,6 +63,11 @@ class TeamMemberInviteRequest(BaseModel):
         if value and values.get('email'):
             raise exception
         return value
+
+
+class TeamInvites(BaseModel):
+    invite_data: list[TeamMemberInviteRequest]
+    redirect_url: str
 
 
 class TeamMemberDB(BaseModel):
