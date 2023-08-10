@@ -82,12 +82,12 @@ class DeepLinkToken(BaseModel):
 
 class TeamMemberUpdateInvite(BaseModel):
     token: str
-    status: enums.InvitationStatus
+    status: Optional[enums.InvitationStatus]
     user_id: Optional[str]
 
     @validator('status')
     def validate_status(cls, value):
-        allowed_values = {enums.InvitationStatus.ACCEPTED, enums.InvitationStatus.DECLINED, enums.InvitationStatus.VISITED}
+        allowed_values = {enums.InvitationStatus.ACCEPTED, enums.InvitationStatus.DECLINED}
         if value not in allowed_values:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_STATUS)
         return value

@@ -33,13 +33,3 @@ async def visited_invite_link(update_request: team_models.TeamMemberUpdateInvite
 async def delete_member(update_team_member: team_models.TeamMemberDB, _token=Depends(JWTAuthUser([Role.TALENT]))):
     await team_member.delete_member(update_team_member, _token)
     return {'status': 'SUCCESS'}
-
-
-# @router.get("/team/all_members", summary="Gets all team members (Paginated)")
-# async def get_all_team_members(
-#     page: int = 1, page_size: int = 10, search_query: Optional[str] = None
-# ) -> dict[str, Any]:
-#     data = await team_member.get_all_teams_members_paginated(
-#         page=page, page_size=page_size, search_query=search_query
-#     )
-#     return {"data": data, "status": "SUCCESS"}

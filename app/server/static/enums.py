@@ -75,8 +75,6 @@ class InvitationType(str, Enum):
 
 class InvitationStatus(str, Enum):
     PENDING = 'PENDING'
-    VISITED = 'VISITED'  # remove visited
-    VIEW_ONLY = 'VIEW_ONLY'
     ACCEPTED = 'ACCEPTED'
     DECLINED = 'DECLINED'
 
@@ -95,9 +93,7 @@ class Entity(str, Enum):
 
 
 class TeamMemberStatusChange(str, Enum):
-    PENDING = [InvitationStatus.VISITED]
-    VISITED = [InvitationStatus.ACCEPTED, InvitationStatus.DECLINED]
-    VIEW_ONLY = None
+    PENDING = [InvitationStatus.ACCEPTED, InvitationStatus.DECLINED]
     ACCEPTED = None
     DECLINED = None
 
