@@ -371,7 +371,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f'This email address uses {existing_user["oauth_type"].capitalize()} Sign in')
 
     # Search for the user's passport from the "passport" collection
     existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})

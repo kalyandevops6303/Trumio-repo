@@ -102,7 +102,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
 
             # Check if the user is signed up via google auth.
             if existing_user.get('oauth_type') and existing_user.get('oauth_type') != 'google':
-                raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
+                raise HTTPException(status.HTTP_403_FORBIDDEN, detail='This Google ID is registered using password. Use a different email to sign up!')
 
     existing_user = await core_service.read_one(Collections.USERS, {'_id': existing_user['_id']})
     # Creating a new access token with a refresh token.
