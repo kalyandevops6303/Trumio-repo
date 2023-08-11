@@ -30,3 +30,4 @@ class InvitationCreateDB(BaseModel):
     invitation_to: Invitee
     invitation_message: str
     redirect_url: str
+    has_visited: bool = False

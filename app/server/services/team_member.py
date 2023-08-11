@@ -142,11 +142,11 @@ async def get_invite_obj(invite_request: team_models.TeamMemberInviteRequest, _t
     :rtype: dict
     """
     # TODO - change _id to user_id and add team_id
-    invited_by = {}
+    invitation_by = {}
     if team_profile_id:
-        invited_by = {'entity': Entity.TEAM, 'team_id': team_profile_id, 'user_id': _token['user_id']}
+        invitation_by = {'entity': Entity.TEAM, 'team_id': team_profile_id, 'user_id': _token['user_id']}
     else:
-        invited_by = {'entity': Entity.TALENT, 'user_id': _token['user_id']}
+        invitation_by = {'entity': Entity.TALENT, 'user_id': _token['user_id']}
 
     user_status = UserStatus.UNREGISTERED if invite_request.email else UserStatus.REGISTERED
 
@@ -154,7 +154,7 @@ async def get_invite_obj(invite_request: team_models.TeamMemberInviteRequest, _t
 
     invite_obj = {
         'invitation_for': {'team_id': invite_request.team_id, 'invitation_type': InvitationType.TEAM},
-        'invitation_by': invited_by,
+        'invitation_by': invitation_by,
         'user_status': user_status,
         'invitation_to': invitee,
         'invitation_message': invite_request.message,
@@ -177,13 +177,13 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
     Returns:
         None
     """
-    invited_by = await talent_onboarding.get_talent(_token['user_id'])
-    invited_by = invited_by['first_name'] + invited_by['last_name']
+    invitation_by = await talent_onboarding.get_talent(_token['user_id'])
+    invitation_by = invitation_by['first_name'] + invitation_by['last_name']
     team_name = await get_team(invite_request.team_id)
     team_name = team_name['name']
 
     template_body = await template_util.get_template(
-        'app/server/templates/invite_team_member.html', message=invite_obj['invitation_message'], invited_by=invited_by, team=team_name, invite_link=deep_link
+        'app/server/templates/invite_team_member.html', message=invite_obj['invitation_message'], invitation_by=invitation_by, team=team_name, invite_link=deep_link
     )
 
     if invite_request.user_id and not invite_request.email:
@@ -232,7 +232,7 @@ async def validate_invite_data(invite_data, _token, update_request):
     if invite_data['invitation_to'].get('user_id') and _token:
         if invite_data['invitation_to']['user_id'] != _token['user_id']:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
-    if not invite_data['invitation_to'].get('user_id') and update_request.status != InvitationStatus.VISITED:
+    if not invite_data['invitation_to'].get('user_id') and update_request.status:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ID_REQUIRED)
 
     return invite_data
@@ -257,6 +257,8 @@ async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest
         # check if team member already exists
         user_id = str(invite_request.user_id)
         await get_team_member(user_id=user_id, team_id=invite_request.team_id, validate_only=True, raise_exception=True, custom_exception=localization.EXCEPTION_TEAM_MEMBER_ALREADY_EXISTS)
+        user_details = await users.get_user({'_id': user_id})
+        invite_request.email = user_details['email']
     elif invite_request.email:
         talent = await users.get_user({'email': invite_request.email})
         if talent:
@@ -275,6 +277,7 @@ async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest
     invite_obj = await core_service.create_one(Collections.INVITATIONS, invite_obj)
 
     deep_link, expires_at = await generate_deep_link(invite_request.redirect_url, invite_obj)
+    print('token:', deep_link)
     invite_obj['expires_at'] = expires_at
     await notify_invite(invite_request, _token, invite_obj, deep_link)
     return {'message': 'Invitation is sent'}
@@ -298,20 +301,24 @@ async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _tok
 
     invite_data = await validate_invite_data(invite_data, _token, update_request)
 
-    allow_statuses = TeamMemberStatusChange.get_allowed_changes(invite_data['invitation_status'])
-    if update_request.status not in allow_statuses:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
+    update_obj = {}
 
-    update_obj = {'invitation_status': update_request.status}
-    if update_request.user_id:
-        update_obj['invitee']['_id'] = update_request.user_id
+    if update_request.status:
+        allow_statuses = TeamMemberStatusChange.get_allowed_changes(invite_data['invitation_status'])
+        if update_request.status not in allow_statuses:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
+
+        update_obj = {'invitation_status': update_request.status}
+        if update_request.user_id:
+            update_obj['invitation_to']['user_id'] = update_request.user_id
+            update_obj['user_status'] = UserStatus.REGISTERED
+    else:
+        update_obj['has_visited'] = True
 
     await core_service.update_one(Collections.INVITATIONS, data_filter={'_id': invite_data['_id']}, update={'$set': update_obj})
 
-    # leaving UNREGISTERED as user_status as it is as discussed
-
     if update_request.status == InvitationStatus.ACCEPTED:
-        await add_team_member(invite_data['invitee']['user_id'], invite_data['invited_for']['team_id'])
+        await add_team_member(invite_data['invitation_to']['user_id'], invite_data['invitation_for']['team_id'])
 
 
 async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
@@ -345,9 +352,3 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
     await get_team_member(user_id=_token['user_id'], team_id=update_team_member.team_id, raise_exception=True, custom_exception=localization.EXCEPTION_ONLY_TEAM_MEMBER_ACCESS)
 
     await core_service.delete_one(Collections.TEAM_MEMBERS, data_filter={'_id': team_member['_id']})
-
-
-async def get_all_teams_members_paginated(page, page_size, search_query):
-    print(page, page_size, search_query)
-    # get team members with their talent details
-    return {}
