@@ -310,7 +310,7 @@ async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _tok
 
         update_obj = {'invitation_status': update_request.status}
         if update_request.user_id:
-            update_obj['invitation_to']['user_id'] = update_request.user_id
+            update_obj['invitation_to'] = {'user_id': update_request.user_id}
             update_obj['user_status'] = UserStatus.REGISTERED
     else:
         update_obj['has_visited'] = True
