@@ -25,7 +25,8 @@ async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _tok
 
 @router.post('/team/invite-member/validate-deep-link', summary='Validate deep link')
 async def visited_invite_link(update_request: team_models.TeamMemberValidateLink):
-    await team_member.update_invite(update_request)
+    # await team_member.update_invite(update_request)
+    await team_member.validate_deep_link(update_request.token)
     return {'status': 'SUCCESS'}
 
 
