@@ -199,7 +199,7 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
             'topic': f'u{invite_request.user_id}',
             'title': 'Team Invite',
             'message': f'Invitation to join the team : {team_name}',
-            'custom_payload': {},
+            'custom_payload': {'invitation_id': invite_obj['_id']},
         }
         notification_data = NotificationDB(**notification_data).dict()
         asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{invite_request.user_id}'))
@@ -454,6 +454,25 @@ async def send_invitations(team_id: str, talent_ids: list[str], redirect_url: st
             await invite_team_member(invite_request, token, redirect_url)
 
     return {'message': 'Invitation(s) sent!'}
+
+
+async def get_invitation(invitation_id: str):
+    """
+    Retrieves an invitation by its ID.
+
+    Args:
+        invitation_id: The ID of the invitation to retrieve.
+
+    Returns:
+        The retrieved invitation record. If no record is found, an empty dictionary is returned.
+    """
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'_id': invitation_id}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'invitation_by.user_id', 'foreignField': 'user_id', 'as': 'invitation_by'}},
+        {'$unwind': {'path': '$invitation_by', 'preserveNullAndEmptyArrays': True}},
+    ]
+    record = await core_service.query_read(Collections.INVITATIONS, aggregate=aggregate_query)
+    return record[0] if len(record) else {}
 
 
 async def check_for_team_member(user_id: str, team_id: str):

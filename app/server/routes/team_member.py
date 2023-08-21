@@ -64,3 +64,9 @@ async def send_invitations(
 ):
     await team_member.send_invitations(team_id, talent_ids, redirect_url, message, _token)
     return {'status': 'SUCCESS'}
+
+
+@router.get('/team/get-invitation/{invitation_id}', summary='Get team invitation details')
+async def get_invitation(invitation_id: str, _token=Depends(JWTAuthUser([Role.TALENT]))):
+    data = await team_member.get_invitation(invitation_id)
+    return {'data': data, 'status': 'SUCCESS'}
