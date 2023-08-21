@@ -30,3 +30,4 @@ class Collections:
     CERTIFICATES = 'certificates'
     INVITATIONS = 'invitations_test'
     TEAM_MEMBERS = 'team_members'
+    FAVOURITES = 'favourites'

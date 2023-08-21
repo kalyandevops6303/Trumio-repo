@@ -1,4 +1,5 @@
 import asyncio
+import re
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -10,7 +11,7 @@ from app.server.models import invitations as invitation_models
 from app.server.models import team_info as team_models
 from app.server.models.fcm import NotificationDB
 from app.server.services import talent_onboarding, users
-from app.server.static import localization
+from app.server.static import constants, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import Entity, InvitationStatus, InvitationType, NotificationPriority, TeamMemberStatusChange, UserStatus
 from app.server.utils import template_util, token_util
@@ -352,3 +353,201 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
     await get_team_member(user_id=_token['user_id'], team_id=update_team_member.team_id, raise_exception=True, custom_exception=localization.EXCEPTION_ONLY_TEAM_MEMBER_ACCESS)
 
     await core_service.delete_one(Collections.TEAM_MEMBERS, data_filter={'_id': team_member['_id']})
+
+
+async def get_best_talents(team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Retrieves the best talents based on the provided search criteria.
+
+    Args:
+        team_id (str): The ID of the team to retrieve talents for.
+        search_text (Optional[str]): The text to search for in talent names.
+        page (int): The page number of results to retrieve.
+        page_size (int): The number of results per page.
+        token (dict[str, Any]): The user's authentication token.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the best talents matching the search criteria.
+    """
+    user_id = token['user_id']
+    await check_for_team_member(user_id, team_id)
+    aggregate_query: list[dict[str, Any]] = await get_matching_aggregate_for_team(team_id)
+    if search_text:
+        aggregate_query.extend(get_search_aggregate_query(search_text))
+    aggregate_query.append(get_projection_for_talent_suggestion())
+    return await core_service.query_read(Collections.TALENT_INFO, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
+
+
+async def get_favourite_talents(team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Retrieves the favourite talents for a specific team.
+
+    Args:
+        team_id (str): The ID of the team.
+        search_text (Optional[str]): The text to search for in the talents.
+        page (int): The page number of the results.
+        page_size (int): The number of results per page.
+        token (dict[str, Any]): The user's authentication token.
+
+    Returns:
+        dict[str, Any]: The dictionary containing the favourite talents.
+    """
+    user_id = token['user_id']
+    await check_for_team_member(user_id, team_id)
+    aggregate_query: list[dict[str, Any]] = [
+        {'$lookup': {'from': Collections.FAVOURITES, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'favourites'}},
+        {'$unwind': {'path': '$favourites', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'$and': [{'favourites': {'$exists': True}}, {'favourite': {'$neq': {}}}, {'favourites.fav_by': team_id}, {'favourites.fav_type': 'TALENT'}]}},
+    ]
+    aggregate_query.extend(await get_matching_aggregate_for_team(team_id))
+    if search_text:
+        aggregate_query.extend(get_search_aggregate_query(search_text))
+    aggregate_query.append(get_projection_for_talent_suggestion())
+    return await core_service.query_read(Collections.TALENT_INFO, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
+
+
+async def get_alma_mater_talents(team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Retrieves a list of talents from the alma-mater associated with a specific team.
+
+    Args:
+        team_id (str): The ID of the team.
+        search_text (Optional[str]): The text to search for in the talents.
+        page (int): The page number to retrieve.
+        page_size (int): The number of talents per page.
+        token (dict[str,Any]): The user token.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the talents retrieved from the alma-mater.
+    """
+    user_id = token['user_id']
+    await check_for_team_member(user_id, team_id)
+    aggregate_query: list[dict[str, Any]] = await get_matching_aggregate_for_team(team_id)
+    aggregate_query.append({'$match': {'is_alma_mater': True}})
+    if search_text:
+        aggregate_query.extend(get_search_aggregate_query(search_text))
+    aggregate_query.append(get_projection_for_talent_suggestion())
+    return await core_service.query_read(Collections.TALENT_INFO, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
+
+
+async def send_invitations(team_id: str, talent_ids: list[str], redirect_url: str, message: Optional[str], token: dict[str, Any]):
+    """
+    Sends invitations to a list of talents to join a team.
+
+    Args:
+        team_id (str): The ID of the team to send invitations to.
+        talent_ids (list[str]): A list of talent IDs to send invitations to.
+        redirect_url (str): The URL to redirect the talents to after accepting the invitation.
+        message (Optional[str]): An optional message to include in the invitation.
+        token (dict[str, Any]): A dictionary containing the user token.
+
+    Returns:
+        dict: A dictionary containing the message 'Invitation(s) sent!'.
+    """
+    message = str(message)
+    if talent_ids:
+
+        for talent_id in talent_ids:
+            invite_request = {'user_id': talent_id, 'team_id': team_id, 'message': message}
+            invite_request = team_models.TeamMemberInviteRequest(**invite_request)
+
+            await invite_team_member(invite_request, token, redirect_url)
+
+    return {'message': 'Invitation(s) sent!'}
+
+
+async def check_for_team_member(user_id: str, team_id: str):
+    """
+    Check if a user is a member of a team.
+
+    Args:
+        user_id (str): The ID of the user to check.
+        team_id (str): The ID of the team to check.
+
+    Raises:
+        HTTPException: If the user is not a member of the team.
+
+    Returns:
+        None
+    """
+    custom_exception = localization.EXCEPTION_TEAM_MEMBER_NOT_FOUND
+    if not await core_service.read_one(Collections.TEAM_MEMBERS, {'user_id': user_id, 'team_id': team_id}):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=custom_exception)
+
+
+async def get_matching_aggregate_for_team(team_id: str) -> list[dict[str, Any]]:
+    """
+    Retrieves the matching aggregate for a given team ID.
+
+    Args:
+        team_id (str): The ID of the team.
+
+    Returns:
+        list[dict[str, Any]]: A list of dictionaries representing the matching aggregate.
+    """
+    skills, tools, educational_institutes = [], [], []
+    all_members = await core_service.read_many(Collections.TEAM_MEMBERS, {'team_id': team_id, 'is_deleted': False})
+
+    for member in all_members:
+        talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': member['user_id']})
+        expertise = talent_info.get('expertise', {})
+        education = talent_info.get('educational_institute', [])
+        skills.extend(expertise.get('skills', []))
+        tools.extend(expertise.get('tools', []))
+        educational_institutes.extend(item.get('institution', '') for item in education)
+
+    total_proficiency = len(skills) + len(tools)
+    aggregate_query: list[dict[str, Any]] = [
+        {'$lookup': {'from': Collections.USERS, 'foreignField': '_id', 'localField': 'user_id', 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$match': {
+                '$and': [{'is_deleted': False}, {'role': {'$exists': True, '$ne': ''}}, {'currency_preference': {'$exists': True, '$ne': ''}}, {'educational_institute': {'$exists': True, '$ne': []}}]
+            }
+        },
+        {'$sort': {'created_at': -1}},
+        {'$addFields': {'user_type': 'TALENT'}},
+        {
+            '$addFields': {
+                'skill_matches': {'$size': {'$ifNull': [{'$filter': {'input': {'$ifNull': ['$expertise.skills', []]}, 'as': 'skill', 'cond': {'$in': ['$$skill', skills]}}}, []]}},
+                'tool_matches': {'$size': {'$ifNull': [{'$filter': {'input': {'$ifNull': ['$expertise.tools', []]}, 'as': 'tool', 'cond': {'$in': ['$$tool', tools]}}}, []]}},
+            }
+        },
+        {'$addFields': {'total_matches': {'$add': ['$skill_matches', '$tool_matches']}}},
+        {'$addFields': {'calculate_percentage': {'$cond': [{'$eq': [total_proficiency, 0]}, 0, {'$multiply': [{'$divide': ['$total_matches', total_proficiency]}, 100]}]}}},
+        {'$addFields': {'match_percentage': {'$round': ['$calculate_percentage', 0]}}},
+        {'$addFields': {'is_alma_mater': {'$anyElementTrue': {'$map': {'input': educational_institutes, 'as': 'query', 'in': {'$in': ['$$query', '$educational_institute.institution']}}}}}},
+        {'$match': {'match_percentage': {'$gt': 0}}},
+        {'$sort': {'match_percentage': -1}},
+    ]
+    return aggregate_query
+
+
+def get_search_aggregate_query(search_text: str) -> list[dict[str, Any]]:
+    """
+    Generate a search aggregate query based on the given search text.
+
+    Args:
+        search_text (str): The search text to be used for matching.
+
+    Returns:
+        list[dict[str, Any]]: The generated search aggregate query.
+    """
+    search_text = re.escape(search_text)
+
+    aggregate_query: list[dict[str, Any]] = [{'$match': {'$or': [{'first_name': {'$regex': search_text, '$options': 'i'}}, {'last_name': {'$regex': search_text, '$options': 'i'}}]}}]
+
+    return aggregate_query
+
+
+def get_projection_for_talent_suggestion() -> dict[str, Any]:
+    """
+    Returns a projection query for talent suggestions.
+
+    Args:
+        None
+
+    Returns:
+        A dictionary containing the projection query.
+    """
+    return {'$project': constants.TALENT_SUGGESTION_FIELDS}

@@ -96,3 +96,19 @@ CLIENT_FIELDS = {
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
 }
+
+TALENT_SUGGESTION_FIELDS = {
+    '_id': 0,
+    'user_id': 1,
+    'first_name': 1,
+    'last_name': 1,
+    'rating': 1,
+    'projects_worked_on_count': 1,
+    'image_uri': 1,
+    # NOTE: Added fields.
+    'total_matches': 1,
+    'match_percentage': 1,
+    'total_time_overlap': 1,
+    # NOTE: This comes from users collection.
+    'user_details.email': 1,
+}

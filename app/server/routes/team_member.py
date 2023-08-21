@@ -1,6 +1,6 @@
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends, Query
 
 from app.server.models import team_info as team_models
 from app.server.services import team_member
@@ -33,4 +33,34 @@ async def visited_invite_link(update_request: team_models.TeamMemberValidateLink
 @router.delete('/team/delete-member', summary='Update a member')
 async def delete_member(update_team_member: team_models.TeamMemberDB, _token=Depends(JWTAuthUser([Role.TALENT]))):
     await team_member.delete_member(update_team_member, _token)
+    return {'status': 'SUCCESS'}
+
+
+@router.get('/team/best-talents', summary='Get best talents for a team')
+async def get_best_talents(team_id: str, search_text: Optional[str] = None, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([Role.TALENT]))):
+    data = await team_member.get_best_talents(team_id, search_text, page, page_size, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/team/favourite-talents', summary='Get favourite talents of a team')
+async def get_favourite_talents(team_id: str, search_text: Optional[str] = None, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([Role.TALENT]))):
+    data = await team_member.get_favourite_talents(team_id, search_text, page, page_size, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/team/alma-mater-talents', summary='Get alma-mater talents of a team')
+async def get_alma_mater_talents(team_id: str, search_text: Optional[str] = None, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([Role.TALENT]))):
+    data = await team_member.get_alma_mater_talents(team_id, search_text, page, page_size, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/team/send-invitations', summary='Send invitations')
+async def send_invitations(
+    team_id: str = Query(),
+    talent_ids: list[str] = Body(default=[], description='Required for notifications.'),
+    redirect_url: str = Body(default=''),
+    message: Optional[str] = Body(default=''),
+    _token=Depends(JWTAuthUser([Role.TALENT])),
+):
+    await team_member.send_invitations(team_id, talent_ids, redirect_url, message, _token)
     return {'status': 'SUCCESS'}
