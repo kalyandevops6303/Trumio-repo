@@ -1,6 +1,9 @@
 from typing import Any
 
+from twilio.base.exceptions import TwilioRestException
+
 from app.server.config import config
+from app.server.logger.custom_logger import logger
 from app.server.vendor.client import sms_client
 
 
@@ -14,6 +17,13 @@ async def send_sms(phone: str, message: str) -> dict[str, Any]:
     Returns:
         dict[str, Any]: response
     """
-    message_arguments = {'body': message, 'from_': config.TWILIO_NUMBER, 'to': phone}
-    sms_client.messages.create(**message_arguments)
-    return {'message': 'Successfully sent sms'}
+    try:
+        message_arguments = {'body': message, 'from_': config.TWILIO_NUMBER, 'to': phone}
+        sms_client.messages.create(**message_arguments)
+        return {'message': 'Successfully sent sms'}
+    except TwilioRestException as error:
+        logger.exception(f'twilio-sms: {error.code}:{error.status}:{error.msg}')
+        return {'message': 'Failed to send sms'}
+    except Exception as error:  # pylint: disable=broad-exception-caught
+        logger.exception(f'twilio-sms: {error}')
+        return {'message': 'Failed to send sms'}
