@@ -397,7 +397,7 @@ async def get_favourite_talents(team_id: str, search_text: Optional[str], page: 
     aggregate_query: list[dict[str, Any]] = [
         {'$lookup': {'from': Collections.FAVOURITES, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'favourites'}},
         {'$unwind': {'path': '$favourites', 'preserveNullAndEmptyArrays': True}},
-        {'$match': {'$and': [{'favourites': {'$exists': True}}, {'favourite': {'$neq': {}}}, {'favourites.fav_by': team_id}, {'favourites.fav_type': 'TALENT'}]}},
+        {'$match': {'$and': [{'favourites': {'$exists': True}}, {'favourites.fav_by': team_id}, {'favourites.fav_type': 'TALENT'}]}},
     ]
     aggregate_query.extend(await get_matching_aggregate_for_team(team_id))
     if search_text:
