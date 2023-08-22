@@ -2,14 +2,14 @@ import contextlib
 import time
 from typing import Any
 
-from fastapi import HTTPException, Request, status
+from fastapi import HTTPException, Request, Response, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from jose import ExpiredSignatureError, JWTError
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.server.logger.custom_logger import logger, logging_api_requests
+from app.server.logger.custom_logger import logger
 from app.server.static import localization
 
 
@@ -21,6 +21,17 @@ class ExceptionHandlerMiddleware(BaseHTTPMiddleware):
         return response or await call_next(request)
 
 
+def logging_api_requests(request: Request, response: Response):
+    if forwarded := request.headers.get('X-Forwarded-For'):
+        host = forwarded.split(',')[0]
+    else:
+        host = request.client.host
+    request_headers = dict(request.headers)
+    response_headers = dict(response.headers)
+    logger_ctx = logger.bind(client_ip=host, url=request.url, method=request.method, status=response.status_code, request_headers=request_headers, response_headers=response_headers)
+    logger_ctx.debug('Request received')
+
+
 async def handle_exceptions(request: Request, call_next) -> JSONResponse:
     """Middleware to catch all the Exceptions and send API process time over response headers"""
     try:
@@ -30,25 +41,25 @@ async def handle_exceptions(request: Request, call_next) -> JSONResponse:
         response.headers['X-Process-Time'] = str(process_time)
         logging_api_requests(request, response)
     except RequestValidationError as error:
-        logger.debug(str(error))
+        logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response('Request validation error', status.HTTP_422_UNPROCESSABLE_ENTITY, error.errors()))
     except ValueError as error:
-        logger.debug(str(error))
+        logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response(str(error), status.HTTP_422_UNPROCESSABLE_ENTITY))
     except ExpiredSignatureError as error:
-        logger.debug(str(error))
+        logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content=get_error_response(localization.EXCEPTION_TOKEN_INVALID, status.HTTP_401_UNAUTHORIZED))
     except JWTError as error:
-        logger.debug(str(error))
+        logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content=get_error_response(str(error), status.HTTP_401_UNAUTHORIZED))
     except HTTPException as error:
-        logger.debug(str(error.detail))
+        logger.exception(error)
         headers = {}
         with contextlib.suppress(AttributeError):
             headers = error.headers
         response = JSONResponse(status_code=error.status_code, content=get_error_response(str(error.detail), error.status_code), headers=headers)
     except Exception as error:  # pylint: disable=broad-except
-        logger.debug(str(error))
+        logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content=get_error_response(str(error), status.HTTP_500_INTERNAL_SERVER_ERROR))
     return response
 
