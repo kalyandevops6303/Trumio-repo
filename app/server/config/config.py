@@ -1,15 +1,8 @@
 import os
 
-from dotenv import load_dotenv
-
-load_dotenv()
-
 # APP
-PORT = os.environ.get('PORT', 8000)
-LOG_LEVEL = os.environ.get('LOG_LEVEL', 'DEBUG')
+PORT = os.environ.get('PORT', 4000)
 JWT_SECRET = os.environ.get('JWT_SECRET', os.urandom(32))
-LOG_FILE_NAME = os.environ.get('LOG_FILE_NAME', 'app')
-LOG_SERIALIZER = os.environ.get('LOG_SERIALIZER', '0') == '1'
 # Swagger
 DOC_USERNAME = os.environ.get('DOC_USERNAME', 'admin')
 DOC_PASSWORD = os.environ.get('DOC_PASSWORD', 'admin')
