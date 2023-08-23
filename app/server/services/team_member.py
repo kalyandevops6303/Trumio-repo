@@ -475,10 +475,21 @@ async def get_invitation(invitation_id: str):
     Returns:
         The retrieved invitation record. If no record is found, an empty dictionary is returned.
     """
+    custom_projection: dict[str, Any] = {
+        '_id': 1,
+        'invitation_message': 1,
+        'invitation_by': {'user_id': 1, 'role': 1, 'first_name': 1, 'last_name': 1, 'image_uri': 1},
+        'team_info': {'_id': 1, 'name': 1},
+    }
     aggregate_query: list[dict[str, Any]] = [
         {'$match': {'_id': invitation_id}},
         {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'invitation_by.user_id', 'foreignField': 'user_id', 'as': 'invitation_by'}},
         {'$unwind': {'path': '$invitation_by', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'invitation_by.role', 'foreignField': '_id', 'as': 'invitation_by.role'}},
+        {'$unwind': {'path': '$invitation_by.role', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TEAM_INFO, 'localField': 'invitation_for.team_id', 'foreignField': '_id', 'as': 'team_info'}},
+        {'$unwind': {'path': '$team_info', 'preserveNullAndEmptyArrays': True}},
+        {'$project': custom_projection},
     ]
     record = await core_service.query_read(Collections.INVITATIONS, aggregate=aggregate_query)
     return record[0] if len(record) else {}
