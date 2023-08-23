@@ -513,10 +513,11 @@ async def get_matching_aggregate_for_team(team_id: str) -> list[dict[str, Any]]:
     Returns:
         list[dict[str, Any]]: A list of dictionaries representing the matching aggregate.
     """
-    skills, tools, educational_institutes = [], [], []
+    skills, tools, educational_institutes, team_member_ids = [], [], [], []
     all_members = await core_service.read_many(Collections.TEAM_MEMBERS, {'team_id': team_id, 'is_deleted': False})
 
     for member in all_members:
+        team_member_ids.append(member['user_id'])
         talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': member['user_id']})
         expertise = talent_info.get('expertise', {})
         education = talent_info.get('educational_institute', [])
@@ -526,6 +527,7 @@ async def get_matching_aggregate_for_team(team_id: str) -> list[dict[str, Any]]:
 
     total_proficiency = len(skills) + len(tools)
     aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'user_id': {'$nin': team_member_ids}}},
         {'$lookup': {'from': Collections.USERS, 'foreignField': '_id', 'localField': 'user_id', 'as': 'user_details'}},
         {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
         {
