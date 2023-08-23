@@ -11,7 +11,7 @@ from app.server.models import invitations as invitation_models
 from app.server.models import team_info as team_models
 from app.server.models.fcm import NotificationDB
 from app.server.services import talent_onboarding, users
-from app.server.static import constants, localization
+from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import Entity, InvitationStatus, InvitationType, NotificationPriority, TeamMemberStatusChange, UserStatus
 from app.server.utils import template_util, token_util
@@ -198,6 +198,7 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
             'priority': NotificationPriority.PRIORITY_1.value,
             'topic': f'u{invite_request.user_id}',
             'title': 'Team Invite',
+            'status': enums.NotificationStatus.UNREAD.value,
             'message': f'Invitation to join the team : {team_name}',
             'custom_payload': {'invitation_id': invite_obj['_id']},
         }

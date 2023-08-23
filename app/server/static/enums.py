@@ -117,3 +117,8 @@ class AvailabilityEnityType(str, Enum):
     TALENT = 'TALENT'
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
+
+
+class NotificationStatus(str, Enum):
+    READ = 'READ'
+    UNREAD = 'UNREAD'
