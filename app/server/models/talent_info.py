@@ -32,20 +32,20 @@ class Expertise(BaseModel):
 
 
 class ExpertiseUpdateRequest(BaseModel):
-    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
+    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=5, max_items=5)
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     certificates: Optional[list[constr(min_length=24, max_length=24)]]
 
     @validator('tools')
     def validate_tools(cls, tools):
-        if isinstance(tools, list) and len(tools) < 1:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Tools must contain at least 1 item')
+        if isinstance(tools, list) and len(tools) != 5:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Tools must contain exactly 5 items')
         return tools
 
     @validator('certificates')
     def validate_certificates(cls, certificates):
-        if isinstance(certificates, list) and len(certificates) < 1:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Certificates must contain at least 1 item')
+        if isinstance(certificates, list) and len(certificates) != 5:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Certificates must contain exactly 5 items')
         return certificates
 
 

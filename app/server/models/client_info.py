@@ -1,6 +1,7 @@
 from typing import Optional
 
-from pydantic import constr
+from fastapi import HTTPException, status
+from pydantic import Field, constr, validator
 
 from app.server.models.generic import BaseModel
 from app.server.models.talent_info import CurrentResidency, CurrentResidencyUpdateRequest, EducationInstitute, EducationInstituteRequest, SocialLinks
@@ -15,9 +16,15 @@ class Interest(BaseModel):
 
 
 class InterestUpdateRequest(BaseModel):
-    skills: list[constr(min_length=24, max_length=24)]
+    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=5, max_items=5)
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     area: Optional[constr(min_length=24, max_length=24)]
+
+    @validator('tools')
+    def validate_tools(cls, tools):
+        if isinstance(tools, list) and len(tools) != 5:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Tools must contain exactly 5 items')
+        return tools
 
 
 class ClientInfoCreateRequest(BaseModel):
