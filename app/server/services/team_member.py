@@ -103,7 +103,7 @@ async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[s
         tuple: A tuple containing the generated deep link and the expiration timestamp.
     """
     jwt_token, expires_at = token_util.create_jwt_token(payload=variables_dict, expires_delta=timedelta(hours=1))
-    deep_link = f'{redirect_url}?data={jwt_token}'
+    deep_link = f'{redirect_url}?data={jwt_token}&invite_id={variables_dict["_id"]}'
     return deep_link, expires_at
 
 
@@ -299,6 +299,14 @@ async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _tok
         None
     """
     invite_data = await validate_deep_link(update_request.token)
+
+    # checking if invitation exists
+    invitation = await core_service.read_one(Collections.INVITATIONS, data_filter={'_id': invite_data['_id']})
+    if not invitation:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_INVITE_NOT_FOUND)
+
+    if invitation['invitation_to']['user_id'] != _token['user_id']:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
 
     invite_data = await validate_invite_data(invite_data, _token, update_request)
 
