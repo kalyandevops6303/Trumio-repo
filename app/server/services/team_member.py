@@ -480,6 +480,7 @@ async def get_invitation(invitation_id: str):
         'invitation_message': 1,
         'invitation_by': {'user_id': 1, 'role': 1, 'first_name': 1, 'last_name': 1, 'image_uri': 1},
         'team_info': {'_id': 1, 'name': 1},
+        'invitation_status': 1,
     }
     aggregate_query: list[dict[str, Any]] = [
         {'$match': {'_id': invitation_id}},
@@ -524,18 +525,15 @@ async def get_matching_aggregate_for_team(team_id: str) -> list[dict[str, Any]]:
     Returns:
         list[dict[str, Any]]: A list of dictionaries representing the matching aggregate.
     """
-    skills, tools, educational_institutes, team_member_ids = [], [], [], []
+    educational_institutes, team_member_ids = [], []
     all_members = await core_service.read_many(Collections.TEAM_MEMBERS, {'team_id': team_id, 'is_deleted': False})
 
     for member in all_members:
         team_member_ids.append(member['user_id'])
         talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': member['user_id']})
-        expertise = talent_info.get('expertise', {})
         education = talent_info.get('educational_institute', [])
-        skills.extend(expertise.get('skills', []))
-        tools.extend(expertise.get('tools', []))
         educational_institutes.extend(item.get('institution', '') for item in education)
-
+    (skills, tools) = await get_team_skills_and_tools(team_id)
     total_proficiency = len(skills) + len(tools)
     aggregate_query: list[dict[str, Any]] = [
         {'$match': {'user_id': {'$nin': team_member_ids}}},
@@ -579,6 +577,22 @@ def get_search_aggregate_query(search_text: str) -> list[dict[str, Any]]:
     aggregate_query: list[dict[str, Any]] = [{'$match': {'$or': [{'first_name': {'$regex': search_text, '$options': 'i'}}, {'last_name': {'$regex': search_text, '$options': 'i'}}]}}]
 
     return aggregate_query
+
+
+async def get_team_skills_and_tools(team_id: str) -> tuple[list[str], list[str]]:
+    """
+    Async function that gets the skills and tools associated with a team.
+
+    Args:
+        team_id (str): The unique identifier of the team.
+
+    Returns:
+        tuple: A tuple containing two lists. The first list contains the team's skills, and the second list contains the team's tools.
+    """
+    team_info = await core_service.read_one(Collections.TEAM_INFO, {'_id': team_id, 'is_deleted': False})
+    skills: list[str] = team_info['skills']
+    tools: list[str] = team_info['tools']
+    return (skills, tools)
 
 
 def get_projection_for_talent_suggestion() -> dict[str, Any]:
