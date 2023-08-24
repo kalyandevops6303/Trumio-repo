@@ -3,6 +3,7 @@ from typing import Optional
 from fastapi import HTTPException, status
 from pydantic import Field, constr, validator
 
+from app.server.models import model_validators
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdate
@@ -16,9 +17,12 @@ class TeamInfoCreateRequest(BaseModel):
     introduction: str
     services: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
     languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
-    tools: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
-    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    tools: list[constr(min_length=24, max_length=24)]
+    skills: list[constr(min_length=24, max_length=24)]
     availability: UsersAvailabilityUpdate
+
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
 
 
 class TeamInfoUpdateRequest(BaseModel):
@@ -29,9 +33,12 @@ class TeamInfoUpdateRequest(BaseModel):
     introduction: Optional[str]
     services: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
     languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
-    tools: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=5, max_items=5)
-    skills: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=5, max_items=5)
+    tools: Optional[list[constr(min_length=24, max_length=24)]]
+    skills: Optional[list[constr(min_length=24, max_length=24)]]
     availability: Optional[UsersAvailabilityUpdate]
+
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
 
 
 class TeamInfoCreateDB(BaseModel):
