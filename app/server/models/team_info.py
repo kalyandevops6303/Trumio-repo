@@ -17,7 +17,7 @@ class TeamInfoCreateRequest(BaseModel):
     introduction: str
     services: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
     languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
-    tools: list[constr(min_length=24, max_length=24)]
+    tools: Optional[list[constr(min_length=24, max_length=24)]]
     skills: list[constr(min_length=24, max_length=24)]
     availability: UsersAvailabilityUpdate
 
@@ -48,8 +48,8 @@ class TeamInfoCreateDB(BaseModel):
     introduction: str
     services: list[str]
     languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
-    tools: list[constr(min_length=24, max_length=24)] = Field(..., min_items=5, max_items=5)
-    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=5, max_items=5)
+    tools: Optional[list[constr(min_length=24, max_length=24)]] = []
+    skills: list[constr(min_length=24, max_length=24)]
     availability: UsersAvailabilityUpdate
     created_by: str
 
