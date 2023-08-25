@@ -71,6 +71,7 @@ class UserStatus(str, Enum):
 class InvitationType(str, Enum):
     PROJECT = 'PROJECT'
     TEAM = 'TEAM'
+    PROJECT_TEAM = 'PROJECT_TEAM'
 
 
 class InvitationStatus(str, Enum):
