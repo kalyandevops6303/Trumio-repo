@@ -1,5 +1,6 @@
 import asyncio
 import re
+import urllib.parse
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -192,7 +193,9 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
         invite_request.email = invite_request.email.get('email')
 
     asyncio.create_task(send_email(recipients=[invite_request.email], subject='Trumio Team Invitation', body=template_body, is_html=True))
-
+    parsed_url = urllib.parse.urlparse(deep_link)
+    query_parameters = urllib.parse.parse_qs(parsed_url.query)
+    token = query_parameters.get('data', [])[0]
     if invite_request.user_id:
         notification_data = {
             'priority': NotificationPriority.PRIORITY_1.value,
@@ -200,7 +203,7 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
             'title': 'Team Invite',
             'status': enums.NotificationStatus.UNREAD.value,
             'message': f'Invitation to join the team : {team_name}',
-            'custom_payload': {'invitation_id': invite_obj['_id']},
+            'custom_payload': {'invitation_id': invite_obj['_id'], 'token': token},
         }
         notification_data = NotificationDB(**notification_data).dict()
         asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{invite_request.user_id}'))
