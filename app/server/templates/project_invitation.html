@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trumio</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Raleway:wght@400;500&display=swap");
+
+      body {
+        font-family: "Raleway", sans-serif;
+      }
+
+      .container {
+        font-family: "Raleway", sans-serif;
+        width: 500px;
+        margin: 0 auto;
+        padding: 40px 0;
+        font-size: 16px;
+      }
+
+      div,
+      p {
+        font-family: "Raleway", sans-serif;
+        line-height: 26px;
+        letter-spacing: 0.4px;
+        color: #212121;
+        margin: 0;
+        text-align: left;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <center>
+        <img
+          src="https://trumiodev.blob.core.windows.net/trumio-public/assets/trumio_logo.png"
+          alt="logo"
+          width="200"
+        />
+      </center>
+      <section>
+        <h3>Dear Talent,</h3>
+        <p>
+          I hope this email finds you well. I am reaching out to invite you to
+          collaborate on a thrilling project that I believe aligns perfectly
+          with your expertise and skills.
+        </p>
+        <p>
+          Thank you for considering this invitation. We value your expertise and
+          look forward to the possibility of working together.
+        </p>
+        <br />
+        <div><u>Here are some key details about the project:</u></div>
+        <div style="font-size: 14px">
+          <strong>Name:</strong>
+          {{project_name}} <br />
+          <strong>Estimated Completion Time:</strong>
+          {{project_duration}} {{project_duration_type}} <br />
+          <strong>Listed between:</strong>
+          {{project_listing_start_date}} to {{project_listing_end_date}}
+        </div>
+        <br />
+        <p>{{ message }}</p>
+        <br />
+        <p><strong>Best regards,</strong></p>
+        <p>{{client_first_name}} {{client_last_name}}</p>
+        <p style="font-size: 14px">{{client_company_name}}</p>
+      </section>
+    </div>
+  </body>
+</html>
