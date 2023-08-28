@@ -367,7 +367,10 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
     await core_service.delete_one(Collections.TEAM_MEMBERS, data_filter={'_id': team_member['_id']})
 
 
-async def get_team_members(team_id: str, search_text: Optional[str], page: int, page_size: int, _token: dict[str, Any]) -> dict[str, Any]:
+async def get_team_members(team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
+
+    user_id = token['user_id']
+    await check_for_team_member(user_id, team_id)
 
     team_members_query: list[dict[str, Any]] = [
         {'$match': {'team_id': team_id, 'is_deleted': False}},
