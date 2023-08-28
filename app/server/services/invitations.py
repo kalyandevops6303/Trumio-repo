@@ -26,7 +26,7 @@ async def invite(params: InvitationCreateRequest, token: dict[str, Any]) -> dict
         (invited_by, invited_for) = await get_client_invited_by_invited_for(params, token)
         sender_details = await core_service.read_one(Collections.CLIENT_INFO, {'user_id': token['user_id']})
     else:
-        (invited_by, invited_for) = await get_talent_invited_by_invited_for(params, token)
+        (invited_by, invited_for) = await get_talent_invited_by_invited_for(params, team, token)
         sender_details = await core_service.read_one(Collections.TALENT_INFO, {'user_id': token['user_id']})
 
     if params.to_entity.email_ids:
@@ -52,6 +52,68 @@ async def invite(params: InvitationCreateRequest, token: dict[str, Any]) -> dict
         await handle_send_email_for_non_registered_users(email_ids, invitations, team, project, sender_details)
 
     return {'message': 'Invitation sent successfully'}
+
+
+async def get_invitation_by_id(invitation_id: str) -> dict[str, Any]:
+    custom_projection: dict[str, Any] = {
+        '_id': 1,
+        'invitation_message': 1,
+        'invitation_by': {'user_id': 1, 'role': 1, 'first_name': 1, 'last_name': 1, 'image_uri': 1},
+        'team_info': {'_id': 1, 'name': 1},
+        'invitation_status': 1,
+        'project_info': 1,
+    }
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'_id': invitation_id}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'invitation_by.user_id', 'foreignField': 'user_id', 'as': 'talent_info'}},
+        {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'invitation_by.user_id', 'foreignField': 'user_id', 'as': 'client_info'}},
+        {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'invitation_by': {'$ifNull': ['$talent_info', '$client_info']}}},
+        {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'invitation_by.role', 'foreignField': '_id', 'as': 'invitation_by.role'}},
+        {'$unwind': {'path': '$invitation_by.role', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TEAM_INFO, 'localField': 'invitation_for.team_id', 'foreignField': '_id', 'as': 'team_info'}},
+        {'$unwind': {'path': '$team_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.PROJECTS, 'localField': 'invitation_for.project_id', 'foreignField': '_id', 'as': 'project_info'}},
+        {'$unwind': {'path': '$project_info', 'preserveNullAndEmptyArrays': True}},
+        {'$project': custom_projection},
+    ]
+    record = await core_service.query_read(Collections.INVITATIONS, aggregate=aggregate_query)
+    return record[0] if len(record) else {}
+
+
+async def get_invitations(project_id: str, team_id: str, page: int, page_size: int, token: dict[str, Any]) -> list[dict[str, Any]]:
+    custom_projection: dict[str, Any] = {
+        '_id': 1,
+        'invitation_message': 1,
+        'invitation_by': {'user_id': 1, 'role': 1, 'first_name': 1, 'last_name': 1, 'image_uri': 1},
+        'team_info': {'_id': 1, 'name': 1},
+        'invitation_status': 1,
+        'project_info': 1,
+    }
+    if project_id and team_id:
+        project_type_match: dict[str, Any] = {'invitation_for.invitation_type': enums.InvitationType.PROJECT_TEAM}
+    elif team_id:
+        project_type_match = {'invitation_for.invitation_type': enums.InvitationType.TEAM}
+    else:
+        project_type_match = {'invitation_for.invitation_type': enums.InvitationType.PROJECT}
+    from_entity_match: dict[str, Any] = {'invitation_by.user_id': token['user_id']}
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'$and': [project_type_match, from_entity_match]}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'invitation_by.user_id', 'foreignField': 'user_id', 'as': 'talent_info'}},
+        {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'invitation_by.user_id', 'foreignField': 'user_id', 'as': 'client_info'}},
+        {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'invitation_by': {'$ifNull': ['$talent_info', '$client_info']}}},
+        {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'invitation_by.role', 'foreignField': '_id', 'as': 'invitation_by.role'}},
+        {'$unwind': {'path': '$invitation_by.role', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TEAM_INFO, 'localField': 'invitation_for.team_id', 'foreignField': '_id', 'as': 'team_info'}},
+        {'$unwind': {'path': '$team_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.PROJECTS, 'localField': 'invitation_for.project_id', 'foreignField': '_id', 'as': 'project_info'}},
+        {'$unwind': {'path': '$project_info', 'preserveNullAndEmptyArrays': True}},
+        {'$project': custom_projection},
+    ]
+    return await core_service.query_read(Collections.INVITATIONS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 async def handle_overall_notifications(invitations: list[dict[str, Any]], team: dict[str, Any], project: dict[str, Any], sender_details: dict[str, Any]) -> None:
@@ -211,7 +273,7 @@ async def get_client_invited_by_invited_for(params: InvitationCreateRequest, tok
     return invitation_by, invitation_for
 
 
-async def get_talent_invited_by_invited_for(params: InvitationCreateRequest, token: dict[str, Any]) -> tuple[InvitedBy, InvitedFor]:
+async def get_talent_invited_by_invited_for(params: InvitationCreateRequest, team: dict[str, Any], token: dict[str, Any]) -> tuple[InvitedBy, InvitedFor]:
     user_type = token['user_type']
     user_id = token['user_id']
     if user_type != enums.Role.TALENT:
@@ -219,11 +281,11 @@ async def get_talent_invited_by_invited_for(params: InvitationCreateRequest, tok
     if not params.from_entity or not params.from_entity.team_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_TEAM_ID_REQUIRED)
     await check_team_member(talent_id=user_id, team_id=params.from_entity.team_id)
-    invitation_by = InvitedBy(team_id=params.from_entity.team_id, user_id=user_id, entity=enums.Entity.TEAM)
+    invitation_by = InvitedBy(team_id=team['_id'], user_id=user_id, entity=enums.Entity.TEAM)
     if params.invitation_type == enums.InvitationType.TEAM:
-        invitation_for = InvitedFor(team_id=params.from_entity.team_id, invitation_type=params.invitation_type)
+        invitation_for = InvitedFor(team_id=team['_id'], invitation_type=params.invitation_type)
     elif params.invited_for.project_id:
-        invitation_for = InvitedFor(project_id=params.invited_for.project_id, team_id=params.from_entity.team_id, invitation_type=params.invitation_type)
+        invitation_for = InvitedFor(project_id=params.invited_for.project_id, team_id=team['_id'], invitation_type=params.invitation_type)
     else:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_PROJECT_ID_REQUIRED)
     return invitation_by, invitation_for
