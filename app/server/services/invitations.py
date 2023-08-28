@@ -92,6 +92,8 @@ async def create_notification_for_talent(user_id: str, invitation: dict[str, Any
     if invitation_type == enums.InvitationType.PROJECT_TEAM:
         link_response = await generate_deep_link(redirect_url=invitation['redirect_url'], variables_dict=invitation)
         notification = get_notification_info_team_project_invite(user_id, project, team, invitation['_id'], link_response['token'])
+        # @audit TODO use different email template for this
+        await send_email_for_team_invite(user_id, email, invitation, team, sender_details)
     elif invitation_type == enums.InvitationType.PROJECT:
         await send_email_for_project(user_id, email, invitation, project, sender_details)
         notification = get_notification_info_for_project_invite(user_id=user_id, project=project, invitation_id=invitation['_id'])
