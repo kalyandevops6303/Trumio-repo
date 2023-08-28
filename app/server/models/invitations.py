@@ -10,6 +10,7 @@ class InvitedFor(BaseModel):
     project_id: Optional[str] = ''
     team_id: Optional[str] = ''
     invitation_type: enums.InvitationType
+    role: Optional[str] = ''
 
 
 class InvitedBy(BaseModel):
@@ -25,7 +26,6 @@ class Invitee(BaseModel):
 
 
 class InvitationCreateDB(BaseModel):
-    _id: str
     user_status: enums.UserStatus
     invitation_status: enums.InvitationStatus
     invitation_by: InvitedBy
@@ -49,6 +49,7 @@ class InviteeRequest(BaseModel):
 class InvitedForRequest(BaseModel):
     project_id: Optional[constr(min_length=24, max_length=24)]
     team_id: Optional[constr(min_length=24, max_length=24)]
+    role: Optional[str]
 
 
 class InvitationCreateRequest(BaseModel):

@@ -89,8 +89,8 @@ async def create_notification_for_talent(user_id: str, invitation: dict[str, Any
     invitation_type = invitation['invitation_for']['invitation_type']
     user_details = await core_service.read_one(Collections.USERS, {'_id': user_id})
     email = user_details.get('email', '')
-    link_response = await generate_deep_link(redirect_url=invitation['redirect_url'], variables_dict=invitation)
     if invitation_type == enums.InvitationType.PROJECT_TEAM:
+        link_response = await generate_deep_link(redirect_url=invitation['redirect_url'], variables_dict=invitation, project_id=project['_id'])
         notification = get_notification_info_team_project_invite(user_id, project, team, invitation['_id'], link_response['token'])
         # @audit TODO use different email template for this
         await send_email_for_team_invite(user_id, email, invitation, team, sender_details)
@@ -98,6 +98,7 @@ async def create_notification_for_talent(user_id: str, invitation: dict[str, Any
         await send_email_for_project(user_id, email, invitation, project, sender_details)
         notification = get_notification_info_for_project_invite(user_id=user_id, project=project, invitation_id=invitation['_id'])
     else:
+        link_response = await generate_deep_link(redirect_url=invitation['redirect_url'], variables_dict=invitation)
         await send_email_for_team_invite(user_id, email, invitation, team, sender_details)
         notification = get_notification_info_for_team_invite(user_id, team, invitation['_id'], link_response['token'])
     return notification
@@ -136,7 +137,7 @@ async def send_email_for_project(user_id: str, email: str, invitation: dict[str,
     asyncio.create_task(send_email(recipients=[email], subject='Trumio Project Invitation', body=template_body, is_html=True))
 
 
-async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[str, Any]):
+async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[str, Any], project_id: str = ''):
     """
     Generates a deep link using the given redirect URL and variables dictionary.
 
@@ -148,7 +149,10 @@ async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[s
         tuple: A tuple containing the generated deep link and the expiration timestamp.
     """
     jwt_token, expires_at = token_util.create_jwt_token(payload=variables_dict, expires_delta=timedelta(hours=1))
-    deep_link = f'{redirect_url}?data={jwt_token}&invite_id={variables_dict["_id"]}'
+    if not project_id:
+        deep_link = f'{redirect_url}?data={jwt_token}&invite_id={variables_dict["_id"]}'
+    else:
+        deep_link = f'{redirect_url}?data={jwt_token}&invite_id={variables_dict["_id"]}&project_id={project_id}'
     return {'deep_link': deep_link, 'expires_at': expires_at, 'token': jwt_token}
 
 
