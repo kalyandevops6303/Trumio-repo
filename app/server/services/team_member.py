@@ -367,6 +367,43 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
     await core_service.delete_one(Collections.TEAM_MEMBERS, data_filter={'_id': team_member['_id']})
 
 
+async def get_team_members(team_id: str, search_text: Optional[str], page: int, page_size: int, _token: dict[str, Any]) -> dict[str, Any]:
+
+    team_members_query: list[dict[str, Any]] = [
+        {'$match': {'team_id': team_id, 'is_deleted': False}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'user_id', 'foreignField': '_id', 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'talent_details'}},
+        {'$unwind': {'path': '$talent_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TALENT_ROLES, 'foreignField': '_id', 'localField': 'talent_details.role', 'as': 'talent_details.role'}},
+        {'$unwind': {'path': '$talent_details.role', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$addFields': {
+                'user_id': '$talent_details.user_id',
+                'email': '$user_details.email',
+                'first_name': '$talent_details.first_name',
+                'last_name': '$talent_details.last_name',
+                'full_name': {'$concat': ['$talent_details.first_name', ' ', '$talent_details.last_name']},
+                'image_uri': '$talent_details.image_uri',
+                'projects_worked_on_count': '$talent_details.projects_worked_on_count',
+                'rating': '$talent_details.rating',
+                'role': '$talent_details.role',
+            }
+        },
+    ]
+
+    if search_text:
+        team_members_query.append({'$match': {'full_name': {'$regex': search_text, '$options': 'i'}}})
+
+    team_members_query.append(
+        {'$project': {'_id': 0, 'user_id': 1, 'email': 1, 'first_name': 1, 'last_name': 1, 'image_uri': 1, 'projects_worked_on_count': 1, 'rating': 1, 'role': {'_id': 1, 'name': 1}}}
+    )
+
+    team_members = await core_service.query_read(Collections.TEAM_MEMBERS, aggregate=team_members_query, page=page, page_size=page_size, paging_data=True)
+
+    return team_members
+
+
 async def get_best_talents(team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
     """
     Retrieves the best talents based on the provided search criteria.

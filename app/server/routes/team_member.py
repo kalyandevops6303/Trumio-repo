@@ -36,6 +36,12 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token=Dep
     return {'status': 'SUCCESS'}
 
 
+@router.get('/team/members', summary='Gets all the members for a team.')
+async def get_team_members_handler(team_id: str, search_text: Optional[str] = None, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([Role.TALENT]))):
+    data = await team_member.get_team_members(team_id, search_text, page, page_size, token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
 @router.get('/team/best-talents', summary='Get best talents for a team')
 async def get_best_talents(team_id: str, search_text: Optional[str] = None, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([Role.TALENT]))):
     data = await team_member.get_best_talents(team_id, search_text, page, page_size, _token)
