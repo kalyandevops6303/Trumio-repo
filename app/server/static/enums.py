@@ -123,3 +123,9 @@ class AvailabilityEnityType(str, Enum):
 class NotificationStatus(str, Enum):
     READ = 'READ'
     UNREAD = 'UNREAD'
+
+
+class NotificationType(str, Enum):
+    TEAM_INVITATION = 'TEAM_INVITATION'
+    PROJECT_INVITATION = 'PROJECT_INVITATION'
+    # add more

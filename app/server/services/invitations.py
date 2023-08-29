@@ -230,8 +230,10 @@ def get_notification_info_for_project_invite(user_id: str, project: dict[str, An
     return {
         'priority': enums.NotificationPriority.PRIORITY_1.value,
         'topic': f'u{user_id}',
+        'notification_type': enums.NotificationType.PROJECT_INVITATION,
         'title': 'Project Invitation',
         'message': f'Project name : {project["details"]["name"]}',
+        'status': enums.NotificationStatus.UNREAD.value,
         'custom_payload': {
             'project_id': project['_id'],
             'listing_start_date_epoch': project['listing_details']['start_date_epoch'],
@@ -248,6 +250,7 @@ def get_notification_info_for_team_invite(user_id: str, team: dict[str, Any], in
     return {
         'priority': enums.NotificationPriority.PRIORITY_1.value,
         'topic': f'u{user_id}',
+        'notification_type': enums.NotificationType.TEAM_INVITATION,
         'title': 'Team Invitation',
         'message': f'Team name : {team["name"]}',
         'status': enums.NotificationStatus.UNREAD.value,
@@ -260,7 +263,9 @@ def get_notification_info_team_project_invite(user_id: str, project: dict[str, A
     return {
         'priority': enums.NotificationPriority.PRIORITY_1.value,
         'topic': f'u{user_id}',
+        'notification_type': enums.NotificationType.PROJECT_INVITATION,
         'title': 'Project Team Invitation',
+        'status': enums.NotificationStatus.UNREAD.value,
         'message': f'Project name : {project["details"]["name"]}',
         'custom_payload': {'project_id': project['_id'], 'from_team': team['_id'], 'invitation_id': invitation_id, 'token': token},
     }
