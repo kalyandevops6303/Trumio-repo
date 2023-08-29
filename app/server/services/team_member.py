@@ -325,13 +325,15 @@ async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _tok
         if update_request.user_id:
             update_obj['invitation_to'] = {'user_id': update_request.user_id}
             update_obj['user_status'] = UserStatus.REGISTERED
+        else:
+            update_obj['invitation_to'] = {'user_id': invite_data['invitation_to']['user_id']}
     else:
         update_obj['has_visited'] = True
 
     await core_service.update_one(Collections.INVITATIONS, data_filter={'_id': invite_data['_id']}, update={'$set': update_obj})
 
     if update_request.status == InvitationStatus.ACCEPTED:
-        await add_team_member(invite_data['invitation_to']['user_id'], invite_data['invitation_for']['team_id'])
+        await add_team_member(update_obj['invitation_to']['user_id'], invite_data['invitation_for']['team_id'])
 
 
 async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
