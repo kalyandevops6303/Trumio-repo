@@ -132,9 +132,15 @@ async def handle_send_email_for_non_registered_users(email_ids: list[str], invit
         if invitation['invitation_for']['invitation_type'] == enums.InvitationType.PROJECT:
             await send_email_for_project(user_id=invitation['invitation_to']['user_id'], email=email, invitation=invitation, project=project, sender_details=sender_details, push_notification=False)
         elif invitation['invitation_for']['invitation_type'] == enums.InvitationType.PROJECT_TEAM:
-            await send_email_for_team_invite(user_id=invitation['invitation_to']['user_id'], email=email, invitation=invitation, team=team, sender_details=sender_details, push_notification=False)
+            link_response = await generate_deep_link(invitation['redirect_url'], invitation, project_id=project['_id'])
+            await send_email_for_team_invite(
+                user_id=invitation['invitation_to']['user_id'], email=email, invitation=invitation, team=team, sender_details=sender_details, link_response=link_response, push_notification=False
+            )
         elif invitation['invitation_for']['invitation_type'] == enums.InvitationType.TEAM:
-            await send_email_for_team_invite(user_id=invitation['invitation_to']['user_id'], email=email, invitation=invitation, team=team, sender_details=sender_details, push_notification=False)
+            link_response = await generate_deep_link(invitation['redirect_url'], invitation, team_id=team['_id'])
+            await send_email_for_team_invite(
+                user_id=invitation['invitation_to']['user_id'], email=email, invitation=invitation, team=team, sender_details=sender_details, link_response=link_response, push_notification=False
+            )
 
 
 async def create_notification_for_team(team_id: str, invitation: dict[str, Any], project: dict[str, Any], team: dict[str, Any], sender_details: dict[str, Any]) -> list[dict[str, Any]]:
@@ -155,22 +161,23 @@ async def create_notification_for_talent(user_id: str, invitation: dict[str, Any
         link_response = await generate_deep_link(redirect_url=invitation['redirect_url'], variables_dict=invitation, project_id=project['_id'])
         notification = get_notification_info_team_project_invite(user_id, project, team, invitation['_id'], link_response['token'])
         # @audit TODO use different email template for this
-        await send_email_for_team_invite(user_id, email, invitation, team, sender_details)
+        await send_email_for_team_invite(user_id, email, invitation, team, sender_details, link_response)
     elif invitation_type == enums.InvitationType.PROJECT:
         await send_email_for_project(user_id, email, invitation, project, sender_details)
         notification = get_notification_info_for_project_invite(user_id=user_id, project=project, invitation_id=invitation['_id'])
     else:
-        link_response = await generate_deep_link(redirect_url=invitation['redirect_url'], variables_dict=invitation)
-        await send_email_for_team_invite(user_id, email, invitation, team, sender_details)
+        link_response = await generate_deep_link(redirect_url=invitation['redirect_url'], variables_dict=invitation, team_id=team['_id'])
+        await send_email_for_team_invite(user_id, email, invitation, team, sender_details, link_response)
         notification = get_notification_info_for_team_invite(user_id, team, invitation['_id'], link_response['token'])
     return notification
 
 
-async def send_email_for_team_invite(user_id: str, email: str, invitation: dict[str, Any], team: dict[str, Any], sender_details: dict[str, Any], push_notification: bool = True) -> None:
+async def send_email_for_team_invite(
+    user_id: str, email: str, invitation: dict[str, Any], team: dict[str, Any], sender_details: dict[str, Any], link_response: dict[str, Any], push_notification: bool = True
+):
     # pylint: disable=too-many-arguments
     invitation_by = sender_details['first_name'] + ' ' + sender_details['last_name']
     team_name = team['name']
-    link_response = await generate_deep_link(redirect_url=invitation['redirect_url'], variables_dict=invitation)
     template_body = await template_util.get_template(
         'app/server/templates/invite_team_member.html', message=invitation['invitation_message'], invitation_by=invitation_by, team=team_name, invite_link=link_response['deep_link']
     )
@@ -199,7 +206,7 @@ async def send_email_for_project(user_id: str, email: str, invitation: dict[str,
     asyncio.create_task(send_email(recipients=[email], subject='Trumio Project Invitation', body=template_body, is_html=True))
 
 
-async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[str, Any], project_id: str = ''):
+async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[str, Any], project_id: str = '', team_id: str = '') -> dict[str, Any]:
     """
     Generates a deep link using the given redirect URL and variables dictionary.
 
@@ -211,10 +218,11 @@ async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[s
         tuple: A tuple containing the generated deep link and the expiration timestamp.
     """
     jwt_token, expires_at = token_util.create_jwt_token(payload=variables_dict, expires_delta=timedelta(hours=1))
-    if not project_id:
-        deep_link = f'{redirect_url}?data={jwt_token}&invite_id={variables_dict["_id"]}'
-    else:
-        deep_link = f'{redirect_url}?data={jwt_token}&invite_id={variables_dict["_id"]}&project_id={project_id}'
+    deep_link = f'{redirect_url}?data={jwt_token}&invite_id={variables_dict["_id"]}'
+    if project_id:
+        deep_link = f'{deep_link}&project_id={project_id}'
+    if team_id:
+        deep_link = f'{deep_link}&team_id={team_id}'
     return {'deep_link': deep_link, 'expires_at': expires_at, 'token': jwt_token}
 
 
