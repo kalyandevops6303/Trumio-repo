@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
 from app.server.models.invitations import InvitationCreateDB, InvitationCreateRequest, InvitedBy, InvitedFor, Invitee
+from app.server.services.validations import check_talent, check_team
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, template_util, token_util
@@ -52,6 +53,68 @@ async def invite(params: InvitationCreateRequest, token: dict[str, Any]) -> dict
         await handle_send_email_for_non_registered_users(email_ids, invitations, team, project, sender_details)
 
     return {'message': 'Invitation sent successfully'}
+
+
+async def accept_invitation(invitation_id: str, team_id: Optional[str], token: dict[str, Any]):
+
+    # Only a talent or a team member can accept an invitation.
+    existing_talent = await check_talent(token['user_id'])
+
+    if team_id:
+        await check_team(team_id)
+        await check_team_member(existing_talent['user_id'], team_id)
+
+    existing_invitation = await core_service.read_one(Collections.INVITATIONS, {'_id': invitation_id, 'is_deleted': False})
+    if not existing_invitation:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_INVITE_NOT_FOUND)
+
+    # To accept the invite, the invitation should always be in PENDING status.
+    if existing_invitation['invitation_status'] != enums.InvitationStatus.PENDING.value:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid invitation status!')
+
+    # Validate if the invitation is accessed by the entity it was sent to in the first place.
+    if existing_invitation['invitation_to']['entity'] == enums.ProfileType.TALENT.value:
+        if existing_talent['user_id'] != existing_invitation['invitation_to']['user_id']:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid access to invitation!')
+    elif existing_invitation['invitation_to']['entity'] == enums.ProfileType.TEAM.value:
+        if existing_talent['user_id'] != existing_invitation['invitation_to']['user_id'] or team_id != existing_invitation['invitation_to']['team_id']:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid access to invitation!')
+
+    # Change the invitation status to ACCEPTED.
+    await core_service.update_one(
+        Collections.INVITATIONS,
+        data_filter={'_id': existing_invitation['_id']},
+        update={'$set': {'invitation_status': enums.InvitationStatus.ACCEPTED.value, 'user_status': enums.UserStatus.REGISTERED.value, 'has_visited': True}},
+    )
+
+    # The team membership will be created in both scenarios when the talent is accepting the TEAM invitation
+    # or the PROJECT_TEAM invitation.
+    await add_team_member(existing_invitation['invitation_to']['user_id'], existing_invitation['invitation_for']['team_id'])
+
+    # Project team invitation.
+    existing_bid = None
+    if existing_invitation['invitation_for']['invitation_type'] == enums.InvitationType.PROJECT_TEAM.value:
+        updated_workers = []
+        existing_bid = await core_service.read_one(Collections.BIDS, {'project_id': existing_invitation['invitation_for']['project_id'], 'bid_by.entity_id': team_id, 'is_deleted': False})
+        if not existing_bid:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_BID_NOT_FOUND)
+
+        for worker in existing_bid['workers']:
+            if worker['role'] == existing_invitation['invitation_for']['role']:
+                worker['user_id'] = existing_talent['user_id']
+                worker['first_name'] = existing_talent['first_name']
+                worker['last_name'] = existing_talent['last_name']
+                worker['accepted_date'] = date_utils.get_today_midnight_time()
+                # @todo More information is needed in the invitation for SIMPLE / ADVANCED bid.
+
+            updated_workers.append(worker)
+
+        # Update the bid with the new worker.
+        existing_bid = await core_service.update_one(Collections.BIDS, data_filter={'_id': existing_bid['_id']}, update={'$set': {'workers': updated_workers}})
+
+        # @todo The contract should also be sent to the worker if the contract is initiated by the client.
+
+    return existing_invitation
 
 
 async def get_invitation_by_id(invitation_id: str) -> dict[str, Any]:
@@ -350,3 +413,17 @@ def create_invitation_object(invitation_by: InvitedBy, invitation_to: Invitee, i
     }
     invitation = InvitationCreateDB(**invitation)
     return invitation.dict()
+
+
+async def add_team_member(user_id: str, team_id: str):
+    """
+    Add a team member to the specified team.
+
+    Parameters:
+        user_id: The ID of the user to be added as a team member.
+        team_id: The ID of the team to which the user will be added.
+    """
+    # create team member
+    team_member = {'user_id': user_id, 'team_id': team_id}
+
+    await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member)

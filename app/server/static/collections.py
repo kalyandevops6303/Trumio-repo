@@ -33,3 +33,4 @@ class Collections:
     TEAM_MEMBERS = 'team_members'
     FAVOURITES = 'favourites'
     TEAMS = 'teams'
+    BIDS = 'bids'
