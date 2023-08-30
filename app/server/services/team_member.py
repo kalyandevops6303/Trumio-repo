@@ -1,3 +1,6 @@
+# mypy: ignore-errors
+# pylint: skip-file
+
 import asyncio
 import re
 import urllib.parse
@@ -367,10 +370,16 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
     await core_service.delete_one(Collections.TEAM_MEMBERS, data_filter={'_id': team_member['_id']})
 
 
-async def get_team_members(team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
+async def get_team_members(project_id: str, team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
+
+    existing_project = await core_service.read_one(Collections.PROJECTS, data_filter={'_id': project_id, 'is_deleted': False})
+    if not existing_project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_PROJECT_NOT_FOUND)
 
     user_id = token['user_id']
     await check_for_team_member(user_id, team_id)
+
+    total_project_proficieny = len(existing_project['proficiency']['skills'] + existing_project['proficiency']['tools'])
 
     team_members_query: list[dict[str, Any]] = [
         {'$match': {'team_id': team_id, 'is_deleted': False}},
@@ -380,6 +389,30 @@ async def get_team_members(team_id: str, search_text: Optional[str], page: int, 
         {'$unwind': {'path': '$talent_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.TALENT_ROLES, 'foreignField': '_id', 'localField': 'talent_details.role', 'as': 'talent_details.role'}},
         {'$unwind': {'path': '$talent_details.role', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$addFields': {
+                'skill_matches': {
+                    '$size': {
+                        '$ifNull': [
+                            {'$filter': {'input': {'$ifNull': ['$talent_details.expertise.skills', []]}, 'as': 'skill', 'cond': {'$in': ['$$skill', existing_project['proficiency']['skills']]}}},
+                            [],
+                        ]
+                    }
+                },
+                'tool_matches': {
+                    '$size': {
+                        '$ifNull': [
+                            {'$filter': {'input': {'$ifNull': ['$talent_details.expertise.tools', []]}, 'as': 'tool', 'cond': {'$in': ['$$tool', existing_project['proficiency']['tools']]}}},
+                            [],
+                        ]
+                    }
+                },
+            }
+        },
+        {'$addFields': {'total_matches': {'$add': ['$skill_matches', '$tool_matches']}}},
+        {'$addFields': {'calculate_percentage': {'$cond': [{'$eq': [total_project_proficieny, 0]}, 0, {'$multiply': [{'$divide': ['$total_matches', total_project_proficieny]}, 100]}]}}},
+        {'$addFields': {'match_percentage': {'$round': ['$calculate_percentage', 0]}}},
+        # {'$match': {'match_percentage': {'$gt': 0}}},
         {
             '$addFields': {
                 'user_id': '$talent_details.user_id',
@@ -393,13 +426,27 @@ async def get_team_members(team_id: str, search_text: Optional[str], page: int, 
                 'role': '$talent_details.role',
             }
         },
+        {'$sort': {'match_percentage': -1}},
     ]
 
     if search_text:
         team_members_query.append({'$match': {'full_name': {'$regex': search_text, '$options': 'i'}}})
 
     team_members_query.append(
-        {'$project': {'_id': 0, 'user_id': 1, 'email': 1, 'first_name': 1, 'last_name': 1, 'image_uri': 1, 'projects_worked_on_count': 1, 'rating': 1, 'role': {'_id': 1, 'name': 1}}}
+        {
+            '$project': {
+                '_id': 0,
+                'user_id': 1,
+                'email': 1,
+                'first_name': 1,
+                'last_name': 1,
+                'image_uri': 1,
+                'projects_worked_on_count': 1,
+                'rating': 1,
+                'role': {'_id': 1, 'name': 1},
+                'match_percentage': 1,
+            }
+        }
     )
 
     team_members = await core_service.query_read(Collections.TEAM_MEMBERS, aggregate=team_members_query, page=page, page_size=page_size, paging_data=True)

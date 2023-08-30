@@ -87,3 +87,4 @@ EXCEPTION_GENERATED_OTP_WAIT_PERIOD = 'Please wait for 60 seconds before generat
 EXCEPTION_PHONE_NOT_IN_USE = 'Phone number is not in use'
 EXCEPTION_SERVICE_EXISTS = 'Service exists'
 EXCEPTION_SERVICE_NOT_FOUND = 'Service not found'
+EXCEPTION_PROJECT_NOT_FOUND = 'Project not found'

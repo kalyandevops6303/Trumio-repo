@@ -26,6 +26,7 @@ class Collections:
     TIMEZONES = 'timezones'
     CURRENCY = 'currency'
     COMPANY_INDUSTRIES = 'company_industries'
+    PROJECTS = 'projects'
     PROJECT_AREA = 'project_area'
     CERTIFICATES = 'certificates'
     INVITATIONS = 'invitations_test'
