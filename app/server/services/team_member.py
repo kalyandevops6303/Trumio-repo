@@ -238,7 +238,7 @@ async def validate_invite_data(invite_data, _token, update_request):
             invite_data['invitation_to']['user_id'] = update_request.user_id
 
     if invite_data['invitation_to'].get('user_id') and _token:
-        if invite_data['invitation_to']['user_id'] != _token['user_id']:
+        if invite_data['invitation_to']['user_id'] != _token['user_id'] and invite_data['user_status'] == enums.UserStatus.REGISTERED.value:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
     if not invite_data['invitation_to'].get('user_id') and update_request.status:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ID_REQUIRED)
@@ -312,7 +312,7 @@ async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _tok
     if not invitation:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_INVITE_NOT_FOUND)
 
-    if invitation['invitation_to']['user_id'] != _token['user_id']:
+    if invitation['invitation_to']['user_id'] != _token['user_id'] and invitation['user_status'] == enums.UserStatus.REGISTERED.value:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
 
     invite_data = await validate_invite_data(invite_data, _token, update_request)
@@ -328,13 +328,15 @@ async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _tok
         if update_request.user_id:
             update_obj['invitation_to'] = {'user_id': update_request.user_id}
             update_obj['user_status'] = UserStatus.REGISTERED
+        else:
+            update_obj['invitation_to'] = {'user_id': invite_data['invitation_to']['user_id']}
     else:
         update_obj['has_visited'] = True
 
     await core_service.update_one(Collections.INVITATIONS, data_filter={'_id': invite_data['_id']}, update={'$set': update_obj})
 
     if update_request.status == InvitationStatus.ACCEPTED:
-        await add_team_member(invite_data['invitation_to']['user_id'], invite_data['invitation_for']['team_id'])
+        await add_team_member(update_obj['invitation_to']['user_id'], invite_data['invitation_for']['team_id'])
 
 
 async def delete_member(update_team_member: team_models.TeamMemberDB, _token):

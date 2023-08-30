@@ -71,6 +71,7 @@ class UserStatus(str, Enum):
 class InvitationType(str, Enum):
     PROJECT = 'PROJECT'
     TEAM = 'TEAM'
+    PROJECT_TEAM = 'PROJECT_TEAM'
 
 
 class InvitationStatus(str, Enum):
@@ -122,3 +123,9 @@ class AvailabilityEnityType(str, Enum):
 class NotificationStatus(str, Enum):
     READ = 'READ'
     UNREAD = 'UNREAD'
+
+
+class NotificationType(str, Enum):
+    TEAM_INVITATION = 'TEAM_INVITATION'
+    PROJECT_INVITATION = 'PROJECT_INVITATION'
+    # add more
