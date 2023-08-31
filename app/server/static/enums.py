@@ -129,3 +129,9 @@ class NotificationType(str, Enum):
     TEAM_INVITATION = 'TEAM_INVITATION'
     PROJECT_INVITATION = 'PROJECT_INVITATION'
     # add more
+
+
+class TeamJoinRequestStatus(str, Enum):
+    PENDING = 'PENDING'
+    ACCEPTED = 'ACCEPTED'
+    REJECTED = 'REJECTED'

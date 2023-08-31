@@ -1,10 +1,10 @@
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Body, Depends, Query
 
 from app.server.models import team_info as team_models
 from app.server.services import team_member
-from app.server.static.enums import Role
+from app.server.static.enums import Role, TeamJoinRequestStatus
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
@@ -75,4 +75,28 @@ async def send_invitations(
 @router.get('/team/get-invitation/{invitation_id}', summary='Get team invitation details')
 async def get_invitation(invitation_id: str, _token=Depends(JWTAuthUser([Role.TALENT]))):
     data = await team_member.get_invitation(invitation_id)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/teams/join-request', summary='Create team join request')
+async def create_team_join_request(params: team_models.JoinRequest, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+
+    data = await team_member.create_team_join_request(params, _token)
+
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.put('/teams/join-request', summary='Update team join request status')
+async def update_team_join_request_status(request_id: str = Body(), request_status: TeamJoinRequestStatus = Body(), _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+
+    data = await team_member.change_team_join_request_status(request_id, request_status, _token)
+
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/teams/join-request', summary='Get team join request')
+async def get_team_join_requests(team_id: str, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+    user_id = _token['user_id']
+    data = await team_member.list_team_join_requests(user_id, team_id, page, page_size)
+
     return {'data': data, 'status': 'SUCCESS'}
