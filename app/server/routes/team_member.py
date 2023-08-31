@@ -37,8 +37,9 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token=Dep
 
 
 @router.get('/team/members', summary='Gets all the members for a team.')
-async def get_team_members_handler(team_id: str, search_text: Optional[str] = None, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([Role.TALENT]))):
-    data = await team_member.get_team_members(team_id, search_text, page, page_size, token)
+async def get_team_members_handler(project_id: str, team_id: str, search_text: Optional[str] = None, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([Role.TALENT]))):
+    # pylint: disable=too-many-arguments
+    data = await team_member.get_team_members(project_id, team_id, search_text, page, page_size, token)
     return {'data': data, 'status': 'SUCCESS'}
 
 

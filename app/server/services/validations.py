@@ -1,0 +1,109 @@
+from fastapi import HTTPException, status
+
+import app.server.database.core_data as core_service
+from app.server.static import localization
+from app.server.static.collections import Collections
+
+
+async def check_talent(talent_id: str):
+    """
+    Check if a talent exists for a given talent ID.
+
+    Args:
+        talent_id: The ID of the talent.
+    Returns:
+        The existing talent information if found.
+    """
+
+    existing_talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': talent_id, 'is_deleted': False})
+    if not existing_talent:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
+
+    return existing_talent
+
+
+async def check_team(team_id: str):
+    """
+    Check team by team id and return the
+    existing team information.
+
+    Args:
+        team_id: The id of the team to be checked.
+    Returns:
+        The existing team information.
+    """
+
+    existing_team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': team_id, 'is_deleted': False})
+    if not existing_team:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
+
+    return existing_team
+
+
+async def check_team_member(team_id: str, talent_id: str):
+    """
+    Checks if a team member exists in a specific team.
+
+    Args:
+        team_id: The ID of the team.
+        talent_id: The ID of the talent.
+    Returns:
+        The existing team member.
+    """
+
+    existing_team_member = await core_service.read_one(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'user_id': talent_id, 'is_deleted': False})
+    if not existing_team_member:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f'Team member not found: {talent_id}')
+
+    return existing_team_member
+
+
+async def check_client(client_id: str):
+    """
+    Check if a client exists for a given client ID.
+
+    Args:
+        client_id: The ID of the client.
+    Returns:
+        The existing client information if found.
+    """
+
+    existing_client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': client_id, 'is_deleted': False})
+    if not existing_client:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
+
+    return existing_client
+
+
+async def check_project(project_id: str):
+    """
+    Check project existence and status.
+
+    Args:
+        project_id: The ID of the project to be checked.
+    Returns:
+        The existing project if it exists.
+    """
+
+    existing_project = await core_service.read_one(Collections.PROJECTS, data_filter={'_id': project_id, 'is_deleted': False})
+    if not existing_project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_PROJECT_NOT_FOUND)
+
+    return existing_project
+
+
+async def check_bid(bid_id: str):
+    """
+    Check bid existence and status.
+
+    Args:
+        bid_id: The ID of the bid to be checked.
+    Returns:
+        The existing bid if it exists.
+    """
+
+    existing_bid = await core_service.read_one(Collections.BIDS, data_filter={'_id': bid_id, 'is_deleted': False})
+    if not existing_bid:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_BID_NOT_FOUND)
+
+    return existing_bid

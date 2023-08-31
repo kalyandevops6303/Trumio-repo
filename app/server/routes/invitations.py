@@ -16,10 +16,12 @@ async def invite(params: InvitationCreateRequest, _token=Depends(JWTAuthUser([en
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/invitation/accept/{invitation_id}', summary='Accepts an invitation [TODO]')
-async def accept_invitation(_invitation_id: str, _token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
-    # data = await invitations.accept_invitation(params, _token)
-    return {'status': 'SUCCESS'}
+@router.put('/invitation/accept/{invitation_id}', summary='Accepts an invitation')
+async def accept_invitation(invitation_id: str, team_id: Optional[str] = None, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
+
+    data = await invitations.accept_invitation(invitation_id, team_id, token)
+
+    return {'status': 'SUCCESS', 'data': data}
 
 
 # @audit remove _ from _invitation_id and replace with invitation_id
