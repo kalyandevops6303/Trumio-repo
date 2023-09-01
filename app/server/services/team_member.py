@@ -755,57 +755,6 @@ async def change_team_join_request_status(request_id: str, invitation_status: en
     return {'message': f'Team join request {invitation_status} successfully'}
 
 
-async def list_team_join_requests(user_id: str, team_id: str, page: int, page_size: int) -> dict[str, Any]:
-    """
-    Retrieves the join requests of a team.
-
-    Args:
-        user_id (str): The ID of the user.
-        team_id (str): The ID of the team.
-        page (int): The page number.
-        page_size (int): The number of items per page.
-
-    Returns:
-        dict[str, Any]: A dictionary containing the join requests.
-
-    Raises:
-        HTTPException: If the user is not a member of the team.
-
-    """
-    await check_team_member(user_id, team_id)
-    skills, tools, educational_institutes = [], [], []
-    all_members = await core_service.read_many(Collections.TEAM_MEMBERS, {'team_id': team_id, 'is_deleted': False})
-    if not all_members:
-        return {'paging_data': None, 'results': []}
-
-    for member in all_members:
-        talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': member['user_id']})
-        expertise = talent_info.get('expertise', {})
-        education = talent_info.get('educational_institute', [])
-        skills.extend(expertise.get('skills', []))
-        tools.extend(expertise.get('tools', []))
-        educational_institutes.extend(item.get('institution', '') for item in education)
-
-    total_proficiency = len(skills) + len(tools)
-    aggregate_query: list[dict[str, Any]] = [
-        {'$match': {'$and': [{'team_id': team_id}, {'status': enums.TeamJoinRequestStatus.PENDING}]}},
-        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'talent_info'}},
-        {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
-        {
-            '$addFields': {
-                'skill_matches': {'$size': {'$ifNull': [{'$filter': {'input': {'$ifNull': ['$talent_info.expertise.skills', []]}, 'as': 'skill', 'cond': {'$in': ['$$skill', skills]}}}, []]}},
-                'tool_matches': {'$size': {'$ifNull': [{'$filter': {'input': {'$ifNull': ['$talent_info.expertise.tools', []]}, 'as': 'tool', 'cond': {'$in': ['$$tool', tools]}}}, []]}},
-            }
-        },
-        {'$addFields': {'total_matches': {'$add': ['$skill_matches', '$tool_matches']}}},
-        {'$addFields': {'calculate_percentage': {'$cond': [{'$eq': [total_proficiency, 0]}, 0, {'$multiply': [{'$divide': ['$total_matches', total_proficiency]}, 100]}]}}},
-        {'$addFields': {'match_percentage': {'$round': ['$calculate_percentage', 0]}}},
-        {'$match': {'match_percentage': {'$gt': 0}}},
-        {'$sort': {'match_percentage': -1, 'created_at': -1}},
-    ]
-    return await core_service.query_read(Collections.TEAM_JOIN_REQUESTS, aggregate_query, page=page, page_size=page_size, paging_data=True)
-
-
 async def create_notification_for_team_join_request(user_id: str, team_id: str):
     """
     Create a notification for a team join request.

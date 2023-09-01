@@ -93,11 +93,3 @@ async def update_team_join_request_status(request_id: str = Body(), request_stat
     data = await team_member.change_team_join_request_status(request_id, request_status, _token)
 
     return {'data': data, 'status': 'SUCCESS'}
-
-
-@router.get('/teams/join-request', summary='Get team join request')
-async def get_team_join_requests(team_id: str, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
-    user_id = _token['user_id']
-    data = await team_member.list_team_join_requests(user_id, team_id, page, page_size)
-
-    return {'data': data, 'status': 'SUCCESS'}
