@@ -35,3 +35,4 @@ class Collections:
     TEAMS = 'teams'
     TEAM_JOIN_REQUESTS = 'team_join_requests'
     BIDS = 'bids'
+    DISPUTE_TYPE = 'dispute_type'

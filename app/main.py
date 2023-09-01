@@ -19,6 +19,7 @@ from app.server.routes.auth_manager import sign_up_router as SIGN_UP_ROUTER
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
 from app.server.routes.company_industry import router as COMPANY_INDUSTRY_ROUTER
 from app.server.routes.currency import router as CURRENCY_ROUTER
+from app.server.routes.dispute_type import router as DISPUTE_TYPE_ROUTER
 from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE_ROUTER
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
 from app.server.routes.fcm import fcm_router as FCM_ROUTER
@@ -66,6 +67,7 @@ app.include_router(COMPANY_INDUSTRY_ROUTER, tags=['Company Industry Data'], pref
 app.include_router(PROJECT_AREA_ROUTER, tags=['Project Area Data'], prefix='/api/v1/static')
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1/static')
 app.include_router(SERVICES_ROUTER, tags=['Services'], prefix='/api/v1/static')
+app.include_router(DISPUTE_TYPE_ROUTER, tags=['Dispute Type'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 
 
