@@ -1,12 +1,13 @@
-from fastapi import APIRouter, Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html, get_swagger_ui_oauth2_redirect_html
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import ORJSONResponse
 from starlette.exceptions import HTTPException
 
+from app.server.config import config
 from app.server.handler.error_handler import http_exception_handler, validation_exception_handler
 from app.server.logger.custom_logger import logger
 from app.server.middlewares.exceptions import ExceptionHandlerMiddleware
@@ -39,7 +40,13 @@ from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
 
 app = FastAPI(
-    docs_url=None, redoc_url=None, openapi_url=None, title='User-Management Backend', version='1.0.0', swagger_ui_parameters={'defaultModelsExpandDepth': -1}, default_response_class=ORJSONResponse
+    docs_url=None,
+    redoc_url=None,
+    root_path=config.PROXY_API_PREFIX,
+    title=config.APP_TITLE,
+    version=config.APP_VERSION,
+    swagger_ui_parameters={'defaultModelsExpandDepth': -1},
+    default_response_class=ORJSONResponse,
 )
 
 GZIP_REQUEST_ROUTE = APIRouter(route_class=GzipRoute)
@@ -76,20 +83,27 @@ app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)
 
 # add middlewares
-app.add_middleware(RequestsTrackerMiddleware)
 app.add_middleware(ExceptionHandlerMiddleware)
+app.add_middleware(RequestsTrackerMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
 
 
 @app.get('/docs', include_in_schema=False)
-async def get_documentation(_username: str = Depends(authorize_docs)):
-    return get_swagger_ui_html(openapi_url='/openapi.json', title=app.title, swagger_ui_parameters=app.swagger_ui_parameters)
+async def get_documentation(request: Request, _username: str = Depends(authorize_docs)):
+    return get_swagger_ui_html(
+        openapi_url=f"{request.scope.get('root_path')}{app.openapi_url}", oauth2_redirect_url=app.swagger_ui_oauth2_redirect_url, title=app.title, swagger_ui_parameters=app.swagger_ui_parameters
+    )
 
 
 @app.get('/redoc', include_in_schema=False)
-async def get_redoc_documentation(_username: str = Depends(authorize_docs)):
-    return get_redoc_html(openapi_url='/openapi.json', title=app.title)
+async def get_redoc_documentation(request: Request, _username: str = Depends(authorize_docs)):
+    return get_redoc_html(openapi_url=f"{request.scope.get('root_path')}/{app.openapi_url}", title=app.title)
+
+
+@app.get(app.swagger_ui_oauth2_redirect_url, include_in_schema=False)
+async def swagger_ui_redirect():
+    return get_swagger_ui_oauth2_redirect_html()
 
 
 @app.get('/openapi.json', include_in_schema=False)

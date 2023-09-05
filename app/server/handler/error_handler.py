@@ -26,7 +26,7 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
     else:
         # No error, default message
         error_message = 'Request validation error unknown'
-    logger.error(exc)
+    logger.error(error_message)
     return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response(error_message, status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors()))
 
 
@@ -42,6 +42,7 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     _type, _, _trace = sys.exc_info()
     # workaround for HTTPException not being deserialized inside loguru using pickel
     logger.opt(exception=(_type, HTTPException(exc.status_code, exc.detail), None)).error(exc.detail)
+    # logger.exception(exc)
     code = exc.status_code or status.HTTP_404_NOT_FOUND
     headers = {}
     with contextlib.suppress(AttributeError):

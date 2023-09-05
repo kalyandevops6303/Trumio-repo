@@ -26,7 +26,7 @@ def verify_token(token: str):
         The result of the token verification.
     """
 
-    return id_token.verify_oauth2_token(token, requests.Request(), config.CLIENT_ID)
+    return id_token.verify_oauth2_token(token, requests.Request(), config.GOOGLE_CLIENT_ID)
 
 
 async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user_agent: dict[str, Any]) -> dict[str, Any]:

@@ -1,10 +1,11 @@
 import asyncio
 import contextlib
 
-from fastapi import Request
+from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
 
 import app.server.database.core_data as core_service
+from app.server.logger.custom_logger import logger
 from app.server.static.collections import Collections
 from app.server.utils import token_util
 
@@ -14,7 +15,20 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
 
     async def dispatch(self, request: Request, call_next):
         asyncio.create_task(tract_request_address(request))
-        return await call_next(request)
+        response = await call_next(request)
+        asyncio.create_task(logging_api_requests(request, response))
+        return response
+
+
+async def logging_api_requests(request: Request, response: Response):
+    if forwarded := request.headers.get('X-Forwarded-For'):
+        host = forwarded.split(',')[0]
+    else:
+        host = request.client.host
+    request_headers = dict(request.headers)
+    response_headers = dict(response.headers)
+    logger_ctx = logger.bind(client_ip=host, url=request.url, method=request.method, status=response.status_code, request_headers=request_headers, response_headers=response_headers)
+    logger_ctx.debug('Request received')
 
 
 async def tract_request_address(request: Request):

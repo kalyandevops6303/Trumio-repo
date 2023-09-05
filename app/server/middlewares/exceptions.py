@@ -2,7 +2,7 @@ import contextlib
 import time
 from typing import Any
 
-from fastapi import HTTPException, Request, Response, status
+from fastapi import HTTPException, Request, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -21,25 +21,13 @@ class ExceptionHandlerMiddleware(BaseHTTPMiddleware):
         return response or await call_next(request)
 
 
-def logging_api_requests(request: Request, response: Response):
-    if forwarded := request.headers.get('X-Forwarded-For'):
-        host = forwarded.split(',')[0]
-    else:
-        host = request.client.host
-    request_headers = dict(request.headers)
-    response_headers = dict(response.headers)
-    logger_ctx = logger.bind(client_ip=host, url=request.url, method=request.method, status=response.status_code, request_headers=request_headers, response_headers=response_headers)
-    logger_ctx.debug('Request received')
-
-
 async def handle_exceptions(request: Request, call_next) -> JSONResponse:
     """Middleware to catch all the Exceptions and send API process time over response headers"""
     try:
         start_time = time.time()
         response = await call_next(request)
         process_time = time.time() - start_time
-        response.headers['X-Process-Time'] = str(process_time)
-        logging_api_requests(request, response)
+        response.headers['X-Process-Time'] = f'{round(process_time*1000, 2)}'
     except RequestValidationError as error:
         logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response('Request validation error', status.HTTP_422_UNPROCESSABLE_ENTITY, error.errors()))
