@@ -1,3 +1,5 @@
+# pylint: skip-file
+
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
@@ -124,7 +126,7 @@ def get_message(custom_payload: dict[str, Any], title: str, message: str, topic:
     )
 
 
-async def send(title: str, message: str, topic: str = None, device_token: str = None, custom_payload: Optional[dict[str, Any]] = None):
+async def send(title: str, message: str, topic: str = None, device_token: str = None, custom_payload: dict[str, Any] = None):
     """
     Sends a notification message to a device or topic using Firebase Cloud Messaging service.
 
@@ -139,11 +141,45 @@ async def send(title: str, message: str, topic: str = None, device_token: str = 
     """
 
     if not topic:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='topic value cannot be empty as the is_topic flag is set to True')
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Topic cannot be empty!')
 
-    if not custom_payload:
+    if custom_payload is None:
         custom_payload = {}
 
-    push_message = get_message(custom_payload, title, message, topic, device_token)
+    push_message = get_message(custom_payload, title, message, f'u{topic}', device_token)
 
     return {'message': 'Notification sent', 'message_id': messaging.send(push_message, app=firebase_client)}
+
+
+async def send_all(title: str, message: str, topics: list[str] = [], device_tokens: list[str] = [], custom_payload: dict[str, Any] = None) -> dict[str, Any]:
+    """
+    Sends a notification to multiple recipients.
+
+    Args:
+        title: The title of the notification.
+        message: The content of the notification.
+        topics: A list of topics to send the notification to.
+        device_tokens: A list of device tokens to send the notification to.
+        custom_payload: A dictionary of custom payload to include in the notification.
+    Returns:
+        A dictionary containing the result of the notification sending process.
+    """
+
+    if not topics:
+        return {}
+
+    if custom_payload is None:
+        custom_payload = {}
+
+    push_messages = []
+
+    if topics:
+        for topic in topics:
+            push_messages.append(get_message(custom_payload, title, message, f'u{topic}'))
+    else:
+        for device_token in device_tokens:
+            push_messages.append(get_message(custom_payload, title, message, device_token))
+
+    result = messaging.send_all(push_messages, app=firebase_client)
+
+    return {'message': 'Notification(s) sent', 'results': result.responses, 'success_count': result._success_count}

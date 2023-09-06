@@ -34,3 +34,6 @@ class Collections:
     FAVOURITES = 'favourites'
     TEAMS = 'teams'
     BIDS = 'bids'
+    DOCUMENTS = 'documents'
+    PROJECT_DOCUMENTS = 'project_documents'
+    REQUESTS = 'requests'

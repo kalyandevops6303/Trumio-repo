@@ -129,3 +129,33 @@ class NotificationType(str, Enum):
     TEAM_INVITATION = 'TEAM_INVITATION'
     PROJECT_INVITATION = 'PROJECT_INVITATION'
     # add more
+
+
+class DocumentTypes(str, Enum):
+    CONTRACT = 'CONTRACT'
+    NDA = 'NDA'
+
+
+class DocumentStatus(str, Enum):
+    ACTIVE = 'ACTIVE'
+    EXPIRED = 'EXPIRED'
+    SIGNED = 'SIGNED'
+    TERMINATED = 'TERMINATED'
+
+
+class RequestType(str, Enum):
+    INVITATION = 'INVITATION'
+    JOIN = 'JOIN'
+
+
+class RequestStatus(str, Enum):
+    READ_ONLY = 'READ_ONLY'
+    PENDING = 'PENDING'
+    ACCEPTED = 'ACCEPTED'
+    REJECTED = 'REJECTED'
+    INACTIVE = 'INACTIVE'
+
+
+class RequestAction(str, Enum):
+    ACCEPT = 'ACCEPT'
+    REJECT = 'REJECT'

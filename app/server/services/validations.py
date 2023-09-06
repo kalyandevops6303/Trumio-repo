@@ -1,7 +1,9 @@
+from typing import Any
+
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.static import localization
+from app.server.static import enums, localization
 from app.server.static.collections import Collections
 
 
@@ -107,3 +109,26 @@ async def check_bid(bid_id: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_BID_NOT_FOUND)
 
     return existing_bid
+
+
+async def resolve_user(token: dict[str, Any]):
+    """
+    Resolves a user based on the provided token.
+
+    Args:
+        token: A dictionary containing information about the user token.
+    Returns:
+        The resolved user.
+    """
+
+    collection = Collections.CLIENT_INFO
+
+    if token['user_type'] == enums.Role.TALENT.value:
+        collection = Collections.TALENT_INFO
+
+    existing_user = await core_service.read_one(collection, data_filter={'user_id': token['user_id'], 'is_deleted': False})
+
+    if not existing_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
+
+    return existing_user

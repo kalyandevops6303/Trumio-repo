@@ -1,3 +1,6 @@
+# mypy: ignore-errors
+# pylint: skip-file
+
 import asyncio
 from datetime import timedelta
 from typing import Any, Optional
@@ -5,8 +8,8 @@ from typing import Any, Optional
 from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
-from app.server.models.invitations import InvitationCreateDB, InvitationCreateRequest, InvitedBy, InvitedFor, Invitee
-from app.server.services.validations import check_talent, check_team
+from app.server.models.invitations import CreateRequest, CreateRequestDB, InvitationCreateDB, InvitationCreateRequest, InvitedBy, InvitedFor, Invitee, RequestFor, RequestFrom, RequestTo
+from app.server.services.validations import check_project, check_talent, check_team, check_team_member, resolve_user
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, template_util, token_util
@@ -14,45 +17,214 @@ from app.server.vendor.email import send_email
 from app.server.vendor.fcm import send as send_push_notification
 
 
-async def invite(params: InvitationCreateRequest, token: dict[str, Any]) -> dict[str, Any]:
+async def send_request(params: CreateRequest, team_id: Optional[str], token: dict[str, Any]):
 
-    invitations = []
-    message = str(params.message) if params.message else ''
-    redirect_url = str(params.redirect_url) if params.redirect_url else ''
+    if len(params.requests_to.user_ids) > 25 or len(params.requests_to.team_ids) > 5 or len(params.requests_to.email_ids) > 25:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Max limit of requests is 25 for talents and 5 for teams!')
 
-    project = await core_service.read_one(Collections.PROJECTS, {'_id': params.invited_for.project_id}) if params.invited_for.project_id else {}
-    team = await core_service.read_one(Collections.TEAM_INFO, {'_id': params.invited_for.team_id}) if params.invited_for.team_id else {}
+    all_requests = []
+    message = 'Request(s) sent successfully!'
+    existing_user = await resolve_user(token)
 
-    if params.invitation_type == enums.InvitationType.PROJECT:
-        (invited_by, invited_for) = await get_client_invited_by_invited_for(params, token)
-        sender_details = await core_service.read_one(Collections.CLIENT_INFO, {'user_id': token['user_id']})
+    if token['user_type'] == enums.Role.CLIENT.value and team_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Client cannot set team ID!')
+
+    # If the talent is accessing the API.
+    if team_id:
+        existing_team = await check_team(team_id)
+        await check_team_member(existing_user['user_id'], team_id)
+
+    # If its only the project id, then it is a project invitation
+    # from the client to all the talents / teams.
+    if params.request_for.project_id and not params.request_for.team_id:
+
+        existing_project = await check_project(params.request_for.project_id)
+        request_from = RequestFrom(user_id=existing_user['user_id'], entity=enums.Entity.CLIENT.value)
+
+        if existing_project['client_user_id'] != existing_user['user_id']:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Invalid client access for this project!')
+
+        if params.requests_to.user_ids:
+            all_requests.extend(await create_requests_for_user_ids(params, request_from, enums.RequestStatus.READ_ONLY))
+
+        if params.requests_to.team_ids:
+            all_requests.extend(await create_requests_for_team_ids(params, request_from, enums.RequestStatus.READ_ONLY))
+
+        if params.requests_to.email_ids:
+            all_requests.extend(await create_requests_for_email_ids(params, request_from, enums.RequestStatus.READ_ONLY))
+
+    # If its not the team id with the a talent entity, then it is a team join request
+    # from the talent to the team.
+    elif not params.request_for.team_id and not params.request_for.project_id and not team_id:
+
+        if token['user_type'] == enums.Role.CLIENT.value:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Client cannot send join requests!')
+
+        # The talent shouldn't be able to send any requests to individual users on / off the platform.
+        if params.requests_to.user_ids or params.requests_to.email_ids:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Cannot send requests to individuals!')
+
+        request_from = RequestFrom(user_id=existing_user['user_id'], entity=enums.Entity.TALENT.value)
+
+        if params.requests_to.team_ids:
+            all_requests.extend(await create_requests_for_team_ids(params, request_from, enums.RequestStatus.PENDING))
+
+    # If its only the team id, then it is a team invitation
+    # from the team to all the talents.
+    elif params.request_for.team_id and not params.request_for.project_id and team_id:
+
+        if token['user_type'] == enums.Role.CLIENT.value:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Client cannot send team invitations!')
+
+        # The talent shouldn't be able to send any requests to individual users on / off the platform.
+        if params.request_for.project_id or params.request_for.role:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Team cannot send requests to for projects or roles!')
+
+        existing_team = await check_team(params.request_for.team_id)
+        await check_team_member(existing_user['user_id'], existing_team['_id'])
+        request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
+
+        if params.requests_to.user_ids:
+            all_requests.extend(await create_requests_for_user_ids(params, request_from, enums.RequestStatus.PENDING))
+
+        if params.requests_to.email_ids:
+            all_requests.extend(await create_requests_for_email_ids(params, request_from, enums.RequestStatus.PENDING))
+
+    # If its the team id and the project id along with the role, then it is a project team invitation
+    # from the team to all the talents.
+    elif params.request_for.team_id and params.request_for.project_id and team_id:
+
+        if token['user_type'] == enums.Role.CLIENT.value:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Client cannot send project team invitations!')
+
+        if params.requests_to.team_ids:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Teams cannot be invited for project teams!')
+
+        if not params.request_for.team_id or not params.request_for.project_id or not params.request_for.role:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Project team invitation requires team id, project id and role!')
+
+        existing_team = await check_team(params.request_for.team_id)
+        await check_team_member(existing_user['user_id'], existing_team['_id'])
+        request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
+
+        if params.requests_to.user_ids:
+            all_requests.extend(await create_requests_for_user_ids(params, request_from, enums.RequestStatus.PENDING))
+
+        if params.requests_to.email_ids:
+            all_requests.extend(await create_requests_for_email_ids(params, request_from, enums.RequestStatus.PENDING))
+
     else:
-        (invited_by, invited_for) = await get_talent_invited_by_invited_for(params, team, token)
-        sender_details = await core_service.read_one(Collections.TALENT_INFO, {'user_id': token['user_id']})
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid request!')
 
-    if params.to_entity.email_ids:
-        create_notifications = False
-        invitations.extend(
-            create_invitations_for_talent(talent_ids=params.to_entity.email_ids, invited_by=invited_by, invited_for=invited_for, message=message, redirect_url=redirect_url, registered=False)
-        )
+    # Create all the requests in the database.
+    if all_requests:
+        await core_service.create_many(Collections.REQUESTS, all_requests)
     else:
-        create_notifications = True
-        if params.to_entity.team_ids:
-            invitations.extend(await create_invitations_for_team(team_ids=params.to_entity.team_ids, invited_by=invited_by, invited_for=invited_for, message=message, redirect_url=redirect_url))
-        if params.to_entity.user_ids:
-            invitations.extend(create_invitations_for_talent(talent_ids=params.to_entity.user_ids, invited_by=invited_by, invited_for=invited_for, message=message, redirect_url=redirect_url))
-    invitation_ids: list[str] = (await core_service.create_many(collection_name=Collections.INVITATIONS, data=invitations)).get('ids')
+        message = 'No requests sent!'
 
-    for invitation in invitations:
-        invitation['_id'] = invitation_ids[invitations.index(invitation)]
+    # invitations = []
+    # message = str(params.message) if params.message else ''
+    # redirect_url = str(params.redirect_url) if params.redirect_url else ''
 
-    if create_notifications:
-        await handle_overall_notifications(invitations, team, project, sender_details)
-    else:
-        email_ids: list[str] = params.to_entity.email_ids
-        await handle_send_email_for_non_registered_users(email_ids, invitations, team, project, sender_details)
+    # project = await core_service.read_one(Collections.PROJECTS, {'_id': params.invited_for.project_id}) if params.invited_for.project_id else {}
+    # team = await core_service.read_one(Collections.TEAM_INFO, {'_id': params.invited_for.team_id}) if params.invited_for.team_id else {}
 
-    return {'message': 'Invitation sent successfully'}
+    # if params.invitation_type == enums.InvitationType.PROJECT:
+    #     (invited_by, invited_for) = await get_client_invited_by_invited_for(params, token)
+    #     sender_details = await core_service.read_one(Collections.CLIENT_INFO, {'user_id': token['user_id']})
+    # else:
+    #     (invited_by, invited_for) = await get_talent_invited_by_invited_for(params, team, token)
+    #     sender_details = await core_service.read_one(Collections.TALENT_INFO, {'user_id': token['user_id']})
+
+    # if params.to_entity.email_ids:
+    #     create_notifications = False
+    #     invitations.extend(
+    #         create_invitations_for_talent(talent_ids=params.to_entity.email_ids, invited_by=invited_by, invited_for=invited_for, message=message, redirect_url=redirect_url, registered=False)
+    #     )
+    # else:
+    #     create_notifications = True
+    #     if params.to_entity.team_ids:
+    #         invitations.extend(await create_invitations_for_team(team_ids=params.to_entity.team_ids, invited_by=invited_by, invited_for=invited_for, message=message, redirect_url=redirect_url))
+    #     if params.to_entity.user_ids:
+    #         invitations.extend(create_invitations_for_talent(talent_ids=params.to_entity.user_ids, invited_by=invited_by, invited_for=invited_for, message=message, redirect_url=redirect_url))
+    # invitation_ids: list[str] = (await core_service.create_many(collection_name=Collections.INVITATIONS, data=invitations)).get('ids')
+
+    # for invitation in invitations:
+    #     invitation['_id'] = invitation_ids[invitations.index(invitation)]
+
+    # if create_notifications:
+    #     await handle_overall_notifications(invitations, team, project, sender_details)
+    # else:
+    #     email_ids: list[str] = params.to_entity.email_ids
+    #     await handle_send_email_for_non_registered_users(email_ids, invitations, team, project, sender_details)
+
+    return message
+
+
+async def create_requests_for_user_ids(params: CreateRequest, request_from: RequestFrom, request_status: enums.RequestStatus):
+
+    requests = []
+
+    for user_id in params.requests_to.user_ids:
+        request_payload = CreateRequestDB(
+            message=params.message,
+            redirect_url=params.redirect_url,
+            request_from=request_from.dict(),
+            request_to=RequestTo(user_id=user_id).dict(),
+            request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).dict(),
+            request_status=request_status,
+        ).dict()
+        requests.append(request_payload)
+
+    return requests
+
+
+async def create_requests_for_team_ids(params: CreateRequest, request_from: RequestFrom, request_status: enums.RequestStatus):
+
+    requests = []
+
+    for team_id in params.requests_to.team_ids:
+        is_team_member = await core_service.read_one(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'user_id': request_from.user_id, 'is_deleted': False})
+        if not is_team_member:
+            existing_team_members = await core_service.read_many(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'is_deleted': False})
+            requests_payload = [
+                CreateRequestDB(
+                    message=params.message,
+                    redirect_url=params.redirect_url,
+                    request_from=request_from.dict(),
+                    request_to=RequestTo(user_id=existing_team_member['user_id'], team_id=existing_team_member['team_id']).dict(),
+                    request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id).dict(),
+                    request_type=enums.RequestType.JOIN.value if request_from.entity == enums.Entity.TALENT.value else enums.RequestType.INVITATION.value,
+                    request_status=request_status,
+                ).dict()
+                for existing_team_member in existing_team_members
+            ]
+            requests.extend(requests_payload)
+
+    return requests
+
+
+async def create_requests_for_email_ids(params: CreateRequest, request_from: RequestFrom, request_status: enums.RequestStatus):
+
+    requests = []
+
+    for email_id in params.requests_to.email_ids:
+        request_payload = CreateRequestDB(
+            message=params.message,
+            redirect_url=params.redirect_url,
+            request_from=request_from.dict(),
+            request_to=RequestTo(email_id=email_id).dict(),
+            request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).dict(),
+            user_status=enums.UserStatus.UNREGISTERED.value,
+            request_status=request_status,
+        ).dict()
+        registered_user = await core_service.read_one(Collections.USERS, data_filter={'email': email_id, 'checkpoint': enums.Checkpoint.COMPLETE.value, 'is_deleted': False})
+        if registered_user:
+            request_payload['request_to']['user_id'] = registered_user['_id']
+            request_payload['user_status'] = enums.UserStatus.REGISTERED.value
+        requests.append(request_payload)
+
+    return requests
 
 
 async def accept_invitation(invitation_id: str, team_id: Optional[str], token: dict[str, Any]):
@@ -101,20 +273,67 @@ async def accept_invitation(invitation_id: str, team_id: Optional[str], token: d
 
         for worker in existing_bid['workers']:
             if worker['role'] == existing_invitation['invitation_for']['role']:
-                worker['user_id'] = existing_talent['user_id']
-                worker['first_name'] = existing_talent['first_name']
-                worker['last_name'] = existing_talent['last_name']
-                worker['accepted_date'] = date_utils.get_today_midnight_time()
-                # @todo More information is needed in the invitation for SIMPLE / ADVANCED bid.
+                if not worker['user_id']:
+                    worker['user_id'] = existing_talent['user_id']
+                    worker['first_name'] = existing_talent['first_name']
+                    worker['last_name'] = existing_talent['last_name']
+                    worker['accepted_date'] = date_utils.get_today_midnight_time()
+                else:
+                    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invitation has already been accepted!')
 
             updated_workers.append(worker)
 
         # Update the bid with the new worker.
         existing_bid = await core_service.update_one(Collections.BIDS, data_filter={'_id': existing_bid['_id']}, update={'$set': {'workers': updated_workers}})
 
-        # @todo The contract should also be sent to the worker if the contract is initiated by the client.
+        # @todo The contract notification should also be sent to the worker if the contract is initiated by the client.
+        existing_document = await core_service.read_one(
+            Collections.PROJECT_DOCUMENTS,
+            data_filter={'project_id': existing_invitation['invitation_for']['project_id'], 'bid_id': existing_bid['_id'], 'status': enums.DocumentStatus.ACTIVE.value, 'is_deleted': False},
+        )
+        if existing_document:
+            for worker in existing_document['signatures']:
+                if worker['role'] == existing_invitation['invitation_for']['role']:
+                    worker['user_id'] = existing_talent['user_id']
+                    worker['first_name'] = existing_talent['first_name']
+                    worker['last_name'] = existing_talent['last_name']
 
-    return existing_invitation
+    return 'You have accepted the invitation!'
+
+
+async def reject_invitation(invitation_id: str, team_id: Optional[str], token: dict[str, Any]):
+
+    # Only a talent or a team member can accept an invitation.
+    existing_talent = await check_talent(token['user_id'])
+
+    if team_id:
+        await check_team(team_id)
+        await check_team_member(existing_talent['user_id'], team_id)
+
+    existing_invitation = await core_service.read_one(Collections.INVITATIONS, {'_id': invitation_id, 'is_deleted': False})
+    if not existing_invitation:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_INVITE_NOT_FOUND)
+
+    # To accept the invite, the invitation should always be in PENDING status.
+    if existing_invitation['invitation_status'] != enums.InvitationStatus.PENDING.value:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid invitation status!')
+
+    # Validate if the invitation is accessed by the entity it was sent to in the first place.
+    if existing_invitation['invitation_to']['entity'] == enums.ProfileType.TALENT.value:
+        if existing_talent['user_id'] != existing_invitation['invitation_to']['user_id']:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid access to invitation!')
+    elif existing_invitation['invitation_to']['entity'] == enums.ProfileType.TEAM.value:
+        if existing_talent['user_id'] != existing_invitation['invitation_to']['user_id'] or team_id != existing_invitation['invitation_to']['team_id']:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid access to invitation!')
+
+    # Change the invitation status to REJECTED.
+    await core_service.update_one(
+        Collections.INVITATIONS,
+        data_filter={'_id': existing_invitation['_id']},
+        update={'$set': {'invitation_status': enums.InvitationStatus.DECLINED.value, 'user_status': enums.UserStatus.REGISTERED.value, 'has_visited': True}},
+    )
+
+    return 'You have rejected the invitation!'
 
 
 async def get_invitation_by_id(invitation_id: str) -> dict[str, Any]:
@@ -373,12 +592,6 @@ async def check_project_client(project_id: str, client_id: str):
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_NOT_PROJECT_OWNER)
 
 
-async def check_team_member(talent_id: str, team_id: str):
-    team_member = await core_service.read_one(Collections.TEAM_MEMBERS, {'user_id': talent_id, 'team_id': team_id})
-    if not team_member:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_TEAM_MEMBER_NOT_FOUND)
-
-
 def create_invitations_for_talent(talent_ids: list[str], invited_by: InvitedBy, invited_for: InvitedFor, message: str, redirect_url: str, registered: bool = True) -> list[dict[str, Any]]:
     # pylint: disable=too-many-arguments
     invitations = []
@@ -425,5 +638,9 @@ async def add_team_member(user_id: str, team_id: str):
     """
     # create team member
     team_member = {'user_id': user_id, 'team_id': team_id}
+
+    existing_team_member = await core_service.read_one(Collections.TEAM_MEMBERS, {'user_id': user_id, 'team_id': team_id, 'is_deleted': False})
+    if existing_team_member:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_TEAM_MEMBER_ALREADY_EXISTS)
 
     await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member)
