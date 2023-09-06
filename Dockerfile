@@ -27,4 +27,4 @@ COPY --from=builder /usr/local /usr/local
 
 COPY ./app /code/app
 
-CMD ["uvicorn", "app.main:app", "--proxy-headers", "--host", "0.0.0.0", "--port", "4000"]
+CMD ["uvicorn", "app.main:app", "--proxy-headers", "--host", "0.0.0.0", "--timeout-keep-alive", "5", "--timeout-graceful-shutdown", "15", "--port", "4000"]

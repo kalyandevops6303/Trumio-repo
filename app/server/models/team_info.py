@@ -102,3 +102,19 @@ class TeamMemberUpdateInvite(BaseModel):
         if value not in allowed_values:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_STATUS)
         return value
+
+
+class JoinRequest(BaseModel):
+    team_id: constr(min_length=24, max_length=24)
+    # @audit-info maybe used in future
+    is_project: bool = False
+    project_id: Optional[constr(min_length=24, max_length=24)]
+
+
+class JoinRequestDB(BaseModel):
+    user_id: str
+    team_id: str
+    # @audit-info maybe used in future
+    is_project: bool
+    project_id: Optional[str] = ''
+    status: enums.TeamJoinRequestStatus = enums.TeamJoinRequestStatus.PENDING

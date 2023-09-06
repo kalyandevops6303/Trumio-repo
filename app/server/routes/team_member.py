@@ -1,13 +1,10 @@
-# mypy: ignore-errors
-# pylint: skip-file
-
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, Body, Depends, Query
 
 from app.server.models import team_info as team_models
 from app.server.services import team_member
-from app.server.static.enums import Role
+from app.server.static.enums import Role, TeamJoinRequestStatus
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
@@ -41,6 +38,7 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token=Dep
 
 @router.get('/team/members', summary='Gets all the members for a team.')
 async def get_team_members_handler(project_id: str, team_id: str, search_text: Optional[str] = None, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([Role.TALENT]))):
+    # pylint: disable=too-many-arguments
     data = await team_member.get_team_members(project_id, team_id, search_text, page, page_size, token)
     return {'data': data, 'status': 'SUCCESS'}
 
@@ -78,4 +76,20 @@ async def send_invitations(
 @router.get('/team/get-invitation/{invitation_id}', summary='Get team invitation details')
 async def get_invitation(invitation_id: str, _token=Depends(JWTAuthUser([Role.TALENT]))):
     data = await team_member.get_invitation(invitation_id)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/teams/join-request', summary='Create team join request')
+async def create_team_join_request(params: team_models.JoinRequest, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+
+    data = await team_member.create_team_join_request(params, _token)
+
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.put('/teams/join-request', summary='Update team join request status')
+async def update_team_join_request_status(request_id: str = Body(), request_status: TeamJoinRequestStatus = Body(), _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+
+    data = await team_member.change_team_join_request_status(request_id, request_status, _token)
+
     return {'data': data, 'status': 'SUCCESS'}

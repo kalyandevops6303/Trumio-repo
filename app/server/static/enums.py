@@ -159,3 +159,9 @@ class RequestStatus(str, Enum):
 class RequestAction(str, Enum):
     ACCEPT = 'ACCEPT'
     REJECT = 'REJECT'
+
+
+class TeamJoinRequestStatus(str, Enum):
+    PENDING = 'PENDING'
+    ACCEPTED = 'ACCEPTED'
+    REJECTED = 'REJECTED'

@@ -698,3 +698,97 @@ def get_projection_for_talent_suggestion() -> dict[str, Any]:
         A dictionary containing the projection query.
     """
     return {'$project': constants.TALENT_SUGGESTION_FIELDS}
+
+
+async def create_team_join_request(params: team_models.JoinRequest, token: dict[str, Any]) -> dict[str, str]:
+    """
+    Create a team join request.
+
+    Args:
+        params (TeamJoinRequest): The parameters for the team join request.
+        token (dict[str, Any]): The token dictionary containing the user ID.
+
+    Returns:
+        dict[str, str]: A dictionary with the message indicating the success of the operation.
+    """
+    user_id = token['user_id']
+
+    # ensure user is not already a member of the team
+    team_member = await core_service.read_one(Collections.TEAM_MEMBERS, {'team_id': params.team_id, 'user_id': user_id})
+    if team_member:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_ALREADY_A_TEAM_MEMBER)
+    # ensure that there is no pending join request already
+    pending_join_request = await core_service.read_one(Collections.TEAM_JOIN_REQUESTS, {'team_id': params.team_id, 'user_id': user_id, 'status': enums.TeamJoinRequestStatus.PENDING})
+    if pending_join_request:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_REQUEST_ALREADY_EXISTS)
+    # create a team request db instance
+    params_dict = params.dict()
+    params_dict['user_id'] = user_id
+    team_request_db = team_models.JoinRequestDB(**params_dict)
+    # save the instance to the database
+    await core_service.create_one(Collections.TEAM_JOIN_REQUESTS, team_request_db)
+
+    # send notifications to all the members of the team about the join request
+    await create_notification_for_team_join_request(user_id, params.team_id)
+
+    return {'message': 'Team join request created successfully'}
+
+
+async def change_team_join_request_status(request_id: str, invitation_status: enums.TeamJoinRequestStatus, token: dict[str, Any]):
+    user_id = token['user_id']
+    join_request = await core_service.read_one(Collections.TEAM_JOIN_REQUESTS, {'_id': request_id})
+    if not join_request:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_JOIN_REQUEST_NOT_FOUND)
+    team_id = join_request['team_id']
+    await check_for_team_member(user_id, team_id)
+    if join_request['status'] != enums.TeamJoinRequestStatus.PENDING:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
+
+    join_request['status'] = invitation_status
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            await core_service.update_one(Collections.TEAM_JOIN_REQUESTS, data_filter={'_id': request_id}, update=join_request, session=session)
+            if invitation_status == enums.TeamJoinRequestStatus.ACCEPTED:
+                new_team_member = team_models.TeamMemberDB(user_id=join_request['user_id'], team_id=team_id)
+                await core_service.create_one(Collections.TEAM_MEMBERS, new_team_member, session=session)
+
+    return {'message': f'Team join request {invitation_status} successfully'}
+
+
+async def create_notification_for_team_join_request(user_id: str, team_id: str):
+    """
+    Create a notification for a team join request.
+
+    Args:
+        user_id (str): The ID of the user making the join request.
+        team_id (str): The ID of the team for which the join request is being made.
+
+    Returns:
+        None
+    """
+    talent_details = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
+
+    team_members: list[dict[str, Any]] = await core_service.read_many(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'is_deleted': False})
+
+    notification_data = []
+
+    for member in team_members:
+        # Create the notification instances in the database.
+        member_id: str = member.get('user_id')
+        notification_info = {
+            'priority': enums.NotificationPriority.PRIORITY_2.value,
+            'topic': f'u{member_id}',
+            'title': 'Team Join Request',
+            'message': f'From: {talent_details.get("first_name")} {talent_details.get("last_name")}',
+            'custom_payload': {'team_id': team_id, 'from_talent': user_id, 'to_talent': member_id},
+        }
+        notification_info = NotificationDB(**notification_info).dict()
+        notification_data.append(notification_info)
+        asyncio.create_task(send_push_notification(title='Team Join Request', message=f'From : {talent_details.get("first_name")} {talent_details.get("last_name")}', topic=member_id))
+    await core_service.create_many(Collections.NOTIFICATIONS, notification_data)
+
+
+async def check_team_member(user_id: str, team_id: str):
+    team_member = await core_service.read_one(Collections.TEAM_MEMBERS, {'team_id': team_id, 'user_id': user_id})
+    if not team_member:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_NOT_TEAM_MEMBER)
