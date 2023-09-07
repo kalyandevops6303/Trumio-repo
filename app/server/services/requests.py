@@ -19,7 +19,22 @@ from app.server.vendor.email import send_email
 # from app.server.vendor.fcm import send_all as send_notifications
 
 
+# ========================================
+# Primary Functions
+# ========================================
+
+
 async def create_requests(params: CreateRequest, team_id: Optional[str], token: dict[str, Any]):
+    """
+    Create requests based on the given parameters.
+
+    Args:
+        params: An instance of CreateRequest containing the request parameters.
+        team_id: The ID of the team.
+        token: The authentication token.
+    Returns:
+        A message indicating the status of the request creation.
+    """
 
     if len(params.requests_to.user_ids) > 25 or len(params.requests_to.team_ids) > 5 or len(params.requests_to.email_ids) > 25:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Max limit of requests is 25 for talents and 5 for teams!')
@@ -161,7 +176,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                 asyncio.create_task(send_email(recipients=[request_email], subject=request['head_message'], body=template_body, is_html=True))
 
         #     # ----------------------------
-
+        # @todo Notifications
         # # if push_notification:
         # #     asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{user_id}'))
 
@@ -172,79 +187,17 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     return message
 
 
-async def create_requests_for_user_ids(params: CreateRequest, request_from: RequestFrom, request_status: enums.RequestStatus, head_message: str, body_message: str):
-
-    requests = []
-
-    for user_id in params.requests_to.user_ids:
-        request_payload = CreateRequestDB(
-            head_message=head_message,
-            body_message=body_message,
-            message=params.message,
-            redirect_url=params.redirect_url,
-            request_from=request_from.dict(),
-            request_to=RequestTo(user_id=user_id).dict(),
-            request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).dict(),
-            request_status=request_status,
-        ).dict()
-        requests.append(request_payload)
-
-    return requests
-
-
-async def create_requests_for_team_ids(params: CreateRequest, request_from: RequestFrom, request_status: enums.RequestStatus, head_message: str, body_message: str):
-
-    requests = []
-
-    for team_id in params.requests_to.team_ids:
-        is_team_member = await core_service.read_one(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'user_id': request_from.user_id, 'is_deleted': False})
-        if not is_team_member:
-            existing_team_members = await core_service.read_many(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'is_deleted': False})
-            requests_payload = [
-                CreateRequestDB(
-                    head_message=head_message,
-                    body_message=body_message,
-                    message=params.message,
-                    redirect_url=params.redirect_url,
-                    request_from=request_from.dict(),
-                    request_to=RequestTo(user_id=existing_team_member['user_id'], team_id=existing_team_member['team_id']).dict(),
-                    request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id).dict(),
-                    request_type=enums.RequestType.JOIN.value if request_from.entity == enums.Entity.TALENT.value else enums.RequestType.INVITATION.value,
-                    request_status=request_status,
-                ).dict()
-                for existing_team_member in existing_team_members
-            ]
-            requests.extend(requests_payload)
-
-    return requests
-
-
-async def create_requests_for_email_ids(params: CreateRequest, request_from: RequestFrom, request_status: enums.RequestStatus, head_message: str, body_message: str):
-
-    requests = []
-
-    for email_id in params.requests_to.email_ids:
-        request_payload = CreateRequestDB(
-            head_message=head_message,
-            body_message=body_message,
-            message=params.message,
-            redirect_url=params.redirect_url,
-            request_from=request_from.dict(),
-            request_to=RequestTo(email_id=email_id).dict(),
-            request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).dict(),
-            user_status=enums.UserStatus.UNREGISTERED.value,
-            request_status=request_status,
-        ).dict()
-        registered_user = await core_service.read_one(Collections.USERS, data_filter={'email': email_id, 'checkpoint': enums.Checkpoint.COMPLETE.value, 'is_deleted': False})
-        if registered_user:
-            request_payload['request_to']['user_id'] = registered_user['_id']
-            request_payload['user_status'] = enums.UserStatus.REGISTERED.value
-        requests.append(request_payload)
-
-    return requests
-
-
 async def accept_request(request_id: str, team_id: Optional[str], token: dict[str, Any]):
+    """
+    Accepts a request and updates the request status to ACCEPTED.
+
+    Args:
+        request_id: The ID of the request to accept.
+        team_id: The ID of the team associated with the request (optional).
+        token: The authentication token containing the user ID.
+    Returns:
+        A success message indicating that the request has been accepted.
+    """
 
     # Only a talent or a team member can accept a request.
     existing_talent = await check_talent(token['user_id'])
@@ -366,6 +319,16 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
 
 async def reject_request(request_id: str, team_id: Optional[str], token: dict[str, Any]):
+    """
+    Rejects a request.
+
+    Args:
+        request_id: The ID of the request to be rejected.
+        team_id: The ID of the team associated with the request (optional).
+        token: The user's authentication token.
+    Returns:
+        A message indicating that the request has been rejected.
+    """
 
     # Only a talent or a team member can reject a request.
     existing_talent = await check_talent(token['user_id'])
@@ -426,6 +389,14 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
 
 
 async def validate_request_token(request_token: str):
+    """
+    Validates a request token.
+
+    Args:
+        request_token: The request token to be validated.
+    Returns:
+        The decoded data from the token.
+    """
 
     try:
         decoded_data = token_util.verify_jwt_token(request_token)
@@ -438,6 +409,15 @@ async def validate_request_token(request_token: str):
 
 
 async def get_request(request_id: str, token: dict[str, Any]):
+    """
+    Get a request by request ID and token.
+
+    Args:
+        request_id: The ID of the request.
+        token: The authentication token.
+    Returns:
+        dict: The request data.
+    """
 
     data = {}
 
@@ -525,23 +505,148 @@ async def get_request(request_id: str, token: dict[str, Any]):
     return data
 
 
-async def get_sent_requests(project_id: Optional[str], team_id: Optional[str], page: int, page_size: int, token: dict[str, Any]):
+async def get_all_requests(project_id: Optional[str], team_id: Optional[str], page: int, page_size: int, token: dict[str, Any]):
+    """
+    A description of the entire function, its parameters, and its return types.
+
+    Args:
+        project_id: The ID of the project to filter requests by.
+        team_id: The ID of the team to filter requests by.
+        page: The page number of the results.
+        page_size: The number of results per page.
+        token: The authentication token.
+    Returns:
+        The existing requests that match the provided parameters.
+    """
 
     existing_user = await resolve_user(token)
 
-    multiple_requests_query = [{'$match': {'is_deleted': False}}, {'$match': {'request_from.user_id': existing_user['user_id']}}, {'$sort': {'created_at': -1}}]
+    all_requests_query = [{'$match': {'is_deleted': False}}, {'$match': {'request_from.user_id': existing_user['user_id']}}, {'$sort': {'created_at': -1}}]
 
     if team_id:
         existing_team = await check_team(team_id)
         await check_team_member(existing_user['user_id'], existing_team['_id'])
-        multiple_requests_query.append({'$match': {'request_from.team_id': team_id}})
+        all_requests_query.append({'$match': {'request_from.team_id': team_id}})
 
         if project_id:
-            multiple_requests_query.append({'$match': {'request_for.project_id': project_id}})
+            all_requests_query.append({'$match': {'request_for.project_id': project_id}})
 
-    existing_requests = await core_service.query_read(Collections.REQUESTS, aggregate=multiple_requests_query, page=page, page_size=page_size, paging_data=True)
+    existing_requests = await core_service.query_read(Collections.REQUESTS, aggregate=all_requests_query, page=page, page_size=page_size, paging_data=True)
 
     return existing_requests
+
+
+# ========================================
+# Helper Functions
+# ========================================
+
+
+async def create_requests_for_user_ids(params: CreateRequest, request_from: RequestFrom, request_status: enums.RequestStatus, head_message: str, body_message: str):
+    """
+    Creates requests for a list of user IDs.
+
+    Args:
+        params: The parameters for creating the requests.
+        request_from: The source of the requests.
+        request_status: The status of the requests.
+        head_message: The head message for the requests.
+        body_message: The body message for the requests.
+    Returns:
+        A list of request payloads.
+    """
+
+    requests = []
+
+    for user_id in params.requests_to.user_ids:
+        request_payload = CreateRequestDB(
+            head_message=head_message,
+            body_message=body_message,
+            message=params.message,
+            redirect_url=params.redirect_url,
+            request_from=request_from.dict(),
+            request_to=RequestTo(user_id=user_id).dict(),
+            request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).dict(),
+            request_status=request_status,
+        ).dict()
+        requests.append(request_payload)
+
+    return requests
+
+
+async def create_requests_for_team_ids(params: CreateRequest, request_from: RequestFrom, request_status: enums.RequestStatus, head_message: str, body_message: str):
+    """
+    Create requests for team IDs.
+
+    Args:
+        params: The parameters for creating the requests.
+        request_from: The entity making the request.
+        request_status: The status of the request.
+        head_message: The head message for the requests.
+        body_message: The body message for the requests.
+    Returns:
+        The list of created requests.
+    """
+
+    requests = []
+
+    for team_id in params.requests_to.team_ids:
+        is_team_member = await core_service.read_one(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'user_id': request_from.user_id, 'is_deleted': False})
+        if not is_team_member:
+            existing_team_members = await core_service.read_many(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'is_deleted': False})
+            requests_payload = [
+                CreateRequestDB(
+                    head_message=head_message,
+                    body_message=body_message,
+                    message=params.message,
+                    redirect_url=params.redirect_url,
+                    request_from=request_from.dict(),
+                    request_to=RequestTo(user_id=existing_team_member['user_id'], team_id=existing_team_member['team_id']).dict(),
+                    request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id).dict(),
+                    request_type=enums.RequestType.JOIN.value if request_from.entity == enums.Entity.TALENT.value else enums.RequestType.INVITATION.value,
+                    request_status=request_status,
+                ).dict()
+                for existing_team_member in existing_team_members
+            ]
+            requests.extend(requests_payload)
+
+    return requests
+
+
+async def create_requests_for_email_ids(params: CreateRequest, request_from: RequestFrom, request_status: enums.RequestStatus, head_message: str, body_message: str):
+    """
+    Create requests for email IDs.
+
+    Args:
+        params: The parameters for creating requests.
+        request_from: The source of the request.
+        request_status: The status of the request.
+        head_message: The head message for the requests.
+        body_message: The body message for the requests.
+    Returns:
+        A list of request payloads.
+    """
+
+    requests = []
+
+    for email_id in params.requests_to.email_ids:
+        request_payload = CreateRequestDB(
+            head_message=head_message,
+            body_message=body_message,
+            message=params.message,
+            redirect_url=params.redirect_url,
+            request_from=request_from.dict(),
+            request_to=RequestTo(email_id=email_id).dict(),
+            request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).dict(),
+            user_status=enums.UserStatus.UNREGISTERED.value,
+            request_status=request_status,
+        ).dict()
+        registered_user = await core_service.read_one(Collections.USERS, data_filter={'email': email_id, 'checkpoint': enums.Checkpoint.COMPLETE.value, 'is_deleted': False})
+        if registered_user:
+            request_payload['request_to']['user_id'] = registered_user['_id']
+            request_payload['user_status'] = enums.UserStatus.REGISTERED.value
+        requests.append(request_payload)
+
+    return requests
 
 
 async def get_invitations(project_id: str, team_id: str, page: int, page_size: int, token: dict[str, Any]) -> list[dict[str, Any]]:
@@ -580,12 +685,16 @@ async def get_invitations(project_id: str, team_id: str, page: int, page_size: i
 
 async def add_team_member(user_id: str, team_id: str, session: Any):
     """
-    Add a team member to the specified team.
+    Adds a team member to a specific team.
 
-    Parameters:
-        user_id: The ID of the user to be added as a team member.
-        team_id: The ID of the team to which the user will be added.
+    Args:
+        user_id: The ID of the user to add as a team member.
+        team_id: The ID of the team to add the user to.
+        session: The session object for the database connection.
+    Returns:
+        None
     """
+
     # create team member
     team_member = {'user_id': user_id, 'team_id': team_id}
 
