@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models.rating_tags import CreateTagsDB, CreateTagsRequest, UpdateTagsDB, UpdateTagsRequest
-from app.server.static import localization
+from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import json_utils
 
@@ -61,6 +61,15 @@ async def create_rating_tag_batch(params: list[CreateTagsRequest]):
 
 async def get_all_rating_tags() -> list[dict[str, Any]]:
     aggregate_query: list[dict[str, Any]] = [{'$group': {'_id': '$star', 'tags': {'$push': {'_id': '$_id', 'name': '$name'}}}}, {'$project': {'star': '$_id', 'tags': 1}}]
+    return await core_service.query_read(collection_name=Collections.RATING_TAGS, aggregate=aggregate_query)
+
+
+async def get_all_rating_tags_filtered(tag_for: enums.Role) -> list[dict[str, Any]]:
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'tag_for': tag_for.value}},
+        {'$group': {'_id': '$star', 'tags': {'$push': {'_id': '$_id', 'name': '$name'}}}},
+        {'$project': {'star': '$_id', 'tags': 1}},
+    ]
     return await core_service.query_read(collection_name=Collections.RATING_TAGS, aggregate=aggregate_query)
 
 

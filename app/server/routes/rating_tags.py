@@ -1,6 +1,6 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.server.models.rating_tags import CreateTagsRequest, UpdateTagsRequest
 from app.server.services import rating_tags
@@ -25,6 +25,11 @@ async def create_rating_tag_batch(params: list[CreateTagsRequest], _token=Depend
 @router.get('/tags/all', summary='Gets all tags')
 async def get_all_rating_tags() -> list[dict[str, Any]]:
     return await rating_tags.get_all_rating_tags()
+
+
+@router.get('/tags/filter', summary='Gets all tags')
+async def get_all_rating_tags_filtered(tag_for: Role = Query(default=Role.TALENT, alias='tag_for')) -> list[dict[str, Any]]:
+    return await rating_tags.get_all_rating_tags_filtered(tag_for)
 
 
 @router.put('/tags/{tag_id}', summary='Updates a tag')

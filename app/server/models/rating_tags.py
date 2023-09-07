@@ -1,11 +1,13 @@
 from pydantic import constr, validator
 
 from app.server.models.generic import BaseModel
+from app.server.static.enums import Role
 
 
 class CreateTagsRequest(BaseModel):
     name: constr(min_length=3, max_length=70, strip_whitespace=True)
     star: int
+    tag_for: Role
 
     @validator('star')
     def validate_star(cls, star):
@@ -17,6 +19,7 @@ class CreateTagsRequest(BaseModel):
 class UpdateTagsRequest(BaseModel):
     name: constr(min_length=3, max_length=70, strip_whitespace=True)
     star: int
+    tag_for: Role
 
     @validator('star')
     def validate_star(cls, star):
@@ -28,8 +31,10 @@ class UpdateTagsRequest(BaseModel):
 class UpdateTagsDB(BaseModel):
     name: str
     star: int
+    tag_for: Role
 
 
 class CreateTagsDB(BaseModel):
     name: str
     star: int
+    tag_for: Role
