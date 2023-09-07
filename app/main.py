@@ -29,6 +29,7 @@ from app.server.routes.invitations import router as INVITATION_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
+from app.server.routes.rating_tags import router as RATINGS_TAGS_ROUTER
 from app.server.routes.satic_role import router as ROLES_ROUTER
 from app.server.routes.services import router as SERVICES_ROUTER
 from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
@@ -75,6 +76,7 @@ app.include_router(PROJECT_AREA_ROUTER, tags=['Project Area Data'], prefix='/api
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1/static')
 app.include_router(SERVICES_ROUTER, tags=['Services'], prefix='/api/v1/static')
 app.include_router(DISPUTE_TYPE_ROUTER, tags=['Dispute Type'], prefix='/api/v1/static')
+app.include_router(RATINGS_TAGS_ROUTER, tags=['Rating Tags'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 
 

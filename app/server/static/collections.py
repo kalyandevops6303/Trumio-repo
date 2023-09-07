@@ -36,3 +36,4 @@ class Collections:
     TEAM_JOIN_REQUESTS = 'team_join_requests'
     BIDS = 'bids'
     DISPUTE_TYPE = 'dispute_type'
+    RATING_TAGS = 'rating_tags'

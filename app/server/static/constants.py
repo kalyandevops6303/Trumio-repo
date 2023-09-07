@@ -112,3 +112,5 @@ TALENT_SUGGESTION_FIELDS = {
     # NOTE: This comes from users collection.
     'user_details.email': 1,
 }
+
+TAGS_DATA_FIELDS = {'_id': 1, 'name': 1, 'star': 1}
