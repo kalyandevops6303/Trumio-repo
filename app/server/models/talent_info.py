@@ -38,7 +38,6 @@ class ExpertiseUpdateRequest(BaseModel):
 
     _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
     _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
-    _validate_certificates = validator('certificates', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
 
 
 class EducationInstituteRequest(BaseModel):
