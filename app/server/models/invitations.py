@@ -59,3 +59,53 @@ class InvitationCreateRequest(BaseModel):
     from_entity: InvitedByRequest
     to_entity: InviteeRequest
     invited_for: InvitedForRequest
+
+
+class RequestFrom(BaseModel):
+    entity: enums.Entity
+    user_id: str
+    team_id: Optional[str] = ''
+
+
+class RequestsTo(BaseModel):
+    user_ids: Optional[list[str]] = []
+    team_ids: Optional[list[str]] = []
+    email_ids: Optional[list[EmailStr]] = []
+
+
+class RequestTo(BaseModel):
+    user_id: Optional[str] = ''
+    team_id: Optional[str] = ''
+    email_id: Optional[str] = ''
+
+
+# Only project_id would mean that the request has come from the client.
+# Only team_id would mean that the request has come as an invitation / join request.
+# Both project_id and team_id along with the role would mean that the request has come from a team for a specific role.
+class RequestFor(BaseModel):
+    project_id: Optional[str] = ''
+    team_id: Optional[str] = ''
+    # Role is only provided when team is inviting a talent for a project
+    # for a specific role.
+    role: Optional[str] = ''
+
+
+class CreateRequest(BaseModel):
+    message: Optional[str] = ''
+    redirect_url: str
+    requests_to: RequestsTo
+    request_for: RequestFor
+
+
+class CreateRequestDB(BaseModel):
+    user_status: enums.UserStatus = enums.UserStatus.REGISTERED
+    request_type: enums.RequestType = enums.RequestType.INVITATION
+    request_status: enums.RequestStatus = enums.RequestStatus.PENDING
+    request_from: RequestFrom
+    request_to: RequestTo
+    request_for: RequestFor
+    message: str
+    head_message: str = ''
+    body_message: str = ''
+    redirect_url: str
+    has_visited: bool = False

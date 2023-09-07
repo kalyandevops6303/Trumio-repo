@@ -35,5 +35,8 @@ class Collections:
     TEAMS = 'teams'
     TEAM_JOIN_REQUESTS = 'team_join_requests'
     BIDS = 'bids'
+    DOCUMENTS = 'documents'
+    PROJECT_DOCUMENTS = 'project_documents'
+    REQUESTS = 'requests'
     DISPUTE_TYPE = 'dispute_type'
     RATING_TAGS = 'rating_tags'

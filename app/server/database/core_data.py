@@ -227,10 +227,10 @@ async def update_many(collection_name: str, data_filter: dict[str, Any], update:
 
     update['$setOnInsert'].update({'_id': str(ObjectId()), 'is_deleted': False, 'created_at': timestamp})
 
-    try:
-        model = await collection.update_many(data_filter, update, upsert=upsert, session=session)
-    except Exception as error:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f'{collection_name}: Failed to update') from error
+    # try:
+    model = await collection.update_many(data_filter, update, upsert=upsert, session=session)
+    # except Exception as error:
+    #     raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f'{collection_name}: Failed to update') from error
     return {'modifiedCount': model.modified_count}
 
 
