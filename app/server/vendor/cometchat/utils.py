@@ -18,7 +18,7 @@ async def create_user(token: dict[str, Any]):
     user_id: str = token['user_id']
     user_type: str = token['user_type']
     comet_chat = create_comet_chat_instance()
-    login_response = await comet_chat.login_user(uid=user_id)
+    login_response = await comet_chat.login_user(uid=user_id, force=True)
     if not login_response.get('error'):
         return login_response
     if user_type == enums.Role.CLIENT:
