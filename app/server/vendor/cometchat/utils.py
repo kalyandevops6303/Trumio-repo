@@ -37,8 +37,8 @@ async def update_user(user_details: dict[str, Any]):
     user_id = user_details['user_id']
     first_name = user_details['first_name']
     last_name = user_details['last_name']
-    image_uri = user_details['image_uri']
-    comet_user = {'uid': user_id, 'name': f'{first_name} {last_name}', 'avatar': image_uri}
+    image_uri = user_details['image_uri'] or None
+    comet_user = {'name': f'{first_name} {last_name}', 'avatar': image_uri}
     comet_chat = create_comet_chat_instance()
     return await comet_chat.update_user(user_id, CometChatUserUpdateRequest(**comet_user))
 
