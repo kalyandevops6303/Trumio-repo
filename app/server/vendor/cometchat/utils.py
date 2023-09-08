@@ -28,7 +28,7 @@ async def create_user(token: dict[str, Any]):
     user_details = await core_service.read_one(user_collection, {'user_id': user_id})
     first_name = user_details['first_name']
     last_name = user_details['last_name']
-    image_uri = user_details['image_uri']
+    image_uri = user_details['image_uri'] or None
     comet_user = {'uid': user_id, 'name': f'{first_name} {last_name}', 'avatar': image_uri, 'role': user_type}
     return await comet_chat.create_user(CometChatUserCreateRequest(**comet_user))
 
