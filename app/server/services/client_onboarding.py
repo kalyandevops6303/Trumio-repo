@@ -117,7 +117,8 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
                 else:
                     await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data}, session=session)
 
-    await update_chat_user(client_update)
+    if params.first_name or params.last_name or params.image_uri:
+        await update_chat_user(client_update)
     return {'message': 'Client profile details updated successfully'}
 
 

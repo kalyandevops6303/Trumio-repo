@@ -108,7 +108,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
                     await core_service.create_one(Collections.USER_AVAILABILITY, availability_data, session=session)
                 else:
                     await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data}, session=session)
-    await update_chat_user(talent_update)
+    if params.first_name or params.last_name or params.image_uri:
+        await update_chat_user(talent_update)
     return {'message': 'Talent Updated Successfully'}
 
 
