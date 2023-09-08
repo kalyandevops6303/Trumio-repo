@@ -24,8 +24,8 @@ class CometChat:
             logger.error(response.get('error'))
         return response
 
-    async def login_user(self, uid: str):
-        response = await self._rest_client.post(Endpoints.USER_AUTH_TOKEN.value.format(uid=uid), params=None, headers=self._base_headers)
+    async def login_user(self, uid: str, force: bool = False):
+        response = await self._rest_client.post(Endpoints.USER_AUTH_TOKEN.value.format(uid=uid), params={'force': force}, headers=self._base_headers)
         if response.get('error'):
             logger.error(response.get('error'))
         return response
