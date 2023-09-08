@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.server.models.rating_tags import CreateTagsRequest, UpdateTagsRequest
 from app.server.services import rating_tags
-from app.server.static.enums import Role
+from app.server.static.enums import Entity, Role
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
@@ -28,7 +28,7 @@ async def get_all_rating_tags() -> list[dict[str, Any]]:
 
 
 @router.get('/tags/filter', summary='Gets all tags')
-async def get_all_rating_tags_filtered(tag_for: Role = Query(default=Role.TALENT, alias='tag_for')) -> list[dict[str, Any]]:
+async def get_all_rating_tags_filtered(tag_for: Entity = Query(default=Entity.TALENT, alias='tag_for')) -> list[dict[str, Any]]:
     return await rating_tags.get_all_rating_tags_filtered(tag_for)
 
 

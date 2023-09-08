@@ -64,7 +64,7 @@ async def get_all_rating_tags() -> list[dict[str, Any]]:
     return await core_service.query_read(collection_name=Collections.RATING_TAGS, aggregate=aggregate_query)
 
 
-async def get_all_rating_tags_filtered(tag_for: enums.Role) -> list[dict[str, Any]]:
+async def get_all_rating_tags_filtered(tag_for: enums.Entity) -> list[dict[str, Any]]:
     aggregate_query: list[dict[str, Any]] = [
         {'$match': {'tag_for': tag_for.value}},
         {'$group': {'_id': '$star', 'tags': {'$push': {'_id': '$_id', 'name': '$name'}}}},
