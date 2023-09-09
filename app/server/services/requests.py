@@ -449,7 +449,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
             'first_name': request_from['first_name'],
             'last_name': request_from['last_name'],
             'image_uri': request_from['image_uri'],
-            'role': role['name'],
+            'role': role['name'] if role else '',
             'user_type': 'TALENT',
         }
         request_for = await check_team(existing_request['request_to']['team_id'])
@@ -459,13 +459,13 @@ async def get_request(request_id: str, token: dict[str, Any]):
     elif existing_request['head_message'] == 'Team Invitation Request':
 
         request_from_talent = await check_talent(existing_request['request_from']['user_id'])
-        role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': request_from['role'], 'is_deleted': False})
+        role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': request_from_talent['role'], 'is_deleted': False})
         data['request_from'] = {
             'user_id': request_from_talent['user_id'],
             'first_name': request_from_talent['first_name'],
             'last_name': request_from_talent['last_name'],
             'image_uri': request_from_talent['image_uri'],
-            'role': role['name'],
+            'role': role['name'] if role else '',
             'user_type': 'TEAM',
         }
         request_from_team = await check_team(existing_request['request_from']['team_id'])
@@ -483,13 +483,13 @@ async def get_request(request_id: str, token: dict[str, Any]):
     elif existing_request['head_message'] == 'Project Team Invitation Request':
 
         request_from_talent = await check_talent(existing_request['request_from']['user_id'])
-        role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': request_from['role'], 'is_deleted': False})
+        role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': request_from_talent['role'], 'is_deleted': False})
         data['request_from'] = {
             'user_id': request_from_talent['user_id'],
             'first_name': request_from_talent['first_name'],
             'last_name': request_from_talent['last_name'],
             'image_uri': request_from_talent['image_uri'],
-            'role': role['name'],
+            'role': role['name'] if role else '',
             'user_type': 'PROJECT_TEAM',
         }
         request_from_team = await check_team(existing_request['request_from']['team_id'])
@@ -507,6 +507,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
 
     data['message'] = existing_request['message']
     data['request_status'] = existing_request['request_status']
+    data['created_at'] = existing_request['created_at']
 
     return data
 
