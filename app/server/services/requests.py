@@ -504,6 +504,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
             'project_description': request_for['details']['description'],
             'project_role': existing_request['request_for']['role'],
         }
+        data['request_type'] = 'Project Team Invitation Request'
 
     data['message'] = existing_request['message']
     data['request_status'] = existing_request['request_status']
