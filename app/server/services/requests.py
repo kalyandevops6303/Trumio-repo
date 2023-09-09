@@ -102,7 +102,6 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Team cannot send requests to for projects or roles!')
 
         existing_team = await check_team(params.request_for.team_id)
-        await check_team_member(existing_user['user_id'], existing_team['_id'])
         request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
 
         head_message = 'Team Invitation Request'
@@ -125,7 +124,6 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
 
         existing_project = await check_project(params.request_for.project_id)
         existing_team = await check_team(params.request_for.team_id)
-        await check_team_member(existing_user['user_id'], existing_team['_id'])
         request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
 
         head_message = 'Project Team Invitation Request'
