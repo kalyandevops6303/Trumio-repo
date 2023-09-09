@@ -51,7 +51,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     # If the talent is accessing the API.
     if team_id:
         existing_team = await check_team(team_id)
-        await check_team_member(existing_user['user_id'], team_id)
+        await check_team_member(team_id, existing_user['user_id'])
 
     # If its only the project id, then it is a project invitation
     # from the client to all the talents / teams.
@@ -202,7 +202,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
     if team_id:
         await check_team(team_id)
-        await check_team_member(existing_talent['user_id'], team_id)
+        await check_team_member(team_id, existing_talent['user_id'])
 
     existing_request = await core_service.read_one(Collections.REQUESTS, {'_id': request_id, 'is_deleted': False})
     if not existing_request:
@@ -333,7 +333,7 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
 
     if team_id:
         await check_team(team_id)
-        await check_team_member(existing_talent['user_id'], team_id)
+        await check_team_member(team_id, existing_talent['user_id'])
 
     existing_request = await core_service.read_one(Collections.REQUESTS, {'_id': request_id, 'is_deleted': False})
     if not existing_request:
@@ -523,7 +523,7 @@ async def get_all_requests(project_id: Optional[str], team_id: Optional[str], pa
 
     if team_id:
         existing_team = await check_team(team_id)
-        await check_team_member(existing_user['user_id'], existing_team['_id'])
+        await check_team_member(existing_team['_id'], existing_user['user_id'])
         all_requests_query.append({'$match': {'request_from.team_id': team_id}})
 
         if project_id:
