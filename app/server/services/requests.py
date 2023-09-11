@@ -537,6 +537,8 @@ async def get_all_sent_requests(project_id: Optional[str], team_id: Optional[str
             aggregate_query: list[dict[str, Any]] = [{'$match': {'$and': [{'is_deleted': False}, {'request_from.user_id': user_id}, {'request_for.project_id': project_id}]}}]
     else:
         if team_id:
+            team_id = str(team_id)
+            await check_team_member(team_id, user_id)
             if project_id:
                 aggregate_query = [{'$match': {'$and': [{'is_deleted': False}, {'request_from.team_id': team_id}, {'request_for.project_id': project_id}]}}]
             else:
