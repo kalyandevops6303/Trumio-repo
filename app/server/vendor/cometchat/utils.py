@@ -45,7 +45,10 @@ async def update_user(user_details: dict[str, Any]):
 
 async def create_group(project_id: str):
     project_details = await core_service.read_one(collections.Collections.PROJECTS, {'project_id': project_id})
+    bid = await core_service.read_one(collections.Collections.BIDS, data_filter={'project_id': project_id, 'status': enums.BidStatus.ACCEPTED})
+    workers = [worker['user_id'] for worker in bid['workers']]
     metadata = GroupMetadata()
-    group_details = {'guid': project_details['_id'], 'name': project_details['details']['name'], 'metadata': metadata.dict()}
+    group_members = {'admins': [project_details['client_user_id']], 'participants': workers}
+    group_details = {'guid': project_details['_id'], 'name': project_details['details']['name'], 'metadata': metadata.dict(), 'members': group_members}
     comet_chat = create_comet_chat_instance()
     return await comet_chat.create_group(GroupCreateRequest(**group_details))
