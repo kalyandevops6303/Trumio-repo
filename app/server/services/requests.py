@@ -298,7 +298,12 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
                 await core_service.update_many(
                     Collections.REQUESTS,
-                    data_filter={'_id': {'$ne': existing_request['_id']}, 'request_from.team_id': existing_request['request_from']['team_id'], 'is_deleted': False},
+                    data_filter={
+                        '_id': {'$ne': existing_request['_id']},
+                        'request_to.user_id': existing_request['request_to']['user_id'],
+                        'request_from.team_id': existing_request['request_from']['team_id'],
+                        'is_deleted': False,
+                    },
                     update={'$set': {'request_status': enums.RequestStatus.INACTIVE.value}},
                     session=session,
                 )
