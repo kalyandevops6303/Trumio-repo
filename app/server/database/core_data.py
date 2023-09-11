@@ -15,6 +15,43 @@ from app.server.utils import date_utils
 # crud operations
 
 
+def _prepare_update(update: dict[str, Any], timestamp: int) -> dict[str, Any]:
+    """
+    Prepare an update dictionary by adding a '$set' key if it doesn't exist,
+    and updating the 'updated_at' field with the provided timestamp.
+
+    Args:
+        update (dict): The update dictionary.
+        timestamp (int): The timestamp to update the 'updated_at' field with.
+
+    Returns:
+        dict: The modified update dictionary.
+    """
+    update.setdefault('$set', {})
+    update['$set'].update({'updated_at': timestamp})
+    return update
+
+
+def _prepare_upsert(update: dict[str, Any], timestamp: int) -> dict[str, Any]:
+    """
+    Generate a dictionary update for upsert operations.
+
+    Args:
+        update (dict): The dictionary update.
+        timestamp (str): The timestamp string.
+
+    Returns:
+        dict: The updated dictionary.
+    """
+    update.setdefault('$setOnInsert', {})
+    update['$setOnInsert'].update({'_id': str(ObjectId()), 'created_at': timestamp})
+
+    if 'is_deleted' not in update['$set']:
+        update['$setOnInsert'].update({'is_deleted': False})
+
+    return update
+
+
 async def get_session() -> AsyncIOMotorClientSession:
     return await client.start_session()
 
@@ -161,7 +198,7 @@ async def update_one(
         dict[str, Any]: document
     """
     collection = mongo.get_collection(collection_name)
-    timestamp = date_utils.get_current_timestamp()
+
     if record_id:
         data_filter = {'_id': record_id}
     if not data_filter:
@@ -169,15 +206,13 @@ async def update_one(
     if not update:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f'{collection_name}: update params cannot be empty')
 
+    timestamp = date_utils.get_current_timestamp()
+
     update_data = copy.deepcopy(update)
-    if not update_data.get('$set'):
-        update_data['$set'] = {}
-    update_data['$set'].update({'updated_at': timestamp})
+    update_data = _prepare_update(update_data, timestamp)
 
     if upsert:
-        if not update_data.get('$setOnInsert'):
-            update_data['$setOnInsert'] = {}
-        update_data['$setOnInsert'].update({'_id': str(ObjectId()), 'is_deleted': False, 'created_at': timestamp})
+        update_data = _prepare_upsert(update_data, timestamp)
 
     if not options:
         options = None
@@ -185,9 +220,10 @@ async def update_one(
     try:
         model = await collection.find_one_and_update(data_filter, update_data, options, upsert=upsert, return_document=True, session=session)
     except DuplicateKeyError as error:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f'{collection_name}: + {error.details}') from error
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f'{collection_name}: {error.details}') from error
     if not model:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f'{collection_name}: Failed to update')
+
     return model
 
 
@@ -205,33 +241,28 @@ async def update_many(collection_name: str, data_filter: dict[str, Any], update:
         HTTPException: custom exception if update fails
 
     Returns:
-        dict[str, Any]: dictionary with modifiedCount
+        dict[str, Any]: dictionary with modified_count
     """
+    if not data_filter or not update:
+        empty_param = 'update' if data_filter else 'data_filter'
+        raise HTTPException(422, f'{collection_name}: {empty_param} param cannot be empty')
+
     collection = mongo.get_collection(collection_name)
-
-    if not data_filter:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f'{collection_name}: filter param cannot be empty')
-    if not update:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f'{collection_name}: update param cannot be empty')
-
-    # update['$set'].update({'updated_at': date_utils.get_current_timestamp()})
     timestamp = date_utils.get_current_timestamp()
 
-    if not update.get('$set'):
-        update['$set'] = {}
+    # Prepare update fields
+    update = _prepare_update(update, timestamp)
 
-    update['$set'].update({'updated_at': timestamp})
+    if upsert:
+        # Prepare upsert fields
+        update = _prepare_upsert(update, timestamp)
 
-    if not update.get('$setOnInsert'):
-        update['$setOnInsert'] = {}
+    try:
+        model = await collection.update_many(data_filter, update, upsert=upsert, session=session)
+    except Exception as error:
+        raise HTTPException(422, f'{collection_name}: Failed to update') from error
 
-    update['$setOnInsert'].update({'_id': str(ObjectId()), 'is_deleted': False, 'created_at': timestamp})
-
-    # try:
-    model = await collection.update_many(data_filter, update, upsert=upsert, session=session)
-    # except Exception as error:
-    #     raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f'{collection_name}: Failed to update') from error
-    return {'modifiedCount': model.modified_count}
+    return {'modified_count': model.modified_count}
 
 
 async def delete_one(collection_name: str, record_id: str = None, data_filter: dict[str, Any] = None, session: AsyncIOMotorClientSession = None) -> dict[str, Any]:
@@ -276,7 +307,7 @@ async def delete_many(collection_name: str, data_filter: dict[str, Any], session
         HTTPException: custom exception if deletion fails
 
     Returns:
-        dict[str, Any]: dictionary with deletedCount
+        dict[str, Any]: dictionary with deleted_count
     """
     collection = mongo.get_collection(collection_name)
     if not data_filter:
@@ -284,7 +315,7 @@ async def delete_many(collection_name: str, data_filter: dict[str, Any], session
 
     model = await collection.delete_many(data_filter, session=session)
 
-    return {'deletedCount': model.deleted_count}
+    return {'deleted_count': model.deleted_count}
 
 
 async def count(collection_name: str, data_filter: dict[str, Any], session: AsyncIOMotorClientSession = None) -> dict[str, Any]:
@@ -333,6 +364,7 @@ async def query_read(collection_name: str, aggregate: list[dict[str, Any]], page
         result = await collection.aggregate(aggregate).to_list(None)
         return result[0]
     aggregate += [{'$skip': skip}, {'$limit': page_size}]
+
     return await collection.aggregate(aggregate).to_list(None)
 
 
@@ -383,15 +415,11 @@ def update_query(record_id: str = None, data_filter: dict[str, Any] = None, upda
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='update params cannot be empty')
 
     update_data = copy.deepcopy(update)
-    if not update_data.get('$set'):
-        update_data['$set'] = {}
+    update_data = _prepare_update(update_data, timestamp)
 
-    update_data['$set'].update({'updated_at': timestamp})
+    if upsert:
+        update_data = _prepare_upsert(update_data, timestamp)
 
-    if not update_data.get('$setOnInsert'):
-        update_data['$setOnInsert'] = {}
-
-    update_data['$setOnInsert'].update({'_id': str(ObjectId()), 'is_deleted': False, 'created_at': timestamp})
     return UpdateOne(filter=data_filter, update=update_data, upsert=upsert)
 
 
