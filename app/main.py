@@ -103,7 +103,7 @@ async def get_documentation(request: Request, _username: str = Depends(authorize
 
 @app.get('/redoc', include_in_schema=False)
 async def get_redoc_documentation(request: Request, _username: str = Depends(authorize_docs)):
-    return get_redoc_html(openapi_url=f"{request.scope.get('root_path')}/{app.openapi_url}", title=app.title)
+    return get_redoc_html(openapi_url=f"{request.scope.get('root_path')}{app.openapi_url}", title=app.title)
 
 
 @app.get(app.swagger_ui_oauth2_redirect_url, include_in_schema=False)
