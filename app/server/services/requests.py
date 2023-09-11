@@ -51,7 +51,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     # If the talent is accessing the API.
     if team_id:
         existing_team = await check_team(team_id)
-        await check_team_member(existing_user['user_id'], team_id)
+        await check_team_member(team_id, existing_user['user_id'])
 
     # If its only the project id, then it is a project invitation
     # from the client to all the talents / teams.
@@ -102,7 +102,6 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Team cannot send requests to for projects or roles!')
 
         existing_team = await check_team(params.request_for.team_id)
-        await check_team_member(existing_user['user_id'], existing_team['_id'])
         request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
 
         head_message = 'Team Invitation Request'
@@ -125,7 +124,6 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
 
         existing_project = await check_project(params.request_for.project_id)
         existing_team = await check_team(params.request_for.team_id)
-        await check_team_member(existing_user['user_id'], existing_team['_id'])
         request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
 
         head_message = 'Project Team Invitation Request'
@@ -204,7 +202,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
     if team_id:
         await check_team(team_id)
-        await check_team_member(existing_talent['user_id'], team_id)
+        await check_team_member(team_id, existing_talent['user_id'])
 
     existing_request = await core_service.read_one(Collections.REQUESTS, {'_id': request_id, 'is_deleted': False})
     if not existing_request:
@@ -335,7 +333,7 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
 
     if team_id:
         await check_team(team_id)
-        await check_team_member(existing_talent['user_id'], team_id)
+        await check_team_member(team_id, existing_talent['user_id'])
 
     existing_request = await core_service.read_one(Collections.REQUESTS, {'_id': request_id, 'is_deleted': False})
     if not existing_request:
@@ -435,6 +433,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
             'first_name': request_from['first_name'],
             'last_name': request_from['last_name'],
             'image_uri': request_from['image_uri'],
+            'role': request_from['title'] + ' of ' + request_from['company_name'],
             'user_type': 'CLIENT',
         }
         request_for = await check_project(existing_request['request_for']['project_id'])
@@ -444,11 +443,13 @@ async def get_request(request_id: str, token: dict[str, Any]):
     elif existing_request['head_message'] == 'Team Join Request':
 
         request_from = await check_talent(existing_request['request_from']['user_id'])
+        role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': request_from['role'], 'is_deleted': False})
         data['request_from'] = {
             'user_id': request_from['user_id'],
             'first_name': request_from['first_name'],
             'last_name': request_from['last_name'],
             'image_uri': request_from['image_uri'],
+            'role': role['name'] if role else '',
             'user_type': 'TALENT',
         }
         request_for = await check_team(existing_request['request_to']['team_id'])
@@ -458,11 +459,13 @@ async def get_request(request_id: str, token: dict[str, Any]):
     elif existing_request['head_message'] == 'Team Invitation Request':
 
         request_from_talent = await check_talent(existing_request['request_from']['user_id'])
+        role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': request_from_talent['role'], 'is_deleted': False})
         data['request_from'] = {
             'user_id': request_from_talent['user_id'],
             'first_name': request_from_talent['first_name'],
             'last_name': request_from_talent['last_name'],
             'image_uri': request_from_talent['image_uri'],
+            'role': role['name'] if role else '',
             'user_type': 'TEAM',
         }
         request_from_team = await check_team(existing_request['request_from']['team_id'])
@@ -480,11 +483,13 @@ async def get_request(request_id: str, token: dict[str, Any]):
     elif existing_request['head_message'] == 'Project Team Invitation Request':
 
         request_from_talent = await check_talent(existing_request['request_from']['user_id'])
+        role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': request_from_talent['role'], 'is_deleted': False})
         data['request_from'] = {
             'user_id': request_from_talent['user_id'],
             'first_name': request_from_talent['first_name'],
             'last_name': request_from_talent['last_name'],
             'image_uri': request_from_talent['image_uri'],
+            'role': role['name'] if role else '',
             'user_type': 'PROJECT_TEAM',
         }
         request_from_team = await check_team(existing_request['request_from']['team_id'])
@@ -499,8 +504,11 @@ async def get_request(request_id: str, token: dict[str, Any]):
             'project_description': request_for['details']['description'],
             'project_role': existing_request['request_for']['role'],
         }
+        data['request_type'] = 'Project Team Invitation Request'
 
     data['message'] = existing_request['message']
+    data['request_status'] = existing_request['request_status']
+    data['created_at'] = existing_request['created_at']
 
     return data
 
@@ -525,7 +533,7 @@ async def get_all_requests(project_id: Optional[str], team_id: Optional[str], pa
 
     if team_id:
         existing_team = await check_team(team_id)
-        await check_team_member(existing_user['user_id'], existing_team['_id'])
+        await check_team_member(existing_team['_id'], existing_user['user_id'])
         all_requests_query.append({'$match': {'request_from.team_id': team_id}})
 
         if project_id:
