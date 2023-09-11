@@ -1,6 +1,6 @@
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.server.models.invitations import CreateRequest
 from app.server.services import requests
@@ -85,11 +85,19 @@ async def get_request_handler(request_id: str, token=Depends(JWTAuthUser([enums.
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/requests', summary='Gets all requests. [Needs work]', deprecated=True)
+@router.get('/requests', summary='Gets all requests')
 async def get_all_requests_handler(
-    project_id: Optional[str] = None, team_id: Optional[str] = None, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))
+    project_id: Optional[str] = None,
+    team_id: Optional[str] = None,
+    received: bool = Query(default=False),
+    page: int = 1,
+    page_size: int = 10,
+    token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT])),
 ) -> dict[str, Any]:
-
-    data = await requests.get_all_requests(project_id, team_id, page, page_size, token)
+    # pylint: disable=too-many-arguments
+    if received:
+        data = await requests.get_all_received_requests(team_id, page, page_size, token)
+    else:
+        data = await requests.get_all_sent_requests(project_id, team_id, page, page_size, token)
 
     return {'data': data, 'status': 'SUCCESS'}
