@@ -300,6 +300,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                         'request_to.user_id': existing_request['request_to']['user_id'],
                         'request_from.team_id': existing_request['request_from']['team_id'],
                         'request_for.project_id': existing_request['request_for']['project_id'],
+                        'request_for.role': existing_request['request_for']['role'],
                         'is_deleted': False,
                     },
                     update={'$set': {'request_status': enums.RequestStatus.INACTIVE.value}},
