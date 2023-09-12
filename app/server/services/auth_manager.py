@@ -96,9 +96,9 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
 
             # This will update all the invitations sent to the user in the database from email to user_id.
             await core_service.update_many(
-                collection_name=Collections.INVITATIONS,
-                data_filter={'user_id': request.email},
-                update={'$set': {'user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
+                collection_name=Collections.REQUESTS,
+                data_filter={'request_to.email_id': request.email},
+                update={'$set': {'request_to.user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
                 session=session,
             )
 

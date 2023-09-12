@@ -298,7 +298,12 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
                 await core_service.update_many(
                     Collections.REQUESTS,
-                    data_filter={'_id': {'$ne': existing_request['_id']}, 'request_from.team_id': existing_request['request_from']['team_id'], 'is_deleted': False},
+                    data_filter={
+                        '_id': {'$ne': existing_request['_id']},
+                        'request_to.user_id': existing_request['request_to']['user_id'],
+                        'request_from.team_id': existing_request['request_from']['team_id'],
+                        'is_deleted': False,
+                    },
                     update={'$set': {'request_status': enums.RequestStatus.INACTIVE.value}},
                     session=session,
                 )
@@ -513,7 +518,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
     return data
 
 
-async def get_all_requests(project_id: Optional[str], team_id: Optional[str], page: int, page_size: int, token: dict[str, Any]):
+async def get_all_sent_requests(project_id: Optional[str], team_id: Optional[str], page: int, page_size: int, token: dict[str, Any]):
     """
     A description of the entire function, its parameters, and its return types.
 
@@ -527,21 +532,36 @@ async def get_all_requests(project_id: Optional[str], team_id: Optional[str], pa
         The existing requests that match the provided parameters.
     """
 
-    existing_user = await resolve_user(token)
+    # existing_user = await resolve_user(token)
+    user_id = token['user_id']
+    user_type = token['user_type']
+    if user_type == enums.Role.CLIENT:
+        if not project_id:
+            return {}
+        else:
+            aggregate_query: list[dict[str, Any]] = [{'$match': {'$and': [{'is_deleted': False}, {'request_from.user_id': user_id}, {'request_for.project_id': project_id}]}}]
+    else:
+        if team_id:
+            team_id = str(team_id)
+            await check_team_member(team_id, user_id)
+            if project_id:
+                aggregate_query = [{'$match': {'$and': [{'is_deleted': False}, {'request_from.team_id': team_id}, {'request_for.project_id': project_id}]}}]
+            else:
+                aggregate_query = [{'$match': {'$and': [{'is_deleted': False}, {'request_from.team_id': team_id}, {'request_for.team_id': team_id}]}}]
+        else:
+            aggregate_query = [{'$match': {'$and': [{'is_deleted': False}, {'request_from.user_id': user_id}, {'request_to.team_id': team_id}]}}]
+    return await core_service.query_read(Collections.REQUESTS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
-    all_requests_query = [{'$match': {'is_deleted': False}}, {'$match': {'request_from.user_id': existing_user['user_id']}}, {'$sort': {'created_at': -1}}]
 
+async def get_all_received_requests(team_id: Optional[str], page: int, page_size: int, token: dict[str, Any]):
+    user_id = token['user_id']
     if team_id:
-        existing_team = await check_team(team_id)
-        await check_team_member(existing_team['_id'], existing_user['user_id'])
-        all_requests_query.append({'$match': {'request_from.team_id': team_id}})
-
-        if project_id:
-            all_requests_query.append({'$match': {'request_for.project_id': project_id}})
-
-    existing_requests = await core_service.query_read(Collections.REQUESTS, aggregate=all_requests_query, page=page, page_size=page_size, paging_data=True)
-
-    return existing_requests
+        team_id = str(team_id)
+        await check_team_member(team_id, user_id)
+        aggregate_query: list[str, Any] = [{'$match': {'$and': [{'is_deleted': False}, {'request_to.team_id': team_id}]}}]
+    else:
+        aggregate_query: list[str, Any] = [{'$match': {'$and': [{'is_deleted': False}, {'request_to.user_id': user_id}]}}]
+    return await core_service.query_read(Collections.REQUESTS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
 # ========================================
