@@ -132,7 +132,7 @@ TEAM_DETAILS_PROJECTION_WITH_MEMBERS = {
     'languages_supported': LANGUAGES_FIELDS,
     'tagline': 1,
     'availability': AVAILABILITY,
-    'user_type': 1,
     'team_members': TEAM_MEMBER_PROJECTION,
     'is_team_member': 1,
+    'user_type': 'TEAM',
 }
