@@ -210,6 +210,7 @@ async def get_all_tools() -> list[dict[str, Any]]:
 
 async def search_tools_by_name(tools: list[str]) -> list[dict[str, Any]]:
     tools = set(tools)
+    tools = list(tools)
     return await core_service.read_many(Collections.TOOLS, data_filter={'name': {'$in': tools}}, options=constants.EXPERTISE_DATA_FIELDS)
 
 
