@@ -760,4 +760,4 @@ async def add_team_member(user_id: str, team_id: str, session: Any):
     await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member, session=session)
 
 
-REQUEST_PROJECTION = {'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1}, 'created_at': 1, 'status': '$request_status'}
+REQUEST_PROJECTION = {'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1}, 'created_at': 1, 'status': '$request_status', 'request_for': {'role': 1}}
