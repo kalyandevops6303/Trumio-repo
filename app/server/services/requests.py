@@ -15,9 +15,7 @@ from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, template_util, token_util
 from app.server.vendor.email import send_email
-
-# from app.server.vendor.fcm import send_all as send_notifications
-
+from app.server.vendor.fcm import send_all as send_notifications
 
 # ========================================
 # Primary Functions
@@ -144,7 +142,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
 
             new_request = await core_service.create_one(Collections.REQUESTS, request)
 
-            # Email is only sent when the record is created.
+            # Email and notification is only sent when the record is created.
             if new_request:
                 if new_request['user_status'] == enums.UserStatus.REGISTERED.value:
                     new_user = await core_service.read_one(Collections.USERS, data_filter={'_id': new_request['request_to']['user_id'], 'is_deleted': False})
@@ -172,13 +170,14 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                     'app/server/templates/requests.html', message=params.message, head_message=request['head_message'], body_message=request['body_message'], request_link=request_link
                 )
                 asyncio.create_task(send_email(recipients=[request_email], subject=request['head_message'], body=template_body, is_html=True))
-
-        #     # ----------------------------
-        # @todo Notifications
-        # # if push_notification:
-        # #     asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{user_id}'))
-
-        # all_requests = await core_service.create_many(Collections.REQUESTS, all_requests)
+                asyncio.create_task(
+                    send_notifications(
+                        title=request['head_message'],
+                        message=request['body_message'],
+                        topics=[request['request_to']['user_id']],
+                        custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'request_id': new_request['_id'], 'request_type': new_request['head_message']},
+                    )
+                )
     else:
         message = 'No requests sent!'
 
@@ -316,6 +315,14 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                 request_link = f'{updated_request["redirect_url"]}'
                 template_body = await template_util.get_template('app/server/templates/requests.html', head_message=head_message, body_message=body_message, request_link=request_link)
                 asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
+                asyncio.create_task(
+                    send_notifications(
+                        title=head_message,
+                        message=body_message,
+                        topics=[updated_request['request_from']['user_id']],
+                        custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'request_id': updated_request['_id'], 'request_type': updated_request['head_message']},
+                    )
+                )
 
     return 'Congratulations! You have accepted the request!'
 
@@ -386,6 +393,14 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
         request_link = f'{updated_request["redirect_url"]}'
         template_body = await template_util.get_template('app/server/templates/requests.html', head_message=head_message, body_message=body_message, request_link=request_link)
         asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
+        asyncio.create_task(
+            send_notifications(
+                title=head_message,
+                message=body_message,
+                topics=[updated_request['request_from']['user_id']],
+                custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'request_id': updated_request['_id'], 'request_type': updated_request['head_message']},
+            )
+        )
 
     return 'You have rejected the request!'
 

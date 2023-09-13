@@ -5,6 +5,9 @@ from typing import Any, Optional
 from fastapi import HTTPException, status
 from firebase_admin import messaging
 
+import app.server.database.core_data as core_service
+from app.server.models.fcm import NotificationDB
+from app.server.static.collections import Collections
 from app.server.vendor.client import firebase_client
 
 
@@ -172,10 +175,15 @@ async def send_all(title: str, message: str, topics: list[str] = [], device_toke
         custom_payload = {}
 
     push_messages = []
+    notifications = []
 
     if topics:
         for topic in topics:
+            notification = {'topic': f'u{topic}', 'title': title, 'message': message, 'custom_payload': custom_payload}
+            notification = NotificationDB(**notification).dict()
+            notifications.append(notification)
             push_messages.append(get_message(custom_payload, title, message, f'u{topic}'))
+        await core_service.create_many(Collections.NOTIFICATIONS, notifications)
     else:
         for device_token in device_tokens:
             push_messages.append(get_message(custom_payload, title, message, device_token))
