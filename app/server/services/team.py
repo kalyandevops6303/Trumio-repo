@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 from app.server.models import team_info as team_models
 from app.server.services import talent_onboarding, team_member, validators_helper
-from app.server.static import localization
+from app.server.static import constants, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
 
@@ -45,7 +45,19 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
 
     # add creator as a team member
     await team_member.add_team_member(_token['user_id'], team['_id'])
-    return team
+
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'_id': team['_id']}},
+        {'$lookup': {'from': Collections.SKILLS, 'localField': 'skills', 'foreignField': '_id', 'as': 'skills'}},
+        {'$lookup': {'from': Collections.TOOLS, 'localField': 'tools', 'foreignField': '_id', 'as': 'tools'}},
+        {'$lookup': {'from': Collections.TEAM_MEMBERS, 'localField': '_id', 'foreignField': 'team_id', 'as': 'team_members'}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'team_members.user_id', 'foreignField': 'user_id', 'as': 'team_members'}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'created_by', 'foreignField': 'user_id', 'as': 'created_by'}},
+        {'$unwind': {'path': '$created_by', 'preserveNullAndEmptyArrays': True}},
+        {'$project': constants.TEAM_DETAILS_PROJECTION_WITH_MEMBERS},
+    ]
+    team_data = await core_service.query_read(Collections.TEAM_INFO, aggregate_query)
+    return team_data[0]
 
 
 async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[str, Any]) -> dict[str, Any]:
