@@ -263,13 +263,10 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
                     for worker in existing_bid['workers']:
                         if worker['role'] == existing_request['request_for']['role']:
-                            if not worker['user_id']:
-                                worker['user_id'] = existing_talent['user_id']
-                                worker['first_name'] = existing_talent['first_name']
-                                worker['last_name'] = existing_talent['last_name']
-                                worker['accepted_date'] = date_utils.get_today_midnight_time()
-                            else:
-                                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invitation has already been accepted!')
+                            worker['user_id'] = existing_talent['user_id']
+                            worker['first_name'] = existing_talent['first_name']
+                            worker['last_name'] = existing_talent['last_name']
+                            worker['accepted_date'] = date_utils.get_today_midnight_time()
 
                         updated_workers.append(worker)
 
@@ -298,7 +295,14 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
                 await core_service.update_many(
                     Collections.REQUESTS,
-                    data_filter={'_id': {'$ne': existing_request['_id']}, 'request_from.team_id': existing_request['request_from']['team_id'], 'is_deleted': False},
+                    data_filter={
+                        '_id': {'$ne': existing_request['_id']},
+                        'request_to.user_id': existing_request['request_to']['user_id'],
+                        'request_from.team_id': existing_request['request_from']['team_id'],
+                        'request_for.project_id': existing_request['request_for']['project_id'],
+                        'request_for.role': existing_request['request_for']['role'],
+                        'is_deleted': False,
+                    },
                     update={'$set': {'request_status': enums.RequestStatus.INACTIVE.value}},
                     session=session,
                 )
