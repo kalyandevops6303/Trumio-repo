@@ -41,7 +41,6 @@ class Notification(BaseModel):
 
 
 class NotificationDB(BaseModel):
-    priority: enums.NotificationPriority
     title: str
     message: str
     topic: str

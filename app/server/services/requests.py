@@ -175,7 +175,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                         title=request['head_message'],
                         message=request['body_message'],
                         topics=[request['request_to']['user_id']],
-                        custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'request_id': new_request['_id'], 'request_type': new_request['head_message']},
+                        custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **new_request},
                     )
                 )
     else:
@@ -320,7 +320,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                         title=head_message,
                         message=body_message,
                         topics=[updated_request['request_from']['user_id']],
-                        custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'request_id': updated_request['_id'], 'request_type': updated_request['head_message']},
+                        custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **updated_request},
                     )
                 )
 
@@ -398,7 +398,7 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
                 title=head_message,
                 message=body_message,
                 topics=[updated_request['request_from']['user_id']],
-                custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'request_id': updated_request['_id'], 'request_type': updated_request['head_message']},
+                custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **updated_request},
             )
         )
 
