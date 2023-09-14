@@ -152,7 +152,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                     'request_from': new_request['request_from'],
                     'request_to': new_request['request_to'],
                     'request_for': new_request['request_for'],
-                    'switch_team_id': new_request['request_for']['team_id'],
+                    'switch_team_id': new_request['request_to']['team_id'],
                 }
                 if new_request['user_status'] == enums.UserStatus.REGISTERED.value:
                     new_user = await core_service.read_one(Collections.USERS, data_filter={'_id': new_request['request_to']['user_id'], 'is_deleted': False})
