@@ -564,6 +564,19 @@ async def get_all_sent_requests(project_id: Optional[str], team_id: Optional[str
                 aggregate_query = [{'$match': {'$and': [{'is_deleted': False}, {'request_from.team_id': team_id}, {'request_for.team_id': team_id}]}}]
         else:
             aggregate_query = [{'$match': {'$and': [{'is_deleted': False}, {'request_from.user_id': user_id}, {'request_to.team_id': team_id}]}}]
+
+    aggregate_query.extend(
+        [
+            {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'request_to.user_id', 'foreignField': 'user_id', 'as': 'send_to_talent'}},
+            {'$unwind': {'path': '$send_to_talent', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'request_to.user_id', 'foreignField': 'user_id', 'as': 'send_to_client'}},
+            {'$unwind': {'path': '$send_to_client', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'send_to': {'$ifNull': ['$send_to_talent', '$send_to_client']}}},
+            {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'send_to.role', 'foreignField': '_id', 'as': 'send_to.role'}},
+            {'$unwind': {'path': '$send_to.role', 'preserveNullAndEmptyArrays': True}},
+            {'$project': REQUEST_PROJECTION},
+        ]
+    )
     return await core_service.query_read(Collections.REQUESTS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
@@ -745,3 +758,6 @@ async def add_team_member(user_id: str, team_id: str, session: Any):
         return
 
     await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member, session=session)
+
+
+REQUEST_PROJECTION = {'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1}, 'created_at': 1, 'status': '$request_status', 'request_for': {'role': 1}}
