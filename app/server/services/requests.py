@@ -152,6 +152,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                     'request_from': new_request['request_from'],
                     'request_to': new_request['request_to'],
                     'request_for': new_request['request_for'],
+                    'switch_team_id': new_request['request_for']['team_id'],
                 }
                 if new_request['user_status'] == enums.UserStatus.REGISTERED.value:
                     new_user = await core_service.read_one(Collections.USERS, data_filter={'_id': new_request['request_to']['user_id'], 'is_deleted': False})
@@ -311,6 +312,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
             if updated_request:
                 request_link = f'{updated_request["redirect_url"]}'
                 template_body = await template_util.get_template('app/server/templates/requests.html', head_message=head_message, body_message=body_message, request_link=request_link)
+                updated_request['switch_team_id'] = updated_request['request_for']['team_id']
                 asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
                 asyncio.create_task(
                     send_notifications(
@@ -389,6 +391,7 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
     if updated_request:
         request_link = f'{updated_request["redirect_url"]}'
         template_body = await template_util.get_template('app/server/templates/requests.html', head_message=head_message, body_message=body_message, request_link=request_link)
+        updated_request['switch_team_id'] = updated_request['request_for']['team_id']
         asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
         asyncio.create_task(
             send_notifications(
