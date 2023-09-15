@@ -648,7 +648,6 @@ async def get_matching_aggregate_for_team(team_id: str) -> list[dict[str, Any]]:
         {'$addFields': {'calculate_percentage': {'$cond': [{'$eq': [total_proficiency, 0]}, 0, {'$multiply': [{'$divide': ['$total_matches', total_proficiency]}, 100]}]}}},
         {'$addFields': {'match_percentage': {'$round': ['$calculate_percentage', 0]}}},
         {'$addFields': {'is_alma_mater': {'$anyElementTrue': {'$map': {'input': educational_institutes, 'as': 'query', 'in': {'$in': ['$$query', '$educational_institute.institution']}}}}}},
-        {'$match': {'match_percentage': {'$gt': 0}}},
         {'$sort': {'match_percentage': -1}},
     ]
     return aggregate_query
