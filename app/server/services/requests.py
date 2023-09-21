@@ -312,7 +312,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
             if updated_request:
                 request_link = f'{updated_request["redirect_url"]}'
                 template_body = await template_util.get_template('app/server/templates/requests.html', head_message=head_message, body_message=body_message, request_link=request_link)
-                updated_request['switch_team_id'] = updated_request['request_to']['team_id']
+                updated_request['switch_team_id'] = updated_request['request_from']['team_id']
                 asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
                 asyncio.create_task(
                     send_notifications(
@@ -391,7 +391,7 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
     if updated_request:
         request_link = f'{updated_request["redirect_url"]}'
         template_body = await template_util.get_template('app/server/templates/requests.html', head_message=head_message, body_message=body_message, request_link=request_link)
-        updated_request['switch_team_id'] = updated_request['request_to']['team_id']
+        updated_request['switch_team_id'] = updated_request['request_from']['team_id']
         asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
         asyncio.create_task(
             send_notifications(
