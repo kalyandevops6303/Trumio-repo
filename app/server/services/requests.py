@@ -313,13 +313,24 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                 request_link = f'{updated_request["redirect_url"]}'
                 template_body = await template_util.get_template('app/server/templates/requests.html', head_message=head_message, body_message=body_message, request_link=request_link)
                 updated_request['switch_team_id'] = updated_request['request_from']['team_id']
+                custom_payload: dict[str, Any] = {
+                    'request_id': updated_request['_id'],
+                    'request_status': updated_request['request_status'],
+                    'request_type': updated_request['request_type'],
+                    'user_status': updated_request['user_status'],
+                    'head_message': updated_request['head_message'],
+                    'request_from': updated_request['request_from'],
+                    'request_to': updated_request['request_to'],
+                    'request_for': updated_request['request_for'],
+                    'switch_team_id': updated_request['request_to']['team_id'],
+                }
                 asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
                 asyncio.create_task(
                     send_notifications(
                         title=head_message,
                         message=body_message,
                         topics=[updated_request['request_from']['user_id']],
-                        custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **updated_request},
+                        custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload},
                     )
                 )
 
@@ -392,13 +403,24 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
         request_link = f'{updated_request["redirect_url"]}'
         template_body = await template_util.get_template('app/server/templates/requests.html', head_message=head_message, body_message=body_message, request_link=request_link)
         updated_request['switch_team_id'] = updated_request['request_from']['team_id']
+        custom_payload: dict[str, Any] = {
+            'request_id': updated_request['_id'],
+            'request_status': updated_request['request_status'],
+            'request_type': updated_request['request_type'],
+            'user_status': updated_request['user_status'],
+            'head_message': updated_request['head_message'],
+            'request_from': updated_request['request_from'],
+            'request_to': updated_request['request_to'],
+            'request_for': updated_request['request_for'],
+            'switch_team_id': updated_request['request_to']['team_id'],
+        }
         asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
         asyncio.create_task(
             send_notifications(
                 title=head_message,
                 message=body_message,
                 topics=[updated_request['request_from']['user_id']],
-                custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **updated_request},
+                custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload},
             )
         )
 
