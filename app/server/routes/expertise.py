@@ -1,6 +1,6 @@
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 
 from app.server.models.expertise import CertificateCreateRequest, CertificateUpdateRequest, SkillsCreateRequest, SkillsUpdateRequest, ToolsCreateRequest, ToolsUpdateRequest
 from app.server.services import expertise
@@ -28,6 +28,12 @@ async def get_all_institute() -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
+@router.post('/skills/search-by-name', summary='Searches skills by name')
+async def search_skills_by_name(skills: list[str] = Body(default=[]), _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await expertise.search_skills_by_name(skills)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
 @router.get('/skills/paginated', summary='Gets all skills in paginated form')
 async def get_all_skills_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     data = await expertise.get_all_skills_paginated(page=page, page_size=page_size, search_query=search_query)
@@ -50,6 +56,12 @@ async def delete_education_institute(skill_id: str, _token=Depends(JWTAuthUser([
 async def create_tools(params: ToolsCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
     data = await expertise.create_tool(params)
     return {'status': 'SUCCESS', 'data': data}
+
+
+@router.post('/tools/search-by-name', summary='Searches tools by name')
+async def search_tools_by_name(tools: list[str] = Body(default=[]), _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    data = await expertise.search_tools_by_name(tools)
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.post('/tools/batch-create', summary='Crateas a batch of tools')

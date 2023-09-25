@@ -1,34 +1,79 @@
 import os
 
-from dotenv import load_dotenv
+from azure.identity import DefaultAzureCredential
+from azure.keyvault.secrets import SecretClient
 
-load_dotenv()
+from app.server.logger.custom_logger import logger
+
+# Azure
+AZURE_KEYVAULT_NAME = os.environ.get('AzureKeyVaultName', '')
+AZURE_KEY_VAULT_URL = f'https://{AZURE_KEYVAULT_NAME}.vault.azure.net'
+
+# Setup Azure Key Vault Client only if AZURE_KEYVAULT_NAME is provided
+credential = DefaultAzureCredential() if AZURE_KEYVAULT_NAME else None
+client = SecretClient(vault_url=AZURE_KEY_VAULT_URL, credential=credential) if AZURE_KEYVAULT_NAME else None
+
+
+def get_secret(secret_name, default_value=None):
+    if client:
+        try:
+            return client.get_secret(secret_name).value
+        except Exception:  # pylint: disable=broad-except
+            # handle specific exceptions as necessary
+            logger.error(f'Error getting secret {secret_name}')
+    return os.environ.get(secret_name, default_value)
+
 
 # APP
-PORT = os.environ.get('PORT', 8000)
-LOG_LEVEL = os.environ.get('LOG_LEVEL', 'DEBUG')
-JWT_SECRET = os.environ.get('JWT_SECRET', os.urandom(32))
-LOG_FILE_NAME = os.environ.get('LOG_FILE_NAME', 'app')
+JWT_SECRET = get_secret('JwtSecret', os.urandom(32))
+PROXY_API_PREFIX = get_secret('ProxyApiPrefix', '')
+APP_TITLE = get_secret('AppTitle', 'User Management Service')
+APP_VERSION = get_secret('AppVersion', '1.0.0')
+
 # Swagger
-DOC_USERNAME = os.environ.get('DOC_USERNAME', 'admin')
-DOC_PASSWORD = os.environ.get('DOC_PASSWORD', 'admin')
+DOC_USERNAME = get_secret('DocUsername', 'admin')
+DOC_PASSWORD = get_secret('DocPassword', 'admin')
+
 # Mongo
-MONGO_URI = os.environ.get('MONGO_URI', '')
+MONGO_URI = get_secret('MongoUri', '')
+
 # Google
-CLIENT_ID = os.environ.get('CLIENT_ID', '')
-CLIENT_SECRET = os.environ.get('CLIENT_SECRET', '')
+GOOGLE_CLIENT_ID = get_secret('GoogleClientId', '')
+
 # Azure
-AZURE_STORAGE_CONNECTION_STRING = os.environ.get(
-    'AZURE_STORAGE_CONNECTION_STRING',
-    'DefaultEndpointsProtocol=https;AccountName=test;AccountKey=test;BlobEndpoint=https://test.blob.core.windows.net/;\
-        QueueEndpoint=https://test.queue.core.windows.net/;TableEndpoint=https://test.table.core.windows.net/;FileEndpoint=https://test.file.core.windows.net/;',
+AZURE_STORAGE_CONNECTION_STRING = get_secret(
+    'AzureStorageConnectionString',
+    'DefaultEndpointsProtocol=https;AccountName=test;AccountKey=test;BlobEndpoint=https://test.blob.core.windows.net/;'
+    'QueueEndpoint=https://test.queue.core.windows.net/;TableEndpoint=https://test.table.core.windows.net/;FileEndpoint=https://test.file.core.windows.net/;',
 )
-AZURE_PUBLIC_BLOB_CONTAINER_NAME = os.environ.get('AZURE_PUBLIC_BLOB_CONTAINER_NAME', '')
-AZURE_PRIVATE_BLOB_CONTAINER_NAME = os.environ.get('AZURE_PRIVATE_BLOB_CONTAINER_NAME', '')
+AZURE_PUBLIC_BLOB_CONTAINER_NAME = get_secret('AzurePublicBlobContainerName', '')
+AZURE_PRIVATE_BLOB_CONTAINER_NAME = get_secret('AzurePrivateBlobContainerName', '')
+
 # Twilio
-SENDGRID_API_KEY = os.environ.get('SENDGRID_API_KEY', '')
-EMAIL_SENDER = os.environ.get('EMAIL_SENDER', 'test@gmail.com')
-TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID', 'abc123')
-TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN', 'abc123')
-TWILIO_NUMBER = os.environ.get('TWILIO_NUMBER', '123')
-SECRET_KEY = 'Uy7tyduFfFrjlksFgEfRlhyZViHlvt82'
+SENDGRID_API_KEY = get_secret('SendgridApiKey', '')
+EMAIL_SENDER = get_secret('EmailSender', 'test@gmail.com')
+TWILIO_ACCOUNT_SID = get_secret('TwilioAccountSid', 'abc123')
+TWILIO_AUTH_TOKEN = get_secret('TwilioAuthToken', 'abc123')
+TWILIO_NUMBER = get_secret('TwilioNumber', '123')
+
+# Firebase
+FIREBASE_TYPE = get_secret('FirebaseType', 'service_account')
+FIREBASE_PROJECT_ID = get_secret('FirebaseProjectId', '')
+FIREBASE_PRIVATE_KEY_ID = get_secret('FirebasePrivateKeyId', '')
+FIREBASE_PRIVATE_KEY = get_secret('FirebasePrivateKey', '').replace('\\n', '\n')
+FIREBASE_CLIENT_EMAIL = get_secret('FirebaseClientEmail', '')
+FIREBASE_CLIENT_ID = get_secret('FirebaseClientId', '')
+FIREBASE_AUTH_URI = get_secret('FirebaseAuthUri', 'https://accounts.google.com/o/oauth2/auth')
+FIREBASE_TOKEN_URI = get_secret('FirebaseTokenUri', 'https://oauth2.googleapis.com/token')
+FIREBASE_AUTH_PROVIDER_X509_CERT_URL = get_secret('FirebaseAuthProviderX509CertUrl', 'https://www.googleapis.com/oauth2/v1/certs')
+FIREBASE_CLIENT_X509_CERT_URL = get_secret('FirebaseClientX509CertUrl', '')
+FIREBASE_UNIVERSE_DOMAIN = get_secret('FirebaseUniverseDomain', 'googleapis.com')
+
+# Stripe
+STRIPE_API_KEY = get_secret('StripeApiKey', '')
+STRIPE_ENDPOINT_SECRET = get_secret('StripeEndpointSecret', '')
+
+# Cometchat
+COMET_CHAT_APPID = get_secret('CometAppId', '')
+COMET_CHAT_REGION = get_secret('CometChatRegion', '')
+COMET_CHAT_API_KEY = get_secret('CometChatApiKey', '')

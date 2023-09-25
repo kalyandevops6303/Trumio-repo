@@ -1,12 +1,13 @@
-from fastapi import APIRouter, Depends, FastAPI
+from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html
+from fastapi.openapi.docs import get_redoc_html, get_swagger_ui_html, get_swagger_ui_oauth2_redirect_html
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import ORJSONResponse
 from starlette.exceptions import HTTPException
 
+from app.server.config import config
 from app.server.handler.error_handler import http_exception_handler, validation_exception_handler
 from app.server.logger.custom_logger import logger
 from app.server.middlewares.exceptions import ExceptionHandlerMiddleware
@@ -19,6 +20,7 @@ from app.server.routes.auth_manager import sign_up_router as SIGN_UP_ROUTER
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
 from app.server.routes.company_industry import router as COMPANY_INDUSTRY_ROUTER
 from app.server.routes.currency import router as CURRENCY_ROUTER
+from app.server.routes.dispute_type import router as DISPUTE_TYPE_ROUTER
 from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE_ROUTER
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
 from app.server.routes.fcm import fcm_router as FCM_ROUTER
@@ -26,18 +28,28 @@ from app.server.routes.file_upload import router as FILE_UPLOAD_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
+from app.server.routes.rating_tags import router as RATINGS_TAGS_ROUTER
+
+# from app.server.routes.invitations import router as INVITATION_ROUTER
+from app.server.routes.requests import router as REQUESTS_ROUTER
 from app.server.routes.satic_role import router as ROLES_ROUTER
+from app.server.routes.services import router as SERVICES_ROUTER
 from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
 from app.server.routes.team import router as TEAM_ROUTER
 from app.server.routes.team_member import router as TEAM_MEMBER_ROUTER
-from app.server.routes.team_services import router as SERVICES_ROUTER
 from app.server.routes.timezone import router as TIMEZONE_ROUTER
 from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
 
 app = FastAPI(
-    docs_url=None, redoc_url=None, openapi_url=None, title='User-Management Backend', version='1.0.0', swagger_ui_parameters={'defaultModelsExpandDepth': -1}, default_response_class=ORJSONResponse
+    docs_url=None,
+    redoc_url=None,
+    root_path=config.PROXY_API_PREFIX,
+    title=config.APP_TITLE,
+    version=config.APP_VERSION,
+    swagger_ui_parameters={'defaultModelsExpandDepth': -1},
+    default_response_class=ORJSONResponse,
 )
 
 GZIP_REQUEST_ROUTE = APIRouter(route_class=GzipRoute)
@@ -53,6 +65,8 @@ app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding Flow'], pr
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding Flow'], prefix='/api/v1')
 app.include_router(TEAM_ROUTER, tags=['Team'], prefix='/api/v1')
 app.include_router(TEAM_MEMBER_ROUTER, tags=['Team Member'], prefix='/api/v1')
+# app.include_router(INVITATION_ROUTER, tags=['Invitation Flow'], prefix='/api/v1')
+app.include_router(REQUESTS_ROUTER, tags=['Requests Flow'], prefix='/api/v1')
 app.include_router(FCM_ROUTER, tags=['FCM Flow'], prefix='/api/v1')
 app.include_router(LOCATION_DATA_ROUTER, tags=['Location Data'], prefix='/api/v1/static')
 app.include_router(LANGUAGE_DATA_ROUTER, tags=['Language Data'], prefix='/api/v1/static')
@@ -63,7 +77,9 @@ app.include_router(CURRENCY_ROUTER, tags=['Currency Data'], prefix='/api/v1/stat
 app.include_router(COMPANY_INDUSTRY_ROUTER, tags=['Company Industry Data'], prefix='/api/v1/static')
 app.include_router(PROJECT_AREA_ROUTER, tags=['Project Area Data'], prefix='/api/v1/static')
 app.include_router(ROLES_ROUTER, tags=['Roles'], prefix='/api/v1/static')
-app.include_router(SERVICES_ROUTER, tags=['Team Services'], prefix='/api/v1/static')
+app.include_router(SERVICES_ROUTER, tags=['Services'], prefix='/api/v1/static')
+app.include_router(DISPUTE_TYPE_ROUTER, tags=['Dispute Type'], prefix='/api/v1/static')
+app.include_router(RATINGS_TAGS_ROUTER, tags=['Rating Tags'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 
 
@@ -72,20 +88,27 @@ app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)
 
 # add middlewares
-app.add_middleware(RequestsTrackerMiddleware)
 app.add_middleware(ExceptionHandlerMiddleware)
+app.add_middleware(RequestsTrackerMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
 
 
 @app.get('/docs', include_in_schema=False)
-async def get_documentation(_username: str = Depends(authorize_docs)):
-    return get_swagger_ui_html(openapi_url='/openapi.json', title=app.title, swagger_ui_parameters=app.swagger_ui_parameters)
+async def get_documentation(request: Request, _username: str = Depends(authorize_docs)):
+    return get_swagger_ui_html(
+        openapi_url=f"{request.scope.get('root_path')}{app.openapi_url}", oauth2_redirect_url=app.swagger_ui_oauth2_redirect_url, title=app.title, swagger_ui_parameters=app.swagger_ui_parameters
+    )
 
 
 @app.get('/redoc', include_in_schema=False)
-async def get_redoc_documentation(_username: str = Depends(authorize_docs)):
-    return get_redoc_html(openapi_url='/openapi.json', title=app.title)
+async def get_redoc_documentation(request: Request, _username: str = Depends(authorize_docs)):
+    return get_redoc_html(openapi_url=f"{request.scope.get('root_path')}{app.openapi_url}", title=app.title)
+
+
+@app.get(app.swagger_ui_oauth2_redirect_url, include_in_schema=False)
+async def swagger_ui_redirect():
+    return get_swagger_ui_oauth2_redirect_html()
 
 
 @app.get('/openapi.json', include_in_schema=False)

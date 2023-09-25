@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from jose import ExpiredSignatureError, JWTError
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.server.logger.custom_logger import logger, logging_api_requests
+from app.server.logger.custom_logger import logger
 from app.server.static import localization
 
 
@@ -27,28 +27,27 @@ async def handle_exceptions(request: Request, call_next) -> JSONResponse:
         start_time = time.time()
         response = await call_next(request)
         process_time = time.time() - start_time
-        response.headers['X-Process-Time'] = str(process_time)
-        logging_api_requests(request, response)
+        response.headers['X-Process-Time'] = f'{round(process_time*1000, 2)}'
     except RequestValidationError as error:
-        logger.debug(str(error))
+        logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response('Request validation error', status.HTTP_422_UNPROCESSABLE_ENTITY, error.errors()))
     except ValueError as error:
-        logger.debug(str(error))
+        logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response(str(error), status.HTTP_422_UNPROCESSABLE_ENTITY))
     except ExpiredSignatureError as error:
-        logger.debug(str(error))
+        logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content=get_error_response(localization.EXCEPTION_TOKEN_INVALID, status.HTTP_401_UNAUTHORIZED))
     except JWTError as error:
-        logger.debug(str(error))
+        logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content=get_error_response(str(error), status.HTTP_401_UNAUTHORIZED))
     except HTTPException as error:
-        logger.debug(str(error.detail))
+        logger.exception(error)
         headers = {}
         with contextlib.suppress(AttributeError):
             headers = error.headers
         response = JSONResponse(status_code=error.status_code, content=get_error_response(str(error.detail), error.status_code), headers=headers)
     except Exception as error:  # pylint: disable=broad-except
-        logger.debug(str(error))
+        logger.exception(error)
         response = JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content=get_error_response(str(error), status.HTTP_500_INTERNAL_SERVER_ERROR))
     return response
 

@@ -123,3 +123,16 @@ def validate_and_normalize_phone(phone, country_code):
         return str(parsed_phone.national_number)
     except Exception as error:
         raise ValueError(f'The phone number {full_phone} is invalid') from error
+
+
+def list_validator(min_len: int = None, max_len: int = None):
+    def validate(value):
+        if len(value) < min_len:
+            raise ValueError(f'must have at least {min_len} items')
+
+        if len(value) > max_len:
+            raise ValueError(f'cannot have more than {max_len} items')
+
+        return value
+
+    return validate

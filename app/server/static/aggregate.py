@@ -70,9 +70,6 @@ CLIENT_INFO: list[dict[str, Any]] = [
     {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'availability'}},
     {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
     {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
-    {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_code', 'foreignField': 'dial_code', 'as': 'phone_country'}},
-    {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
-    {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
     # company industry start
     {'$lookup': {'from': Collections.COMPANY_INDUSTRIES, 'localField': 'company_industry', 'foreignField': '_id', 'as': 'company_industry'}},
     {'$unwind': {'path': '$company_industry', 'preserveNullAndEmptyArrays': True}},

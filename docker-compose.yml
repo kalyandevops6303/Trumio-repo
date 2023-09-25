@@ -7,7 +7,7 @@ services:
       context: .
       dockerfile: ./Dockerfile
     volumes:
-      - ../docker_container_logs:/app/logs
+      - ../docker_container_logs:/code/logs
     ports:
       - 4000:4000
 

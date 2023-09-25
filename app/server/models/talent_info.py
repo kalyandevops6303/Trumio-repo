@@ -1,8 +1,8 @@
 from typing import Optional
 
-from fastapi import HTTPException, status
-from pydantic import Field, constr, validator
+from pydantic import constr, validator
 
+from app.server.models import model_validators
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdate
 
@@ -32,21 +32,12 @@ class Expertise(BaseModel):
 
 
 class ExpertiseUpdateRequest(BaseModel):
-    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
+    skills: list[constr(min_length=24, max_length=24)]
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     certificates: Optional[list[constr(min_length=24, max_length=24)]]
 
-    @validator('tools')
-    def validate_tools(cls, tools):
-        if isinstance(tools, list) and len(tools) < 1:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Tools must contain at least 1 item')
-        return tools
-
-    @validator('certificates')
-    def validate_certificates(cls, certificates):
-        if isinstance(certificates, list) and len(certificates) < 1:
-            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Certificates must contain at least 1 item')
-        return certificates
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
 
 
 class EducationInstituteRequest(BaseModel):

@@ -71,12 +71,11 @@ class UserStatus(str, Enum):
 class InvitationType(str, Enum):
     PROJECT = 'PROJECT'
     TEAM = 'TEAM'
+    PROJECT_TEAM = 'PROJECT_TEAM'
 
 
 class InvitationStatus(str, Enum):
     PENDING = 'PENDING'
-    VISITED = 'VISITED'  # remove visited
-    VIEW_ONLY = 'VIEW_ONLY'
     ACCEPTED = 'ACCEPTED'
     DECLINED = 'DECLINED'
 
@@ -88,10 +87,14 @@ class ProfileType(str, Enum):
     TEAM = 'TEAM'
 
 
+class Entity(str, Enum):
+    TALENT = 'TALENT'
+    CLIENT = 'CLIENT'
+    TEAM = 'TEAM'
+
+
 class TeamMemberStatusChange(str, Enum):
-    PENDING = [InvitationStatus.VISITED]
-    VISITED = [InvitationStatus.ACCEPTED, InvitationStatus.DECLINED]
-    VIEW_ONLY = None
+    PENDING = [InvitationStatus.ACCEPTED, InvitationStatus.DECLINED]
     ACCEPTED = None
     DECLINED = None
 
@@ -115,3 +118,59 @@ class AvailabilityEnityType(str, Enum):
     TALENT = 'TALENT'
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
+
+
+class NotificationStatus(str, Enum):
+    READ = 'READ'
+    UNREAD = 'UNREAD'
+
+
+class NotificationType(str, Enum):
+    TEAM_INVITATION = 'TEAM_INVITATION'
+    PROJECT_INVITATION = 'PROJECT_INVITATION'
+    # add more
+
+
+class DocumentTypes(str, Enum):
+    CONTRACT = 'CONTRACT'
+    NDA = 'NDA'
+
+
+class DocumentStatus(str, Enum):
+    ACTIVE = 'ACTIVE'
+    EXPIRED = 'EXPIRED'
+    SIGNED = 'SIGNED'
+    TERMINATED = 'TERMINATED'
+
+
+class RequestType(str, Enum):
+    INVITATION = 'INVITATION'
+    JOIN = 'JOIN'
+
+
+class RequestStatus(str, Enum):
+    READ_ONLY = 'READ_ONLY'
+    PENDING = 'PENDING'
+    ACCEPTED = 'ACCEPTED'
+    REJECTED = 'REJECTED'
+    INACTIVE = 'INACTIVE'
+
+
+class RequestAction(str, Enum):
+    ACCEPT = 'ACCEPT'
+    REJECT = 'REJECT'
+
+
+class TeamJoinRequestStatus(str, Enum):
+    PENDING = 'PENDING'
+    ACCEPTED = 'ACCEPTED'
+    REJECTED = 'REJECTED'
+
+
+class BidStatus(str, Enum):
+    DRAFT = 'DRAFT'
+    ACTIVE = 'ACTIVE'
+    REVIEWED = 'REVIEWED'
+    ACCEPTED = 'ACCEPTED'
+    DECLINED = 'DECLINED'
+    DELETED = 'DELETED'

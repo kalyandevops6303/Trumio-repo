@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Optional
 
 from app.server.models.generic import BaseModel
 from app.server.static import enums
@@ -41,8 +41,9 @@ class Notification(BaseModel):
 
 
 class NotificationDB(BaseModel):
-    priority: enums.NotificationPriority
     title: str
     message: str
     topic: str
-    custom_payload: dict[str, str]
+    status: enums.NotificationStatus = enums.NotificationStatus.UNREAD.value
+    # This will keep on updating.
+    custom_payload: dict[str, Any] = {}

@@ -3,6 +3,7 @@ from typing import Optional
 from fastapi import HTTPException, status
 from pydantic import Field, constr, validator
 
+from app.server.models import model_validators
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdate
@@ -14,12 +15,14 @@ class TeamInfoCreateRequest(BaseModel):
     team_logo: str = ''
     tagline: str
     introduction: str
-    services: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    tools: list[str]
-    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    timezone: str
+    services: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    tools: Optional[list[constr(min_length=24, max_length=24)]]
+    skills: list[constr(min_length=24, max_length=24)]
     availability: UsersAvailabilityUpdate
+
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
 
 
 class TeamInfoUpdateRequest(BaseModel):
@@ -28,12 +31,14 @@ class TeamInfoUpdateRequest(BaseModel):
     team_logo: Optional[str] = ''
     tagline: Optional[str]
     introduction: Optional[str]
-    services: Optional[list[constr(min_length=24, max_length=24)]]
-    languages_supported: Optional[list[constr(min_length=24, max_length=24)]]
+    services: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
+    languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     skills: Optional[list[constr(min_length=24, max_length=24)]]
-    timezone: Optional[str]
     availability: Optional[UsersAvailabilityUpdate]
+
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
 
 
 class TeamInfoCreateDB(BaseModel):
@@ -42,10 +47,9 @@ class TeamInfoCreateDB(BaseModel):
     tagline: str
     introduction: str
     services: list[str]
-    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    tools: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1)
-    timezone: str
+    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    tools: Optional[list[constr(min_length=24, max_length=24)]] = []
+    skills: list[constr(min_length=24, max_length=24)]
     availability: UsersAvailabilityUpdate
     created_by: str
 
@@ -55,7 +59,7 @@ class TeamMemberInviteRequest(BaseModel):
     team_id: str
     message: str
     email: Optional[EmailStr]
-    redirect_url: str
+    redirect_url: Optional[str]
 
     @validator('user_id', 'email')
     def validate_user_id_or_email(cls, value, values):
@@ -68,6 +72,11 @@ class TeamMemberInviteRequest(BaseModel):
         return value
 
 
+class TeamInvites(BaseModel):
+    invite_data: list[TeamMemberInviteRequest]
+    redirect_url: str
+
+
 class TeamMemberDB(BaseModel):
     user_id: str
     team_id: str
@@ -78,14 +87,34 @@ class DeepLinkToken(BaseModel):
     token: str
 
 
+class TeamMemberValidateLink(BaseModel):
+    token: str
+
+
 class TeamMemberUpdateInvite(BaseModel):
     token: str
-    status: enums.InvitationStatus
+    status: Optional[enums.InvitationStatus]
     user_id: Optional[str]
 
     @validator('status')
     def validate_status(cls, value):
-        allowed_values = {enums.InvitationStatus.ACCEPTED, enums.InvitationStatus.DECLINED, enums.InvitationStatus.VISITED}
+        allowed_values = {enums.InvitationStatus.ACCEPTED, enums.InvitationStatus.DECLINED}
         if value not in allowed_values:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_STATUS)
         return value
+
+
+class JoinRequest(BaseModel):
+    team_id: constr(min_length=24, max_length=24)
+    # @audit-info maybe used in future
+    is_project: bool = False
+    project_id: Optional[constr(min_length=24, max_length=24)]
+
+
+class JoinRequestDB(BaseModel):
+    user_id: str
+    team_id: str
+    # @audit-info maybe used in future
+    is_project: bool
+    project_id: Optional[str] = ''
+    status: enums.TeamJoinRequestStatus = enums.TeamJoinRequestStatus.PENDING

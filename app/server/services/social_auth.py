@@ -26,7 +26,7 @@ def verify_token(token: str):
         The result of the token verification.
     """
 
-    return id_token.verify_oauth2_token(token, requests.Request(), config.CLIENT_ID)
+    return id_token.verify_oauth2_token(token, requests.Request(), config.GOOGLE_CLIENT_ID)
 
 
 async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user_agent: dict[str, Any]) -> dict[str, Any]:
@@ -75,9 +75,9 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
 
                 # This will update all the invitations sent to the user in the database from email to user_id.
                 await core_service.update_many(
-                    collection_name=Collections.INVITATIONS,
-                    data_filter={'user_id': email},
-                    update={'$set': {'user_id': existing_user['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
+                    collection_name=Collections.REQUESTS,
+                    data_filter={'request_to.email_id': email},
+                    update={'$set': {'request_to.user_id': existing_user['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
                     session=session,
                 )
 
@@ -102,7 +102,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
 
             # Check if the user is signed up via google auth.
             if existing_user.get('oauth_type') and existing_user.get('oauth_type') != 'google':
-                raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
+                raise HTTPException(status.HTTP_403_FORBIDDEN, detail='This Google ID is registered using password. Use a different email to sign up!')
 
     existing_user = await core_service.read_one(Collections.USERS, {'_id': existing_user['_id']})
     # Creating a new access token with a refresh token.

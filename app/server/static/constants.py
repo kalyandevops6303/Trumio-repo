@@ -96,3 +96,43 @@ CLIENT_FIELDS = {
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
 }
+
+TALENT_SUGGESTION_FIELDS = {
+    '_id': 0,
+    'user_id': 1,
+    'first_name': 1,
+    'last_name': 1,
+    'rating': 1,
+    'projects_worked_on_count': 1,
+    'image_uri': 1,
+    # NOTE: Added fields.
+    'total_matches': 1,
+    'match_percentage': 1,
+    'total_time_overlap': 1,
+    # NOTE: This comes from users collection.
+    'user_details.email': 1,
+}
+
+TAGS_DATA_FIELDS = {'_id': 1, 'name': 1, 'star': 1}
+TEAM_MEMBER_PROJECTION = {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'projects_worked_on_count': 1, 'tagline': 1, 'hourly_rate': 1, 'work_experience': 1, 'rating': 1, 'professional_intro': 1}
+TIMEZONE_FIELDS = {'_id': 1, 'offset': 1, 'name': 1, 'offset_name': 1, 'abbreviation': 1}
+EXPERTISE_FIELDS = {'skills': {'_id': 1, 'name': 1}, 'tools': {'_id': 1, 'name': 1}, 'certificates': {'_id': 1, 'name': 1}}
+LANGUAGES_FIELDS = {'_id': 1, 'name': 1}
+
+TEAM_DETAILS_PROJECTION_WITH_MEMBERS = {
+    '_id': 1,
+    'name': 1,
+    'created_by': TEAM_MEMBER_PROJECTION,
+    'timezone': TIMEZONE_FIELDS,
+    'skills': EXPERTISE_FIELDS['skills'],
+    'tools': EXPERTISE_FIELDS['tools'],
+    'introduction': 1,
+    'services': 1,
+    'team_logo': 1,
+    'languages_supported': LANGUAGES_FIELDS,
+    'tagline': 1,
+    'availability': AVAILABILITY,
+    'team_members': TEAM_MEMBER_PROJECTION,
+    'is_team_member': 1,
+    'user_type': 'TEAM',
+}

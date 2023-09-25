@@ -5,14 +5,23 @@ from sendgrid import SendGridAPIClient
 from twilio.rest import Client
 
 from app.server.config import config
-from app.server.utils.file_utils import get_firebase_credentials_path
 
 
 def init_firebase_app():
-    # @audit-issue The '_apps' private class is not allowed by pre-commit hooks.
-    # if firebase_admin._apps:
-    #     return firebase_admin.get_app()
-    cred = credentials.Certificate(get_firebase_credentials_path())
+    firebase_config = {
+        'type': config.FIREBASE_TYPE,
+        'universe_domain': config.FIREBASE_UNIVERSE_DOMAIN,
+        'auth_uri': config.FIREBASE_AUTH_URI,
+        'token_uri': config.FIREBASE_TOKEN_URI,
+        'auth_provider_x509_cert_url': config.FIREBASE_AUTH_PROVIDER_X509_CERT_URL,
+        'project_id': config.FIREBASE_PROJECT_ID,
+        'private_key_id': config.FIREBASE_PRIVATE_KEY_ID,
+        'private_key': config.FIREBASE_PRIVATE_KEY,
+        'client_email': config.FIREBASE_CLIENT_EMAIL,
+        'client_id': config.FIREBASE_CLIENT_ID,
+        'client_x509_cert_url': config.FIREBASE_CLIENT_X509_CERT_URL,
+    }
+    cred = credentials.Certificate(firebase_config)
     return firebase_admin.initialize_app(cred)
 
 

@@ -14,6 +14,7 @@ from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, Rese
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, template_util, token_util
+from app.server.vendor.cometchat.utils import create_user as create_chat_user
 from app.server.vendor.email import send_email
 
 
@@ -95,9 +96,9 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
 
             # This will update all the invitations sent to the user in the database from email to user_id.
             await core_service.update_many(
-                collection_name=Collections.INVITATIONS,
-                data_filter={'user_id': request.email},
-                update={'$set': {'user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
+                collection_name=Collections.REQUESTS,
+                data_filter={'request_to.email_id': request.email},
+                update={'$set': {'request_to.user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
                 session=session,
             )
 
@@ -371,7 +372,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f'This email address uses {existing_user["oauth_type"].capitalize()} Sign in')
 
     # Search for the user's passport from the "passport" collection
     existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
@@ -387,7 +388,9 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     # Registering latest login date in the background
     asyncio.create_task(core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'last_login': date_utils.get_current_timestamp()}}))
-
+    chat_response = await create_chat_user({'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})
+    if not chat_response.get('error'):
+        token_data_response['comet_chat_token'] = chat_response['data']['authToken']
     return token_data_response
 
 

@@ -1,4 +1,9 @@
+# mypy: ignore-errors
+# pylint: skip-file
+
 import asyncio
+import re
+import urllib.parse
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -10,9 +15,9 @@ from app.server.models import invitations as invitation_models
 from app.server.models import team_info as team_models
 from app.server.models.fcm import NotificationDB
 from app.server.services import talent_onboarding, users
-from app.server.static import localization
+from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
-from app.server.static.enums import InvitationStatus, InvitationType, NotificationPriority, ProfileType, TeamMemberStatusChange, UserStatus
+from app.server.static.enums import Entity, InvitationStatus, InvitationType, NotificationPriority, TeamMemberStatusChange, UserStatus
 from app.server.utils import template_util, token_util
 from app.server.vendor.email import send_email
 from app.server.vendor.fcm import send as send_push_notification
@@ -90,7 +95,7 @@ async def add_team_member(user_id: str, team_id: str):
     await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member_obj)
 
 
-async def generate_deep_link(redirect_url: str, variables_dict: dict[str, Any]):
+async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[str, Any]):
     """
     Generates a deep link using the given redirect URL and variables dictionary.
 
@@ -102,7 +107,7 @@ async def generate_deep_link(redirect_url: str, variables_dict: dict[str, Any]):
         tuple: A tuple containing the generated deep link and the expiration timestamp.
     """
     jwt_token, expires_at = token_util.create_jwt_token(payload=variables_dict, expires_delta=timedelta(hours=1))
-    deep_link = f'{redirect_url}?data={jwt_token}'
+    deep_link = f'{redirect_url}?data={jwt_token}&invite_id={variables_dict["_id"]}'
     return deep_link, expires_at
 
 
@@ -142,26 +147,24 @@ async def get_invite_obj(invite_request: team_models.TeamMemberInviteRequest, _t
     :rtype: dict
     """
     # TODO - change _id to user_id and add team_id
-    invited_by = {}
+    invitation_by = {}
     if team_profile_id:
-        invited_by = {'type': ProfileType.TEAM, '_id': team_profile_id, 'user_id': _token['user_id']}
+        invitation_by = {'entity': Entity.TEAM, 'team_id': team_profile_id, 'user_id': _token['user_id']}
     else:
-        invited_by = {'type': ProfileType.TALENT, '_id': _token['user_id']}
+        invitation_by = {'entity': Entity.TALENT, 'user_id': _token['user_id']}
 
     user_status = UserStatus.UNREGISTERED if invite_request.email else UserStatus.REGISTERED
 
-    invitee = {'type': ProfileType.TALENT, '_id': invite_request.user_id if invite_request.user_id else ''}
+    invitee = {'entity': Entity.TALENT, 'user_id': invite_request.user_id if invite_request.user_id else ''}
 
     invite_obj = {
-        'invited_for': {'team_id': invite_request.team_id},
-        'invitation_type': InvitationType.TEAM,
-        'invited_by': invited_by,
+        'invitation_for': {'team_id': invite_request.team_id, 'invitation_type': InvitationType.TEAM},
+        'invitation_by': invitation_by,
         'user_status': user_status,
-        'invitee': invitee,
-        'invite_message': invite_request.message,
-        'invite_status': InvitationStatus.PENDING,
+        'invitation_to': invitee,
+        'invitation_message': invite_request.message,
+        'invitation_status': InvitationStatus.PENDING,
         'redirect_url': invite_request.redirect_url,
-        # "token": str(uuid4()),
     }
     return invite_obj
 
@@ -179,26 +182,31 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
     Returns:
         None
     """
-    invited_by = await talent_onboarding.get_talent(_token['user_id'])
-    invited_by = invited_by['first_name'] + invited_by['last_name']
+    invitation_by = await talent_onboarding.get_talent(_token['user_id'])
+    invitation_by = invitation_by['first_name'] + invitation_by['last_name']
     team_name = await get_team(invite_request.team_id)
     team_name = team_name['name']
 
-    template_body = await template_util.get_template('app/server/templates/invite_team_member.html', message=invite_obj['invite_message'], invited_by=invited_by, team=team_name, invite_link=deep_link)
+    template_body = await template_util.get_template(
+        'app/server/templates/invite_team_member.html', message=invite_obj['invitation_message'], invitation_by=invitation_by, team=team_name, invite_link=deep_link
+    )
 
     if invite_request.user_id and not invite_request.email:
         invite_request.email = await users.get_user({'_id': invite_request.user_id}, raise_exception=True)
         invite_request.email = invite_request.email.get('email')
 
     asyncio.create_task(send_email(recipients=[invite_request.email], subject='Trumio Team Invitation', body=template_body, is_html=True))
-
+    parsed_url = urllib.parse.urlparse(deep_link)
+    query_parameters = urllib.parse.parse_qs(parsed_url.query)
+    token = query_parameters.get('data', [])[0]
     if invite_request.user_id:
         notification_data = {
             'priority': NotificationPriority.PRIORITY_1.value,
             'topic': f'u{invite_request.user_id}',
             'title': 'Team Invite',
+            'status': enums.NotificationStatus.UNREAD.value,
             'message': f'Invitation to join the team : {team_name}',
-            'custom_payload': {},
+            'custom_payload': {'invitation_id': invite_obj['_id'], 'token': token},
         }
         notification_data = NotificationDB(**notification_data).dict()
         asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{invite_request.user_id}'))
@@ -226,19 +234,19 @@ async def validate_invite_data(invite_data, _token, update_request):
 
     if update_request.user_id:
         # if previously UNREGISTERED user registered, user_id needs to be updated in the invite_data
-        if not invite_data['invitee'].get('_id'):
-            invite_data['invitee']['_id'] = update_request.user_id
+        if not invite_data['invitation_to'].get('user_id'):
+            invite_data['invitation_to']['user_id'] = update_request.user_id
 
-    if invite_data['invitee'].get('_id'):
-        if invite_data['invitee']['_id'] != _token['user_id']:
+    if invite_data['invitation_to'].get('user_id') and _token:
+        if invite_data['invitation_to']['user_id'] != _token['user_id'] and invite_data['user_status'] == enums.UserStatus.REGISTERED.value:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
-    if not invite_data['invitee'].get('_id') and update_request.status != InvitationStatus.VISITED:
+    if not invite_data['invitation_to'].get('user_id') and update_request.status:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ID_REQUIRED)
 
     return invite_data
 
 
-async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest, _token, team_profile_id: str = None):
+async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest, _token, redirect_url, team_profile_id: str = None):
     """
     Invite a team member to join a team.
 
@@ -251,11 +259,14 @@ async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest
     :return: A dictionary with a message indicating that the invitation is sent.
     :rtype: dict
     """
+    invite_request.redirect_url = redirect_url
     if invite_request.user_id:
         await talent_onboarding.get_talent(invite_request.user_id, validate_only=True)
         # check if team member already exists
         user_id = str(invite_request.user_id)
         await get_team_member(user_id=user_id, team_id=invite_request.team_id, validate_only=True, raise_exception=True, custom_exception=localization.EXCEPTION_TEAM_MEMBER_ALREADY_EXISTS)
+        user_details = await users.get_user({'_id': user_id})
+        invite_request.email = user_details['email']
     elif invite_request.email:
         talent = await users.get_user({'email': invite_request.email})
         if talent:
@@ -269,17 +280,18 @@ async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest
     await get_team_member(_token['user_id'], invite_request.team_id, validate_only=True, raise_exception=True, custom_exception=localization.EXCEPTION_ONLY_TEAM_MEMBER_ACCESS)
 
     invite_obj = await get_invite_obj(invite_request, _token, team_profile_id)
-    invite_obj = invitation_models.TeamInvitationCreateDB(**invite_obj)
+    invite_obj = invitation_models.InvitationCreateDB(**invite_obj)
 
     invite_obj = await core_service.create_one(Collections.INVITATIONS, invite_obj)
 
     deep_link, expires_at = await generate_deep_link(invite_request.redirect_url, invite_obj)
+    print('token:', deep_link)
     invite_obj['expires_at'] = expires_at
     await notify_invite(invite_request, _token, invite_obj, deep_link)
     return {'message': 'Invitation is sent'}
 
 
-async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _token):
+async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _token=None):
     """
     Updates an invite based on the provided update request.
 
@@ -295,22 +307,36 @@ async def update_invite(update_request: team_models.TeamMemberUpdateInvite, _tok
     """
     invite_data = await validate_deep_link(update_request.token)
 
+    # checking if invitation exists
+    invitation = await core_service.read_one(Collections.INVITATIONS, data_filter={'_id': invite_data['_id']})
+    if not invitation:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_INVITE_NOT_FOUND)
+
+    if invitation['invitation_to']['user_id'] != _token['user_id'] and invitation['user_status'] == enums.UserStatus.REGISTERED.value:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
+
     invite_data = await validate_invite_data(invite_data, _token, update_request)
 
-    allow_statuses = TeamMemberStatusChange.get_allowed_changes(invite_data['invite_status'])
-    if update_request.status not in allow_statuses:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
+    update_obj = {}
 
-    update_obj = {'invite_status': update_request.status}
-    if update_request.user_id:
-        update_obj['invitee']['_id'] = update_request.user_id
+    if update_request.status:
+        allow_statuses = TeamMemberStatusChange.get_allowed_changes(invite_data['invitation_status'])
+        if update_request.status not in allow_statuses:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
+
+        update_obj = {'invitation_status': update_request.status}
+        if update_request.user_id:
+            update_obj['invitation_to'] = {'user_id': update_request.user_id}
+            update_obj['user_status'] = UserStatus.REGISTERED
+        else:
+            update_obj['invitation_to'] = {'user_id': invite_data['invitation_to']['user_id']}
+    else:
+        update_obj['has_visited'] = True
 
     await core_service.update_one(Collections.INVITATIONS, data_filter={'_id': invite_data['_id']}, update={'$set': update_obj})
 
-    # leaving UNREGISTERED as user_status as it is as discussed
-
     if update_request.status == InvitationStatus.ACCEPTED:
-        await add_team_member(invite_data['invitee']['_id'], invite_data['invited_for']['team_id'])
+        await add_team_member(update_obj['invitation_to']['user_id'], invite_data['invitation_for']['team_id'])
 
 
 async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
@@ -346,7 +372,422 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
     await core_service.delete_one(Collections.TEAM_MEMBERS, data_filter={'_id': team_member['_id']})
 
 
-async def get_all_teams_members_paginated(page, page_size, search_query):
-    print(page, page_size, search_query)
-    # get team members with their talent details
-    return {}
+async def get_team_members(project_id: str, team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
+
+    existing_project = await core_service.read_one(Collections.PROJECTS, data_filter={'_id': project_id, 'is_deleted': False})
+    if not existing_project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_PROJECT_NOT_FOUND)
+
+    user_id = token['user_id']
+    await check_for_team_member(user_id, team_id)
+
+    total_project_proficieny = len(existing_project['proficiency']['skills'] + existing_project['proficiency']['tools'])
+
+    team_members_query: list[dict[str, Any]] = [
+        {'$match': {'team_id': team_id, 'is_deleted': False}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'user_id', 'foreignField': '_id', 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'talent_details'}},
+        {'$unwind': {'path': '$talent_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TALENT_ROLES, 'foreignField': '_id', 'localField': 'talent_details.role', 'as': 'talent_details.role'}},
+        {'$unwind': {'path': '$talent_details.role', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$addFields': {
+                'skill_matches': {
+                    '$size': {
+                        '$ifNull': [
+                            {'$filter': {'input': {'$ifNull': ['$talent_details.expertise.skills', []]}, 'as': 'skill', 'cond': {'$in': ['$$skill', existing_project['proficiency']['skills']]}}},
+                            [],
+                        ]
+                    }
+                },
+                'tool_matches': {
+                    '$size': {
+                        '$ifNull': [
+                            {'$filter': {'input': {'$ifNull': ['$talent_details.expertise.tools', []]}, 'as': 'tool', 'cond': {'$in': ['$$tool', existing_project['proficiency']['tools']]}}},
+                            [],
+                        ]
+                    }
+                },
+            }
+        },
+        {'$addFields': {'total_matches': {'$add': ['$skill_matches', '$tool_matches']}}},
+        {'$addFields': {'calculate_percentage': {'$cond': [{'$eq': [total_project_proficieny, 0]}, 0, {'$multiply': [{'$divide': ['$total_matches', total_project_proficieny]}, 100]}]}}},
+        {'$addFields': {'match_percentage': {'$round': ['$calculate_percentage', 0]}}},
+        # {'$match': {'match_percentage': {'$gt': 0}}},
+        {
+            '$addFields': {
+                'user_id': '$talent_details.user_id',
+                'email': '$user_details.email',
+                'first_name': '$talent_details.first_name',
+                'last_name': '$talent_details.last_name',
+                'full_name': {'$concat': ['$talent_details.first_name', ' ', '$talent_details.last_name']},
+                'image_uri': '$talent_details.image_uri',
+                'projects_worked_on_count': '$talent_details.projects_worked_on_count',
+                'rating': '$talent_details.rating',
+                'role': '$talent_details.role',
+            }
+        },
+        {'$sort': {'match_percentage': -1}},
+    ]
+
+    if search_text:
+        team_members_query.append({'$match': {'full_name': {'$regex': search_text, '$options': 'i'}}})
+
+    team_members_query.append(
+        {
+            '$project': {
+                '_id': 0,
+                'user_id': 1,
+                'email': 1,
+                'first_name': 1,
+                'last_name': 1,
+                'image_uri': 1,
+                'projects_worked_on_count': 1,
+                'rating': 1,
+                'role': {'_id': 1, 'name': 1},
+                'match_percentage': 1,
+            }
+        }
+    )
+
+    team_members = await core_service.query_read(Collections.TEAM_MEMBERS, aggregate=team_members_query, page=page, page_size=page_size, paging_data=True)
+
+    return team_members
+
+
+async def get_best_talents(team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Retrieves the best talents based on the provided search criteria.
+
+    Args:
+        team_id (str): The ID of the team to retrieve talents for.
+        search_text (Optional[str]): The text to search for in talent names.
+        page (int): The page number of results to retrieve.
+        page_size (int): The number of results per page.
+        token (dict[str, Any]): The user's authentication token.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the best talents matching the search criteria.
+    """
+    user_id = token['user_id']
+    await check_for_team_member(user_id, team_id)
+    aggregate_query: list[dict[str, Any]] = await get_matching_aggregate_for_team(team_id)
+    if search_text:
+        aggregate_query.extend(get_search_aggregate_query(search_text))
+    aggregate_query.append(get_projection_for_talent_suggestion())
+    return await core_service.query_read(Collections.TALENT_INFO, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
+
+
+async def get_favourite_talents(team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Retrieves the favourite talents for a specific team.
+
+    Args:
+        team_id (str): The ID of the team.
+        search_text (Optional[str]): The text to search for in the talents.
+        page (int): The page number of the results.
+        page_size (int): The number of results per page.
+        token (dict[str, Any]): The user's authentication token.
+
+    Returns:
+        dict[str, Any]: The dictionary containing the favourite talents.
+    """
+    user_id = token['user_id']
+    await check_for_team_member(user_id, team_id)
+    aggregate_query: list[dict[str, Any]] = [
+        {'$lookup': {'from': Collections.FAVOURITES, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'favourites'}},
+        {'$unwind': {'path': '$favourites', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'$and': [{'favourites': {'$exists': True}}, {'favourites.fav_by': team_id}, {'favourites.fav_type': 'TALENT'}]}},
+    ]
+    aggregate_query.extend(await get_matching_aggregate_for_team(team_id))
+    if search_text:
+        aggregate_query.extend(get_search_aggregate_query(search_text))
+    aggregate_query.append(get_projection_for_talent_suggestion())
+    return await core_service.query_read(Collections.TALENT_INFO, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
+
+
+async def get_alma_mater_talents(team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Retrieves a list of talents from the alma-mater associated with a specific team.
+
+    Args:
+        team_id (str): The ID of the team.
+        search_text (Optional[str]): The text to search for in the talents.
+        page (int): The page number to retrieve.
+        page_size (int): The number of talents per page.
+        token (dict[str,Any]): The user token.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the talents retrieved from the alma-mater.
+    """
+    user_id = token['user_id']
+    await check_for_team_member(user_id, team_id)
+    aggregate_query: list[dict[str, Any]] = await get_matching_aggregate_for_team(team_id)
+    aggregate_query.append({'$match': {'is_alma_mater': True}})
+    if search_text:
+        aggregate_query.extend(get_search_aggregate_query(search_text))
+    aggregate_query.append(get_projection_for_talent_suggestion())
+    return await core_service.query_read(Collections.TALENT_INFO, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
+
+
+async def send_invitations(team_id: str, talent_ids: list[str], redirect_url: str, message: Optional[str], token: dict[str, Any]):
+    """
+    Sends invitations to a list of talents to join a team.
+
+    Args:
+        team_id (str): The ID of the team to send invitations to.
+        talent_ids (list[str]): A list of talent IDs to send invitations to.
+        redirect_url (str): The URL to redirect the talents to after accepting the invitation.
+        message (Optional[str]): An optional message to include in the invitation.
+        token (dict[str, Any]): A dictionary containing the user token.
+
+    Returns:
+        dict: A dictionary containing the message 'Invitation(s) sent!'.
+    """
+    message = str(message)
+    if talent_ids:
+
+        for talent_id in talent_ids:
+            invite_request = {'user_id': talent_id, 'team_id': team_id, 'message': message}
+            invite_request = team_models.TeamMemberInviteRequest(**invite_request)
+
+            await invite_team_member(invite_request, token, redirect_url)
+
+    return {'message': 'Invitation(s) sent!'}
+
+
+async def get_invitation(invitation_id: str):
+    """
+    Retrieves an invitation by its ID.
+
+    Args:
+        invitation_id: The ID of the invitation to retrieve.
+
+    Returns:
+        The retrieved invitation record. If no record is found, an empty dictionary is returned.
+    """
+    custom_projection: dict[str, Any] = {
+        '_id': 1,
+        'invitation_message': 1,
+        'invitation_by': {'user_id': 1, 'role': 1, 'first_name': 1, 'last_name': 1, 'image_uri': 1},
+        'team_info': {'_id': 1, 'name': 1},
+        'invitation_status': 1,
+    }
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'_id': invitation_id}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'invitation_by.user_id', 'foreignField': 'user_id', 'as': 'invitation_by'}},
+        {'$unwind': {'path': '$invitation_by', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'invitation_by.role', 'foreignField': '_id', 'as': 'invitation_by.role'}},
+        {'$unwind': {'path': '$invitation_by.role', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TEAM_INFO, 'localField': 'invitation_for.team_id', 'foreignField': '_id', 'as': 'team_info'}},
+        {'$unwind': {'path': '$team_info', 'preserveNullAndEmptyArrays': True}},
+        {'$project': custom_projection},
+    ]
+    record = await core_service.query_read(Collections.INVITATIONS, aggregate=aggregate_query)
+    return record[0] if len(record) else {}
+
+
+async def check_for_team_member(user_id: str, team_id: str):
+    """
+    Check if a user is a member of a team.
+
+    Args:
+        user_id (str): The ID of the user to check.
+        team_id (str): The ID of the team to check.
+
+    Raises:
+        HTTPException: If the user is not a member of the team.
+
+    Returns:
+        None
+    """
+    custom_exception = localization.EXCEPTION_TEAM_MEMBER_NOT_FOUND
+    if not await core_service.read_one(Collections.TEAM_MEMBERS, {'user_id': user_id, 'team_id': team_id}):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=custom_exception)
+
+
+async def get_matching_aggregate_for_team(team_id: str) -> list[dict[str, Any]]:
+    """
+    Retrieves the matching aggregate for a given team ID.
+
+    Args:
+        team_id (str): The ID of the team.
+
+    Returns:
+        list[dict[str, Any]]: A list of dictionaries representing the matching aggregate.
+    """
+    educational_institutes, team_member_ids = [], []
+    all_members = await core_service.read_many(Collections.TEAM_MEMBERS, {'team_id': team_id, 'is_deleted': False})
+
+    for member in all_members:
+        team_member_ids.append(member['user_id'])
+        talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': member['user_id']})
+        education = talent_info.get('educational_institute', [])
+        educational_institutes.extend(item.get('institution', '') for item in education)
+    (skills, tools) = await get_team_skills_and_tools(team_id)
+    total_proficiency = len(skills) + len(tools)
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'user_id': {'$nin': team_member_ids}}},
+        {'$lookup': {'from': Collections.USERS, 'foreignField': '_id', 'localField': 'user_id', 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$match': {
+                '$and': [{'is_deleted': False}, {'role': {'$exists': True, '$ne': ''}}, {'currency_preference': {'$exists': True, '$ne': ''}}, {'educational_institute': {'$exists': True, '$ne': []}}]
+            }
+        },
+        {'$sort': {'created_at': -1}},
+        {'$addFields': {'user_type': 'TALENT'}},
+        {
+            '$addFields': {
+                'skill_matches': {'$size': {'$ifNull': [{'$filter': {'input': {'$ifNull': ['$expertise.skills', []]}, 'as': 'skill', 'cond': {'$in': ['$$skill', skills]}}}, []]}},
+                'tool_matches': {'$size': {'$ifNull': [{'$filter': {'input': {'$ifNull': ['$expertise.tools', []]}, 'as': 'tool', 'cond': {'$in': ['$$tool', tools]}}}, []]}},
+            }
+        },
+        {'$addFields': {'total_matches': {'$add': ['$skill_matches', '$tool_matches']}}},
+        {'$addFields': {'calculate_percentage': {'$cond': [{'$eq': [total_proficiency, 0]}, 0, {'$multiply': [{'$divide': ['$total_matches', total_proficiency]}, 100]}]}}},
+        {'$addFields': {'match_percentage': {'$round': ['$calculate_percentage', 0]}}},
+        {'$addFields': {'is_alma_mater': {'$anyElementTrue': {'$map': {'input': educational_institutes, 'as': 'query', 'in': {'$in': ['$$query', '$educational_institute.institution']}}}}}},
+        {'$sort': {'match_percentage': -1}},
+    ]
+    return aggregate_query
+
+
+def get_search_aggregate_query(search_text: str) -> list[dict[str, Any]]:
+    """
+    Generate a search aggregate query based on the given search text.
+
+    Args:
+        search_text (str): The search text to be used for matching.
+
+    Returns:
+        list[dict[str, Any]]: The generated search aggregate query.
+    """
+    search_text = re.escape(search_text)
+
+    aggregate_query: list[dict[str, Any]] = [{'$match': {'$or': [{'first_name': {'$regex': search_text, '$options': 'i'}}, {'last_name': {'$regex': search_text, '$options': 'i'}}]}}]
+
+    return aggregate_query
+
+
+async def get_team_skills_and_tools(team_id: str) -> tuple[list[str], list[str]]:
+    """
+    Async function that gets the skills and tools associated with a team.
+
+    Args:
+        team_id (str): The unique identifier of the team.
+
+    Returns:
+        tuple: A tuple containing two lists. The first list contains the team's skills, and the second list contains the team's tools.
+    """
+    team_info = await core_service.read_one(Collections.TEAM_INFO, {'_id': team_id, 'is_deleted': False})
+    skills: list[str] = team_info['skills']
+    tools: list[str] = team_info['tools']
+    return (skills, tools)
+
+
+def get_projection_for_talent_suggestion() -> dict[str, Any]:
+    """
+    Returns a projection query for talent suggestions.
+
+    Args:
+        None
+
+    Returns:
+        A dictionary containing the projection query.
+    """
+    return {'$project': constants.TALENT_SUGGESTION_FIELDS}
+
+
+async def create_team_join_request(params: team_models.JoinRequest, token: dict[str, Any]) -> dict[str, str]:
+    """
+    Create a team join request.
+
+    Args:
+        params (TeamJoinRequest): The parameters for the team join request.
+        token (dict[str, Any]): The token dictionary containing the user ID.
+
+    Returns:
+        dict[str, str]: A dictionary with the message indicating the success of the operation.
+    """
+    user_id = token['user_id']
+
+    # ensure user is not already a member of the team
+    team_member = await core_service.read_one(Collections.TEAM_MEMBERS, {'team_id': params.team_id, 'user_id': user_id})
+    if team_member:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_ALREADY_A_TEAM_MEMBER)
+    # ensure that there is no pending join request already
+    pending_join_request = await core_service.read_one(Collections.TEAM_JOIN_REQUESTS, {'team_id': params.team_id, 'user_id': user_id, 'status': enums.TeamJoinRequestStatus.PENDING})
+    if pending_join_request:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_REQUEST_ALREADY_EXISTS)
+    # create a team request db instance
+    params_dict = params.dict()
+    params_dict['user_id'] = user_id
+    team_request_db = team_models.JoinRequestDB(**params_dict)
+    # save the instance to the database
+    await core_service.create_one(Collections.TEAM_JOIN_REQUESTS, team_request_db)
+
+    # send notifications to all the members of the team about the join request
+    await create_notification_for_team_join_request(user_id, params.team_id)
+
+    return {'message': 'Team join request created successfully'}
+
+
+async def change_team_join_request_status(request_id: str, invitation_status: enums.TeamJoinRequestStatus, token: dict[str, Any]):
+    user_id = token['user_id']
+    join_request = await core_service.read_one(Collections.TEAM_JOIN_REQUESTS, {'_id': request_id})
+    if not join_request:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_JOIN_REQUEST_NOT_FOUND)
+    team_id = join_request['team_id']
+    await check_for_team_member(user_id, team_id)
+    if join_request['status'] != enums.TeamJoinRequestStatus.PENDING:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_STATUS_CHANGE_NOT_ALLOWED)
+
+    join_request['status'] = invitation_status
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            await core_service.update_one(Collections.TEAM_JOIN_REQUESTS, data_filter={'_id': request_id}, update=join_request, session=session)
+            if invitation_status == enums.TeamJoinRequestStatus.ACCEPTED:
+                new_team_member = team_models.TeamMemberDB(user_id=join_request['user_id'], team_id=team_id)
+                await core_service.create_one(Collections.TEAM_MEMBERS, new_team_member, session=session)
+
+    return {'message': f'Team join request {invitation_status} successfully'}
+
+
+async def create_notification_for_team_join_request(user_id: str, team_id: str):
+    """
+    Create a notification for a team join request.
+
+    Args:
+        user_id (str): The ID of the user making the join request.
+        team_id (str): The ID of the team for which the join request is being made.
+
+    Returns:
+        None
+    """
+    talent_details = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
+
+    team_members: list[dict[str, Any]] = await core_service.read_many(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'is_deleted': False})
+
+    notification_data = []
+
+    for member in team_members:
+        # Create the notification instances in the database.
+        member_id: str = member.get('user_id')
+        notification_info = {
+            'priority': enums.NotificationPriority.PRIORITY_2.value,
+            'topic': f'u{member_id}',
+            'title': 'Team Join Request',
+            'message': f'From: {talent_details.get("first_name")} {talent_details.get("last_name")}',
+            'custom_payload': {'team_id': team_id, 'from_talent': user_id, 'to_talent': member_id},
+        }
+        notification_info = NotificationDB(**notification_info).dict()
+        notification_data.append(notification_info)
+        asyncio.create_task(send_push_notification(title='Team Join Request', message=f'From : {talent_details.get("first_name")} {talent_details.get("last_name")}', topic=member_id))
+    await core_service.create_many(Collections.NOTIFICATIONS, notification_data)
+
+
+async def check_team_member(user_id: str, team_id: str):
+    team_member = await core_service.read_one(Collections.TEAM_MEMBERS, {'team_id': team_id, 'user_id': user_id})
+    if not team_member:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_NOT_TEAM_MEMBER)

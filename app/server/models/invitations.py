@@ -1,44 +1,111 @@
-from typing import Optional, Union
+from typing import Optional
 
-from pydantic import EmailStr, Field
+from pydantic import EmailStr, constr
 
 from app.server.models.generic import BaseModel
 from app.server.static import enums
 
 
-class InvitationIds(BaseModel):
-    project_id: str = ''
-    team_id: str = ''
-
-
-class InvitationCreateDB(BaseModel):
-    user_id: Union[str, EmailStr]
-    user_type: enums.Role
-    user_status: enums.InvitationStatus
+class InvitedFor(BaseModel):
+    project_id: Optional[str] = ''
+    team_id: Optional[str] = ''
     invitation_type: enums.InvitationType
-    invited_by: str
-    invited_for: InvitationIds
+    role: Optional[str] = ''
 
 
 class InvitedBy(BaseModel):
-    type: enums.ProfileType
-    id: str = Field(..., alias='_id')
+    team_id: Optional[str] = ''
+    user_id: str
+    entity: enums.Entity
+
+
+class Invitee(BaseModel):
+    team_id: Optional[str] = ''
     user_id: Optional[str] = ''
+    entity: enums.Entity
 
 
-class InviteeId(BaseModel):
-    type: enums.ProfileType
-    id: str = Field(alias='_id', default='')
-
-
-class TeamInvitationCreateDB(BaseModel):
+class InvitationCreateDB(BaseModel):
     user_status: enums.UserStatus
-    invite_status: enums.InvitationStatus
-    invitation_type: enums.InvitationType
-    invited_by: InvitedBy
-    invited_for: InvitationIds
-    invitee: InviteeId
-    invite_message: str
-    # expires_at: int
+    invitation_status: enums.InvitationStatus
+    invitation_by: InvitedBy
+    invitation_for: InvitedFor
+    invitation_to: Invitee
+    invitation_message: str
     redirect_url: str
-    # token: str
+    has_visited: bool = False
+
+
+class InvitedByRequest(BaseModel):
+    team_id: Optional[constr(min_length=24, max_length=24)]
+
+
+class InviteeRequest(BaseModel):
+    team_ids: Optional[list[constr(min_length=24, max_length=24)]]
+    user_ids: Optional[list[constr(min_length=24, max_length=24)]]
+    email_ids: Optional[list[EmailStr]]
+
+
+class InvitedForRequest(BaseModel):
+    project_id: Optional[constr(min_length=24, max_length=24)]
+    team_id: Optional[constr(min_length=24, max_length=24)]
+    role: Optional[str]
+
+
+class InvitationCreateRequest(BaseModel):
+    invitation_type: enums.InvitationType
+    message: Optional[str]
+    redirect_url: str
+    from_entity: InvitedByRequest
+    to_entity: InviteeRequest
+    invited_for: InvitedForRequest
+
+
+class RequestFrom(BaseModel):
+    entity: enums.Entity
+    user_id: str
+    team_id: Optional[str] = ''
+
+
+class RequestsTo(BaseModel):
+    user_ids: Optional[list[str]] = []
+    team_ids: Optional[list[str]] = []
+    email_ids: Optional[list[EmailStr]] = []
+
+
+class RequestTo(BaseModel):
+    user_id: Optional[str] = ''
+    team_id: Optional[str] = ''
+    email_id: Optional[str] = ''
+
+
+# Only project_id would mean that the request has come from the client.
+# Only team_id would mean that the request has come as an invitation / join request.
+# Both project_id and team_id along with the role would mean that the request has come from a team for a specific role.
+class RequestFor(BaseModel):
+    project_id: Optional[str] = ''
+    team_id: Optional[str] = ''
+    # Role is only provided when team is inviting a talent for a project
+    # for a specific role.
+    role: Optional[str] = ''
+
+
+class CreateRequest(BaseModel):
+    message: Optional[str] = ''
+    redirect_url: str
+    requests_to: RequestsTo
+    request_for: RequestFor
+
+
+class CreateRequestDB(BaseModel):
+    user_status: enums.UserStatus = enums.UserStatus.REGISTERED
+    request_type: enums.RequestType = enums.RequestType.INVITATION
+    request_status: enums.RequestStatus = enums.RequestStatus.PENDING
+    request_from: RequestFrom
+    request_to: RequestTo
+    request_for: RequestFor
+    message: str
+    head_message: str = ''
+    body_message: str = ''
+    redirect_url: str
+    has_visited: bool = False
