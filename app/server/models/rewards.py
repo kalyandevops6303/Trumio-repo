@@ -1,0 +1,24 @@
+from app.server.models.generic import BaseModel
+from app.server.static import enums
+
+
+class ReferralFrom(BaseModel):
+    user_id: str = ''
+    # This field is default for the person who was referred.
+    user_type: enums.Role = enums.Role.TALENT
+
+
+class ReferralTo(ReferralFrom):
+    email: str
+
+
+class CreateReferralDB(BaseModel):
+    redirect_url: str
+    referral_from: ReferralFrom
+    referral_to: ReferralTo
+    status: enums.ReferralStatus = enums.ReferralStatus.INVITED
+    # Min Validity of the referral would be for 180 days
+    min_validity: int
+    # Max Validity of the referral would be for 2 years
+    max_validity: int
+    amount: float = 0.0
