@@ -145,7 +145,7 @@ async def update_referral_amount(amount: float, token: str):
     return 'The referral amount has been updated successfully!'
 
 
-async def convert_referral(referral_id: str, token: str):
+async def convert_referral(referral_id: str, user_id: str, user_type: enums.Role, token: str):
     """
     Update the referral data for a user.
 
@@ -166,7 +166,9 @@ async def convert_referral(referral_id: str, token: str):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='The referral is invalid!')
 
     existing_referral['status'] = enums.ReferralStatus.ACTIVE.value
+    existing_referral['referral_to']['user_id'] = user_id
+    existing_referral['referral_to']['user_type'] = user_type
 
     await core_service.update_one(Collections.REFERRALS, data_filter={'_id': existing_referral['_id']}, update={'$set': existing_referral})
 
-    return 'The referral has been updated successfully!'
+    return 'The referral has been converted successfully!'
