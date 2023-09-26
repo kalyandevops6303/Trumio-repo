@@ -81,7 +81,7 @@ async def update_referral_amount_handler(amount: float, token=Depends(JWTAuthUse
 
 
 @router.put('/referrals/conversion', summary='Updates the referral based on the token.')
-async def convert_referral_handler(referral_id: str, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
+async def convert_referral_handler(referral_id: str, user_id: str, user_type: enums.Role, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Updates the referral based on the ID.
 
@@ -92,6 +92,6 @@ async def convert_referral_handler(referral_id: str, token=Depends(JWTAuthUser([
     - A dictionary containing the status and data of the update.
     """
 
-    data = await referrals.convert_referral(referral_id, token)
+    data = await referrals.convert_referral(referral_id, user_id, user_type, token)
 
     return {'status': 'SUCCESS', 'data': data}
