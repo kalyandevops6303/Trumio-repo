@@ -211,9 +211,6 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
                 'projects_listed_count': 0,
                 'rating': 0,
                 'projects_worked_on_count': 0,
-                'languages_write': 0,
-                'languages_read': 0,
-                'languages_speak': 0,
             }
         },
     ]
