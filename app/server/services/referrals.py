@@ -89,9 +89,9 @@ async def validate_referral_token(referral_token: str):
     try:
         decoded_data = token_util.verify_jwt_token(referral_token)
     except jwt.ExpiredSignatureError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_EXPIRED) from exc
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EXPIRED) from exc
     except jwt.InvalidTokenError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID) from exc
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_INVALID) from exc
 
     return decoded_data
 
@@ -109,13 +109,34 @@ async def get_referrals(page: int, page_size: int, token: str):
     existing_user = await check_user(token['user_id'])
 
     referral_query: list[dict[str, Any]] = [
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'referral_to.user_id', 'foreignField': 'user_id', 'as': 'referral_to.client_details'}},
+        {'$unwind': {'path': '$referral_to.client_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'referral_to.user_id', 'foreignField': 'user_id', 'as': 'referral_to.talent_details'}},
+        {'$unwind': {'path': '$referral_to.talent_details', 'preserveNullAndEmptyArrays': True}},
         {
             '$match': {
                 'referral_from.user_id': existing_user['_id'],
                 'status': {'$in': [enums.ReferralStatus.INVITED.value, enums.ReferralStatus.EXPIRED.value, enums.ReferralStatus.ACTIVE.value]},
                 'is_deleted': False,
             }
-        }
+        },
+        {
+            '$project': {
+                '_id': 1,
+                'amount': 1,
+                'status': 1,
+                'referral_to.user_id': 1,
+                'referral_to.user_type': 1,
+                'referral_to.email': 1,
+                'referral_to.client_details.first_name': 1,
+                'referral_to.client_details.last_name': 1,
+                'referral_to.client_details.image_uri': 1,
+                'referral_to.talent_details.first_name': 1,
+                'referral_to.talent_details.last_name': 1,
+                'referral_to.talent_details.image_uri': 1,
+                'referral_from': 1,
+            }
+        },
     ]
 
     return await core_service.query_read(Collections.REFERRALS, aggregate=referral_query, page=page, page_size=page_size, paging_data=True)
@@ -162,12 +183,20 @@ async def convert_referral(referral_id: str, user_id: str, user_type: enums.Role
     if not existing_referral:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_REFERRAL_NOT_FOUND)
 
+    current_date_in_epochs = date_utils.get_current_timestamp()
+    expiry_condition_1 = current_date_in_epochs > existing_referral['min_validity'] and existing_referral['amount'] < 1
+    expiry_condition_2 = current_date_in_epochs > existing_referral['max_validity']
+    if any([expiry_condition_1, expiry_condition_2]):
+        await core_service.update_one(Collections.REFERRALS, data_filter={'_id': existing_referral['_id']}, update={'$set': {'status': enums.ReferralStatus.EXPIRED.value}})
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='The referral has been expired!')
+
     if existing_referral['status'] != enums.ReferralStatus.INVITED.value:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='The referral is invalid!')
 
     existing_referral['status'] = enums.ReferralStatus.ACTIVE.value
     existing_referral['referral_to']['user_id'] = user_id
     existing_referral['referral_to']['user_type'] = user_type
+    existing_referral['referral_to']['joined_date'] = current_date_in_epochs
 
     await core_service.update_one(Collections.REFERRALS, data_filter={'_id': existing_referral['_id']}, update={'$set': existing_referral})
 

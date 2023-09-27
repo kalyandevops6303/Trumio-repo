@@ -10,6 +10,7 @@ class ReferralFrom(BaseModel):
 
 class ReferralTo(ReferralFrom):
     email: str
+    joined_date: int = 0
 
 
 class CreateReferralDB(BaseModel):
