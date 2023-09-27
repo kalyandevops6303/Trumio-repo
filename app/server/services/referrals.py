@@ -5,7 +5,6 @@ import asyncio
 from datetime import timedelta
 from typing import Any
 
-import jwt
 from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
@@ -88,10 +87,8 @@ async def validate_referral_token(referral_token: str):
 
     try:
         decoded_data = token_util.verify_jwt_token(referral_token)
-    except jwt.ExpiredSignatureError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EXPIRED) from exc
-    except jwt.InvalidTokenError as exc:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_INVALID) from exc
+    except:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EXPIRED)
 
     return decoded_data
 
