@@ -52,6 +52,7 @@ class TeamInfoCreateDB(BaseModel):
     skills: list[constr(min_length=24, max_length=24)]
     availability: UsersAvailabilityUpdate
     created_by: str
+    rating: float = 0
 
 
 class TeamMemberInviteRequest(BaseModel):
