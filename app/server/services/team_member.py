@@ -41,9 +41,7 @@ async def get_team(team_id: str, validate_only=False) -> Optional[dict[str, Any]
     if not team:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
 
-    if validate_only:
-        return None
-    return team
+    return None if validate_only else team
 
 
 async def get_team_member(user_id: str, team_id: str, custom_exception: str = None, raise_exception: bool = True, validate_only: bool = False):
