@@ -125,6 +125,7 @@ async def get_referrals(page: int, page_size: int, token: str):
                 'referral_to.user_id': 1,
                 'referral_to.user_type': 1,
                 'referral_to.email': 1,
+                'referral_to.joined_date': 1,
                 'referral_to.client_details.first_name': 1,
                 'referral_to.client_details.last_name': 1,
                 'referral_to.client_details.image_uri': 1,
