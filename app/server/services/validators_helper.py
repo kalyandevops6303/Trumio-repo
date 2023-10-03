@@ -4,7 +4,6 @@ from typing import Any, Callable
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.talent_info import EducationInstitute
 from app.server.static import localization
 from app.server.static.collections import Collections
 
@@ -85,7 +84,7 @@ async def check_expertise(expertise: dict[str, Any]) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND + ', '.join(invalid_tool_ids))
 
 
-async def check_education_details(educations: list[EducationInstitute]) -> None:
+async def check_education_details(educations: list[dict[str, Any]]) -> None:
     """
     Validates a list of education institutes and degrees to ensure that they exist in the database.
 
@@ -99,13 +98,13 @@ async def check_education_details(educations: list[EducationInstitute]) -> None:
     Returns:
         None
     """
-    institute = [education.institution for education in educations or []]
+    institute = [education['institution'] for education in educations or []]
 
     invalid_institute_ids = await get_invalid_ids(institute, Collections.EDUCATION_INSTITUTES)
     if invalid_institute_ids:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND + ', '.join(invalid_institute_ids))
 
-    degree = [education.education for education in educations or []]
+    degree = [education['education'] for education in educations or []]
 
     invalid_degree_ids = await get_invalid_ids(degree, Collections.EDUCATION)
 
@@ -172,7 +171,7 @@ async def get_invalid_ids(ids: list[str], collection: str) -> list[str]:
 
 
 async def check_timezone(timezone) -> None:
-    timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'abbreviation': timezone})
+    timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'_id': timezone})
     if not timezone_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TIMEZONE_NOT_FOUND)
 
