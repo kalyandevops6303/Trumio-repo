@@ -4,7 +4,6 @@ from typing import Any, Callable
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.talent_info import EducationInstitute
 from app.server.static import localization
 from app.server.static.collections import Collections
 
@@ -25,8 +24,8 @@ async def check_residency(country: str, state: str, city: str):
         None.
     """
 
-    country_result = await check_if_id_is_valid([country], Collections.COUNTRIES)
-    if len(country_result) != 0:
+    invalid_country_ids = await get_invalid_ids([country], Collections.COUNTRIES)
+    if len(invalid_country_ids) != 0:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
     state_result = await core_service.read_one(Collections.STATES, data_filter={'_id': state})
@@ -51,10 +50,10 @@ async def check_languages(languages: list[str]):
     Returns:
         None
     """
-    language_result = await check_if_id_is_valid(languages, Collections.LANGUAGES)
+    invalid_language_ids = await get_invalid_ids(languages, Collections.LANGUAGES)
 
-    if language_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND + ', '.join(language_result))
+    if invalid_language_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND + ', '.join(invalid_language_ids))
 
 
 async def check_expertise(expertise: dict[str, Any]) -> None:
@@ -72,20 +71,20 @@ async def check_expertise(expertise: dict[str, Any]) -> None:
     """
     skills = expertise['skills'] or []
 
-    skills_result = await check_if_id_is_valid(skills, Collections.SKILLS)
+    invalid_skill_ids = await get_invalid_ids(skills, Collections.SKILLS)
 
-    if skills_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SKILL_NOT_FOUND + ', '.join(skills_result))
+    if invalid_skill_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SKILL_NOT_FOUND + ', '.join(invalid_skill_ids))
 
     tools = expertise['tools'] or []
 
-    tools_result = await check_if_id_is_valid(tools, Collections.TOOLS)
+    invalid_tool_ids = await get_invalid_ids(tools, Collections.TOOLS)
 
-    if tools_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND + ', '.join(tools_result))
+    if invalid_tool_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND + ', '.join(invalid_tool_ids))
 
 
-async def check_education_details(educations: list[EducationInstitute]) -> None:
+async def check_education_details(educations: list[dict[str, Any]]) -> None:
     """
     Validates a list of education institutes and degrees to ensure that they exist in the database.
 
@@ -99,18 +98,18 @@ async def check_education_details(educations: list[EducationInstitute]) -> None:
     Returns:
         None
     """
-    institute = [education.institution for education in educations or []]
+    institute = [education['institution'] for education in educations or []]
 
-    institute_result = await check_if_id_is_valid(institute, Collections.EDUCATION_INSTITUTES)
-    if institute_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND + ', '.join(institute_result))
+    invalid_institute_ids = await get_invalid_ids(institute, Collections.EDUCATION_INSTITUTES)
+    if invalid_institute_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND + ', '.join(invalid_institute_ids))
 
-    degree = [education.education for education in educations or []]
+    degree = [education['education'] for education in educations or []]
 
-    degree_result = await check_if_id_is_valid(degree, Collections.EDUCATION)
+    invalid_degree_ids = await get_invalid_ids(degree, Collections.EDUCATION)
 
-    if degree_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND + ', '.join(degree_result))
+    if invalid_degree_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND + ', '.join(invalid_degree_ids))
 
 
 async def check_role(role: str) -> None:
@@ -126,8 +125,8 @@ async def check_role(role: str) -> None:
     Returns:
         None
     """
-    role_result = await check_if_id_is_valid([role], Collections.TALENT_ROLES)
-    if role_result:
+    invalid_role = await get_invalid_ids([role], Collections.TALENT_ROLES)
+    if invalid_role:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_ROLE_NOT_FOUND)
 
 
@@ -144,12 +143,12 @@ async def check_currency(currency: str) -> None:
     Returns:
         None
     """
-    currency_result = await check_if_id_is_valid([currency], Collections.CURRENCY)
-    if currency_result:
+    invalid_currency = await get_invalid_ids([currency], Collections.CURRENCY)
+    if invalid_currency:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CURRENCY_NOT_FOUND)
 
 
-async def check_if_id_is_valid(ids: list[str], collection: str) -> list[str]:
+async def get_invalid_ids(ids: list[str], collection: str) -> list[str]:
     """
     Asynchronously checks if a given list of ids are valid by querying a MongoDB collection.
 
@@ -166,21 +165,28 @@ async def check_if_id_is_valid(ids: list[str], collection: str) -> list[str]:
     query = {'_id': {'$in': ids}}
 
     result = await core_service.read_many(collection, data_filter=query)
+    result_ids = [item['_id'] for item in result]
 
-    return [item['_id'] for item in result if item['_id'] not in ids]
+    return [id for id in ids if id not in result_ids]
 
 
 async def check_timezone(timezone) -> None:
-    timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'abbreviation': timezone})
+    timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'_id': timezone})
     if not timezone_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TIMEZONE_NOT_FOUND)
 
 
-async def check_services(services) -> None:
-    services_result = await check_if_id_is_valid(services, Collections.SERVICES)
+async def check_company_industry(company_industry) -> None:
+    company_industry_exists = await core_service.read_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': company_industry})
+    if not company_industry_exists:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_INDUSTRY_NOT_FOUND)
 
-    if services_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SERVICE_NOT_FOUND + ', '.join(services_result))
+
+async def check_services(services) -> None:
+    invalid_service_ids = await get_invalid_ids(services, Collections.SERVICES)
+
+    if invalid_service_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SERVICE_NOT_FOUND + ', '.join(invalid_service_ids))
 
 
 async def validate_model_metadata(params_dict: dict[str, Any]):
@@ -189,6 +195,12 @@ async def validate_model_metadata(params_dict: dict[str, Any]):
     city = params_dict.get('current_residency', {}).get('city')
     if all([country, state, city]):
         await check_residency(country, state, city)
+
+    client_country = params_dict.get('office_address', {}).get('country')
+    client_state = params_dict.get('office_address', {}).get('state')
+    client_city = params_dict.get('office_address', {}).get('city')
+    if all([client_country, client_state, client_city]):
+        await check_residency(client_country, client_state, client_city)
 
     languages = params_dict.get('languages_read', []) + params_dict.get('languages_write', []) + params_dict.get('languages_speak', [])
     await check_languages(languages)
@@ -204,6 +216,7 @@ async def validate_model_metadata(params_dict: dict[str, Any]):
         ('languages_supported', check_languages),
         ('timezone', check_timezone),
         ('services', check_services),
+        ('company_industry', check_company_industry),
     ]
 
     for field, check_func in fields_to_check:
@@ -213,3 +226,6 @@ async def validate_model_metadata(params_dict: dict[str, Any]):
     expertise = {'skills': params_dict.get('skills'), 'tools': params_dict.get('tools')}
     if any(expertise.values()):
         await check_expertise(expertise)
+
+    if timezone := params_dict.get('availability', {}).get('timezone'):
+        await check_timezone(timezone)

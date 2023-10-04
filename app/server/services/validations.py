@@ -7,6 +7,23 @@ from app.server.static import enums, localization
 from app.server.static.collections import Collections
 
 
+async def check_user(user_id: str):
+    """
+    Check if a user exists for a given ID.
+
+    Args:
+        user_id: The ID of the talent.
+    Returns:
+        The existing user information if found.
+    """
+
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id, 'is_deleted': False})
+    if not existing_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
+
+    return existing_user
+
+
 async def check_talent(talent_id: str):
     """
     Check if a talent exists for a given talent ID.

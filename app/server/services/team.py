@@ -24,9 +24,6 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
     Raises:
         validators_helper.ValidationException: If the model metadata fails validation.
         talent_onboarding.TalentException: If getting the talent fails.
-
-    TODO:
-        There is no metadata for the services field in mongo yet.
     """
     params_dict: dict[str, Any] = params.dict(exclude_none=True)
 
@@ -35,7 +32,6 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
         await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
         params_dict['team_logo'] = await storage.generate_download_url(logo_uri, False)
 
-    # TODO - there is no metadata for services field in mongo yet
     await validators_helper.validate_model_metadata(params_dict)
     await talent_onboarding.get_talent(_token['user_id'], validate_only=True)
 

@@ -174,3 +174,14 @@ class BidStatus(str, Enum):
     ACCEPTED = 'ACCEPTED'
     DECLINED = 'DECLINED'
     DELETED = 'DELETED'
+
+
+class RewardType(str, Enum):
+    REFERRAL = 'REFERRAL'
+
+
+class ReferralStatus(str, Enum):
+    INVITED = 'INVITED'
+    ACTIVE = 'ACTIVE'
+    EXPIRED = 'EXPIRED'
+    INACTIVE = 'INACTIVE'
