@@ -143,16 +143,15 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
             new_request = await core_service.create_one(Collections.REQUESTS, request)
             # Email and notification is only sent when the record is created.
             if new_request:
+                token_payload = {'request_id': new_request['_id'], 'user_status': new_request['user_status'], 'head_message': new_request['head_message']}
                 custom_payload: dict[str, Any] = {
-                    'request_id': new_request['_id'],
                     'request_status': new_request['request_status'],
                     'request_type': new_request['request_type'],
-                    'user_status': new_request['user_status'],
-                    'head_message': new_request['head_message'],
                     'request_from': new_request['request_from'],
                     'request_to': new_request['request_to'],
                     'request_for': new_request['request_for'],
                     'switch_team_id': new_request['request_to']['team_id'],
+                    **token_payload,
                 }
                 if new_request['user_status'] == enums.UserStatus.REGISTERED.value:
                     new_user = await core_service.read_one(Collections.USERS, data_filter={'_id': new_request['request_to']['user_id'], 'is_deleted': False})
@@ -162,7 +161,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                 elif request['user_status'] == enums.UserStatus.UNREGISTERED.value:
                     request_email = request['request_to']['email_id']
 
-                jwt_token, _expires_at = token_util.create_jwt_token(payload=custom_payload, expires_delta=timedelta(days=1))
+                jwt_token, _expires_at = token_util.create_jwt_token(payload=token_payload, expires_delta=timedelta(days=30))
                 request_link = f'{request["redirect_url"]}?data={jwt_token}'
                 template_body = await template_util.get_template(
                     'app/server/templates/requests.html', message=params.message, head_message=request['head_message'], body_message=request['body_message'], request_link=request_link
