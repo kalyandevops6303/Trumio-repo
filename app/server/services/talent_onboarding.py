@@ -9,8 +9,9 @@ from app.server.models.users_availability import UsersAvailabilityCreateDB, User
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
-from app.server.vendor.cometchat.utils import create_user as create_chat_user
-from app.server.vendor.cometchat.utils import update_user as update_chat_user
+
+# from app.server.vendor.cometchat.utils import create_user as create_chat_user
+# from app.server.vendor.cometchat.utils import update_user as update_chat_user
 
 
 async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str, Any]) -> dict[str, Any]:
@@ -47,10 +48,10 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
             talent_info = await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_info}, upsert=True, session=session)
             if update_user:
                 user_update = await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
-    chat_response = await create_chat_user(token)
-    if not chat_response.get('error'):
-        comet_chat_token = chat_response['data']['authToken']
-        return {'message': 'Talent account created successfully', 'comet_chat_token': comet_chat_token}
+    # chat_response = await create_chat_user(token)
+    # if not chat_response.get('error'):
+    #     comet_chat_token = chat_response['data']['authToken']
+    #     return {'message': 'Talent account created successfully', 'comet_chat_token': comet_chat_token}
     return {'message': 'Talent account created successfully'}
 
 
@@ -108,8 +109,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
                     await core_service.create_one(Collections.USER_AVAILABILITY, availability_data, session=session)
                 else:
                     await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data}, session=session)
-    if params.first_name or params.last_name or params.image_uri:
-        await update_chat_user(talent_update)
+    # if params.first_name or params.last_name or params.image_uri:
+    #     await update_chat_user(talent_update)
     return {'message': 'Talent Updated Successfully'}
 
 
