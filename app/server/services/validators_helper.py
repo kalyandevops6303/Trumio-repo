@@ -69,19 +69,28 @@ async def check_expertise(expertise: dict[str, Any]) -> None:
     Returns:
         None
     """
-    skills = expertise['skills'] or []
+    skills = expertise.get('skills') or []
 
     invalid_skill_ids = await get_invalid_ids(skills, Collections.SKILLS)
 
     if invalid_skill_ids:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SKILL_NOT_FOUND + ', '.join(invalid_skill_ids))
 
-    tools = expertise['tools'] or []
+    tools = expertise.get('tools') or []
 
     invalid_tool_ids = await get_invalid_ids(tools, Collections.TOOLS)
 
     if invalid_tool_ids:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND + ', '.join(invalid_tool_ids))
+
+
+async def check_project_area_of_interest(project_area_of_interest: dict[str, Any]) -> None:
+    await check_expertise(project_area_of_interest)
+
+    if area := project_area_of_interest.get('area') or None:
+        invalid_area_id = await get_invalid_ids([area], Collections.PROJECT_AREA)
+        if invalid_area_id:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_PROJECT_AREA_NOT_FOUND + ', '.join(invalid_area_id))
 
 
 async def check_education_details(educations: list[dict[str, Any]]) -> None:
@@ -217,6 +226,7 @@ async def validate_model_metadata(params_dict: dict[str, Any]):
         ('timezone', check_timezone),
         ('services', check_services),
         ('company_industry', check_company_industry),
+        ('project_area_of_interest', check_project_area_of_interest),
     ]
 
     for field, check_func in fields_to_check:
