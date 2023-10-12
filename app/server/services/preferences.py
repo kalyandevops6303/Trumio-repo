@@ -1,3 +1,4 @@
+import re
 from typing import Any, Optional
 
 import app.server.database.core_data as core_service
@@ -6,7 +7,7 @@ from app.server.static import constants
 from app.server.static.collections import Collections
 
 
-async def get_client_favourited_teams(project_id: Optional[str], page: int, page_size: int, token: dict[str, Any]):
+async def get_client_favourited_teams(search_text: Optional[str], project_id: Optional[str], page: int, page_size: int, token: dict[str, Any]):
 
     existing_client = await validations.check_client(token['user_id'])  # Client should be validated.
     favourite_teams_query: list[dict[str, Any]] = [
@@ -44,7 +45,15 @@ async def get_client_favourited_teams(project_id: Optional[str], page: int, page
             ]
         )
 
+    if search_text:
+        favourite_teams_query.append(await search_teams(re.escape(search_text.strip())))
+
     favourite_teams_query.append({'$project': constants.TEAM_FAVOURITE_FIELDS})
     favourite_teams = await core_service.query_read(Collections.TEAM_INFO, aggregate=favourite_teams_query, page=page, page_size=page_size, paging_data=True)
 
     return favourite_teams
+
+
+async def search_teams(search_text: str):
+
+    return {'$match': {'$or': [{'name': {'$regex': search_text, '$options': 'i'}}]}}
