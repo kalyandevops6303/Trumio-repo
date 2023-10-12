@@ -185,3 +185,10 @@ class ReferralStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     EXPIRED = 'EXPIRED'
     INACTIVE = 'INACTIVE'
+
+
+class FavoriteTypes(str, Enum):
+    TALENT = 'TALENT'
+    CLIENT = 'CLIENT'
+    TEAM = 'TEAM'
+    PROJECT = 'PROJECT'
