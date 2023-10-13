@@ -151,6 +151,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                     'request_to': new_request['request_to'],
                     'request_for': new_request['request_for'],
                     'switch_team_id': new_request['request_to']['team_id'],
+                    'team_id': new_request['request_to']['team_id'],
                     **token_payload,
                 }
                 if new_request['user_status'] == enums.UserStatus.REGISTERED.value:
@@ -322,6 +323,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                     'request_to': updated_request['request_to'],
                     'request_for': updated_request['request_for'],
                     'switch_team_id': updated_request['request_to']['team_id'],
+                    'team_id': updated_request['request_to']['team_id'],
                 }
                 asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
                 asyncio.create_task(
@@ -412,6 +414,7 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
             'request_to': updated_request['request_to'],
             'request_for': updated_request['request_for'],
             'switch_team_id': updated_request['request_to']['team_id'],
+            'team_id': updated_request['request_to']['team_id'],
         }
         asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
         asyncio.create_task(
