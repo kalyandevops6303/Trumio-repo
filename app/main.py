@@ -27,6 +27,7 @@ from app.server.routes.fcm import fcm_router as FCM_ROUTER
 from app.server.routes.file_upload import router as FILE_UPLOAD_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
+from app.server.routes.preferences import router as PREFERENCES_ROUTER
 from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
 from app.server.routes.rating_tags import router as RATINGS_TAGS_ROUTER
 from app.server.routes.referrals import router as REFERRALS_ROUTER
@@ -66,6 +67,7 @@ app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding Flow'], pr
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding Flow'], prefix='/api/v1')
 app.include_router(TEAM_ROUTER, tags=['Team'], prefix='/api/v1')
 app.include_router(TEAM_MEMBER_ROUTER, tags=['Team Member'], prefix='/api/v1')
+app.include_router(PREFERENCES_ROUTER, tags=['Preferences'], prefix='/api/v1')
 # app.include_router(INVITATION_ROUTER, tags=['Invitation Flow'], prefix='/api/v1')
 app.include_router(REQUESTS_ROUTER, tags=['Requests'], prefix='/api/v1')
 app.include_router(REFERRALS_ROUTER, tags=['Referrals'], prefix='/api/v1')
