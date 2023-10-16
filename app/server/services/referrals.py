@@ -25,11 +25,11 @@ async def create_referrals(redirect_url: str, emails: list[str], token: dict[str
     Create referrals for a list of emails and send invitation emails.
 
     Args:
-        redirect_url: The URL to redirect the user after accepting the invitation.
-        emails: A list of email addresses to send the invitations to.
-        token: A dictionary containing the user's token information.
+        redirect_url (str): The URL to redirect the user after accepting the invitation.
+        emails (list[str]): A list of email addresses to send the invitations to.
+        token (dict[str, Any]): A dictionary containing the user's token information.
     Returns:
-        A message indicating the success or failure of the referral creation process.
+        str: A message indicating the success or failure of the referral creation process.
     """
 
     all_referrals = []
@@ -80,11 +80,10 @@ async def validate_referral_token(referral_token: str):
     Validates a referral token.
 
     Args:
-        referral_token: The token to be validated.
+        referral_token (str): The token to be validated.
     Returns:
-        The decoded data from the token.
+        dict[str, Any]: The decoded data from the token.
     """
-
     try:
         decoded_data = token_util.verify_jwt_token(referral_token)
     except:
@@ -95,16 +94,16 @@ async def validate_referral_token(referral_token: str):
 
 async def get_referrals(page: int, page_size: int, token: str):
     """
-    Gets all the referrals sent by user.
+    Update the referral amount for a user.
 
     Args:
-        token: The token to be validated.
+        amount (float): The amount to be added to the referral amount.
+        token (str): The user token.
+
     Returns:
-        The list of all the referrals sent by user.
+        str: A string indicating the success of the update.
     """
-
     existing_user = await check_user(token['user_id'])
-
     referral_query: list[dict[str, Any]] = [
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'referral_to.user_id', 'foreignField': 'user_id', 'as': 'referral_to.client_details'}},
         {'$unwind': {'path': '$referral_to.client_details', 'preserveNullAndEmptyArrays': True}},
@@ -145,36 +144,55 @@ async def update_referral_amount(amount: float, token: str):
     Update the referral amount for a user.
 
     Args:
-        amount: The amount to be added to the referral.
-        token: The user token.
+        amount (float): The amount to be added to the referral amount.
+        token (str): The user token.
     Returns:
-        A message indicating the successful update of the referral.
+        str: A string indicating the success of the update.
     """
-
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
-
     existing_referral = await core_service.read_one(Collections.REFERRALS, data_filter={'referred_to.user_id': existing_user['_id'], 'status': enums.ReferralStatus.ACTIVE.value, 'is_deleted': False})
     if not existing_referral:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_REFERRAL_NOT_FOUND)
-
     existing_referral['amount'] += amount
-
     await core_service.update_one(Collections.REFERRALS, data_filter={'_id': existing_referral['_id']}, update={'$set': existing_referral})
 
     return 'The referral amount has been updated successfully!'
 
 
-async def convert_referral(referral_id: str, user_id: str, user_type: enums.Role, token: str):
+async def get_total_referral_amount(token: dict[str, Any]):
     """
-    Update the referral data for a user.
+    Retrieves the total referral amount for a given user.
 
     Args:
-        referral_id: The ID used for converting the referral.
-        token: The user token.
+        token (dict[str, Any]): A dictionary containing
+        the user's token information.
     Returns:
-        A message indicating the successful update of the referral.
+        int: The total referral amount for the user.
     """
+    existing_user = await check_user(token['user_id'])
+    existing_referral = await core_service.read_one(
+        Collections.REFERRALS,
+        data_filter={'referred_to.user_id': existing_user['_id'], 'status': {'$in': [enums.ReferralStatus.ACTIVE.value, enums.ReferralStatus.EXPIRED.value]}, 'is_deleted': False},
+    )
+    if not existing_referral:
+        return {'total_referral_amount': 0}
 
+    return {'total_referral_amount': existing_referral['amount']}
+
+
+async def convert_referral(referral_id: str, user_id: str, user_type: enums.Role, token: str):
+    """
+    Converts a referral to active state for a given referral ID, user ID, user type, and token.
+
+    Args:
+        referral_id (str): The ID of the referral to convert.
+        user_id (str): The ID of the user to whom the referral is being converted.
+        user_type (enums.Role): The type of the user to whom the referral is being converted.
+        token (str): The token used for authentication.
+
+    Returns:
+        str: A string indicating the success of the referral conversion.
+    """
     await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
 
     existing_referral = await core_service.read_one(Collections.REFERRALS, data_filter={'_id': referral_id, 'is_deleted': False})

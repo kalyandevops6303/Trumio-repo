@@ -22,7 +22,7 @@ async def create_referrals_handler(
     - **token**: A JWT token representing the authentication token.
 
     ### Returns:
-    - A dictionary with keys 'status' and 'data'. 'status' is a string representing the status of the operation,
+    - **dict**: A dictionary with keys 'status' and 'data'. 'status' is a string representing the status of the operation,
     and 'data' is a dictionary representing the data returned by the operation.
     """
 
@@ -39,7 +39,7 @@ async def validate_referral_token_handler(referral_token: str) -> dict[str, Any]
     ### Args:
     - **referral_token**: The token used to validate the referral.
     ### Returns:
-    - A dictionary containing the status and data of the validation.
+    - **dict**: A dictionary containing the status and data of the validation.
     """
 
     data = await referrals.validate_referral_token(referral_token)
@@ -55,7 +55,7 @@ async def get_referrals_handler(page: int = 1, page_size: int = 10, token=Depend
     ### Args:
     - **token**: The JWT authentication token for the user.
     ### Returns:
-    - A dictionary containing the status of the operation and the data retrieved.
+    - **dict**: A dictionary containing the status of the operation and the data retrieved.
     """
 
     data = await referrals.get_referrals(page, page_size, token)
@@ -72,10 +72,26 @@ async def update_referral_amount_handler(amount: float, token=Depends(JWTAuthUse
     - **amount**: The amount to update the referral with.
     - **token**: The JWT authentication token.
     ### Returns:
-    - A dictionary containing the status and data of the update.
+    - **dict**: A dictionary containing the status and data of the update.
     """
 
     data = await referrals.update_referral_amount(amount, token)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/referrals/amount')
+async def total_referral_amount_handler(token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Gets the total referral amount.
+
+    ### Args:
+    - **token**: The JWT authentication token.
+    ### Returns:
+    - **dict**: A dictionary containing the status and data of the update.
+    """
+
+    data = await referrals.get_total_referral_amount(token)
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -89,7 +105,7 @@ async def convert_referral_handler(referral_id: str, user_id: str, user_type: en
     - **referral_id**: The referral ID to update the referral with.
     - **token**: The JWT authentication token.
     ### Returns:
-    - A dictionary containing the status and data of the update.
+    - **dict**: A dictionary containing the status and data of the update.
     """
 
     data = await referrals.convert_referral(referral_id, user_id, user_type, token)
