@@ -13,7 +13,7 @@ from app.server.static.collections import Collections
 from app.server.vendor import storage
 
 
-async def create_client_account(params: ClientInfoCreateRequest, token=dict[str, Any]) -> dict[str, Any]:
+async def create_client_account(params: ClientInfoCreateRequest, token: dict[str, Any]) -> dict[str, Any]:
     """
     Creates a client account details for a user.
 
@@ -54,7 +54,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
     return {'message': 'Client account created successfully'}
 
 
-async def update_client_profile_details(params: ClientInfoUpdateRequest, token=dict[str, Any]) -> dict[str, Any]:
+async def update_client_profile_details(params: ClientInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
     """
     Updates a client profile details.
 
@@ -103,10 +103,10 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            await core_service.update_one(Collections.CLIENT_INFO, client_exists['_id'], update={'$set': client_update}, session=session)
+            updated_client = await core_service.update_one(Collections.CLIENT_INFO, client_exists['_id'], update={'$set': client_update}, session=session)
             if change_availability:
                 await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
 
     if params.first_name or params.last_name or params.image_uri:
-        await comet_chat_service.update_user(client_update)
+        await comet_chat_service.update_user(updated_client)
     return {'message': 'Client profile details updated successfully'}

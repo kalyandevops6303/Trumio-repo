@@ -125,13 +125,13 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
+            updated_talent = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
             if change_availability:
                 await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
 
     # Update the talent in the external chat service, if necessary
     if params.first_name or params.last_name or params.image_uri:
-        await comet_chat_service.update_user(talent_update)
+        await comet_chat_service.update_user(updated_talent)
 
     # Return success message
     return {'message': 'Talent Updated Successfully'}
