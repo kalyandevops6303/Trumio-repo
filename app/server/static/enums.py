@@ -20,6 +20,7 @@ class Role(str, Enum):
 class AccountStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     INACTIVE = 'INACTIVE'
+    RESTRICTED = 'RESTRICTED'
 
 
 class Gender(str, Enum):
@@ -192,3 +193,10 @@ class FavoriteTypes(str, Enum):
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
     PROJECT = 'PROJECT'
+
+
+class UserReportReason(str, Enum):
+    SPAM = 'SPAM'
+    ABUSE = 'ABUSE'
+    INAPPROPRIATE_BEHAVIOUR = 'INAPPROPRIATE_BEHAVIOUR'
+    OTHER = 'OTHER'

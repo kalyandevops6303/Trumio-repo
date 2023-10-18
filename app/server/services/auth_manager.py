@@ -369,6 +369,10 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
+    if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_RESTRICTED)
 
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':
@@ -448,6 +452,11 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
     # Check if the user exists.
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
+    if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_RESTRICTED)
 
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':

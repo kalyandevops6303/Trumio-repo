@@ -42,3 +42,5 @@ class Collections:
     RATING_TAGS = 'rating_tags'
     REWARDS = 'rewards'
     REFERRALS = 'referrals'
+    RESTRICTED_USERS = 'restricted_users'
+    REPORTED_USERS = 'reported_users'

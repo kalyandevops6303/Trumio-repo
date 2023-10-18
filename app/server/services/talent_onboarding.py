@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
-from app.server.models.users import UserUpdateDB
+from app.server.models.users import UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import validators_helper
 from app.server.static import aggregate, constants, enums, localization
@@ -245,6 +245,17 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     filled_values = total_values - len(empty_keys)
     percentage = round((filled_values / total_values) * 100)
     return {'profile_completed': percentage, 'values_missing': empty_keys}
+
+
+async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[str, Any]:
+    user_id = token['user_id']
+    params_dict = params.dict()
+    params_dict['reported_by'] = user_id
+    reported_already = await core_service.read_one(Collections.REPORTED_USERS, data_filter={'user_id': params.user_id, 'reported_by': user_id})
+    if reported_already:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_REPORTED_ALREADY)
+    await core_service.create_one(Collections.REPORTED_USERS, params_dict)
+    return {'message': 'User Reported Successfully'}
 
 
 # Helper functions:
