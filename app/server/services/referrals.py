@@ -183,16 +183,14 @@ async def get_total_referral_amount(token: dict[str, Any]):
     return {'total_referral_amount': existing_referral['amount']}
 
 
-async def convert_referral(referral_id: str, user_id: str, user_type: enums.Role, token: str):
+async def convert_referral(referral_id: str, email: str, token: str):
     """
     Converts a referral to active state for a given referral ID, user ID, user type, and token.
 
     Args:
         referral_id (str): The ID of the referral to convert.
-        user_id (str): The ID of the user to whom the referral is being converted.
-        user_type (enums.Role): The type of the user to whom the referral is being converted.
+        email (str): The email of the user to whom the referral is being converted.
         token (str): The token used for authentication.
-
     Returns:
         str: A string indicating the success of the referral conversion.
     """
@@ -203,6 +201,9 @@ async def convert_referral(referral_id: str, user_id: str, user_type: enums.Role
     existing_referral = await core_service.read_one(Collections.REFERRAL_INVITATIONS, data_filter={'_id': referral_id, 'is_deleted': False})
     if not existing_referral:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_REFERRAL_NOT_FOUND)
+
+    if existing_referral['referral_to']['email'] != email:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid email for the referral!')
 
     # expiry_condition_1 = current_date_in_epochs > existing_referral['min_validity'] and existing_referral['amount'] < 1
     # expiry_condition_2 = current_date_in_epochs > existing_referral['max_validity']
