@@ -549,6 +549,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
     data['message'] = existing_request['message']
     data['request_status'] = existing_request['request_status']
     data['created_at'] = existing_request['created_at']
+    data['request_id'] = request_id
 
     return data
 
