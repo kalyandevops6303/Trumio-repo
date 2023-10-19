@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
-from app.server.models.rewards import CreateReferralDB, ReferralFrom, ReferralTo
+from app.server.models.rewards import CreateReferralConversionDB, CreateReferralInvitationDB, ReferralFrom, ReferralTo
 from app.server.services.validations import check_user
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
@@ -20,7 +20,7 @@ from app.server.vendor.email import send_email
 # ========================================
 
 
-async def create_referrals(redirect_url: str, emails: list[str], token: dict[str, Any]):
+async def create_referral_invitations(redirect_url: str, emails: list[str], token: dict[str, Any]):
     """
     Create referrals for a list of emails and send invitation emails.
 
@@ -43,18 +43,18 @@ async def create_referrals(redirect_url: str, emails: list[str], token: dict[str
             is_user = await core_service.read_one(Collections.USERS, data_filter={'email': email, 'is_deleted': False})
             if not is_user:
                 # Making the previous referral invites 'INACIVE'.
-                await core_service.update_many(
-                    Collections.REFERRALS,
-                    data_filter={'referral_from.user_id': existing_user['_id'], 'referral_to.email': email, 'status': enums.ReferralStatus.INVITED.value, 'is_deleted': False},
-                    update={'$set': {'status': enums.ReferralStatus.INACTIVE.value}},
-                )
-                referral = CreateReferralDB(
+                # await core_service.update_many(
+                #     Collections.RE,
+                #     data_filter={'referral_from.user_id': existing_user['_id'], 'referral_to.email': email, 'status': enums.ReferralStatus.INVITED.value, 'is_deleted': False},
+                #     update={'$set': {'status': enums.ReferralStatus.INACTIVE.value}},
+                # )
+                referral = CreateReferralInvitationDB(
                     referral_from=ReferralFrom(user_id=existing_user['_id'], user_type=existing_user['user_type']).dict(),
                     referral_to=ReferralTo(email=email).dict(),
-                    min_validity=date_utils.get_timestamp(timedelta(days=180)),
+                    # min_validity=date_utils.get_timestamp(timedelta(days=180)),
                     # The max validity is taken as an approximation of 2 years.
                     # Since there is no year field in timedelta.
-                    max_validity=date_utils.get_timestamp(timedelta(weeks=104)),
+                    # max_validity=date_utils.get_timestamp(timedelta(weeks=104)),
                     redirect_url=redirect_url,
                 ).dict()
                 all_referrals.append(referral)
@@ -62,9 +62,9 @@ async def create_referrals(redirect_url: str, emails: list[str], token: dict[str
         return 'No emails were provided!'
 
     if all_referrals:
-        result = await core_service.create_many(Collections.REFERRALS, all_referrals)
+        result = await core_service.create_many(Collections.REFERRAL_INVITATIONS, all_referrals)
         for _id in result['ids']:
-            existing_referral = await core_service.read_one(Collections.REFERRALS, data_filter={'_id': _id, 'is_deleted': False})
+            existing_referral = await core_service.read_one(Collections.REFERRAL_INVITATIONS, data_filter={'_id': _id, 'is_deleted': False})
             jwt_token, _expires_at = token_util.create_jwt_token(payload=existing_referral, expires_delta=timedelta(days=1))
             referral_link = f'{redirect_url}?referral_token={jwt_token}'
             template_body = await template_util.get_template('app/server/templates/referrals.html', body_message=body_message, referral_link=referral_link)
@@ -94,14 +94,14 @@ async def validate_referral_token(referral_token: str):
 
 async def get_referrals(page: int, page_size: int, token: str):
     """
-    Update the referral amount for a user.
+    Get the referral amount for a user.
 
     Args:
         amount (float): The amount to be added to the referral amount.
         token (str): The user token.
 
     Returns:
-        str: A string indicating the success of the update.
+        str: A string indicating the success of the operation.
     """
     existing_user = await check_user(token['user_id'])
     referral_query: list[dict[str, Any]] = [
@@ -112,7 +112,7 @@ async def get_referrals(page: int, page_size: int, token: str):
         {
             '$match': {
                 'referral_from.user_id': existing_user['_id'],
-                'status': {'$in': [enums.ReferralStatus.INVITED.value, enums.ReferralStatus.EXPIRED.value, enums.ReferralStatus.ACTIVE.value]},
+                'status': {'$in': [enums.ReferralStatus.INACTIVE.value, enums.ReferralStatus.EXPIRED.value, enums.ReferralStatus.ACTIVE.value]},
                 'is_deleted': False,
             }
         },
@@ -136,9 +136,10 @@ async def get_referrals(page: int, page_size: int, token: str):
         },
     ]
 
-    return await core_service.query_read(Collections.REFERRALS, aggregate=referral_query, page=page, page_size=page_size, paging_data=True)
+    return await core_service.query_read(Collections.REFERRAL_CONVERSIONS, aggregate=referral_query, page=page, page_size=page_size, paging_data=True)
 
 
+# @todo amount should be updated from the backend.
 async def update_referral_amount(amount: float, token: str):
     """
     Update the referral amount for a user.
@@ -150,11 +151,13 @@ async def update_referral_amount(amount: float, token: str):
         str: A string indicating the success of the update.
     """
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
-    existing_referral = await core_service.read_one(Collections.REFERRALS, data_filter={'referred_to.user_id': existing_user['_id'], 'status': enums.ReferralStatus.ACTIVE.value, 'is_deleted': False})
+    existing_referral = await core_service.read_one(
+        Collections.REFERRAL_CONVERSIONS, data_filter={'referred_to.user_id': existing_user['_id'], 'status': enums.ReferralStatus.ACTIVE.value, 'is_deleted': False}
+    )
     if not existing_referral:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_REFERRAL_NOT_FOUND)
     existing_referral['amount'] += amount
-    await core_service.update_one(Collections.REFERRALS, data_filter={'_id': existing_referral['_id']}, update={'$set': existing_referral})
+    await core_service.update_one(Collections.REFERRAL_CONVERSIONS, data_filter={'_id': existing_referral['_id']}, update={'$set': existing_referral})
 
     return 'The referral amount has been updated successfully!'
 
@@ -171,7 +174,7 @@ async def get_total_referral_amount(token: dict[str, Any]):
     """
     existing_user = await check_user(token['user_id'])
     existing_referral = await core_service.read_one(
-        Collections.REFERRALS,
+        Collections.REFERRAL_CONVERSIONS,
         data_filter={'referred_to.user_id': existing_user['_id'], 'status': {'$in': [enums.ReferralStatus.ACTIVE.value, enums.ReferralStatus.EXPIRED.value]}, 'is_deleted': False},
     )
     if not existing_referral:
@@ -193,27 +196,34 @@ async def convert_referral(referral_id: str, user_id: str, user_type: enums.Role
     Returns:
         str: A string indicating the success of the referral conversion.
     """
-    await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
 
-    existing_referral = await core_service.read_one(Collections.REFERRALS, data_filter={'_id': referral_id, 'is_deleted': False})
+    current_date_in_epochs = date_utils.get_current_timestamp()
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
+
+    existing_referral = await core_service.read_one(Collections.REFERRAL_INVITATIONS, data_filter={'_id': referral_id, 'is_deleted': False})
     if not existing_referral:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_REFERRAL_NOT_FOUND)
 
-    current_date_in_epochs = date_utils.get_current_timestamp()
-    expiry_condition_1 = current_date_in_epochs > existing_referral['min_validity'] and existing_referral['amount'] < 1
-    expiry_condition_2 = current_date_in_epochs > existing_referral['max_validity']
-    if any([expiry_condition_1, expiry_condition_2]):
-        await core_service.update_one(Collections.REFERRALS, data_filter={'_id': existing_referral['_id']}, update={'$set': {'status': enums.ReferralStatus.EXPIRED.value}})
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='The referral has been expired!')
+    # expiry_condition_1 = current_date_in_epochs > existing_referral['min_validity'] and existing_referral['amount'] < 1
+    # expiry_condition_2 = current_date_in_epochs > existing_referral['max_validity']
+    # if any([expiry_condition_1, expiry_condition_2]):
+    #     await core_service.update_one(Collections.REFERRALS, data_filter={'_id': existing_referral['_id']}, update={'$set': {'status': enums.ReferralStatus.EXPIRED.value}})
+    #     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='The referral has been expired!')
 
-    if existing_referral['status'] != enums.ReferralStatus.INVITED.value:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='The referral is invalid!')
+    # if existing_referral['status'] != enums.ReferralStatus.INVITED.value:
+    #     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='The referral is invalid!')
 
-    existing_referral['status'] = enums.ReferralStatus.ACTIVE.value
-    existing_referral['referral_to']['user_id'] = user_id
-    existing_referral['referral_to']['user_type'] = user_type
+    existing_referral['referral_to']['user_id'] = existing_user['_id']
+    existing_referral['referral_to']['user_type'] = existing_user['user_type']
     existing_referral['referral_to']['joined_date'] = current_date_in_epochs
+    referral_conversion = CreateReferralConversionDB(
+        referral_from=existing_referral['referral_from'],
+        referral_to=existing_referral['referral_to'],
+        min_validity=date_utils.get_timestamp(timedelta(days=180)),
+        max_validity=date_utils.get_timestamp(timedelta(weeks=104)),
+        status=enums.ReferralStatus.ACTIVE.value,
+    )
 
-    await core_service.update_one(Collections.REFERRALS, data_filter={'_id': existing_referral['_id']}, update={'$set': existing_referral})
+    await core_service.create_one(Collections.REFERRAL_CONVERSIONS, referral_conversion)
 
     return 'The referral has been converted successfully!'

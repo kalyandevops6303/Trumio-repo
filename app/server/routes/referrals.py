@@ -26,7 +26,7 @@ async def create_referrals_handler(
     and 'data' is a dictionary representing the data returned by the operation.
     """
 
-    data = await referrals.create_referrals(redirect_url, emails, token)
+    data = await referrals.create_referral_invitations(redirect_url, emails, token)
 
     return {'status': 'SUCCESS', 'data': data}
 
