@@ -118,11 +118,11 @@ CLIENT_INFO: list[dict[str, Any]] = [
     {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
     # availability end
     # education institutes starts
-    {'$unwind': {'path': '$educational_institute', 'preserveNullAndEmptyArrays': True}},
+    # {'$unwind': {'path': '$educational_institute', 'preserveNullAndEmptyArrays': True}},
     {'$lookup': {'from': 'education_institutes', 'localField': 'educational_institute.institution', 'foreignField': '_id', 'as': 'educational_institute.institution'}},
     {'$unwind': {'path': '$educational_institute.institution', 'preserveNullAndEmptyArrays': True}},
-    {'$lookup': {'from': 'education', 'localField': 'educational_institute.education', 'foreignField': '_id', 'as': 'educational_institute.education'}},
-    {'$unwind': {'path': '$educational_institute.education', 'preserveNullAndEmptyArrays': True}},
+    # {'$lookup': {'from': 'education', 'localField': 'educational_institute.education', 'foreignField': '_id', 'as': 'educational_institute.education'}},
+    # {'$unwind': {'path': '$educational_institute.education', 'preserveNullAndEmptyArrays': True}},
     {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
     {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
     {'$addFields': {'educational_institute': {'$cond': [{'$eq': ['$educational_institute', [{}]]}, [], '$educational_institute']}}}
