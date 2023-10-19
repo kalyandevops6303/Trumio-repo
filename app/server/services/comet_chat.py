@@ -20,6 +20,7 @@ async def create_user(token: dict[str, Any]) -> dict[str, Any]:
     # Extract user_id and user_type from the token
     user_id: str = token['user_id']
     user_type: str = token['user_type']
+    user_collection = ''
 
     # Login the user in CometChat
     login_response = await comet_chat_client.login_user(uid=user_id, force=True)
