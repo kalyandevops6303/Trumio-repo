@@ -113,8 +113,7 @@ async def check_education_details(educations: list[dict[str, Any]]) -> None:
     if invalid_institute_ids:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND + ', '.join(invalid_institute_ids))
 
-    degree: list[str] = [education.get('education') for education in educations or []]
-
+    degree: list[str] = [education.get('education') for education in educations if education.get('education')]
     invalid_degree_ids = await get_invalid_ids(degree, Collections.EDUCATION)
 
     if invalid_degree_ids:
