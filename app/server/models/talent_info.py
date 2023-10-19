@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import constr, validator
+from pydantic import conint, constr, validator
 
 from app.server.models import model_validators
 from app.server.models.generic import BaseModel
@@ -69,7 +69,7 @@ class TalentInfoUpdateRequest(BaseModel):
     image_uri: Optional[str]
     tagline: Optional[str]
     role: Optional[constr(min_length=24, max_length=24)]
-    professional_intro: Optional[str]
+    professional_intro: Optional[constr(max_length=500)]
     current_residency: Optional[CurrentResidencyUpdateRequest]
     expertise: Optional[ExpertiseUpdateRequest]
     languages_speak: Optional[list[constr(min_length=24, max_length=24)]]
@@ -78,7 +78,7 @@ class TalentInfoUpdateRequest(BaseModel):
     educational_institute: Optional[list[EducationInstituteRequest]]
     currency_preference: Optional[constr(min_length=24, max_length=24)]
     hourly_rate: Optional[float]
-    work_experience: Optional[int]
+    work_experience: Optional[conint(ge=0, le=1188)]
     social_links: Optional[list[SocialLinks]]
     availability: Optional[UsersAvailabilityUpdate]
     rating: Optional[float]
