@@ -26,7 +26,7 @@ async def create_referrals_handler(
     and 'data' is a dictionary representing the data returned by the operation.
     """
 
-    data = await referrals.create_referrals(redirect_url, emails, token)
+    data = await referrals.create_referral_invitations(redirect_url, emails, token)
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -97,17 +97,18 @@ async def total_referral_amount_handler(token=Depends(JWTAuthUser([enums.Role.CL
 
 
 @router.put('/referrals/conversion', summary='Updates the referral based on the token.')
-async def convert_referral_handler(referral_id: str, user_id: str, user_type: enums.Role, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
+async def convert_referral_handler(referral_id: str, email: str, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Updates the referral based on the ID.
 
     ### Args:
     - **referral_id**: The referral ID to update the referral with.
+    - **email**: The email of the user to whom the referral is being converted.
     - **token**: The JWT authentication token.
     ### Returns:
     - **dict**: A dictionary containing the status and data of the update.
     """
 
-    data = await referrals.convert_referral(referral_id, user_id, user_type, token)
+    data = await referrals.convert_referral(referral_id, email, token)
 
     return {'status': 'SUCCESS', 'data': data}
