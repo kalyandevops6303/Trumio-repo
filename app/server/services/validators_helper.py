@@ -107,13 +107,13 @@ async def check_education_details(educations: list[dict[str, Any]]) -> None:
     Returns:
         None
     """
-    institute = [education['institution'] for education in educations or []]
+    institute: list[str] = [education.get('institution') for education in educations or []]
 
     invalid_institute_ids = await get_invalid_ids(institute, Collections.EDUCATION_INSTITUTES)
     if invalid_institute_ids:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND + ', '.join(invalid_institute_ids))
 
-    degree = [education['education'] for education in educations or []]
+    degree: list[str] = [education.get('education') for education in educations or []]
 
     invalid_degree_ids = await get_invalid_ids(degree, Collections.EDUCATION)
 
