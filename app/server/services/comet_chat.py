@@ -62,12 +62,14 @@ async def create_user(token: dict[str, Any]) -> dict[str, Any]:
 
 async def update_user(user_details: dict[str, Any], token: dict[str, Any]) -> dict[str, Any]:
     """
-    Update the user details in the CometChat user database.
+    Updates a user in the user database.
 
     Args:
-        user_details (dict): A dictionary containing the user details.
+        user_details (dict[str, Any]): A dictionary containing the details of the user.
+        token (dict[str, Any]): A dictionary containing the authentication token.
+
     Returns:
-        dict[str,Any]: The updated user object.
+        dict[str, Any]: A dictionary representing the updated user details.
     """
     # Extract the user details from the input dictionary
     user_id = user_details['user_id']
