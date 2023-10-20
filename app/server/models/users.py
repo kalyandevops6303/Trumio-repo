@@ -82,3 +82,22 @@ class UserUpdateDB(BaseModel):
 class ResetPasswordRequest(BaseModel):
     current_password: str
     new_password: str
+
+
+class ReportedByUser(BaseModel):
+    user_id: str
+    user_type: Role
+
+
+class UserReportRequest(BaseModel):
+    user_id: constr(min_length=24, max_length=24)
+    description: constr(min_length=5, max_length=500)
+    # reason: list[UserReportReason]
+
+
+class UserReportDB(BaseModel):
+    reported_by: ReportedByUser
+    user_id: str
+    description: str
+    # reason: list[UserReportReason]
+    user_type: Role

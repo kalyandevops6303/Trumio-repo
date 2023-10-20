@@ -40,3 +40,8 @@ class Collections:
     REQUESTS = 'requests'
     DISPUTE_TYPE = 'dispute_type'
     RATING_TAGS = 'rating_tags'
+    REWARDS = 'rewards'
+    REFERRAL_INVITATIONS = 'referral_invitations'
+    REFERRAL_CONVERSIONS = 'referral_conversions'
+    RESTRICTED_USERS = 'restricted_users'
+    REPORTED_USERS = 'reported_users'

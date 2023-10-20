@@ -3,85 +3,110 @@ from typing import Any, Optional
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.talent_info import EducationInstitute, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
-from app.server.models.users import UserUpdateDB
+import app.server.services.comet_chat as comet_chat_service
+from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
+from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
+from app.server.services import validators_helper
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
-from app.server.vendor.cometchat.utils import create_user as create_chat_user
-from app.server.vendor.cometchat.utils import update_user as update_chat_user
 
 
-async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str, Any]) -> dict[str, Any]:
+async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str, Any]) -> dict[str, Any]:
     """
-    Creates a talent account details for a user.
+    Create a talent account with the given parameters and authentication token.
 
     Args:
-        params: An instance of TalentInfoCreateRequest containing the talent account creation parameters.
-        token: A dictionary containing the user's token information.
+        params (TalentInfoCreateRequest): The parameters for creating the talent account.
+        token (dict[str, Any]): The authentication token.
 
     Returns:
-        A dictionary containing the success message.
-
-    Raises:
-        HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
+        dict[str, Any]: A dictionary containing the success message and the Comet Chat token,
+                        if the talent account was created successfully. Otherwise, a dictionary
+                        containing the success message without the Comet Chat token.
     """
+    # Get the user_id from the token
     user_id = token['user_id']
-    talent_data = params.dict(exclude_none=True)
-    talent_details = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+
+    # Convert the params object to a dictionary, excluding None values
+    input_data = params.dict(exclude_none=True)
+
+    # Check if talent info already exists for the user
+    talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+
+    # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
-    update_user = False
+
+    # Flag to determine if talent info is being updated or created
+    is_update = False
+
+    # If image_uri is provided, verify the blob and generate a download URL
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        talent_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
-    if talent_details:
-        talent_info = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
-    else:
-        talent_data['user_id'] = user_id
-        talent_info = TalentInfoCreateDB(**talent_data).dict()
-        update_user = True
+        input_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
 
+    # If talent info already exists, create a TalentInfoUpdateDB object
+    # Otherwise, create a TalentInfoCreateDB object and set is_update to True
+    if talent:
+        talent_to_create = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
+    else:
+        input_data['user_id'] = user_id
+        talent_to_create = TalentInfoCreateDB(**input_data).dict()
+        is_update = True
+
+    # Start a transaction and update talent info in the database
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            talent_info = await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_info}, upsert=True, session=session)
-            if update_user:
-                user_update = await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
-    chat_response = await create_chat_user(token)
+            await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_to_create}, upsert=True, session=session)
+            if is_update:
+                await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
+
+    # Create a user in Comet Chat and get the auth token
+    chat_response = await comet_chat_service.create_user(token)
+
+    # If no error in creating user, return success message with Comet Chat token
     if not chat_response.get('error'):
         comet_chat_token = chat_response['data']['authToken']
         return {'message': 'Talent account created successfully', 'comet_chat_token': comet_chat_token}
+
+    # If error in creating user, return success message without Comet Chat token
     return {'message': 'Talent account created successfully'}
 
 
-async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=dict[str, Any]) -> dict[str, Any]:
+async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
     """
-    Updates a talent profile details.
+    Update the talent profile details.
 
     Args:
-        params: An instance of TalentInfoCreateRequest containing the talent account update parameters.
-        token: A dictionary containing the user's token information.
+        params (TalentInfoUpdateRequest): The request parameters.
+        token (dict): The user token.
 
     Returns:
-        A dictionary containing the success message.
+        dict: A dictionary with a success message.
 
     Raises:
-        HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
+        HTTPException: If the talent does not exist or if the availability data is invalid.
     """
-    talent_data = params.dict(exclude_none=True)
-    user_id = token['user_id']
-    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
-    if not user_details or user_details['is_deleted']:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
 
+    # Extract relevant data from the request parameters
+    input_data = params.dict(exclude_none=True)
+    user_id = token['user_id']
+
+    # Check if talent profile exists
     talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
     if not talent_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
 
-    await check_all_ids(params)
+    # Validate the model metadata
+    await validators_helper.validate_model_metadata(params_dict=input_data)
+
+    # Process the image URI, if present
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        talent_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
+        input_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
+
+    # Process the availability data, if present
     change_availability = False
     if params.availability:
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
@@ -89,27 +114,26 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
         if availability_exists:
-            availability_data = UsersAvailabilityUpdateDB(**talent_data['availability']).dict(exclude_none=True)
-            avail = (False, availability_data)  # False means create is false i.e. we need to update on the database
+            availability_data = UsersAvailabilityUpdateDB(**input_data['availability']).dict(exclude_none=True)
         else:
-            availability_data = UsersAvailabilityCreateDB(user_id=user_id, **talent_data['availability']).dict(exclude_none=True)
-            avail = (True, availability_data)  # True means create is true i.e. we need to create on the database
-        del talent_data['availability']
-    talent_update = TalentInfoUpdateDB(**talent_data).dict(exclude_none=True)
+            availability_data = UsersAvailabilityCreateDB(user_id=user_id, **input_data['availability']).dict(exclude_none=True)
+        del input_data['availability']
 
+    # Prepare the talent update data
+    talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
+
+    # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            talent_update = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
-            # if user_update:
-            # user_update = await core_service.update_one(Collections.USERS, user_details['_id'], update={'$set': user_update}, session=session)
+            updated_talent = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
             if change_availability:
-                (crate_availibility, availability_data) = avail
-                if crate_availibility:
-                    await core_service.create_one(Collections.USER_AVAILABILITY, availability_data, session=session)
-                else:
-                    await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data}, session=session)
+                await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
+
+    # Update the talent in the external chat service, if necessary
     if params.first_name or params.last_name or params.image_uri:
-        await update_chat_user(talent_update)
+        await comet_chat_service.update_user(updated_talent)
+
+    # Return success message
     return {'message': 'Talent Updated Successfully'}
 
 
@@ -211,9 +235,6 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
                 'projects_listed_count': 0,
                 'rating': 0,
                 'projects_worked_on_count': 0,
-                'languages_write': 0,
-                'languages_read': 0,
-                'languages_speak': 0,
             }
         },
     ]
@@ -226,207 +247,46 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     return {'profile_completed': percentage, 'values_missing': empty_keys}
 
 
-async def check_residency(country: str, state: str, city: str):
+async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[str, Any]:
     """
-    Asynchronously checks if the given country, state, and city are valid and exist in the database.
+    Report a user and update their account status to 'REPORTED'.
 
     Args:
-        country (str): A string representing the country ID.
-        state (str): A string representing the state ID.
-        city (str): A string representing the city ID.
-
-    Raises:
-        HTTPException: If the country, state, or city is not found in the database.
+        token (dict[str, Any]): The user's access token.
+        params (UserReportRequest): The report parameters.
 
     Returns:
-        None.
+        dict[str, Any]: A dictionary with a success message.
     """
+    # Get the ID of the user reporting the other user
+    reporter_id = token['user_id']
 
-    country_result = await check_if_id_is_valid([country], Collections.COUNTRIES)
-    if len(country_result) != 0:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
+    # Check if the user has already been reported by the same reporter
+    reported_already = await core_service.read_one(Collections.REPORTED_USERS, data_filter={'user_id': params.user_id, 'reported_by': {'user_id': reporter_id, 'user_type': token['user_type']}})
+    if reported_already:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_REPORTED_ALREADY)
 
-    state_result = await core_service.read_one(Collections.STATES, data_filter={'_id': state})
-    if not state_result or state_result['country_id'] != country:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_STATE_NOT_FOUND)
+    # Get user details of the reported user
+    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': params.user_id})
 
-    city_result = await core_service.read_one(Collections.CITIES, data_filter={'_id': city})
-    if not city_result or city_result['state_id'] != state or city_result['country_id'] != country:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CITY_NOT_FOUND)
+    # Create a dictionary from the report parameters and add reporter and user type information
+    params_dict = params.dict()
+    params_dict['reported_by'] = {'user_id': reporter_id, 'user_type': token['user_type']}
+    params_dict['user_type'] = user_details['user_type']
 
+    # Create a UserReportDB object from the parameters dictionary
+    reported_user = UserReportDB(**params_dict)
 
-async def check_languages(languages: list[str]):
-    """
-    Asynchronously checks if the given list of languages is valid by checking if each language is present in Collections.LANGUAGES.
+    # Update the account status of the reported user to 'REPORTED' and create a new reported user entry
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            await core_service.update_one(Collections.USERS, data_filter={'_id': params.user_id}, update={'$set': {'account_status': enums.AccountStatus.REPORTED}}, session=session)
+            await core_service.create_one(Collections.REPORTED_USERS, data=reported_user.dict(), session=session)
 
-    Args:
-        languages: A list of strings representing the names of languages to be checked.
-
-    Raises:
-        HTTPException: If any of the languages in the languages parameter are not found in Collections.LANGUAGES.
-
-    Returns:
-        None
-    """
-    language_result = await check_if_id_is_valid(languages, Collections.LANGUAGES)
-
-    if language_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND + ', '.join(language_result))
+    return {'message': 'User Reported Successfully'}
 
 
-async def check_expertise(expertise: dict[str, Any]):
-    """
-    Checks the validity of expertise dictionary by validating its skills and tools.
-
-    Args:
-        expertise: A dictionary that contains 'skills' and 'tools' keys.
-
-    Raises:
-        HTTPException: If any of the skills or tools is not valid.
-
-    Returns:
-        None
-    """
-    skills = expertise['skills'] or []
-
-    skills_result = await check_if_id_is_valid(skills, Collections.SKILLS)
-
-    if skills_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SKILL_NOT_FOUND + ', '.join(skills_result))
-
-    tools = expertise['tools'] or []
-
-    tools_result = await check_if_id_is_valid(tools, Collections.TOOLS)
-
-    if tools_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND + ', '.join(tools_result))
-
-
-async def check_education_details(educations: list[EducationInstitute]):
-    """
-    Validates a list of education institutes and degrees to ensure that they exist in the database.
-
-    Args:
-        educations (list[EducationInstitute]): A list of EducationInstitute objects containing the institutes and
-            degrees to be validated.
-
-    Raises:
-        HTTPException: If an institute or degree is not found in the database.
-
-    Returns:
-        None
-    """
-    institute = [education.institution for education in educations or []]
-
-    institute_result = await check_if_id_is_valid(institute, Collections.EDUCATION_INSTITUTES)
-    if institute_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND + ', '.join(institute_result))
-
-    degree = [education.education for education in educations or []]
-
-    degree_result = await check_if_id_is_valid(degree, Collections.EDUCATION)
-
-    if degree_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND + ', '.join(degree_result))
-
-
-async def check_role(role: str):
-    """
-    An asynchronous function that checks if a given role is valid.
-
-    Args:
-        role (str): A string representing the role to be checked.
-
-    Raises:
-        HTTPException: If the role is not found.
-
-    Returns:
-        None
-    """
-    role_result = await check_if_id_is_valid([role], Collections.TALENT_ROLES)
-    if role_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_ROLE_NOT_FOUND)
-
-
-async def check_currency(currency: str):
-    """
-    Asynchronously checks if a given currency is valid by verifying its ID.
-
-    Args:
-        currency (str): A string representation of a currency.
-
-    Raises:
-        HTTPException: If the given currency is not valid.
-
-    Returns:
-        None
-    """
-    currency_result = await check_if_id_is_valid([currency], Collections.CURRENCY)
-    if currency_result:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CURRENCY_NOT_FOUND)
-
-
-async def check_if_id_is_valid(ids: list[str], collection: str) -> list[str]:
-    """
-    Asynchronously checks if a given list of ids are valid by querying a MongoDB collection.
-
-    Args:
-        ids (list[str]): A list of string ids to check.
-        collection (str): The name of the MongoDB collection to query.
-
-    Returns:
-        list[str]: A list of valid ids found in the collection.
-    """
-    if not ids:
-        return []
-
-    query = {'_id': {'$in': ids}}
-
-    result = await core_service.read_many(collection, data_filter=query)
-
-    return [item['_id'] for item in result if item['_id'] not in ids]
-
-
-async def check_all_ids(params: TalentInfoUpdateRequest):
-    """
-    Check all the provided parameters for validity, and raise an error if any of them is invalid.
-
-    Args:
-        params: A TalentInfoUpdateRequest instance containing all the parameters to check.
-
-    Raises:
-        An error if any of the parameters is invalid.
-
-    Returns:
-        None.
-    """
-    if params.current_residency:
-        country = params.current_residency.country
-        state = params.current_residency.state
-        city = params.current_residency.city
-        await check_residency(country, state, city)
-
-    if params.languages_read or params.languages_speak or params.languages_write:
-        languages = params.languages_read or []
-        if params.languages_write:
-            languages = languages + params.languages_write
-
-        if params.languages_speak:
-            languages = languages + params.languages_speak
-
-        await check_languages(languages)
-
-    if params.expertise:
-        await check_expertise(params.expertise.dict())
-
-    if params.educational_institute:
-        await check_education_details(params.educational_institute)
-
-    if params.role:
-        await check_role(params.role)
-
-    if params.currency_preference:
-        await check_currency(params.currency_preference)
+# Helper functions:
 
 
 def count_empty_fields(dictionary: dict[str, Any]) -> tuple[int, list[str]]:
@@ -459,10 +319,26 @@ def count_empty_fields(dictionary: dict[str, Any]) -> tuple[int, list[str]]:
     return total_fields, empty_fields
 
 
-async def get_talent(talent_id: str, validate_only=False) -> Optional[dict[str, Any]]:
+async def get_talent(talent_id: str, validate_only: bool = False) -> Optional[dict[str, Any]]:
+    """
+    Retrieves talent information from the database.
+
+    Args:
+        talent_id (str): The ID of the talent to retrieve.
+        validate_only (bool, optional): Flag indicating whether to only validate the talent exists without returning it. Defaults to False.
+
+    Returns:
+        Optional[dict[str, Any]]: The talent information if found, None if validate_only is True.
+
+    Raises:
+        HTTPException: If the talent with the given ID is not found.
+    """
+    # Retrieve the talent from the database
     talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': talent_id})
+
+    # Check if talent exists
     if not talent:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
-    if validate_only:
-        return None
-    return talent
+
+    # Return the talent information if validate_only is False
+    return None if validate_only else talent

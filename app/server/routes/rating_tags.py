@@ -12,6 +12,16 @@ router = APIRouter()
 
 @router.post('/tags/create', summary='Creates a new tag')
 async def create_rating_tag(params: CreateTagsRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    """
+    Creates a new tag.
+
+    Args:
+        params (CreateTagsRequest): The parameters for creating a tag.
+        _token (Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))): The token for authentication.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the status and data of the created tag.
+    """
     data = await rating_tags.create_rating_tag(params)
     return {'status': 'SUCCESS', 'data': data}
 

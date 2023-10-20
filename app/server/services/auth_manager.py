@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 from pydantic import EmailStr
 
 import app.server.database.core_data as core_service
+import app.server.services.comet_chat as comet_chat_service
 from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
@@ -14,7 +15,6 @@ from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, Rese
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, template_util, token_util
-from app.server.vendor.cometchat.utils import create_user as create_chat_user
 from app.server.vendor.email import send_email
 
 
@@ -369,6 +369,10 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
+    if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_RESTRICTED)
 
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':
@@ -388,7 +392,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     # Registering latest login date in the background
     asyncio.create_task(core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'last_login': date_utils.get_current_timestamp()}}))
-    chat_response = await create_chat_user({'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})
+    chat_response = await comet_chat_service.create_user({'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})
     if not chat_response.get('error'):
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
     return token_data_response
@@ -448,6 +452,11 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
     # Check if the user exists.
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
+    if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_RESTRICTED)
 
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':

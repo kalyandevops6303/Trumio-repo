@@ -12,25 +12,73 @@ router = APIRouter()
 
 @router.post('/team/create', summary='Creates a new team')
 async def create_team(params: TeamInfoCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+    """
+    Creates a new team.
+
+    Args:
+        params (TeamInfoCreateRequest): The team information for the new team.
+        _token: The JWT token for authentication.
+
+    Returns:
+        dict[str, Any]: The response containing the created team data and status.
+    """
+    # Create the team using the provided parameters and token
     data = await team.create_team(params, _token)
+
+    # Return the response
     return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.put('/team/update', summary='Updates a team')
 async def update_team(params: TeamInfoUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+    """
+    Updates a team with the provided parameters.
+
+    Args:
+        params (TeamInfoUpdateRequest): The parameters to update the team.
+        _token (str): The JWT token for authentication.
+
+    Returns:
+        dict[str, Any]: The response containing the updated team data and status.
+    """
+    # Call the update_team function with the provided parameters and token
     data = await team.update_team(params, _token)
+
+    # Return the response containing the updated team data and status
     return {'data': data, 'status': 'SUCCESS'}
 
 
 # add auth
 @router.get('/team', summary='Gets a team by ID')
 async def get_team(team_id: str, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+    """
+    Gets a team by ID.
+
+    Parameters:
+        team_id (str): The ID of the team.
+        _token (Depends): The JWT authentication token for the user.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the team data and status.
+    """
     data = await team.get_team(team_id)
     return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.get('/team/all', summary='Gets all teams (Paginated)')
 async def get_all_teams(page: int = 1, page_size: int = 10, search_query: Optional[str] = None, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+    """
+    Retrieves all teams in a paginated manner.
+
+    Args:
+        page (int): The page number to retrieve. Defaults to 1.
+        page_size (int): The number of teams to retrieve per page. Defaults to 10.
+        search_query (Optional[str]): A search query to filter teams. Defaults to None.
+        _token: An authentication token.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the retrieved teams and the status of the operation.
+    """
     # TODO - what is the roles for auth?
     data = await team.get_all_teams_paginated(page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}
@@ -38,6 +86,19 @@ async def get_all_teams(page: int = 1, page_size: int = 10, search_query: Option
 
 @router.get('/team/by-talent', summary='Gets all teams (Paginated)')
 async def get_teams_by_talent(talent_id: str, page: int = 1, page_size: int = 10, search_query: Optional[str] = None, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+    """
+    Gets all teams (Paginated)
+
+    Parameters:
+        talent_id (str): The ID of the talent.
+        page (int): The page number to retrieve (default: 1).
+        page_size (int): The number of items per page (default: 10).
+        search_query (Optional[str]): The optional search query string (default: None).
+        _token: The JWT authentication token.
+
+    Returns:
+        dict[str, Any]: The dictionary containing the data and status of the response.
+    """
     # TODO - what is the roles for auth?
     data = await team.get_teams_by_talent(talent_id=talent_id, page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}
@@ -45,5 +106,15 @@ async def get_teams_by_talent(talent_id: str, page: int = 1, page_size: int = 10
 
 @router.delete('/team/delete', summary='Deletes a team')
 async def delete_team(team_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+    """
+    Deletes a team.
+
+    Args:
+        team_id (str): The ID of the team to delete.
+        _token (Depends): The token for authentication. Defaults to JWTAuthUser([Role.TALENT, Role.SUPER_ADMIN])).
+
+    Returns:
+        dict[str, Any]: A dictionary with the status of the deletion.
+    """
     await team.delete_team(team_id)
     return {'status': 'SUCCESS'}

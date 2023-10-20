@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import constr, validator
+from pydantic import conint, constr, validator
 
 from app.server.models import model_validators
 from app.server.models.generic import BaseModel
@@ -36,8 +36,8 @@ class ExpertiseUpdateRequest(BaseModel):
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     certificates: Optional[list[constr(min_length=24, max_length=24)]]
 
-    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
-    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=0, max_len=5))
 
 
 class EducationInstituteRequest(BaseModel):
@@ -69,7 +69,7 @@ class TalentInfoUpdateRequest(BaseModel):
     image_uri: Optional[str]
     tagline: Optional[str]
     role: Optional[constr(min_length=24, max_length=24)]
-    professional_intro: Optional[str]
+    professional_intro: Optional[constr(max_length=500)]
     current_residency: Optional[CurrentResidencyUpdateRequest]
     expertise: Optional[ExpertiseUpdateRequest]
     languages_speak: Optional[list[constr(min_length=24, max_length=24)]]
@@ -78,7 +78,7 @@ class TalentInfoUpdateRequest(BaseModel):
     educational_institute: Optional[list[EducationInstituteRequest]]
     currency_preference: Optional[constr(min_length=24, max_length=24)]
     hourly_rate: Optional[float]
-    work_experience: Optional[int]
+    work_experience: Optional[conint(ge=0, le=1188)]
     social_links: Optional[list[SocialLinks]]
     availability: Optional[UsersAvailabilityUpdate]
     rating: Optional[float]
