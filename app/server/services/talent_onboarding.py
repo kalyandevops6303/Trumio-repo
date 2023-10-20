@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
-from app.server.models.users import UserUpdateDB
+from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import validators_helper
 from app.server.static import aggregate, constants, enums, localization
@@ -245,6 +245,45 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     filled_values = total_values - len(empty_keys)
     percentage = round((filled_values / total_values) * 100)
     return {'profile_completed': percentage, 'values_missing': empty_keys}
+
+
+async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[str, Any]:
+    """
+    Report a user and update their account status to 'REPORTED'.
+
+    Args:
+        token (dict[str, Any]): The user's access token.
+        params (UserReportRequest): The report parameters.
+
+    Returns:
+        dict[str, Any]: A dictionary with a success message.
+    """
+    # Get the ID of the user reporting the other user
+    reporter_id = token['user_id']
+
+    # Check if the user has already been reported by the same reporter
+    reported_already = await core_service.read_one(Collections.REPORTED_USERS, data_filter={'user_id': params.user_id, 'reported_by': {'user_id': reporter_id, 'user_type': token['user_type']}})
+    if reported_already:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_REPORTED_ALREADY)
+
+    # Get user details of the reported user
+    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': params.user_id})
+
+    # Create a dictionary from the report parameters and add reporter and user type information
+    params_dict = params.dict()
+    params_dict['reported_by'] = {'user_id': reporter_id, 'user_type': token['user_type']}
+    params_dict['user_type'] = user_details['user_type']
+
+    # Create a UserReportDB object from the parameters dictionary
+    reported_user = UserReportDB(**params_dict)
+
+    # Update the account status of the reported user to 'REPORTED' and create a new reported user entry
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            await core_service.update_one(Collections.USERS, data_filter={'_id': params.user_id}, update={'$set': {'account_status': enums.AccountStatus.REPORTED}}, session=session)
+            await core_service.create_one(Collections.REPORTED_USERS, data=reported_user.dict(), session=session)
+
+    return {'message': 'User Reported Successfully'}
 
 
 # Helper functions:

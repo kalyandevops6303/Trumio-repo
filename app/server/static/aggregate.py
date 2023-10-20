@@ -1,5 +1,6 @@
 from typing import Any
 
+from app.server.static import enums
 from app.server.static.collections import Collections
 
 TALENT_INFO: list[dict[str, Any]] = [
@@ -128,3 +129,16 @@ CLIENT_INFO: list[dict[str, Any]] = [
     {'$addFields': {'educational_institute': {'$cond': [{'$eq': ['$educational_institute', [{}]]}, [], '$educational_institute']}}}
     # education institutes ends
 ]
+
+
+def get_restricted_user_aggregate_query(base_property: str = '') -> list[dict[str, Any]]:
+    local_field = f'{base_property}.user_id' if base_property != '' else 'user_id'
+    result_field = f'{base_property}.user_details' if base_property != '' else 'user_details'
+
+    aggregate_query: list[dict[str, Any]] = [
+        {'$lookup': {'from': Collections.USERS, 'localField': local_field, 'foreignField': '_id', 'as': result_field}},
+        {'$unwind': {'path': f'${result_field}', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {f'{result_field}.account_status': enums.AccountStatus.ACTIVE}},
+    ]
+
+    return aggregate_query

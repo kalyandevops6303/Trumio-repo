@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from app.server.models.talent_info import TalentInfoCreateRequest, TalentInfoUpdateRequest
+from app.server.models.users import UserReportRequest
 from app.server.services import talent_onboarding
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
@@ -93,5 +94,22 @@ async def set_checkpoint_to_complete(_token=Depends(JWTAuthUser([enums.Role.TALE
     """
     user_id = _token['user_id']
     data = await talent_onboarding.set_checkpoint_to_complete(user_id)
+
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/user/report', summary='Report a user')
+async def report_user(params: UserReportRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Report a user.
+
+    Args:
+        params (UserReportRequest): The user ID and reason for reporting.
+        _token: The JWT token for authentication. (default = Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT])))
+
+    Returns:
+        dict[str, Any]: A dictionary containing the data and status of the operation.
+    """
+    data = await talent_onboarding.report_user(_token, params)
 
     return {'data': data, 'status': 'SUCCESS'}

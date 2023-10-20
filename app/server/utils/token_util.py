@@ -148,6 +148,12 @@ class JWTAuthUser:
         if not existing_user:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
 
+        if existing_user['account_status'] == AccountStatus.INACTIVE:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
+
+        if existing_user['account_status'] == AccountStatus.RESTRICTED:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_RESTRICTED)
+
         # Check if the user's account is active
         if existing_user['account_status'] != AccountStatus.ACTIVE:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
