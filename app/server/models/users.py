@@ -5,7 +5,7 @@ from pydantic import constr, validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
-from app.server.static.enums import AccountStatus, Checkpoint, OAuthType, Role, UserReportReason
+from app.server.static.enums import AccountStatus, Checkpoint, OAuthType, Role
 
 
 class EmailCreateRequest(BaseModel):
@@ -84,14 +84,20 @@ class ResetPasswordRequest(BaseModel):
     new_password: str
 
 
+class ReportedByUser(BaseModel):
+    user_id: str
+    user_type: Role
+
+
 class UserReportRequest(BaseModel):
     user_id: constr(min_length=24, max_length=24)
-    description: str
-    reason: list[UserReportReason]
+    description: constr(min_length=5, max_length=500)
+    # reason: list[UserReportReason]
 
 
 class UserReportDB(BaseModel):
-    reported_by: str
+    reported_by: ReportedByUser
     user_id: str
     description: str
-    reason: list[UserReportReason]
+    # reason: list[UserReportReason]
+    user_type: Role
