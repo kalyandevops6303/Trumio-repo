@@ -60,7 +60,7 @@ async def create_user(token: dict[str, Any]) -> dict[str, Any]:
     return await comet_chat_client.create_user(CometChatUserCreateRequest(**comet_user))
 
 
-async def update_user(user_details: dict[str, Any]) -> dict[str, Any]:
+async def update_user(user_details: dict[str, Any], token: dict[str, Any]) -> dict[str, Any]:
     """
     Update the user details in the CometChat user database.
 
@@ -76,9 +76,9 @@ async def update_user(user_details: dict[str, Any]) -> dict[str, Any]:
 
     # Set the image URI to None if it is not provided
     image_uri = user_details['image_uri'] or None
-
+    metadata = await get_metadata(user_details, token)
     # Create a dictionary representing the user in CometChat format
-    comet_user = {'name': f'{first_name} {last_name}', 'avatar': image_uri}
+    comet_user = {'name': f'{first_name} {last_name}', 'avatar': image_uri, 'metadata': metadata}
 
     # Update the user in the CometChat user database
     return await comet_chat_client.update_user(user_id, CometChatUserUpdateRequest(**comet_user))
@@ -114,3 +114,54 @@ async def create_group(project_id: str) -> dict[str, Any]:
 
     # Create the group using Comet Chat API
     return await comet_chat_client.create_group(GroupCreateRequest(**group_details))
+
+
+async def get_metadata(user_details: dict[str, Any], token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Retrieve metadata based on user details and token.
+
+    Args:
+        user_details: A dictionary containing user details.
+        token: A dictionary containing the user token.
+
+    Returns:
+        A dictionary containing the metadata.
+    """
+    # Extract user_id and user_type from the token
+    user_id = token['user_id']
+    user_type = token['user_type']
+
+    # Retrieve user and user_availability based on user_id
+    user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
+    user_availability = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
+
+    # Initialize metadata dictionary
+    metadata: dict[str, Any] = {}
+
+    if user_type == enums.Role.TALENT:
+        # Retrieve 'about' from user_details, default to an empty string if not available
+        metadata['about'] = user_details.get('tagline') or ''
+
+        # Retrieve talent_role_filter from user_details, default to an empty string if not available
+        talent_role_filter = user_details.get('role') or ''
+
+        # Retrieve talent_role based on talent_role_filter
+        talent_role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': talent_role_filter})
+
+        # Retrieve 'name' from talent_role, default to an empty string if not available
+        metadata['role'] = talent_role.get('name') or ''
+    else:
+        # Retrieve 'about' from user_details, default to an empty string if not available
+        metadata['about'] = user_details.get('company_tagline') or ''
+
+        # Retrieve 'title' from user_details, default to an empty string if not available
+        metadata['role'] = user_details.get('title') or ''
+
+    # Populate '@private' with 'email' and 'contactNumber' from user
+    metadata['@private'] = {'email': user.get('email') or '', 'contactNumber': f'{user.get("country_code")}-{user.get("phone")}'}
+
+    if user_availability:
+        # Retrieve 'weekdays_avl' and 'weekends_avl' from user_availability if available
+        metadata['availability'] = {'weekdays_avl': user_availability.get('weekdays_avl'), 'weekends_avl': user_availability.get('weekends_avl')}
+
+    return metadata

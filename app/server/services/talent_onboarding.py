@@ -88,7 +88,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     Raises:
         HTTPException: If the talent does not exist or if the availability data is invalid.
     """
-
+    # pylint: disable=too-many-boolean-expressions
     # Extract relevant data from the request parameters
     input_data = params.dict(exclude_none=True)
     user_id = token['user_id']
@@ -130,8 +130,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
                 await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
 
     # Update the talent in the external chat service, if necessary
-    if params.first_name or params.last_name or params.image_uri:
-        await comet_chat_service.update_user(updated_talent)
+    if params.first_name or params.last_name or params.image_uri or params.availability or params.role or params.tagline:
+        await comet_chat_service.update_user(updated_talent, token)
 
     # Return success message
     return {'message': 'Talent Updated Successfully'}
