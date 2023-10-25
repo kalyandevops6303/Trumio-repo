@@ -14,7 +14,7 @@ import app.server.database.core_data as core_service
 from app.server.models import invitations as invitation_models
 from app.server.models import team_info as team_models
 from app.server.models.fcm import NotificationDB
-from app.server.services import talent_onboarding, users
+from app.server.services import education_institutes, talent_onboarding, users
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import Entity, InvitationStatus, InvitationType, NotificationPriority, TeamMemberStatusChange, UserStatus
@@ -620,12 +620,12 @@ async def get_matching_aggregate_for_team(team_id: str) -> list[dict[str, Any]]:
     """
     educational_institutes, team_member_ids = [], []
     all_members = await core_service.read_many(Collections.TEAM_MEMBERS, {'team_id': team_id, 'is_deleted': False})
-
     for member in all_members:
         team_member_ids.append(member['user_id'])
         talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': member['user_id']})
         education = talent_info.get('educational_institute', [])
         educational_institutes.extend(item.get('institution', '') for item in education)
+    educational_institutes = await education_institutes.remove_other_education_institute(educational_institutes)
     (skills, tools) = await get_team_skills_and_tools(team_id)
     total_proficiency = len(skills) + len(tools)
     aggregate_query: list[dict[str, Any]] = [

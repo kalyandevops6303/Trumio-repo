@@ -20,7 +20,7 @@ def get_secret(secret_name, default_value=None):
             return client.get_secret(secret_name).value
         except Exception:  # pylint: disable=broad-except
             # handle specific exceptions as necessary
-            logger.error(f'Error getting secret {secret_name}')
+            logger.error(f'Error getting secret: {secret_name}')
     return os.environ.get(secret_name, default_value)
 
 
@@ -69,11 +69,12 @@ FIREBASE_AUTH_PROVIDER_X509_CERT_URL = get_secret('FirebaseAuthProviderX509CertU
 FIREBASE_CLIENT_X509_CERT_URL = get_secret('FirebaseClientX509CertUrl', '')
 FIREBASE_UNIVERSE_DOMAIN = get_secret('FirebaseUniverseDomain', 'googleapis.com')
 
-# Stripe
-STRIPE_API_KEY = get_secret('StripeApiKey', '')
-STRIPE_ENDPOINT_SECRET = get_secret('StripeEndpointSecret', '')
-
 # Cometchat
 COMET_CHAT_APPID = get_secret('CometAppId', '')
 COMET_CHAT_REGION = get_secret('CometChatRegion', '')
 COMET_CHAT_API_KEY = get_secret('CometChatApiKey', '')
+
+# Stripe
+STRIPE_API_KEY = get_secret('StripeApiKey', '')
+STRIPE_MAIN_ENDPOINT_SECRET = get_secret('StripeMainEndpointSecret', '')
+STRIPE_CONNECT_ENDPOINT_SECRET = get_secret('StripeConnectEndpointSecret', '')

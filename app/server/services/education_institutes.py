@@ -259,3 +259,32 @@ async def delete_education(education_id: str):
     await core_service.delete_one(Collections.EDUCATION, data_filter={'_id': education_id})
 
     return {'message': 'Education deleted successfully!'}
+
+
+async def remove_other_education_institute(institute_ids: list[str]) -> list[str]:
+    """
+    Removes the 'Other' education institute from the list of institute IDs.
+
+    Args:
+        institute_ids (list[str]): A list of institute IDs.
+
+    Returns:
+        list[str]: A list of institute IDs with the 'Other' education institute removed.
+    """
+    # Find the 'Other' education institute
+    other_institute = await core_service.read_one(Collections.EDUCATION_INSTITUTES, data_filter={'name': 'Other'})
+
+    # Convert the list of institute IDs to a set to remove duplicates
+    set_of_institutes = set(institute_ids)
+
+    # Convert the set back to a list
+    institute_ids = list(set_of_institutes)
+
+    # If the 'Other' education institute is found
+    if other_institute:
+        other_institute_id = other_institute['_id']
+
+        # If the 'Other' institute ID is in the list of institute IDs, remove it
+        if other_institute_id in institute_ids:
+            institute_ids.remove(other_institute_id)
+    return institute_ids

@@ -107,6 +107,6 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token: 
             if change_availability:
                 await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
 
-    if params.first_name or params.last_name or params.image_uri:
-        await comet_chat_service.update_user(updated_client)
+    if params.first_name or params.last_name or params.image_uri or params.company_tagline or params.title:
+        await comet_chat_service.update_user(updated_client, token)
     return {'message': 'Client profile details updated successfully'}

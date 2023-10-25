@@ -1,6 +1,4 @@
-BASE_DIR = 'data/'
-AUTH_URL = 'https://accounts.google.com/o/oauth2/auth'
-TOKEN_URL = 'https://oauth2.googleapis.com/token'
+LOGGER_SERVICE_NAME = 'user-service'  # This name identifies the logs from this service in a microservice architecture, where logs from different services are centrally collected.
 
 COUNTRIES_DATA_FIELDS = {'name': 1, 'dial_code': 1, 'code': 1, 'latitude': 1, 'longitude': 1, '_id': 1}
 
