@@ -167,3 +167,9 @@ async def get_metadata(user_details: dict[str, Any], token: dict[str, Any]) -> d
         metadata['availability'] = {'weekdays_avl': user_availability.get('weekdays_avl'), 'weekends_avl': user_availability.get('weekends_avl')}
 
     return metadata
+
+
+async def get_user(user_id: str) -> dict[str, Any]:
+
+    response = await comet_chat_client.get_user(user_id)
+    return {} if response.get('error') else response

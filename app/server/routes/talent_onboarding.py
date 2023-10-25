@@ -3,7 +3,6 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from app.server.models.talent_info import TalentInfoCreateRequest, TalentInfoUpdateRequest
-from app.server.models.users import UserReportRequest
 from app.server.services import talent_onboarding
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
@@ -41,75 +40,75 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, _token=
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/user/details', summary='Get user details')
-async def get_user_details(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
-    """
-    Get user details.
+# @router.get('/user/details', summary='Get user details')
+# async def get_user_details(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+#     """
+#     Get user details.
 
-    This function retrieves the details of a user. It requires the user's token for authentication.
+#     This function retrieves the details of a user. It requires the user's token for authentication.
 
-    Args:
-    - `_token` (Depends): The user's token for authentication. Defaults to `JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT])`.
+#     Args:
+#     - `_token` (Depends): The user's token for authentication. Defaults to `JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT])`.
 
-    Returns:
-    - dict[str, Any]: A dictionary containing the user's details and the status of the operation.
-    """
-    user_id = _token['user_id']
-    user_type = _token['user_type']
+#     Returns:
+#     - dict[str, Any]: A dictionary containing the user's details and the status of the operation.
+#     """
+#     user_id = _token['user_id']
+#     user_type = _token['user_type']
 
-    data = await talent_onboarding.get_user_details(user_id, user_type)
+#     data = await talent_onboarding.get_user_details(user_id, user_type)
 
-    return {'data': data, 'status': 'SUCCESS'}
-
-
-@router.get('/user/profile-percentage', summary='Get user profile percentage')
-async def get_user_profile_percentage(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
-    """
-    Get user profile percentage.
-
-    Args:
-        _token (Depends): The JWT token containing user information. Defaults to JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]).
-
-    Returns:
-        dict[str, Any]: A dictionary containing the user profile percentage data and status.
-    """
-    user_id = _token['user_id']
-    user_type = _token['user_type']
-
-    data = await talent_onboarding.get_user_profile_percentage(user_id, user_type)
-
-    return {'data': data, 'status': 'SUCCESS'}
+#     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/user/checkpoint/complete', summary='Set user checkpoint to complete')
-async def set_checkpoint_to_complete(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
-    """
-    Set user checkpoint to complete.
+# @router.get('/user/profile-percentage', summary='Get user profile percentage')
+# async def get_user_profile_percentage(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+#     """
+#     Get user profile percentage.
 
-    Args:
-        _token: The JWT token for authentication. (default = Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT])))
+#     Args:
+#         _token (Depends): The JWT token containing user information. Defaults to JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]).
 
-    Returns:
-        dict[str, Any]: A dictionary containing the data and status of the operation.
-    """
-    user_id = _token['user_id']
-    data = await talent_onboarding.set_checkpoint_to_complete(user_id)
+#     Returns:
+#         dict[str, Any]: A dictionary containing the user profile percentage data and status.
+#     """
+#     user_id = _token['user_id']
+#     user_type = _token['user_type']
 
-    return {'data': data, 'status': 'SUCCESS'}
+#     data = await talent_onboarding.get_user_profile_percentage(user_id, user_type)
+
+#     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/user/report', summary='Report a user')
-async def report_user(params: UserReportRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
-    """
-    Report a user.
+# @router.post('/user/checkpoint/complete', summary='Set user checkpoint to complete')
+# async def set_checkpoint_to_complete(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+#     """
+#     Set user checkpoint to complete.
 
-    Args:
-        params (UserReportRequest): The user ID and reason for reporting.
-        _token: The JWT token for authentication. (default = Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT])))
+#     Args:
+#         _token: The JWT token for authentication. (default = Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT])))
 
-    Returns:
-        dict[str, Any]: A dictionary containing the data and status of the operation.
-    """
-    data = await talent_onboarding.report_user(_token, params)
+#     Returns:
+#         dict[str, Any]: A dictionary containing the data and status of the operation.
+#     """
+#     user_id = _token['user_id']
+#     data = await talent_onboarding.set_checkpoint_to_complete(user_id)
 
-    return {'data': data, 'status': 'SUCCESS'}
+#     return {'data': data, 'status': 'SUCCESS'}
+
+
+# @router.post('/user/report', summary='Report a user')
+# async def report_user(params: UserReportRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+#     """
+#     Report a user.
+
+#     Args:
+#         params (UserReportRequest): The user ID and reason for reporting.
+#         _token: The JWT token for authentication. (default = Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT])))
+
+#     Returns:
+#         dict[str, Any]: A dictionary containing the data and status of the operation.
+#     """
+#     data = await talent_onboarding.report_user(_token, params)
+
+#     return {'data': data, 'status': 'SUCCESS'}

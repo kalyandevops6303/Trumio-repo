@@ -41,6 +41,7 @@ from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUT
 from app.server.routes.team import router as TEAM_ROUTER
 from app.server.routes.team_member import router as TEAM_MEMBER_ROUTER
 from app.server.routes.timezone import router as TIMEZONE_ROUTER
+from app.server.routes.user import router as USER_ROUTER
 from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
 
@@ -63,6 +64,7 @@ app.include_router(SIGN_IN_ROUTER, tags=['Sign In Flow'], prefix='/api/v1')
 app.include_router(SOCIAL_AUTH_ROUTER, tags=['Social Sign Up / Sign In Flow'], prefix='/api/v1')
 app.include_router(FORGOT_PASSWORD_ROUTER, tags=['Forgot Password Flow'], prefix='/api/v1')
 app.include_router(FILE_UPLOAD_ROUTER, tags=['File Upload'], prefix='/api/v1')
+app.include_router(USER_ROUTER, tags=['User'], prefix='/api/v1')
 app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding Flow'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding Flow'], prefix='/api/v1')
 app.include_router(TEAM_ROUTER, tags=['Team'], prefix='/api/v1')
