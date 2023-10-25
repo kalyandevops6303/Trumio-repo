@@ -126,9 +126,6 @@ async def openapi(_username: str = Depends(authorize_docs)):
 async def startup_event():
     logger.debug(f'App startup: {str(date_utils.get_current_date_time())}')
     await mongo_utils.create_indexes()
-    # Count the number of APIs
-    num_apis = len(app.routes)
-    print(f'**********************************************\nThere are {num_apis} APIs in this application.\n**********************************************')
 
 
 @app.on_event('shutdown')
