@@ -259,3 +259,11 @@ async def delete_education(education_id: str):
     await core_service.delete_one(Collections.EDUCATION, data_filter={'_id': education_id})
 
     return {'message': 'Education deleted successfully!'}
+
+
+async def remove_other_education_institute(institute_ids: list[str]):
+    other_institute = await core_service.read_one(Collections.EDUCATION_INSTITUTES, data_filter={'name': 'Other'})
+    if other_institute:
+        other_institute_id = other_institute['_id']
+        if other_institute_id in institute_ids:
+            institute_ids.remove(other_institute_id)
