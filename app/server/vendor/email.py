@@ -5,11 +5,11 @@ from typing import Any, Optional, Union
 from urllib.parse import urlparse
 
 import requests
-from pydantic import EmailStr
 from sendgrid.helpers.mail import Attachment, Content, Disposition, FileContent, FileName, FileType, Mail
 
 from app.server.config import config
 from app.server.logger.custom_logger import logger
+from app.server.models.custom_types import EmailStr
 from app.server.vendor.client import email_client
 
 

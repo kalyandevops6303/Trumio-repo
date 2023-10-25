@@ -1,7 +1,8 @@
 from typing import Optional
 
-from pydantic import EmailStr, constr
+from pydantic import constr
 
+from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.static import enums
 
