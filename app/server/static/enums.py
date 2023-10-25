@@ -20,6 +20,8 @@ class Role(str, Enum):
 class AccountStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     INACTIVE = 'INACTIVE'
+    REPORTED = 'REPORTED'
+    RESTRICTED = 'RESTRICTED'
 
 
 class Gender(str, Enum):
@@ -185,3 +187,17 @@ class ReferralStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     EXPIRED = 'EXPIRED'
     INACTIVE = 'INACTIVE'
+
+
+class FavoriteTypes(str, Enum):
+    TALENT = 'TALENT'
+    CLIENT = 'CLIENT'
+    TEAM = 'TEAM'
+    PROJECT = 'PROJECT'
+
+
+class UserReportReason(str, Enum):
+    SPAM = 'SPAM'
+    ABUSE = 'ABUSE'
+    INAPPROPRIATE_BEHAVIOUR = 'INAPPROPRIATE_BEHAVIOUR'
+    OTHER = 'OTHER'

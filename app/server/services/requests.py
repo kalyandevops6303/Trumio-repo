@@ -5,7 +5,6 @@ import asyncio
 from datetime import timedelta
 from typing import Any, Optional
 
-import jwt
 from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
@@ -143,16 +142,16 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
             new_request = await core_service.create_one(Collections.REQUESTS, request)
             # Email and notification is only sent when the record is created.
             if new_request:
+                token_payload = {'request_id': new_request['_id'], 'user_status': new_request['user_status'], 'head_message': new_request['head_message']}
                 custom_payload: dict[str, Any] = {
-                    'request_id': new_request['_id'],
                     'request_status': new_request['request_status'],
                     'request_type': new_request['request_type'],
-                    'user_status': new_request['user_status'],
-                    'head_message': new_request['head_message'],
                     'request_from': new_request['request_from'],
                     'request_to': new_request['request_to'],
                     'request_for': new_request['request_for'],
                     'switch_team_id': new_request['request_to']['team_id'],
+                    'team_id': new_request['request_to']['team_id'],
+                    **token_payload,
                 }
                 if new_request['user_status'] == enums.UserStatus.REGISTERED.value:
                     new_user = await core_service.read_one(Collections.USERS, data_filter={'_id': new_request['request_to']['user_id'], 'is_deleted': False})
@@ -162,7 +161,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                 elif request['user_status'] == enums.UserStatus.UNREGISTERED.value:
                     request_email = request['request_to']['email_id']
 
-                jwt_token, _expires_at = token_util.create_jwt_token(payload=custom_payload, expires_delta=timedelta(days=1))
+                jwt_token, _expires_at = token_util.create_jwt_token(payload=token_payload, expires_delta=timedelta(days=30))
                 request_link = f'{request["redirect_url"]}?data={jwt_token}'
                 template_body = await template_util.get_template(
                     'app/server/templates/requests.html', message=params.message, head_message=request['head_message'], body_message=request['body_message'], request_link=request_link
@@ -323,6 +322,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                     'request_to': updated_request['request_to'],
                     'request_for': updated_request['request_for'],
                     'switch_team_id': updated_request['request_to']['team_id'],
+                    'team_id': updated_request['request_to']['team_id'],
                 }
                 asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
                 asyncio.create_task(
@@ -413,6 +413,7 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
             'request_to': updated_request['request_to'],
             'request_for': updated_request['request_for'],
             'switch_team_id': updated_request['request_to']['team_id'],
+            'team_id': updated_request['request_to']['team_id'],
         }
         asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
         asyncio.create_task(
@@ -439,10 +440,8 @@ async def validate_request_token(request_token: str):
 
     try:
         decoded_data = token_util.verify_jwt_token(request_token)
-    except jwt.ExpiredSignatureError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_EXPIRED) from exc
-    except jwt.InvalidTokenError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID) from exc
+    except:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EXPIRED)
 
     return decoded_data
 
@@ -550,6 +549,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
     data['message'] = existing_request['message']
     data['request_status'] = existing_request['request_status']
     data['created_at'] = existing_request['created_at']
+    data['request_id'] = request_id
 
     return data
 

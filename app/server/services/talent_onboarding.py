@@ -3,39 +3,51 @@ from typing import Any, Optional
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
+import app.server.services.comet_chat as comet_chat_service
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
-from app.server.models.users import UserUpdateDB
+from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import validators_helper
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
-from app.server.vendor.cometchat.utils import create_user as create_chat_user
-from app.server.vendor.cometchat.utils import update_user as update_chat_user
 
 
-async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str, Any]) -> dict[str, Any]:
+async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str, Any]) -> dict[str, Any]:
     """
-    Creates a talent account details for a user.
+    Create a talent account with the given parameters and authentication token.
 
     Args:
-        params: An instance of TalentInfoCreateRequest containing the talent account creation parameters.
-        token: A dictionary containing the user's token information.
+        params (TalentInfoCreateRequest): The parameters for creating the talent account.
+        token (dict[str, Any]): The authentication token.
 
     Returns:
-        A dictionary containing the success message.
-
-    Raises:
-        HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
+        dict[str, Any]: A dictionary containing the success message and the Comet Chat token,
+                        if the talent account was created successfully. Otherwise, a dictionary
+                        containing the success message without the Comet Chat token.
     """
+    # Get the user_id from the token
     user_id = token['user_id']
+
+    # Convert the params object to a dictionary, excluding None values
     input_data = params.dict(exclude_none=True)
+
+    # Check if talent info already exists for the user
     talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+
+    # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
     user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
+
+    # Flag to determine if talent info is being updated or created
     is_update = False
+
+    # If image_uri is provided, verify the blob and generate a download URL
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
         input_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
+
+    # If talent info already exists, create a TalentInfoUpdateDB object
+    # Otherwise, create a TalentInfoCreateDB object and set is_update to True
     if talent:
         talent_to_create = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
     else:
@@ -43,44 +55,58 @@ async def create_talent_account(params: TalentInfoCreateRequest, token=dict[str,
         talent_to_create = TalentInfoCreateDB(**input_data).dict()
         is_update = True
 
+    # Start a transaction and update talent info in the database
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_to_create}, upsert=True, session=session)
             if is_update:
                 await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
-    chat_response = await create_chat_user(token)
+
+    # Create a user in Comet Chat and get the auth token
+    chat_response = await comet_chat_service.create_user(token)
+
+    # If no error in creating user, return success message with Comet Chat token
     if not chat_response.get('error'):
         comet_chat_token = chat_response['data']['authToken']
         return {'message': 'Talent account created successfully', 'comet_chat_token': comet_chat_token}
+
+    # If error in creating user, return success message without Comet Chat token
     return {'message': 'Talent account created successfully'}
 
 
-async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=dict[str, Any]) -> dict[str, Any]:
+async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
     """
-    Updates a talent profile details.
+    Update the talent profile details.
 
     Args:
-        params: An instance of TalentInfoCreateRequest containing the talent account update parameters.
-        token: A dictionary containing the user's token information.
+        params (TalentInfoUpdateRequest): The request parameters.
+        token (dict): The user token.
 
     Returns:
-        A dictionary containing the success message.
+        dict: A dictionary with a success message.
 
     Raises:
-        HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
+        HTTPException: If the talent does not exist or if the availability data is invalid.
     """
+    # pylint: disable=too-many-boolean-expressions
+    # Extract relevant data from the request parameters
     input_data = params.dict(exclude_none=True)
     user_id = token['user_id']
 
+    # Check if talent profile exists
     talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
     if not talent_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
 
-    # await check_all_ids(params)
+    # Validate the model metadata
     await validators_helper.validate_model_metadata(params_dict=input_data)
+
+    # Process the image URI, if present
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
         input_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
+
+    # Process the availability data, if present
     change_availability = False
     if params.availability:
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
@@ -89,24 +115,25 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token=d
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
         if availability_exists:
             availability_data = UsersAvailabilityUpdateDB(**input_data['availability']).dict(exclude_none=True)
-            avail = (False, availability_data)  # False means create is false i.e. we need to update on the database
         else:
             availability_data = UsersAvailabilityCreateDB(user_id=user_id, **input_data['availability']).dict(exclude_none=True)
-            avail = (True, availability_data)  # True means create is true i.e. we need to create on the database
         del input_data['availability']
+
+    # Prepare the talent update data
     talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
 
+    # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            talent_update = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
+            updated_talent = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
             if change_availability:
-                (crate_availibility, availability_data) = avail
-                if crate_availibility:
-                    await core_service.create_one(Collections.USER_AVAILABILITY, availability_data, session=session)
-                else:
-                    await core_service.update_one(Collections.USER_AVAILABILITY, availability_exists['_id'], update={'$set': availability_data}, session=session)
-    if params.first_name or params.last_name or params.image_uri:
-        await update_chat_user(talent_update)
+                await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
+
+    # Update the talent in the external chat service, if necessary
+    if params.first_name or params.last_name or params.image_uri or params.availability or params.role or params.tagline:
+        await comet_chat_service.update_user(updated_talent, token)
+
+    # Return success message
     return {'message': 'Talent Updated Successfully'}
 
 
@@ -220,6 +247,45 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     return {'profile_completed': percentage, 'values_missing': empty_keys}
 
 
+async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[str, Any]:
+    """
+    Report a user and update their account status to 'REPORTED'.
+
+    Args:
+        token (dict[str, Any]): The user's access token.
+        params (UserReportRequest): The report parameters.
+
+    Returns:
+        dict[str, Any]: A dictionary with a success message.
+    """
+    # Get the ID of the user reporting the other user
+    reporter_id = token['user_id']
+
+    # Check if the user has already been reported by the same reporter
+    reported_already = await core_service.read_one(Collections.REPORTED_USERS, data_filter={'user_id': params.user_id, 'reported_by': {'user_id': reporter_id, 'user_type': token['user_type']}})
+    if reported_already:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_REPORTED_ALREADY)
+
+    # Get user details of the reported user
+    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': params.user_id})
+
+    # Create a dictionary from the report parameters and add reporter and user type information
+    params_dict = params.dict()
+    params_dict['reported_by'] = {'user_id': reporter_id, 'user_type': token['user_type']}
+    params_dict['user_type'] = user_details['user_type']
+
+    # Create a UserReportDB object from the parameters dictionary
+    reported_user = UserReportDB(**params_dict)
+
+    # Update the account status of the reported user to 'REPORTED' and create a new reported user entry
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            await core_service.update_one(Collections.USERS, data_filter={'_id': params.user_id}, update={'$set': {'account_status': enums.AccountStatus.REPORTED}}, session=session)
+            await core_service.create_one(Collections.REPORTED_USERS, data=reported_user.dict(), session=session)
+
+    return {'message': 'User Reported Successfully'}
+
+
 # Helper functions:
 
 
@@ -253,10 +319,26 @@ def count_empty_fields(dictionary: dict[str, Any]) -> tuple[int, list[str]]:
     return total_fields, empty_fields
 
 
-async def get_talent(talent_id: str, validate_only=False) -> Optional[dict[str, Any]]:
+async def get_talent(talent_id: str, validate_only: bool = False) -> Optional[dict[str, Any]]:
+    """
+    Retrieves talent information from the database.
+
+    Args:
+        talent_id (str): The ID of the talent to retrieve.
+        validate_only (bool, optional): Flag indicating whether to only validate the talent exists without returning it. Defaults to False.
+
+    Returns:
+        Optional[dict[str, Any]]: The talent information if found, None if validate_only is True.
+
+    Raises:
+        HTTPException: If the talent with the given ID is not found.
+    """
+    # Retrieve the talent from the database
     talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': talent_id})
+
+    # Check if talent exists
     if not talent:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
-    if validate_only:
-        return None
-    return talent
+
+    # Return the talent information if validate_only is False
+    return None if validate_only else talent

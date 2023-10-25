@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
+import app.server.services.comet_chat as comet_chat_service
 from app.server.models.client_info import ClientInfoCreateDB, ClientInfoCreateRequest, ClientInfoUpdateDB, ClientInfoUpdateRequest
 from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
@@ -10,11 +11,9 @@ from app.server.services import validators_helper
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
-from app.server.vendor.cometchat.utils import create_user as create_chat_user
-from app.server.vendor.cometchat.utils import update_user as update_chat_user
 
 
-async def create_client_account(params: ClientInfoCreateRequest, token=dict[str, Any]) -> dict[str, Any]:
+async def create_client_account(params: ClientInfoCreateRequest, token: dict[str, Any]) -> dict[str, Any]:
     """
     Creates a client account details for a user.
 
@@ -48,14 +47,14 @@ async def create_client_account(params: ClientInfoCreateRequest, token=dict[str,
             client_to_create = await core_service.update_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id}, update={'$set': client_to_create}, upsert=True, session=session)
             if is_update:
                 await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
-    chat_response = await create_chat_user(token)
+    chat_response = await comet_chat_service.create_user(token)
     if not chat_response.get('error'):
         comet_chat_token = chat_response['data']['authToken']
         return {'message': 'Talent account created successfully', 'comet_chat_token': comet_chat_token}
     return {'message': 'Client account created successfully'}
 
 
-async def update_client_profile_details(params: ClientInfoUpdateRequest, token=dict[str, Any]) -> dict[str, Any]:
+async def update_client_profile_details(params: ClientInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
     """
     Updates a client profile details.
 
@@ -104,10 +103,10 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token=d
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            await core_service.update_one(Collections.CLIENT_INFO, client_exists['_id'], update={'$set': client_update}, session=session)
+            updated_client = await core_service.update_one(Collections.CLIENT_INFO, client_exists['_id'], update={'$set': client_update}, session=session)
             if change_availability:
                 await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
 
-    if params.first_name or params.last_name or params.image_uri:
-        await update_chat_user(client_update)
+    if params.first_name or params.last_name or params.image_uri or params.company_tagline or params.title:
+        await comet_chat_service.update_user(updated_client, token)
     return {'message': 'Client profile details updated successfully'}
