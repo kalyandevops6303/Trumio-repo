@@ -625,7 +625,7 @@ async def get_matching_aggregate_for_team(team_id: str) -> list[dict[str, Any]]:
         talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': member['user_id']})
         education = talent_info.get('educational_institute', [])
         educational_institutes.extend(item.get('institution', '') for item in education)
-    await education_institutes.remove_other_education_institute(educational_institutes)
+    educational_institutes = await education_institutes.remove_other_education_institute(educational_institutes)
     (skills, tools) = await get_team_skills_and_tools(team_id)
     total_proficiency = len(skills) + len(tools)
     aggregate_query: list[dict[str, Any]] = [

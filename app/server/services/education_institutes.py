@@ -261,15 +261,15 @@ async def delete_education(education_id: str):
     return {'message': 'Education deleted successfully!'}
 
 
-async def remove_other_education_institute(institute_ids: list[str]):
+async def remove_other_education_institute(institute_ids: list[str]) -> list[str]:
     """
-    Remove the 'Other' education institute from the given list of institute IDs.
+    Removes the 'Other' education institute from the list of institute IDs.
 
     Args:
-        institute_ids (list[str]): List of institute IDs
+        institute_ids (list[str]): A list of institute IDs.
 
     Returns:
-        None
+        list[str]: A list of institute IDs with the 'Other' education institute removed.
     """
     # Find the 'Other' education institute
     other_institute = await core_service.read_one(Collections.EDUCATION_INSTITUTES, data_filter={'name': 'Other'})
@@ -287,3 +287,4 @@ async def remove_other_education_institute(institute_ids: list[str]):
         # If the 'Other' institute ID is in the list of institute IDs, remove it
         if other_institute_id in institute_ids:
             institute_ids.remove(other_institute_id)
+    return institute_ids
