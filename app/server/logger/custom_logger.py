@@ -5,6 +5,7 @@ from loguru import logger
 
 from app.server.static import constants
 
+# Get the uvicorn logger and remove its handlers
 logging.getLogger('uvicorn').handlers.clear()
 
 FORMAT = '{level} | {time} | {message}'

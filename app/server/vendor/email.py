@@ -12,6 +12,8 @@ from app.server.logger.custom_logger import logger
 from app.server.models.custom_types import EmailStr
 from app.server.vendor.client import email_client
 
+email_logger = logger.bind(vendor='Twilio-EMAIL')
+
 
 async def process_file(attachment: Union[str, bytes]) -> tuple[str, Optional[str], Optional[str]]:
     """
@@ -112,5 +114,5 @@ async def send_email(recipients: list[EmailStr], subject: str, body: str, attach
         email_client.send(message)
         return {'message': 'Successfully sent email'}
     except Exception as error:  # pylint: disable=broad-exception-caught
-        logger.exception(f'twilio-email: {error}')
+        email_logger.exception(error)
         return {'message': 'Failed to send email'}
