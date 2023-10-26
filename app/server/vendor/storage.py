@@ -2,11 +2,14 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from azure.storage.blob import BlobClient, BlobSasPermissions, ContentSettings, generate_blob_sas
-from fastapi import HTTPException, UploadFile
+from fastapi import HTTPException, UploadFile, status
 
 from app.server.config import config
+from app.server.logger.custom_logger import logger
 from app.server.utils import file_utils
 from app.server.vendor.client import blob_service_client
+
+storage_logger = logger.bind(vendor='Azure-Blob-Storage')
 
 
 def is_url(key: str) -> bool:
@@ -39,14 +42,18 @@ async def _blob_sas(container_name: str, blob_name: str, expires_delta: timedelt
     # Set the desired permissions and expiry time for the SAS token
     sas_permissions = BlobSasPermissions(kwargs)  # Adjust permissions as needed
     sas_expiry = datetime.now(timezone.utc) + expires_delta
-    return generate_blob_sas(
-        account_name=blob_service_client.account_name,
-        container_name=container_name,
-        blob_name=blob_name,
-        account_key=blob_service_client.credential.account_key,
-        permission=sas_permissions,
-        expiry=sas_expiry,
-    )
+    try:
+        return generate_blob_sas(
+            account_name=blob_service_client.account_name,
+            container_name=container_name,
+            blob_name=blob_name,
+            account_key=blob_service_client.credential.account_key,
+            permission=sas_permissions,
+            expiry=sas_expiry,
+        )
+    except Exception as error:
+        storage_logger.exception(error)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 
 async def get_presigned_download_url(file_key: str, is_private: bool = True, expires_delta: timedelta = timedelta(minutes=5)) -> str:
@@ -66,20 +73,23 @@ async def get_presigned_download_url(file_key: str, is_private: bool = True, exp
     """
     # Determine the container name based on whether the file is private or public
     container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+    try:
+        # If the file key is a URL, extract the blob name from it
+        if is_url(file_key):
+            file_key = BlobClient.from_blob_url(file_key).blob_name
 
-    # If the file key is a URL, extract the blob name from it
-    if is_url(file_key):
-        file_key = BlobClient.from_blob_url(file_key).blob_name
+        # Get the blob client for the specified container and file key
+        blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
+        if not is_private:
+            return blob_client.url
+        # Get the shared access signature (SAS) token with read permission and the specified expiry time
+        sas_token = await _blob_sas(container_name=container_name, blob_name=file_key, expires_delta=expires_delta, read=True)
 
-    # Get the blob client for the specified container and file key
-    blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
-    if not is_private:
-        return blob_client.url
-    # Get the shared access signature (SAS) token with read permission and the specified expiry time
-    sas_token = await _blob_sas(container_name=container_name, blob_name=file_key, expires_delta=expires_delta, read=True)
-
-    # Construct and return the pre-signed URL by appending the SAS token to the blob URL
-    return f'{blob_client.url}?{sas_token}'
+        # Construct and return the pre-signed URL by appending the SAS token to the blob URL
+        return f'{blob_client.url}?{sas_token}'
+    except Exception as error:
+        storage_logger.exception(error)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 
 async def generate_download_url(file_key: str, is_private: bool = True):
@@ -94,14 +104,17 @@ async def generate_download_url(file_key: str, is_private: bool = True):
         str: The generated URL for the file.
     """
     container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+    try:
+        # If the file key is a URL, extract the blob name from it
+        if is_url(file_key):
+            file_key = BlobClient.from_blob_url(file_key).blob_name
 
-    # If the file key is a URL, extract the blob name from it
-    if is_url(file_key):
-        file_key = BlobClient.from_blob_url(file_key).blob_name
-
-    # Get the blob client for the specified container and file key
-    blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
-    return blob_client.url
+        # Get the blob client for the specified container and file key
+        blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
+        return blob_client.url
+    except Exception as error:
+        storage_logger.exception(error)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 
 async def _upload_file_to_blob_storage(container_name: str, file_bytes: bytes, blob_name: str, content_type: str) -> str:
@@ -115,14 +128,18 @@ async def _upload_file_to_blob_storage(container_name: str, file_bytes: bytes, b
     Returns:
         str: The URL of the uploaded blob.
     """
-    # Get a reference to the container
-    container_client = blob_service_client.get_container_client(container_name)
+    try:
+        # Get a reference to the container
+        container_client = blob_service_client.get_container_client(container_name)
 
-    # Upload the file to the blob storage
-    upload_res = container_client.upload_blob(name=blob_name, data=file_bytes, content_settings=ContentSettings(content_type=content_type), overwrite=True)
+        # Upload the file to the blob storage
+        upload_res = container_client.upload_blob(name=blob_name, data=file_bytes, content_settings=ContentSettings(content_type=content_type), overwrite=True)
 
-    # Return the blob URL
-    return upload_res.url
+        # Return the blob URL
+        return upload_res.url
+    except Exception as error:
+        storage_logger.exception(error)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 
 async def upload_file(folder: str, file: UploadFile, is_private: bool = True) -> str:
@@ -139,12 +156,15 @@ async def upload_file(folder: str, file: UploadFile, is_private: bool = True) ->
     """
     # Determine the container name based on the value of the is_private flag
     container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+    try:
+        # Generate the file path using the folder and filename
+        file_path = file_utils.get_temp_file_path(folder=folder, filename=file.filename)
 
-    # Generate the file path using the folder and filename
-    file_path = file_utils.get_temp_file_path(folder=folder, filename=file.filename)
-
-    # Upload the file to blob storage and return the path of the uploaded file
-    return await _upload_file_to_blob_storage(container_name=container_name, file_bytes=file.file.read(), blob_name=file_path, content_type=file.content_type)
+        # Upload the file to blob storage and return the path of the uploaded file
+        return await _upload_file_to_blob_storage(container_name=container_name, file_bytes=file.file.read(), blob_name=file_path, content_type=file.content_type)
+    except Exception as error:
+        storage_logger.exception(error)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 
 async def generate_presigned_upload_url(file_key: str, is_private: bool = True, expires_delta: timedelta = timedelta(minutes=10)) -> str:
@@ -159,28 +179,32 @@ async def generate_presigned_upload_url(file_key: str, is_private: bool = True, 
     Returns:
         str: A URL with a time-limited SAS token for uploading the blob.
     """
-    # Set the desired expiry time for the SAS token
-    sas_permissions = BlobSasPermissions(write=True)  # Adjust permissions as needed
-    sas_expiry = datetime.now(timezone.utc) + expires_delta
+    try:
+        # Set the desired expiry time for the SAS token
+        sas_permissions = BlobSasPermissions(write=True)  # Adjust permissions as needed
+        sas_expiry = datetime.now(timezone.utc) + expires_delta
 
-    # Determine the container name based on the `is_private` flag
-    container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+        # Determine the container name based on the `is_private` flag
+        container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
 
-    # Get the blob client for the specified container and blob key
-    blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
+        # Get the blob client for the specified container and blob key
+        blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
 
-    # Generate the SAS token for the blob
-    sas_token = generate_blob_sas(
-        account_name=blob_service_client.account_name,
-        container_name=container_name,
-        blob_name=file_key,
-        account_key=blob_service_client.credential.account_key,
-        permission=sas_permissions,
-        expiry=sas_expiry,
-    )
+        # Generate the SAS token for the blob
+        sas_token = generate_blob_sas(
+            account_name=blob_service_client.account_name,
+            container_name=container_name,
+            blob_name=file_key,
+            account_key=blob_service_client.credential.account_key,
+            permission=sas_permissions,
+            expiry=sas_expiry,
+        )
 
-    # Return the pre-signed URL with the SAS token
-    return f'{blob_client.url}?{sas_token}'
+        # Return the pre-signed URL with the SAS token
+        return f'{blob_client.url}?{sas_token}'
+    except Exception as error:
+        storage_logger.exception(error)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 
 async def verify_blob(file_key: str, allowed_content_types: list[str] = None, is_private: bool = True):

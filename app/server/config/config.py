@@ -24,11 +24,13 @@ def get_secret(secret_name, default_value=None):
     return os.environ.get(secret_name, default_value)
 
 
+# Defaults
+PROXY_API_PREFIX = ''
+APP_TITLE = 'User Management Service'
+APP_VERSION = '1.0.0'
+
 # APP
 JWT_SECRET = get_secret('JwtSecret', os.urandom(32))
-PROXY_API_PREFIX = get_secret('ProxyApiPrefix', '')
-APP_TITLE = get_secret('AppTitle', 'User Management Service')
-APP_VERSION = get_secret('AppVersion', '1.0.0')
 
 # Swagger
 DOC_USERNAME = get_secret('DocUsername', 'admin')
