@@ -20,8 +20,8 @@ class CometChat:
             logger.error(response.get('error'))
         return response
 
-    async def delete_user(self, uid: str) -> dict[str, Any]:
-        response = await self._rest_client.delete(Endpoints.USER.value.format(uid=uid), headers=self._base_headers)
+    async def delete_user(self, uid: str, params: dict[str, Any] = None, body: dict[str, Any] = None) -> dict[str, Any]:
+        response = await self._rest_client.delete(Endpoints.USER.value.format(uid=uid), headers=self._base_headers, params=params, body=body)
         if response.get('error'):
             logger.error(response.get('error'))
         return response
@@ -45,8 +45,8 @@ class CometChat:
             logger.error(response.get('error'))
         return response
 
-    async def fetch_users(self) -> dict[str, Any]:
-        response = await self._rest_client.get(Endpoints.USERS, headers=self._base_headers)
+    async def fetch_users(self, params: dict[str, Any] = None) -> dict[str, Any]:
+        response = await self._rest_client.get(Endpoints.USERS, headers=self._base_headers, params=params)
         if response.get('error'):
             logger.error(response.get('error'))
         return response
@@ -54,6 +54,12 @@ class CometChat:
     async def create_group(self, group_data: GroupCreateRequest) -> dict[str, Any]:
         group_data = group_data.dict(exclude_none=True)
         response = await self._rest_client.post(Endpoints.GROUPS, params=group_data, headers=self._base_headers)
+        if response.get('error'):
+            logger.error(response.get('error'))
+        return response
+
+    async def fetch_groups(self, params: dict[str, Any] = None) -> dict[str, Any]:
+        response = await self._rest_client.get(Endpoints.GROUPS, headers=self._base_headers, params=params)
         if response.get('error'):
             logger.error(response.get('error'))
         return response
