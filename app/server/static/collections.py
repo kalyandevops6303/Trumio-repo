@@ -45,3 +45,5 @@ class Collections:
     REFERRAL_CONVERSIONS = 'referral_conversions'
     RESTRICTED_USERS = 'restricted_users'
     REPORTED_USERS = 'reported_users'
+    TAX_INFO = 'tax-info'
+    PAYMENT_ACCOUNTS = 'payment_accounts'
