@@ -215,30 +215,33 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     Returns:
         dict[str, Any]: A dictionary containing the user profile percentage.
     """
+    projection: dict[str, Any] = {
+        '_id': 0,
+        'user_id': 0,
+        'created_at': 0,
+        'updated_at': 0,
+        'is_deleted': 0,
+        'availability._id': 0,
+        'availability.user_id': 0,
+        'availability.created_at': 0,
+        'availability.updated_at': 0,
+        'availability.is_deleted': 0,
+        'projects_listed_count': 0,
+        'rating': 0,
+        'projects_worked_on_count': 0,
+    }
+    collection_name = Collections.TALENT_INFO if user_type == enums.Role.TALENT else Collections.CLIENT_INFO
+    if user_type == enums.Role.CLIENT:
+        projection['payment_account'] = 0
     aggregate_query: list[dict[str, Any]] = [
         {'$match': {'user_id': user_id}},
         {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'availability'}},
         {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
-        {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
-        {
-            '$project': {
-                '_id': 0,
-                'user_id': 0,
-                'created_at': 0,
-                'updated_at': 0,
-                'is_deleted': 0,
-                'availability._id': 0,
-                'availability.user_id': 0,
-                'availability.created_at': 0,
-                'availability.updated_at': 0,
-                'availability.is_deleted': 0,
-                'projects_listed_count': 0,
-                'rating': 0,
-                'projects_worked_on_count': 0,
-            }
-        },
+        {'$lookup': {'from': Collections.PAYMENT_ACCOUNTS, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'payment_account'}},
+        {'$unwind': {'path': '$payment_account', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}, 'payment_account': {'$ifNull': ['$payment_account', {}]}}},
+        {'$project': projection},
     ]
-    collection_name = Collections.TALENT_INFO if user_type == enums.Role.TALENT else Collections.CLIENT_INFO
     user_details = await core_service.query_read(collection_name, aggregate_query)
     user_details = user_details[0] if user_details else {}
     total_values, empty_keys = count_empty_fields(user_details)
@@ -312,7 +315,14 @@ def count_empty_fields(dictionary: dict[str, Any]) -> tuple[int, list[str]]:
         if key in ['current_residency', 'office_address'] and value['country'] == '':
             empty_fields.append(key)
             continue
-
+        if key == 'payment_account':
+            if value == {}:
+                empty_fields.append(key)
+            else:
+                payment_status = value.get('status')
+                if payment_status != 'ACTIVE':
+                    empty_fields.append(key)
+            continue
         if value == '' or value == [] or value is None or value == {} or value == 0:
             empty_fields.append(key)
 
