@@ -164,7 +164,7 @@ async def get_metadata(user_details: dict[str, Any], token: dict[str, Any]) -> d
     metadata['contactNumber'] = f'{user.get("country_code")}-{user.get("phone")}'
     if user_availability:
         # Retrieve 'weekdays_avl' and 'weekends_avl' from user_availability if available
-        metadata['availability'] = {'weekdays_avl': user_availability.get('weekdays_avl'), 'weekends_avl': user_availability.get('weekends_avl')}
+        metadata['availability'] = {'weekdays_avl': user_availability.get('weekdays_avl') or None, 'weekends_avl': user_availability.get('weekends_avl') or None}
 
     return metadata
 
