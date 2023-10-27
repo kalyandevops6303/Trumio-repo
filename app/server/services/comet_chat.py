@@ -150,13 +150,13 @@ async def get_metadata(user_details: dict[str, Any], token: dict[str, Any]) -> d
         talent_role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': talent_role_filter})
 
         # Retrieve 'name' from talent_role, default to an empty string if not available
-        metadata['role'] = talent_role.get('name') or ''
+        metadata['title'] = talent_role.get('name') or ''
     else:
         # Retrieve 'about' from user_details, default to an empty string if not available
         metadata['about'] = user_details.get('company_tagline') or ''
 
         # Retrieve 'title' from user_details, default to an empty string if not available
-        metadata['role'] = user_details.get('title') or ''
+        metadata['title'] = user_details.get('title') or ''
 
     # Populate '@private' with 'email' and 'contactNumber' from user
     metadata['@private'] = {'email': user.get('email') or '', 'contactNumber': f'{user.get("country_code")}-{user.get("phone")}'}
