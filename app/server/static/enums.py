@@ -15,6 +15,7 @@ class Role(str, Enum):
     SUPER_ADMIN = 'SUPER_ADMIN'
     TALENT = 'TALENT'
     CLIENT = 'CLIENT'
+    ADMIN = 'ADMIN'
 
 
 class AccountStatus(str, Enum):
@@ -201,3 +202,8 @@ class UserReportReason(str, Enum):
     ABUSE = 'ABUSE'
     INAPPROPRIATE_BEHAVIOUR = 'INAPPROPRIATE_BEHAVIOUR'
     OTHER = 'OTHER'
+
+
+class TeamType(str, Enum):
+    CLUB = 'CLUB'
+    TEAM = 'TEAM'

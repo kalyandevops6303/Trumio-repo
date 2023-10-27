@@ -149,3 +149,11 @@ async def resolve_user(token: dict[str, Any]):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
 
     return existing_user
+
+
+async def check_admin_for_team(team_id: str, user_id: str):
+    admin_response = await core_service.read_one(Collections.TEAM_MEMBERS, {'team_id': team_id, 'user_id': user_id, 'role': enums.Role.ADMIN.value, 'is_deleted': False})
+    if not admin_response:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_NOT_A_ADMIN)
+
+    return admin_response
