@@ -19,9 +19,9 @@ class RestClient:
             response = response.json()
             return response
         except httpx.ConnectError as error:
-            raise HTTPException(statuc_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
         except Exception as error:
-            raise HTTPException(statuc_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
 
     async def post_encoded(self, end_point: str, params, headers=None):
         try:
@@ -29,9 +29,9 @@ class RestClient:
             response = response.json()
             return response
         except httpx.ConnectError as error:
-            raise HTTPException(statuc_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
         except Exception as error:
-            raise HTTPException(statuc_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
 
     async def post_file(self, end_point: str, params=None, files=None, headers=None):
         try:
@@ -39,9 +39,9 @@ class RestClient:
             response = response.json()
             return response
         except httpx.ConnectError as error:
-            raise HTTPException(statuc_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
         except Exception as error:
-            raise HTTPException(statuc_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
 
     async def get(self, end_point: str, params=None, headers=None):
         try:
@@ -49,9 +49,9 @@ class RestClient:
             response = response.json()
             return response
         except httpx.ConnectError as error:
-            raise HTTPException(statuc_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
         except Exception as error:
-            raise HTTPException(statuc_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
 
     async def patch(self, end_point: str, params=None, headers=None):
         try:
@@ -59,9 +59,9 @@ class RestClient:
             response = response.json()
             return response
         except httpx.ConnectError as error:
-            raise HTTPException(statuc_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
         except Exception as error:
-            raise HTTPException(statuc_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
 
     async def put(self, end_point: str, params=None, headers=None):
         try:
@@ -69,16 +69,16 @@ class RestClient:
             response = response.json()
             return response
         except httpx.ConnectError as error:
-            raise HTTPException(statuc_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
         except Exception as error:
-            raise HTTPException(statuc_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
 
-    async def delete(self, end_point: str, params=None, headers=None):
+    async def delete(self, end_point: str, params=None, body=None, headers=None):
         try:
-            response = await self.client.delete(end_point, params=jsonable_encoder(params), headers=headers)
+            response = await self.client.request('DELETE', end_point, params=jsonable_encoder(params), json=body, headers=headers)
             response = response.json()
             return response
         except httpx.ConnectError as error:
-            raise HTTPException(statuc_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=f'{error.request.url.port} service unavailable') from error
         except Exception as error:
-            raise HTTPException(statuc_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
