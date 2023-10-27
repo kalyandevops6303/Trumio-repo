@@ -20,7 +20,6 @@ class Role(str, Enum):
 class AccountStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     INACTIVE = 'INACTIVE'
-    REPORTED = 'REPORTED'
     RESTRICTED = 'RESTRICTED'
 
 

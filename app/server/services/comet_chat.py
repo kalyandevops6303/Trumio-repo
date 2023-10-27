@@ -54,8 +54,7 @@ async def create_user(token: dict[str, Any]) -> dict[str, Any]:
     image_uri = user_details.get('image_uri') or None
 
     # Create a CometChat user object
-    comet_user = {'uid': user_id, 'name': f'{first_name} {last_name}', 'avatar': image_uri, 'role': user_type}
-
+    comet_user = {'uid': user_id, 'name': f'{first_name} {last_name}', 'avatar': image_uri, 'role': user_type, 'metadata': await get_metadata(user_details, token)}
     # Create the user in CometChat
     return await comet_chat_client.create_user(CometChatUserCreateRequest(**comet_user))
 
