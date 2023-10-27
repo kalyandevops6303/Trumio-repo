@@ -252,7 +252,7 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
 
 async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[str, Any]:
     """
-    Report a user and update their account status to 'REPORTED'.
+    Report a user.
 
     Args:
         token (dict[str, Any]): The user's access token.
@@ -280,11 +280,8 @@ async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[
     # Create a UserReportDB object from the parameters dictionary
     reported_user = UserReportDB(**params_dict)
 
-    # Update the account status of the reported user to 'REPORTED' and create a new reported user entry
-    async with await core_service.get_session() as session:
-        async with session.start_transaction():
-            await core_service.update_one(Collections.USERS, data_filter={'_id': params.user_id}, update={'$set': {'account_status': enums.AccountStatus.REPORTED}}, session=session)
-            await core_service.create_one(Collections.REPORTED_USERS, data=reported_user.dict(), session=session)
+    # Create a new reported user entry
+    await core_service.create_one(Collections.REPORTED_USERS, data=reported_user.dict())
 
     return {'message': 'User Reported Successfully'}
 
