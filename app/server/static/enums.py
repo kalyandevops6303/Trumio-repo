@@ -200,3 +200,13 @@ class UserReportReason(str, Enum):
     ABUSE = 'ABUSE'
     INAPPROPRIATE_BEHAVIOUR = 'INAPPROPRIATE_BEHAVIOUR'
     OTHER = 'OTHER'
+
+
+class TeamType(str, Enum):
+    TEAM = 'TEAM'
+    CLUB = 'CLUB'
+
+
+class TeamMemberType(str, Enum):
+    MEMBER = 'MEMBER'
+    ADMIN = 'ADMIN'

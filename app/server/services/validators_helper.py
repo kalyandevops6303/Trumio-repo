@@ -238,3 +238,25 @@ async def validate_model_metadata(params_dict: dict[str, Any]):
 
     if timezone := params_dict.get('availability', {}).get('timezone'):
         await check_timezone(timezone)
+
+
+async def validate_team_request(params: dict[str, Any]):
+    if not params.get('introduction'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INTRODUCTION_REQUIRED)
+    if not params.get('services'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_SERVICES_REQUIRED)
+    if not params.get('availability'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_AVAILABILITY_REQUIRED)
+
+
+def validate_club_request(params: dict[str, Any]):
+    if not params.get('email'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_EMAIL_REQUIRED)
+    if not params.get('email_code'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_EMAIL_CODE_REQUIRED)
+    if not params.get('website'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_WEBSITE_REQUIRED)
+    if not params.get('education_institute'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_REQUIRED)
+    if not params.get('interests'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INTERESTS_REQUIRED)
