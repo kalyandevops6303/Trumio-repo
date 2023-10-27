@@ -124,7 +124,8 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
         request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
 
         head_message = 'Project Team Invitation Request'
-        body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the team: {existing_team["name"]} for project: {existing_project["details"]["name"]}'
+        body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the team: {existing_team["name"]} \
+        for project: {existing_project["details"]["name"]} as a/an {params.request_for.role}'
         if params.requests_to.user_ids:
             all_requests.extend(await create_requests_for_user_ids(params, request_from, enums.RequestStatus.PENDING, head_message, body_message))
         if params.requests_to.email_ids:
