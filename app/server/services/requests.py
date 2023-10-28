@@ -240,6 +240,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                     update={'$set': {'request_status': enums.RequestStatus.INACTIVE.value}},
                     session=session,
                 )
+                await send_team_member_added_notification(team_id, existing_request['request_from']['user_id'])
 
             # The single talent is accepting the request to join the team or team and project. INVITATION REQUEST ACCEPTANCE
             elif existing_request['request_for']['team_id']:
@@ -784,3 +785,24 @@ async def add_team_member(user_id: str, team_id: str, session: Any):
 
 
 REQUEST_PROJECTION = {'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1}, 'created_at': 1, 'status': '$request_status', 'request_for': {'role': 1}}
+
+
+async def send_team_member_added_notification(team_id: str, user_id: str):
+    """
+    Sends a team member added notification to a team.
+
+    Args:
+        team_id: The ID of the team to send the notification to.
+        user_id: The ID of the user to send the notification to.
+    Returns:
+        None
+    """
+
+    team_members = await core_service.read_many(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'is_deleted': False})
+    team_member_ids = [member['user_id'] for member in team_members]
+    head_message = 'Team Member Added'
+    user_details = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
+    body_message = f'New team member {user_details["first_name"]} {user_details["last_name"]} added.'
+    asyncio.create_task(
+        send_notifications(title=head_message, message=body_message, topics=team_member_ids, custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'team_id': team_id})
+    )
