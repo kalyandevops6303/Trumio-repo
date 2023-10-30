@@ -16,9 +16,10 @@ class TeamInfoCreateRequest(BaseModel):
     team_logo: str = ''
     tagline: str
     email: Optional[EmailStr]
-    emai_code: Optional[str]
+    email_code: Optional[str]
     website: Optional[str]
     linked_in: Optional[str]
+    university_webpage: Optional[str]
     introduction: Optional[str]
     education_institute: Optional[constr(min_length=24, max_length=24)]
     interests: Optional[list[constr(min_length=24, max_length=24)]]
@@ -39,6 +40,7 @@ class TeamInfoUpdateRequest(BaseModel):
     tagline: Optional[str]
     introduction: Optional[str]
     linked_in: Optional[str]
+    university_webpage: Optional[str]
     services: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
     languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
     interests: Optional[list[constr(min_length=24, max_length=24)]] = Field(..., min_items=1, max_items=5)
@@ -57,6 +59,7 @@ class ClubInfoUpdateDB(BaseModel):
     interests: Optional[list[str]]
     tools: Optional[list[str]]
     skills: Optional[list[str]]
+    university_webpage: Optional[str]
 
 
 class TeamInfoCreateDB(BaseModel):
@@ -81,6 +84,7 @@ class ClubInfoCreateDB(BaseModel):
     email: EmailStr
     website: str
     linked_in: Optional[str] = ''
+    university_webpage: Optional[str] = ''
     team_type: enums.TeamType = enums.TeamType.CLUB
     education_institute: str
     interests: list[str]
