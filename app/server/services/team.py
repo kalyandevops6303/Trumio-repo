@@ -6,7 +6,6 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 from app.server.models import team_info as team_models
 from app.server.models.custom_types import EmailStr
-from app.server.models.otp_models import EmailOtpCreateDB
 from app.server.services import talent_onboarding, team_member, validators_helper
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
@@ -225,7 +224,6 @@ async def create_email_otp(email: EmailStr):
     # Generate the new OTP.
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
     otp_data = {'email': email, 'code': otp, 'is_used': False, 'expiry': otp_expiry, 'user_type': enums.TeamType.CLUB}
-    otp_data = EmailOtpCreateDB(**otp_data)
 
     # Save the new OTP to the database.
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
