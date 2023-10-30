@@ -260,7 +260,7 @@ async def validate_club_request(params: dict[str, Any]):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_WEBSITE_REQUIRED)
     if not params.get('education_institute'):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_REQUIRED)
-    await check_education_details([params['education_institute']])
+    await check_education_details([{'institution': params['education_institute']}])
     if not params.get('interests'):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INTERESTS_REQUIRED)
     if len(params['interests']) < 1 or len(params['interests']) > 5:
