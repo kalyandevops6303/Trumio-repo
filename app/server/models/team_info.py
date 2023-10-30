@@ -11,7 +11,7 @@ from app.server.static import enums, localization
 
 
 class TeamInfoCreateRequest(BaseModel):
-    team_type: enums.TeamType = enums.TeamType.TEAM
+    team_type: Optional[enums.TeamType] = enums.TeamType.TEAM
     name: str
     team_logo: str = ''
     tagline: str
@@ -21,15 +21,15 @@ class TeamInfoCreateRequest(BaseModel):
     linked_in: Optional[str]
     introduction: Optional[str]
     education_institute: Optional[constr(min_length=24, max_length=24)]
-    interests: Optional[list[constr(min_length=24, max_length=24)]] = Field(..., min_items=1, max_items=5)
-    services: Optional[list[constr(min_length=24, max_length=24)]] = Field(..., min_items=1, max_items=5)
-    languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = Field(..., min_items=1, max_items=5)
+    interests: Optional[list[constr(min_length=24, max_length=24)]]
+    services: Optional[list[constr(min_length=24, max_length=24)]]
+    languages_supported: Optional[list[constr(min_length=24, max_length=24)]]
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
     availability: Optional[UsersAvailabilityUpdate]
 
-    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
-    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
 
 
 class TeamInfoUpdateRequest(BaseModel):
