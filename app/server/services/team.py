@@ -211,10 +211,10 @@ async def create_email_otp(email: EmailStr):
         None
     """
     # Email should not already exist.
-    existing_email = await core_service.read_one(Collections.USERS, data_filter={'email': email})
-    if existing_email:
+    existing_email_user = await core_service.read_one(Collections.USERS, data_filter={'email': email})
+    existing_email_club = await core_service.read_one(Collections.TEAM_INFO, data_filter={'email': email})
+    if existing_email_user or existing_email_club:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_EMAIL_EXISTS)
-
     # Invalidate previously generated OTP, if found.
     existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
     if existing_otp:
