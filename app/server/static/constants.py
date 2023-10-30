@@ -134,6 +134,7 @@ TEAM_DETAILS_PROJECTION_WITH_MEMBERS = {
     'is_team_member': 1,
     'user_type': 'TEAM',
     'team_type': 1,
+    'is_verified': 1,
 }
 
 TEAM_FAVOURITE_FIELDS = {'_id': 1, 'name': 1, 'team_logo': 1, 'rating': 1, 'match_percentage': 1}

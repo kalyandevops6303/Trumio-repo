@@ -1,3 +1,4 @@
+import asyncio
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -12,6 +13,7 @@ from app.server.static.collections import Collections
 from app.server.utils import date_utils, otp_utils, template_util
 from app.server.vendor import storage
 from app.server.vendor.email import send_email
+from app.server.vendor.fcm import send_all as send_notifications
 
 
 async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[str, Any]) -> dict[str, Any]:
@@ -59,7 +61,7 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
         team_data = team_models.ClubInfoCreateDB(**params_dict).dict(exclude_none=True)
 
     team = await core_service.create_one(Collections.TEAM_INFO, data=team_data)
-
+    await send_team_notification(team, _token)
     # Add creator as a team member
     await team_member.add_team_member(_token['user_id'], team['_id'], creater_team_member)
 
@@ -250,3 +252,16 @@ async def verify_email_otp(email: str, email_code: str):
     # Invalidate the current OTP.
     existing_otp['is_used'] = True
     await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+
+
+async def send_team_notification(team: dict[str, Any], token: dict[str, Any]):
+    if team['team_type'] == enums.TeamType.CLUB:
+        head_message = 'Club - Request Submitted'
+        body_message = f"Your request has been submitted for club {team['name']}."
+    else:
+        head_message = 'Team Created'
+        body_message = f"Your team {team['name']} has been created."
+    custom_payload = {'team_id': team['_id']}
+    asyncio.create_task(
+        send_notifications(title=head_message, message=body_message, topics=[token['user_id']], custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload})
+    )
