@@ -7,6 +7,7 @@ from google.auth.transport import requests
 from google.oauth2 import id_token
 
 import app.server.database.core_data as core_service
+import app.server.services.comet_chat as comet_chat_service
 from app.server.config import config
 from app.server.models.client_info import ClientInfoCreateDB
 from app.server.models.talent_info import TalentInfoCreateDB
@@ -107,6 +108,9 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
     existing_user = await core_service.read_one(Collections.USERS, {'_id': existing_user['_id']})
     # Creating a new access token with a refresh token.
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
+    chat_response = await comet_chat_service.create_user({'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})
+    if not chat_response.get('error'):
+        token_data_response['comet_chat_token'] = chat_response['data']['authToken']
     # Attaching the checkpoint for user's progress to complete the onboarding.
     token_data_response['checkpoint'] = existing_user['checkpoint']
     return token_data_response

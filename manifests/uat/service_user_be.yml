@@ -1,0 +1,14 @@
+###################### SERVICE FOR BE_APP_COMPONENT ################
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-management-svc
+  namespace: uat
+spec:
+  #type: LoadBalancer
+  selector:
+    app: user-management
+    type: backend
+  ports:
+  - port: 4000
+    targetPort: 4000

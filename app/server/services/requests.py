@@ -5,7 +5,6 @@ import asyncio
 from datetime import timedelta
 from typing import Any, Optional
 
-import jwt
 from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
@@ -15,9 +14,7 @@ from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, template_util, token_util
 from app.server.vendor.email import send_email
-
-# from app.server.vendor.fcm import send_all as send_notifications
-
+from app.server.vendor.fcm import send_all as send_notifications
 
 # ========================================
 # Primary Functions
@@ -127,7 +124,8 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
         request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
 
         head_message = 'Project Team Invitation Request'
-        body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the team: {existing_team["name"]} for project: {existing_project["details"]["name"]}'
+        body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the team: {existing_team["name"]} \
+        for project: {existing_project["details"]["name"]} as a/an {params.request_for.role}'
         if params.requests_to.user_ids:
             all_requests.extend(await create_requests_for_user_ids(params, request_from, enums.RequestStatus.PENDING, head_message, body_message))
         if params.requests_to.email_ids:
@@ -143,9 +141,19 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
         for request in all_requests:
 
             new_request = await core_service.create_one(Collections.REQUESTS, request)
-
-            # Email is only sent when the record is created.
+            # Email and notification is only sent when the record is created.
             if new_request:
+                token_payload = {'request_id': new_request['_id'], 'user_status': new_request['user_status'], 'head_message': new_request['head_message']}
+                custom_payload: dict[str, Any] = {
+                    'request_status': new_request['request_status'],
+                    'request_type': new_request['request_type'],
+                    'request_from': new_request['request_from'],
+                    'request_to': new_request['request_to'],
+                    'request_for': new_request['request_for'],
+                    'switch_team_id': new_request['request_to']['team_id'],
+                    'team_id': new_request['request_to']['team_id'],
+                    **token_payload,
+                }
                 if new_request['user_status'] == enums.UserStatus.REGISTERED.value:
                     new_user = await core_service.read_one(Collections.USERS, data_filter={'_id': new_request['request_to']['user_id'], 'is_deleted': False})
                     if new_user:
@@ -154,31 +162,20 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                 elif request['user_status'] == enums.UserStatus.UNREGISTERED.value:
                     request_email = request['request_to']['email_id']
 
-                jwt_token, _expires_at = token_util.create_jwt_token(
-                    payload={
-                        'request_id': new_request['_id'],
-                        'request_status': new_request['request_status'],
-                        'request_type': new_request['request_type'],
-                        'user_status': new_request['user_status'],
-                        'head_message': new_request['head_message'],
-                        'request_from': new_request['request_from'],
-                        'request_to': new_request['request_to'],
-                        'request_for': new_request['request_for'],
-                    },
-                    expires_delta=timedelta(days=1),
-                )
+                jwt_token, _expires_at = token_util.create_jwt_token(payload=token_payload, expires_delta=timedelta(days=30))
                 request_link = f'{request["redirect_url"]}?data={jwt_token}'
                 template_body = await template_util.get_template(
                     'app/server/templates/requests.html', message=params.message, head_message=request['head_message'], body_message=request['body_message'], request_link=request_link
                 )
                 asyncio.create_task(send_email(recipients=[request_email], subject=request['head_message'], body=template_body, is_html=True))
-
-        #     # ----------------------------
-        # @todo Notifications
-        # # if push_notification:
-        # #     asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{user_id}'))
-
-        # all_requests = await core_service.create_many(Collections.REQUESTS, all_requests)
+                asyncio.create_task(
+                    send_notifications(
+                        title=request['head_message'],
+                        message=request['body_message'],
+                        topics=[request['request_to']['user_id']],
+                        custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload},
+                    )
+                )
     else:
         message = 'No requests sent!'
 
@@ -243,6 +240,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                     update={'$set': {'request_status': enums.RequestStatus.INACTIVE.value}},
                     session=session,
                 )
+                await send_team_member_added_notification(team_id, existing_request['request_from']['user_id'])
 
             # The single talent is accepting the request to join the team or team and project. INVITATION REQUEST ACCEPTANCE
             elif existing_request['request_for']['team_id']:
@@ -263,13 +261,10 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
                     for worker in existing_bid['workers']:
                         if worker['role'] == existing_request['request_for']['role']:
-                            if not worker['user_id']:
-                                worker['user_id'] = existing_talent['user_id']
-                                worker['first_name'] = existing_talent['first_name']
-                                worker['last_name'] = existing_talent['last_name']
-                                worker['accepted_date'] = date_utils.get_today_midnight_time()
-                            else:
-                                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invitation has already been accepted!')
+                            worker['user_id'] = existing_talent['user_id']
+                            worker['first_name'] = existing_talent['first_name']
+                            worker['last_name'] = existing_talent['last_name']
+                            worker['accepted_date'] = date_utils.get_today_midnight_time()
 
                         updated_workers.append(worker)
 
@@ -302,6 +297,8 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                         '_id': {'$ne': existing_request['_id']},
                         'request_to.user_id': existing_request['request_to']['user_id'],
                         'request_from.team_id': existing_request['request_from']['team_id'],
+                        'request_for.project_id': existing_request['request_for']['project_id'],
+                        'request_for.role': existing_request['request_for']['role'],
                         'is_deleted': False,
                     },
                     update={'$set': {'request_status': enums.RequestStatus.INACTIVE.value}},
@@ -316,7 +313,28 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
             if updated_request:
                 request_link = f'{updated_request["redirect_url"]}'
                 template_body = await template_util.get_template('app/server/templates/requests.html', head_message=head_message, body_message=body_message, request_link=request_link)
+                updated_request['switch_team_id'] = updated_request['request_from']['team_id']
+                custom_payload: dict[str, Any] = {
+                    'request_id': updated_request['_id'],
+                    'request_status': updated_request['request_status'],
+                    'request_type': updated_request['request_type'],
+                    'user_status': updated_request['user_status'],
+                    'head_message': updated_request['head_message'],
+                    'request_from': updated_request['request_from'],
+                    'request_to': updated_request['request_to'],
+                    'request_for': updated_request['request_for'],
+                    'switch_team_id': updated_request['request_to']['team_id'],
+                    'team_id': updated_request['request_to']['team_id'],
+                }
                 asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
+                asyncio.create_task(
+                    send_notifications(
+                        title=head_message,
+                        message=body_message,
+                        topics=[updated_request['request_from']['user_id']],
+                        custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload},
+                    )
+                )
 
     return 'Congratulations! You have accepted the request!'
 
@@ -386,7 +404,28 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
     if updated_request:
         request_link = f'{updated_request["redirect_url"]}'
         template_body = await template_util.get_template('app/server/templates/requests.html', head_message=head_message, body_message=body_message, request_link=request_link)
+        updated_request['switch_team_id'] = updated_request['request_from']['team_id']
+        custom_payload: dict[str, Any] = {
+            'request_id': updated_request['_id'],
+            'request_status': updated_request['request_status'],
+            'request_type': updated_request['request_type'],
+            'user_status': updated_request['user_status'],
+            'head_message': updated_request['head_message'],
+            'request_from': updated_request['request_from'],
+            'request_to': updated_request['request_to'],
+            'request_for': updated_request['request_for'],
+            'switch_team_id': updated_request['request_to']['team_id'],
+            'team_id': updated_request['request_to']['team_id'],
+        }
         asyncio.create_task(send_email(recipients=[from_user['email']], subject=head_message, body=template_body, is_html=True))
+        asyncio.create_task(
+            send_notifications(
+                title=head_message,
+                message=body_message,
+                topics=[updated_request['request_from']['user_id']],
+                custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload},
+            )
+        )
 
     return 'You have rejected the request!'
 
@@ -403,10 +442,8 @@ async def validate_request_token(request_token: str):
 
     try:
         decoded_data = token_util.verify_jwt_token(request_token)
-    except jwt.ExpiredSignatureError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_EXPIRED) from exc
-    except jwt.InvalidTokenError as exc:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID) from exc
+    except:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EXPIRED)
 
     return decoded_data
 
@@ -514,6 +551,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
     data['message'] = existing_request['message']
     data['request_status'] = existing_request['request_status']
     data['created_at'] = existing_request['created_at']
+    data['request_id'] = request_id
 
     return data
 
@@ -550,6 +588,19 @@ async def get_all_sent_requests(project_id: Optional[str], team_id: Optional[str
                 aggregate_query = [{'$match': {'$and': [{'is_deleted': False}, {'request_from.team_id': team_id}, {'request_for.team_id': team_id}]}}]
         else:
             aggregate_query = [{'$match': {'$and': [{'is_deleted': False}, {'request_from.user_id': user_id}, {'request_to.team_id': team_id}]}}]
+
+    aggregate_query.extend(
+        [
+            {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'request_to.user_id', 'foreignField': 'user_id', 'as': 'send_to_talent'}},
+            {'$unwind': {'path': '$send_to_talent', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'request_to.user_id', 'foreignField': 'user_id', 'as': 'send_to_client'}},
+            {'$unwind': {'path': '$send_to_client', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'send_to': {'$ifNull': ['$send_to_talent', '$send_to_client']}}},
+            {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'send_to.role', 'foreignField': '_id', 'as': 'send_to.role'}},
+            {'$unwind': {'path': '$send_to.role', 'preserveNullAndEmptyArrays': True}},
+            {'$project': REQUEST_PROJECTION},
+        ]
+    )
     return await core_service.query_read(Collections.REQUESTS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
@@ -731,3 +782,27 @@ async def add_team_member(user_id: str, team_id: str, session: Any):
         return
 
     await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member, session=session)
+
+
+REQUEST_PROJECTION = {'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1}, 'created_at': 1, 'status': '$request_status', 'request_for': {'role': 1}}
+
+
+async def send_team_member_added_notification(team_id: str, user_id: str):
+    """
+    Sends a team member added notification to a team.
+
+    Args:
+        team_id: The ID of the team to send the notification to.
+        user_id: The ID of the user to send the notification to.
+    Returns:
+        None
+    """
+
+    team_members = await core_service.read_many(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'is_deleted': False})
+    team_member_ids = [member['user_id'] for member in team_members]
+    head_message = 'Team Member Added'
+    user_details = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
+    body_message = f'New team member {user_details["first_name"]} {user_details["last_name"]} added.'
+    asyncio.create_task(
+        send_notifications(title=head_message, message=body_message, topics=team_member_ids, custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'team_id': team_id})
+    )

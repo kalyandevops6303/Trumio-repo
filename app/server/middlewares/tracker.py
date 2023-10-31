@@ -21,9 +21,12 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
 
 
 async def logging_api_requests(request: Request, response: Response):
+    if request['path'] == '/':
+        return
+    host = ''
     if forwarded := request.headers.get('X-Forwarded-For'):
         host = forwarded.split(',')[0]
-    else:
+    elif request.client:
         host = request.client.host
     request_headers = dict(request.headers)
     response_headers = dict(response.headers)
@@ -32,6 +35,8 @@ async def logging_api_requests(request: Request, response: Response):
 
 
 async def tract_request_address(request: Request):
+    if request['path'] == '/':
+        return
     host = ''
     user_id = ''
     # extract user id from authorization header of the request

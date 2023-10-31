@@ -108,27 +108,30 @@
   <body>
     <div class="container">
       <img
-        src="https://trumiodev.blob.core.windows.net/trumio-public/assets/trumio_logo.png"
+        src="https://{{storage_account_name}}.blob.core.windows.net/trumio-public/assets/trumio_logo.png"
         alt="logo"
         width="250"
       />
       <section class="details-container">
         <h1>{{ head_message }}</h1>
-        <p>Dear User,</p>
-        <p>{{ body_message }}</p>
+        <h4>Dear user,</h4>
+        <h4>{{ body_message }}</h4>
         <div class="btn-container">
           <a class="btn" href="{{ request_link }}" target="_blank"
             >View Request</a
           >
         </div>
-        <p class="warning-text">Valid for 1 day</p>
-        <h4 class="bottom-margin">
+        <br />
+        <h4>Explore and view opportunities on Trumio now!</h4>
+        <br />
+        <h4>Thank you,</h4>
+        <p class="team-text">Team Trumio</p>
+        <br />
+        <p>
           This is an automated message, please do not reply. If you do not wish
           to join the team,please ignore this email. Your privacy is important
           to us. We will never share your information without your consent.
-        </h4>
-        <h4>Thank you,</h4>
-        <p class="team-text">Team Trumio</p>
+        </p>
       </section>
     </div>
   </body>

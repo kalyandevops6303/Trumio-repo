@@ -3,6 +3,7 @@ from typing import Any, Optional
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
+from app.server.services import comet_chat
 from app.server.static import localization
 from app.server.static.collections import Collections
 
@@ -30,3 +31,7 @@ async def get_user(data_filter: dict[str, Any], validate_only=False, raise_excep
     if validate_only:
         return None
     return user
+
+
+async def get_comet_chat_user(user_id: str) -> dict[str, Any]:
+    return await comet_chat.get_user(user_id)

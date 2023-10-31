@@ -11,6 +11,17 @@ router = APIRouter()
 
 @router.get('/user/profile/image-url', summary='Get profile image upload url')
 async def get_profile_upload_url(filename: str, _token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Get profile image upload url.
+
+    Args:
+        filename (str): The name of the image file.
+        _token (Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]])): The JWT token for authentication.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the response data and status.
+
+    """
     data = await file_upload.get_profile_upload_url(filename, _token)
 
     return {'data': data, 'status': 'SUCCESS'}
@@ -18,6 +29,16 @@ async def get_profile_upload_url(filename: str, _token=Depends(JWTAuthUser([enum
 
 @router.get('/team/team-logo-url', summary='Get team logo image upload url')
 async def get_team_logo_upload_url(filename: str, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Get team logo image upload url.
+
+    Args:
+        filename (str): The name of the file to upload.
+        _token (Depends): The JWT token for authorization.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the data and status of the upload.
+    """
     data = await file_upload.get_team_logo_upload_url(filename, _token)
 
     return {'data': data, 'status': 'SUCCESS'}

@@ -14,8 +14,8 @@ import app.server.database.core_data as core_service
 from app.server.models import invitations as invitation_models
 from app.server.models import team_info as team_models
 from app.server.models.fcm import NotificationDB
-from app.server.services import talent_onboarding, users
-from app.server.static import constants, enums, localization
+from app.server.services import education_institutes, talent_onboarding, users
+from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import Entity, InvitationStatus, InvitationType, NotificationPriority, TeamMemberStatusChange, UserStatus
 from app.server.utils import template_util, token_util
@@ -41,9 +41,7 @@ async def get_team(team_id: str, validate_only=False) -> Optional[dict[str, Any]
     if not team:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
 
-    if validate_only:
-        return None
-    return team
+    return None if validate_only else team
 
 
 async def get_team_member(user_id: str, team_id: str, custom_exception: str = None, raise_exception: bool = True, validate_only: bool = False):
@@ -475,6 +473,7 @@ async def get_best_talents(team_id: str, search_text: Optional[str], page: int, 
     aggregate_query: list[dict[str, Any]] = await get_matching_aggregate_for_team(team_id)
     if search_text:
         aggregate_query.extend(get_search_aggregate_query(search_text))
+    aggregate_query.extend(aggregate.get_restricted_user_aggregate_query())
     aggregate_query.append(get_projection_for_talent_suggestion())
     return await core_service.query_read(Collections.TALENT_INFO, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
@@ -503,6 +502,7 @@ async def get_favourite_talents(team_id: str, search_text: Optional[str], page: 
     aggregate_query.extend(await get_matching_aggregate_for_team(team_id))
     if search_text:
         aggregate_query.extend(get_search_aggregate_query(search_text))
+    aggregate_query.extend(aggregate.get_restricted_user_aggregate_query())
     aggregate_query.append(get_projection_for_talent_suggestion())
     return await core_service.query_read(Collections.TALENT_INFO, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
@@ -527,6 +527,7 @@ async def get_alma_mater_talents(team_id: str, search_text: Optional[str], page:
     aggregate_query.append({'$match': {'is_alma_mater': True}})
     if search_text:
         aggregate_query.extend(get_search_aggregate_query(search_text))
+    aggregate_query.extend(aggregate.get_restricted_user_aggregate_query())
     aggregate_query.append(get_projection_for_talent_suggestion())
     return await core_service.query_read(Collections.TALENT_INFO, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
@@ -619,12 +620,12 @@ async def get_matching_aggregate_for_team(team_id: str) -> list[dict[str, Any]]:
     """
     educational_institutes, team_member_ids = [], []
     all_members = await core_service.read_many(Collections.TEAM_MEMBERS, {'team_id': team_id, 'is_deleted': False})
-
     for member in all_members:
         team_member_ids.append(member['user_id'])
         talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': member['user_id']})
         education = talent_info.get('educational_institute', [])
         educational_institutes.extend(item.get('institution', '') for item in education)
+    educational_institutes = await education_institutes.remove_other_education_institute(educational_institutes)
     (skills, tools) = await get_team_skills_and_tools(team_id)
     total_proficiency = len(skills) + len(tools)
     aggregate_query: list[dict[str, Any]] = [
@@ -648,7 +649,6 @@ async def get_matching_aggregate_for_team(team_id: str) -> list[dict[str, Any]]:
         {'$addFields': {'calculate_percentage': {'$cond': [{'$eq': [total_proficiency, 0]}, 0, {'$multiply': [{'$divide': ['$total_matches', total_proficiency]}, 100]}]}}},
         {'$addFields': {'match_percentage': {'$round': ['$calculate_percentage', 0]}}},
         {'$addFields': {'is_alma_mater': {'$anyElementTrue': {'$map': {'input': educational_institutes, 'as': 'query', 'in': {'$in': ['$$query', '$educational_institute.institution']}}}}}},
-        {'$match': {'match_percentage': {'$gt': 0}}},
         {'$sort': {'match_percentage': -1}},
     ]
     return aggregate_query

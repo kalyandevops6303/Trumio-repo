@@ -1,5 +1,4 @@
 import contextlib
-import sys
 from typing import Any
 
 from fastapi import HTTPException, Request, status
@@ -39,9 +38,7 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     Returns:
         JSONResponse: Returns error data in the desired format
     """
-    _type, _, _trace = sys.exc_info()
-    # workaround for HTTPException not being deserialized inside loguru using pickel
-    logger.opt(exception=(_type, HTTPException(exc.status_code, exc.detail), None)).error(exc.detail)
+    logger.exception(exc.detail)
     # logger.exception(exc)
     code = exc.status_code or status.HTTP_404_NOT_FOUND
     headers = {}

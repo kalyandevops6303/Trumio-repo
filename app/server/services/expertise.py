@@ -81,6 +81,12 @@ async def get_all_skills() -> list[dict[str, Any]]:
     return await core_service.read_many(Collections.SKILLS, data_filter={'is_deleted': False}, options=constants.EXPERTISE_DATA_FIELDS, sort={'name': 1})
 
 
+async def search_skills_by_name(skills: list[str]) -> list[dict[str, Any]]:
+    skills = set(skills)
+    skills = list(skills)
+    return await core_service.read_many(Collections.SKILLS, data_filter={'name': {'$in': skills}}, options=constants.EXPERTISE_DATA_FIELDS)
+
+
 async def get_all_skills_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:
     """
     Asynchronously retrieves a paginated list of skills data from the database filtered by a search query.
@@ -200,6 +206,12 @@ async def get_all_tools() -> list[dict[str, Any]]:
         A dictionary containing tool documents.
     """
     return await core_service.read_many(Collections.TOOLS, data_filter={'is_deleted': False}, options=constants.EXPERTISE_DATA_FIELDS, sort={'name': 1})
+
+
+async def search_tools_by_name(tools: list[str]) -> list[dict[str, Any]]:
+    tools = set(tools)
+    tools = list(tools)
+    return await core_service.read_many(Collections.TOOLS, data_filter={'name': {'$in': tools}}, options=constants.EXPERTISE_DATA_FIELDS)
 
 
 async def get_all_tools_paginated(page: int, page_size: int, search_query: Optional[str]) -> list[dict[str, Any]]:

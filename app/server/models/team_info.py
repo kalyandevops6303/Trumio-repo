@@ -18,7 +18,7 @@ class TeamInfoCreateRequest(BaseModel):
     services: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
     languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
     tools: Optional[list[constr(min_length=24, max_length=24)]]
-    skills: list[constr(min_length=24, max_length=24)]
+    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
     availability: UsersAvailabilityUpdate
 
     _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
@@ -52,6 +52,7 @@ class TeamInfoCreateDB(BaseModel):
     skills: list[constr(min_length=24, max_length=24)]
     availability: UsersAvailabilityUpdate
     created_by: str
+    rating: float = 0
 
 
 class TeamMemberInviteRequest(BaseModel):

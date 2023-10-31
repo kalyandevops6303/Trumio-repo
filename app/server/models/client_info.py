@@ -4,7 +4,7 @@ from pydantic import constr, validator
 
 from app.server.models import model_validators
 from app.server.models.generic import BaseModel
-from app.server.models.talent_info import CurrentResidency, CurrentResidencyUpdateRequest, EducationInstitute, EducationInstituteRequest, SocialLinks
+from app.server.models.talent_info import CurrentResidency, CurrentResidencyUpdateRequest, SocialLinks
 from app.server.models.users_availability import UsersAvailabilityUpdate
 from app.server.static.enums import CompanyStrength
 
@@ -20,8 +20,18 @@ class InterestUpdateRequest(BaseModel):
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     area: Optional[constr(min_length=24, max_length=24)]
 
-    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
-    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=0, max_len=5))
+
+
+class EducationInstituteRequest(BaseModel):
+    institution: constr(min_length=24, max_length=24)
+    # education: constr(min_length=24, max_length=24)
+
+
+class EducationInstitute(BaseModel):
+    institution: str
+    # education: str
 
 
 class ClientInfoCreateRequest(BaseModel):

@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-management
+  namespace: uat
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-management
+      type: backend
+  template:
+    metadata:
+      labels:
+        app: user-management
+        type: backend
+    spec:
+      containers:
+        - name: user-management
+          image: azusctruatacr.azurecr.io/user:uat_v0.0.6
+          envFrom:
+            - configMapRef:
+                name: uat-be-env-config
+          ports:
+            - containerPort: 4000
+          imagePullPolicy: Always
+      nodeSelector:
+        workload: uat
