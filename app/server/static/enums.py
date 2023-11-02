@@ -21,7 +21,6 @@ class Role(str, Enum):
 class AccountStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     INACTIVE = 'INACTIVE'
-    REPORTED = 'REPORTED'
     RESTRICTED = 'RESTRICTED'
 
 
@@ -205,5 +204,10 @@ class UserReportReason(str, Enum):
 
 
 class TeamType(str, Enum):
-    CLUB = 'CLUB'
     TEAM = 'TEAM'
+    CLUB = 'CLUB'
+
+
+class TeamMemberType(str, Enum):
+    MEMBER = 'MEMBER'
+    ADMIN = 'ADMIN'

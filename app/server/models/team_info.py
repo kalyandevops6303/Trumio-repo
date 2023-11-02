@@ -11,18 +11,26 @@ from app.server.static import enums, localization
 
 
 class TeamInfoCreateRequest(BaseModel):
+    team_type: Optional[enums.TeamType] = enums.TeamType.TEAM
     name: str
     team_logo: str = ''
     tagline: str
+    email: Optional[EmailStr]
+    email_code: Optional[str]
+    website: Optional[str]
+    linked_in: Optional[str]
+    university_webpage: Optional[str]
     introduction: str
-    services: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
-    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    education_institute: Optional[constr(min_length=24, max_length=24)]
+    interests: Optional[list[constr(min_length=24, max_length=24)]]
+    services: Optional[list[constr(min_length=24, max_length=24)]]
+    languages_supported: Optional[list[constr(min_length=24, max_length=24)]]
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
-    availability: UsersAvailabilityUpdate
+    availability: Optional[UsersAvailabilityUpdate]
 
-    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
-    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
 
 
 class TeamInfoUpdateRequest(BaseModel):
@@ -31,8 +39,11 @@ class TeamInfoUpdateRequest(BaseModel):
     team_logo: Optional[str] = ''
     tagline: Optional[str]
     introduction: Optional[str]
+    linked_in: Optional[str]
+    university_webpage: Optional[str]
     services: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
     languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
+    interests: Optional[list[constr(min_length=24, max_length=24)]] = Field(..., min_items=1, max_items=5)
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     skills: Optional[list[constr(min_length=24, max_length=24)]]
     availability: Optional[UsersAvailabilityUpdate]
@@ -41,10 +52,22 @@ class TeamInfoUpdateRequest(BaseModel):
     _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
 
 
+class ClubInfoUpdateDB(BaseModel):
+    team_logo: Optional[str] = ''
+    tagline: Optional[str]
+    linkedin: Optional[str]
+    interests: Optional[list[str]]
+    tools: Optional[list[str]]
+    skills: Optional[list[str]]
+    university_webpage: Optional[str]
+    introduction: Optional[str]
+
+
 class TeamInfoCreateDB(BaseModel):
     name: str
     team_logo: str
     tagline: str
+    team_type: enums.TeamType = enums.TeamType.TEAM
     introduction: str
     services: list[str]
     languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
@@ -55,12 +78,32 @@ class TeamInfoCreateDB(BaseModel):
     rating: float = 0
 
 
+class ClubInfoCreateDB(BaseModel):
+    name: str
+    team_logo: str
+    tagline: str
+    email: EmailStr
+    website: str
+    linked_in: Optional[str] = ''
+    university_webpage: Optional[str] = ''
+    introduction: str
+    team_type: enums.TeamType = enums.TeamType.CLUB
+    education_institute: str
+    interests: list[str]
+    tools: Optional[list[str]] = []
+    skills: list[str]
+    rating: float = 0
+    created_by: str
+    is_verified: bool = False
+
+
 class TeamMemberInviteRequest(BaseModel):
     user_id: Optional[str] = ''
     team_id: str
     message: str
     email: Optional[EmailStr]
     redirect_url: Optional[str]
+    member_type: Optional[enums.TeamMemberType]
 
     @validator('user_id', 'email')
     def validate_user_id_or_email(cls, value, values):
@@ -81,6 +124,7 @@ class TeamInvites(BaseModel):
 class TeamMemberDB(BaseModel):
     user_id: str
     team_id: str
+    member_type: enums.TeamMemberType
     is_deleted = False
 
 

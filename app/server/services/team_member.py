@@ -77,7 +77,7 @@ async def get_team_member(user_id: str, team_id: str, custom_exception: str = No
     return team_member
 
 
-async def add_team_member(user_id: str, team_id: str):
+async def add_team_member(user_id: str, team_id: str, member_type: enums.TeamMemberType = enums.TeamMemberType.MEMBER):
     """
     Add a team member to the specified team.
 
@@ -89,7 +89,7 @@ async def add_team_member(user_id: str, team_id: str):
         None
     """
     # create team member
-    team_member_obj = {'user_id': user_id, 'team_id': team_id}
+    team_member_obj = {'user_id': user_id, 'team_id': team_id, 'member_type': member_type}
 
     await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member_obj)
 

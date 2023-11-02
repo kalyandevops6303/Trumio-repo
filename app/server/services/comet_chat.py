@@ -54,8 +54,7 @@ async def create_user(token: dict[str, Any]) -> dict[str, Any]:
     image_uri = user_details.get('image_uri') or None
 
     # Create a CometChat user object
-    comet_user = {'uid': user_id, 'name': f'{first_name} {last_name}', 'avatar': image_uri, 'role': user_type}
-
+    comet_user = {'uid': user_id, 'name': f'{first_name} {last_name}', 'avatar': image_uri, 'role': user_type, 'metadata': await get_metadata(user_details, token)}
     # Create the user in CometChat
     return await comet_chat_client.create_user(CometChatUserCreateRequest(**comet_user))
 
@@ -151,20 +150,21 @@ async def get_metadata(user_details: dict[str, Any], token: dict[str, Any]) -> d
         talent_role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': talent_role_filter})
 
         # Retrieve 'name' from talent_role, default to an empty string if not available
-        metadata['role'] = talent_role.get('name') or ''
+        metadata['title'] = talent_role.get('name') or ''
     else:
         # Retrieve 'about' from user_details, default to an empty string if not available
         metadata['about'] = user_details.get('company_tagline') or ''
 
         # Retrieve 'title' from user_details, default to an empty string if not available
-        metadata['role'] = user_details.get('title') or ''
+        metadata['title'] = user_details.get('title') or ''
 
     # Populate '@private' with 'email' and 'contactNumber' from user
     metadata['@private'] = {'email': user.get('email') or '', 'contactNumber': f'{user.get("country_code")}-{user.get("phone")}'}
-
+    metadata['email'] = user.get('email') or ''
+    metadata['contactNumber'] = f'{user.get("country_code")}-{user.get("phone")}'
     if user_availability:
         # Retrieve 'weekdays_avl' and 'weekends_avl' from user_availability if available
-        metadata['availability'] = {'weekdays_avl': user_availability.get('weekdays_avl'), 'weekends_avl': user_availability.get('weekends_avl')}
+        metadata['availability'] = {'weekdays_avl': user_availability.get('weekdays_avl') or None, 'weekends_avl': user_availability.get('weekends_avl') or None}
 
     return metadata
 
