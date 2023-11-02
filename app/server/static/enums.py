@@ -210,3 +210,10 @@ class TeamType(str, Enum):
 class TeamMemberType(str, Enum):
     MEMBER = 'MEMBER'
     ADMIN = 'ADMIN'
+
+
+class ReferralInvitationType(str, Enum):
+    ORGANIC = 'ORGANIC'
+    PROJECT = 'PROJECT'
+    TEAM = 'TEAM'
+    PROJECT_TEAM = 'PROJECT_TEAM'

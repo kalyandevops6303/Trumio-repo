@@ -17,6 +17,7 @@ class CreateReferralInvitationDB(BaseModel):
     redirect_url: str
     referral_from: ReferralFrom
     referral_to: ReferralTo
+    invitation_type: enums.ReferralInvitationType = enums.ReferralInvitationType.ORGANIC
 
 
 class CreateReferralConversionDB(BaseModel):
@@ -30,3 +31,4 @@ class CreateReferralConversionDB(BaseModel):
     # Max Validity of the referral would be for 2 years
     max_validity: int
     amount: float = 0.0
+    invitation_type: enums.ReferralInvitationType = enums.ReferralInvitationType.ORGANIC

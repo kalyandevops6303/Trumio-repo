@@ -9,6 +9,7 @@ from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
 from app.server.models.invitations import CreateRequest, CreateRequestDB, RequestFor, RequestFrom, RequestTo
+from app.server.models.rewards import CreateReferralInvitationDB, ReferralFrom, ReferralTo
 from app.server.services.validations import check_client, check_project, check_talent, check_team, check_team_member, resolve_user
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
@@ -41,6 +42,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     body_message = ''
     message = 'Request(s) sent successfully!'
     existing_user = await resolve_user(token)
+    referral_invitation_type = enums.ReferralInvitationType.ORGANIC
 
     if token['user_type'] == enums.Role.CLIENT.value and team_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Client cannot set team ID!')
@@ -68,6 +70,8 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
             all_requests.extend(await create_requests_for_team_ids(params, request_from, enums.RequestStatus.READ_ONLY, head_message, body_message))
         if params.requests_to.email_ids:
             all_requests.extend(await create_requests_for_email_ids(params, request_from, enums.RequestStatus.READ_ONLY, head_message, body_message))
+
+        referral_invitation_type = enums.ReferralInvitationType.PROJECT.value
 
     # If its not the team id with the a talent entity, then it is a team join request
     # from the talent to the team.
@@ -108,6 +112,8 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
         if params.requests_to.email_ids:
             all_requests.extend(await create_requests_for_email_ids(params, request_from, enums.RequestStatus.PENDING, head_message, body_message))
 
+        referral_invitation_type = enums.ReferralInvitationType.TEAM.value
+
     # If its the team id and the project id along with the role, then it is a project team invitation
     # from the team to all the talents.
     elif params.request_for.team_id and params.request_for.project_id and team_id:
@@ -130,6 +136,8 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
             all_requests.extend(await create_requests_for_user_ids(params, request_from, enums.RequestStatus.PENDING, head_message, body_message))
         if params.requests_to.email_ids:
             all_requests.extend(await create_requests_for_email_ids(params, request_from, enums.RequestStatus.PENDING, head_message, body_message))
+
+        referral_invitation_type = enums.ReferralInvitationType.PROJECT_TEAM.value
 
     else:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid request, please check your parameters!')
@@ -161,6 +169,14 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
 
                 elif request['user_status'] == enums.UserStatus.UNREGISTERED.value:
                     request_email = request['request_to']['email_id']
+                    referral = CreateReferralInvitationDB(
+                        referral_from=ReferralFrom(user_id=token['user_id'], user_type=token['user_type']).dict(),
+                        referral_to=ReferralTo(email=request_email).dict(),
+                        invitation_type=referral_invitation_type,
+                        redirect_url='',
+                    ).dict()
+                    existing_referral = await core_service.create_one(Collections.REFERRAL_INVITATIONS, referral)
+                    token_payload.update({'referral_id': existing_referral['_id'], 'referral_invitation_type': existing_referral['invitation_type'], 'referred_email': request_email})
 
                 jwt_token, _expires_at = token_util.create_jwt_token(payload=token_payload, expires_delta=timedelta(days=30))
                 request_link = f'{request["redirect_url"]}?data={jwt_token}'

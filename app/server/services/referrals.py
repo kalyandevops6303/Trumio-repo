@@ -183,7 +183,7 @@ async def get_total_referral_amount(token: dict[str, Any]):
     return {'total_referral_amount': existing_referral['amount']}
 
 
-async def convert_referral(referral_id: str, email: str, token: str):
+async def convert_referral(referral_id: str, referral_invitation_type: enums.ReferralInvitationType, email: str, token: str):
     """
     Converts a referral to active state for a given referral ID, user ID, user type, and token.
 
@@ -223,6 +223,7 @@ async def convert_referral(referral_id: str, email: str, token: str):
         min_validity=date_utils.get_timestamp(timedelta(days=180)),
         max_validity=date_utils.get_timestamp(timedelta(weeks=104)),
         status=enums.ReferralStatus.ACTIVE.value,
+        invitation_type=referral_invitation_type,
     )
 
     await core_service.create_one(Collections.REFERRAL_CONVERSIONS, referral_conversion)
