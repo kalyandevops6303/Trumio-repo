@@ -45,14 +45,14 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     if token['user_type'] == enums.Role.CLIENT.value and team_id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Client cannot set team ID!')
 
-    is_club = False
+    team_type = 'team'
     # If the talent is accessing the API.
     if team_id:
         existing_team = await check_team(team_id)
         await check_team_member(team_id, existing_user['user_id'])
         if existing_team.get('team_type') == enums.TeamType.CLUB.value:
             await check_admin_for_team(team_id, existing_user['user_id'])
-            is_club = True
+            team_type = 'club'
 
     # If its only the project id, then it is a project invitation
     # from the client to all the talents / teams.
@@ -104,12 +104,8 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
 
         existing_team = await check_team(params.request_for.team_id)
         request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
-        if is_club:
-            head_message = 'Club Invitation Request'
-            body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the club: {existing_team["name"]}'
-        else:
-            head_message = 'Team Invitation Request'
-            body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the team: {existing_team["name"]}'
+        head_message = f'{team_type.title()} Invitation Request'
+        body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the {team_type}: {existing_team["name"]}'
         if params.requests_to.user_ids:
             all_requests.extend(await create_requests_for_user_ids(params, request_from, enums.RequestStatus.PENDING, head_message, body_message))
         if params.requests_to.email_ids:
@@ -129,14 +125,9 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
         existing_project = await check_project(params.request_for.project_id)
         existing_team = await check_team(params.request_for.team_id)
         request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
-        if is_club:
-            head_message = 'Club Invitation Request'
-            body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the club: {existing_team["name"]} \
-            for project: {existing_project["details"]["name"]} as a/an {params.request_for.role}'
-        else:
-            head_message = 'Project Team Invitation Request'
-            body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the team: {existing_team["name"]} \
-            for project: {existing_project["details"]["name"]} as a/an {params.request_for.role}'
+        head_message = f'Project {team_type.title()} Invitation Request'
+        body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the {team_type}: {existing_team["name"]} \
+        for project: {existing_project["details"]["name"]} as a/an {params.request_for.role}'
         if params.requests_to.user_ids:
             all_requests.extend(await create_requests_for_user_ids(params, request_from, enums.RequestStatus.PENDING, head_message, body_message))
         if params.requests_to.email_ids:

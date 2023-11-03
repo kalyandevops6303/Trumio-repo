@@ -428,7 +428,6 @@ async def get_team_members(project_id: str, team_id: str, search_text: Optional[
                 'projects_worked_on_count': '$talent_details.projects_worked_on_count',
                 'rating': '$talent_details.rating',
                 'role': '$talent_details.role',
-                'member_type': '$talent_details.member_type',
             }
         },
         {'$sort': {'match_percentage': -1}},
