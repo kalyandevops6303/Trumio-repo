@@ -94,7 +94,7 @@ class ClubInfoCreateDB(BaseModel):
     skills: list[str]
     rating: float = 0
     created_by: str
-    is_verified: bool = False
+    club_status: enums.ClubStatus = enums.ClubStatus.IN_REVIEW
 
 
 class TeamMemberInviteRequest(BaseModel):

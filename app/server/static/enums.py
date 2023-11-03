@@ -210,3 +210,9 @@ class TeamType(str, Enum):
 class TeamMemberType(str, Enum):
     MEMBER = 'MEMBER'
     ADMIN = 'ADMIN'
+
+
+class ClubStatus(str, Enum):
+    IN_REVIEW = 'IN_REVIEW'
+    ACCEPTED = 'ACCEPTED'
+    DECLINED = 'DECLINED'
