@@ -216,3 +216,10 @@ class ClubStatus(str, Enum):
     IN_REVIEW = 'IN_REVIEW'
     ACCEPTED = 'ACCEPTED'
     DECLINED = 'DECLINED'
+
+
+class ReferralInvitationType(str, Enum):
+    ORGANIC = 'ORGANIC'
+    PROJECT = 'PROJECT'
+    TEAM = 'TEAM'
+    PROJECT_TEAM = 'PROJECT_TEAM'
