@@ -103,6 +103,7 @@ class TeamMemberInviteRequest(BaseModel):
     message: str
     email: Optional[EmailStr]
     redirect_url: Optional[str]
+    member_type: Optional[enums.TeamMemberType]
 
     @validator('user_id', 'email')
     def validate_user_id_or_email(cls, value, values):

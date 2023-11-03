@@ -15,6 +15,7 @@ from app.server.models import invitations as invitation_models
 from app.server.models import team_info as team_models
 from app.server.models.fcm import NotificationDB
 from app.server.services import education_institutes, talent_onboarding, users
+from app.server.services.validations import check_admin_for_team
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import Entity, InvitationStatus, InvitationType, NotificationPriority, TeamMemberStatusChange, UserStatus
@@ -360,7 +361,10 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
     await talent_onboarding.get_talent(update_team_member.user_id, validate_only=True)
 
     # validate that team exists
-    await get_team(update_team_member.team_id, validate_only=True)
+    team_details = await get_team(update_team_member.team_id)
+
+    if team_details.get('team_type') == enums.TeamType.CLUB.value:
+        await check_admin_for_team(update_team_member.team_id, _token['user_id'])
 
     team_member = await get_team_member(user_id=update_team_member.user_id, team_id=update_team_member.team_id, raise_exception=True, custom_exception=localization.EXCEPTION_TEAM_MEMBER_NOT_FOUND)
 
@@ -445,6 +449,7 @@ async def get_team_members(project_id: str, team_id: str, search_text: Optional[
                 'rating': 1,
                 'role': {'_id': 1, 'name': 1},
                 'match_percentage': 1,
+                'member_type': 1,
             }
         }
     )
