@@ -283,7 +283,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
                     for worker in existing_bid['workers']:
                         if worker['role'] == existing_request['request_for']['role']:
-                            if worker['user_id'] and worker['user_id'] != existing_talent['user_id']:
+                            if worker['user_id'] and worker['accepted_date']:
                                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Role has been already accepted!')
                             worker['user_id'] = existing_talent['user_id']
                             worker['first_name'] = existing_talent['first_name']
