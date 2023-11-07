@@ -60,7 +60,7 @@ async def visited_invite_link(update_request: team_models.TeamMemberValidateLink
 
 
 @router.delete('/team/delete-member', summary='Update a member')
-async def delete_member(update_team_member: team_models.TeamMemberDB, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+async def delete_member(update_team_member: team_models.TeamMemberUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
     """
     Delete a member from a team.
 
@@ -71,7 +71,8 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token=Dep
     Returns:
     - (dict[str, Any]): A dictionary containing the status of the deletion operation.
     """
-    await team_member.delete_member(update_team_member, _token)
+    update = team_models.TeamMemberDB(**update_team_member.dict())
+    await team_member.delete_member(update, _token)
     return {'status': 'SUCCESS'}
 
 
