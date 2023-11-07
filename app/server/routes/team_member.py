@@ -4,7 +4,7 @@ from fastapi import APIRouter, Body, Depends, Query
 
 from app.server.models import team_info as team_models
 from app.server.services import team_member
-from app.server.static.enums import Role, TeamJoinRequestStatus
+from app.server.static.enums import Role, TeamJoinRequestStatus, TeamMemberType
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
@@ -233,5 +233,24 @@ async def update_team_join_request_status(request_id: str = Body(), request_stat
         dict[str, Any]: A dictionary containing the updated data and status.
     """
     data = await team_member.change_team_join_request_status(request_id, request_status, _token)
+
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.put('/team/member_type', summary='Update team member type')
+async def update_member_type(team_id: str, user_id: str, member_type: TeamMemberType, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+    """
+    Update team member type.
+
+    Args:
+        team_id (str): The ID of the team.
+        user_id (str): The ID of the user.
+        member_type (TeamMemberType): The new member type.
+        _token: The JWT token passed by the client.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the updated data and status.
+    """
+    data = await team_member.update_member_type(user_id, team_id, member_type)
 
     return {'data': data, 'status': 'SUCCESS'}

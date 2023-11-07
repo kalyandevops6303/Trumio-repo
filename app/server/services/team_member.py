@@ -15,7 +15,7 @@ from app.server.models import invitations as invitation_models
 from app.server.models import team_info as team_models
 from app.server.models.fcm import NotificationDB
 from app.server.services import education_institutes, talent_onboarding, users
-from app.server.services.validations import check_admin_for_team
+from app.server.services.validations import check_admin_for_team, check_team_member
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import Entity, InvitationStatus, InvitationType, NotificationPriority, TeamMemberStatusChange, UserStatus
@@ -793,7 +793,12 @@ async def create_notification_for_team_join_request(user_id: str, team_id: str):
     await core_service.create_many(Collections.NOTIFICATIONS, notification_data)
 
 
-async def check_team_member(user_id: str, team_id: str):
-    team_member = await core_service.read_one(Collections.TEAM_MEMBERS, {'team_id': team_id, 'user_id': user_id})
-    if not team_member:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_NOT_TEAM_MEMBER)
+async def update_member_type(user_id: str, team_id: str, member_type: str):
+    team_member_details = await check_team_member(team_id, user_id)
+    if team_member_details['member_type'] == member_type:
+        if member_type == enums.TeamMemberType.ADMIN.value:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_ALREADY_A_ADMIN)
+        elif member_type == enums.TeamMemberType.MEMBER.value:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_ALREADY_A_TEAM_MEMBER)
+    await core_service.update_one(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'user_id': user_id}, update={'$set': {'member_type': member_type}})
+    return {'message': 'Your team member role has been updated successfully'}
