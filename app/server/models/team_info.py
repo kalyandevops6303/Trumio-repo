@@ -53,7 +53,7 @@ class TeamInfoUpdateRequest(BaseModel):
 
 
 class ClubInfoUpdateDB(BaseModel):
-    team_logo: Optional[str] = ''
+    team_logo: Optional[str]
     tagline: Optional[str]
     linkedin: Optional[str]
     interests: Optional[list[str]]
