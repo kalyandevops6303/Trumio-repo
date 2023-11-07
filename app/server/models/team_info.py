@@ -124,7 +124,6 @@ class TeamInvites(BaseModel):
 class TeamMemberDB(BaseModel):
     user_id: str
     team_id: str
-    member_type: enums.TeamMemberType
     is_deleted = False
 
 
