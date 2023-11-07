@@ -70,12 +70,24 @@ class TeamInfoCreateDB(BaseModel):
     team_type: enums.TeamType = enums.TeamType.TEAM
     introduction: str
     services: list[str]
-    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    languages_supported: list[constr(min_length=24, max_length=24)]
     tools: Optional[list[constr(min_length=24, max_length=24)]] = []
     skills: list[constr(min_length=24, max_length=24)]
     availability: UsersAvailabilityUpdate
     created_by: str
     rating: float = 0
+
+
+class TeamInfoUpdateDB(BaseModel):
+    name: Optional[str]
+    team_logo: Optional[str]
+    tagline: Optional[str]
+    introduction: Optional[str]
+    services: Optional[list[str]]
+    languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = Field(..., min_items=1, max_items=5)
+    tools: Optional[list[constr(min_length=24, max_length=24)]] = []
+    skills: Optional[list[constr(min_length=24, max_length=24)]]
+    availability: Optional[UsersAvailabilityUpdate]
 
 
 class ClubInfoCreateDB(BaseModel):

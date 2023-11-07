@@ -107,7 +107,7 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
     if team_details['team_type'] == enums.TeamType.CLUB:
         update = team_models.ClubInfoUpdateDB(**params_dict).dict(exclude_none=True)
     else:
-        update = team_models.TeamInfoUpdateRequest(**params_dict).dict(exclude_none=True)
+        update = team_models.TeamInfoUpdateDB(**params_dict).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': update})
 
