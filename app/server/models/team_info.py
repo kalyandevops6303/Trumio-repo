@@ -125,12 +125,14 @@ class TeamMemberDB(BaseModel):
     user_id: str
     team_id: str
     member_type: enums.TeamMemberType
+    is_deleted: bool = False
 
 
 class TeamMemberUpdateRequest(BaseModel):
     user_id: str
     team_id: str
     member_type: Optional[enums.TeamMemberType] = enums.TeamMemberType.MEMBER
+    is_deleted: bool
 
 
 class DeepLinkToken(BaseModel):
