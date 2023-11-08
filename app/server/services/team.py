@@ -103,7 +103,7 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
         params_dict['team_logo'] = await storage.generate_download_url(logo_uri, False)
 
     await validators_helper.validate_model_metadata(params_dict)
-    team_details = await get_team(team_id, validate_only=True)
+    team_details = await get_team(team_id)
     if team_details['team_type'] == enums.TeamType.CLUB:
         update = team_models.ClubInfoUpdateDB(**params_dict).dict(exclude_none=True)
     else:
