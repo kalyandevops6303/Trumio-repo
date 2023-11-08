@@ -781,11 +781,10 @@ async def create_notification_for_team_join_request(user_id: str, team_id: str):
         # Create the notification instances in the database.
         member_id: str = member.get('user_id')
         notification_info = {
-            'priority': enums.NotificationPriority.PRIORITY_2.value,
             'topic': f'u{member_id}',
             'title': 'Team Join Request',
             'message': f'From: {talent_details.get("first_name")} {talent_details.get("last_name")}',
-            'custom_payload': {'team_id': team_id, 'from_talent': user_id, 'to_talent': member_id},
+            'custom_payload': {'team_id': team_id, 'from_talent': user_id, 'to_talent': member_id, 'priority': enums.NotificationPriority.PRIORITY_2.value},
         }
         notification_info = NotificationDB(**notification_info).dict()
         notification_data.append(notification_info)
@@ -795,10 +794,24 @@ async def create_notification_for_team_join_request(user_id: str, team_id: str):
 
 async def update_member_type(user_id: str, team_id: str, member_type: str):
     team_member_details = await check_team_member(team_id, user_id)
+    team_info = await core_service.read_one(Collections.TEAM_INFO, {'_id': team_id})
+    if not team_info:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
     if team_member_details['member_type'] == member_type:
         if member_type == enums.TeamMemberType.ADMIN.value:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_ALREADY_A_ADMIN)
         elif member_type == enums.TeamMemberType.MEMBER.value:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_ALREADY_A_TEAM_MEMBER)
     await core_service.update_one(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'user_id': user_id}, update={'$set': {'member_type': member_type}})
+    title = ('Membership Updated',)
+    message = (f'Your role has been updated to {member_type.capitalize()} for {team_info["team_type"].capitalize()} {team_info["name"].capitalize()}',)
+    notification_info = {
+        'topic': f'u{user_id}',
+        'title': title,
+        'message': message,
+        'custom_payload': {'team_id': team_id, 'switch_team_id': team_id, 'priority': enums.NotificationPriority.PRIORITY_2.value},
+    }
+    notification_info = NotificationDB(**notification_info).dict()
+    asyncio.create_task(send_push_notification(title=title, message=message, topic=user_id))
+    await core_service.create_one(Collections.NOTIFICATIONS, notification_info)
     return {'message': 'Your team member role has been updated successfully'}
