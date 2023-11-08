@@ -803,8 +803,8 @@ async def update_member_type(user_id: str, team_id: str, member_type: str):
         elif member_type == enums.TeamMemberType.MEMBER.value:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_ALREADY_A_TEAM_MEMBER)
     await core_service.update_one(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'user_id': user_id}, update={'$set': {'member_type': member_type}})
-    title = ('Membership Updated',)
-    message = (f'Your role has been updated to {member_type.capitalize()} for {team_info["team_type"].capitalize()} {team_info["name"].capitalize()}',)
+    title = 'Membership Updated'
+    message = f'Your role has been updated to {member_type.capitalize()} for {team_info["team_type"].capitalize()} {team_info["name"].capitalize()}'
     notification_info = {
         'topic': f'u{user_id}',
         'title': title,
