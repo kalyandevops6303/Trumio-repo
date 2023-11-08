@@ -524,7 +524,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
         data['request_for'] = {'team_id': request_for['_id'], 'team_name': request_for['name'], 'team_introduction': request_for['introduction'], 'team_logo': request_for['team_logo']}
         data['request_type'] = 'Team Join Request'
 
-    elif existing_request['head_message'] == 'Team Invitation Request':
+    elif existing_request['head_message'] == 'Team Invitation Request' or existing_request['head_message'] == 'Club Invitation Request':
 
         request_from_talent = await check_talent(existing_request['request_from']['user_id'])
         role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': request_from_talent['role'], 'is_deleted': False})
