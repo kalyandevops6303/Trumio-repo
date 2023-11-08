@@ -43,7 +43,7 @@ class TeamInfoUpdateRequest(BaseModel):
     university_webpage: Optional[str]
     services: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
     languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
-    interests: Optional[list[constr(min_length=24, max_length=24)]] = Field(..., min_items=1, max_items=5)
+    interests: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     skills: Optional[list[constr(min_length=24, max_length=24)]]
     availability: Optional[UsersAvailabilityUpdate]
