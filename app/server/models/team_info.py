@@ -43,17 +43,17 @@ class TeamInfoUpdateRequest(BaseModel):
     university_webpage: Optional[str]
     services: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
     languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
-    interests: Optional[list[constr(min_length=24, max_length=24)]] = Field(..., min_items=1, max_items=5)
+    interests: Optional[list[constr(min_length=24, max_length=24)]] = Field(None, min_items=1, max_items=5)
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     skills: Optional[list[constr(min_length=24, max_length=24)]]
     availability: Optional[UsersAvailabilityUpdate]
 
-    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
-    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=5, max_len=5))
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
 
 
 class ClubInfoUpdateDB(BaseModel):
-    team_logo: Optional[str] = ''
+    team_logo: Optional[str]
     tagline: Optional[str]
     linkedin: Optional[str]
     interests: Optional[list[str]]
@@ -70,12 +70,24 @@ class TeamInfoCreateDB(BaseModel):
     team_type: enums.TeamType = enums.TeamType.TEAM
     introduction: str
     services: list[str]
-    languages_supported: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    languages_supported: list[constr(min_length=24, max_length=24)]
     tools: Optional[list[constr(min_length=24, max_length=24)]] = []
     skills: list[constr(min_length=24, max_length=24)]
     availability: UsersAvailabilityUpdate
     created_by: str
     rating: float = 0
+
+
+class TeamInfoUpdateDB(BaseModel):
+    name: Optional[str]
+    team_logo: Optional[str]
+    tagline: Optional[str]
+    introduction: Optional[str]
+    services: Optional[list[str]]
+    languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = Field(..., min_items=1, max_items=5)
+    tools: Optional[list[constr(min_length=24, max_length=24)]] = []
+    skills: Optional[list[constr(min_length=24, max_length=24)]]
+    availability: Optional[UsersAvailabilityUpdate]
 
 
 class ClubInfoCreateDB(BaseModel):
