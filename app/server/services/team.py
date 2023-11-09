@@ -105,7 +105,7 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
     await validators_helper.validate_model_metadata(params_dict)
     team_details = await get_team(team_id)
     if team_details['team_type'] == enums.TeamType.CLUB:
-        if team_details['status'] != enums.ClubStatus.ACCEPTED:
+        if team_details['club_status'] != enums.ClubStatus.ACCEPTED:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_CLUB_NOT_APPROVED)
         update = team_models.ClubInfoUpdateDB(**params_dict).dict(exclude_none=True)
     else:
