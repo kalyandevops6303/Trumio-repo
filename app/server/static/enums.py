@@ -229,3 +229,12 @@ class ReferralInvitationType(str, Enum):
 class PaymentProfileStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     INACTIVE = 'INACTIVE'
+
+
+class ProjectLevel1Status(str, Enum):
+    OPEN = 'OPEN'
+    IN_REVIEW = 'IN_REVIEW'
+    ON_GOING = 'ON_GOING'
+    CLOSED = 'CLOSED'
+    TERMINATED = 'TERMINATED'
+    COMPLETED = 'COMPLETED'
