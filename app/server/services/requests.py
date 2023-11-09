@@ -10,7 +10,7 @@ from fastapi import HTTPException, status
 from app.server.database import core_data as core_service
 from app.server.models.invitations import CreateRequest, CreateRequestDB, RequestFor, RequestFrom, RequestTo
 from app.server.models.rewards import CreateReferralInvitationDB, ReferralFrom, ReferralTo
-from app.server.services.validations import check_admin_for_team, check_client, check_project, check_talent, check_team, check_team_member, resolve_user
+from app.server.services.validations import check_admin_for_team, check_client, check_project, check_talent, check_team, check_team_member, check_user_profile, resolve_user
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, template_util, token_util
@@ -83,7 +83,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
 
         if token['user_type'] == enums.Role.CLIENT.value:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Client cannot send join requests!')
-
+        await check_user_profile(existing_user['user_id'], enums.Role.TALENT)
         # The talent shouldn't be able to send any requests to individual users on / off the platform.
         if params.requests_to.user_ids or params.requests_to.email_ids:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Cannot send requests to individuals!')
@@ -251,6 +251,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                 existing_team = await check_team(team_id)
                 head_message = 'Team Join Request'
                 body_message = f'Congratulations! You are now a member of the team: {existing_team["name"]}.'
+                await check_user_profile(existing_talent['user_id'], enums.Role.TALENT)
                 await add_team_member(existing_request['request_from']['user_id'], team_id, session)
                 await core_service.update_many(
                     Collections.REQUESTS,
@@ -263,6 +264,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
             # The single talent is accepting the request to join the team or team and project. INVITATION REQUEST ACCEPTANCE
             elif existing_request['request_for']['team_id']:
                 existing_team = await check_team(existing_request['request_for']['team_id'])
+                await check_user_profile(existing_talent['user_id'], enums.Role.TALENT)
                 if existing_team.get('team_type') == enums.TeamType.CLUB.value:
                     head_message = 'Club Invitation Request'
                     body_message = f'Congratulations! Your invitation request was accepted by {existing_talent["first_name"]} {existing_talent["last_name"]} to join the club: {existing_team["name"]}.'

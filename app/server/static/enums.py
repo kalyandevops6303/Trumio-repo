@@ -224,3 +224,8 @@ class ReferralInvitationType(str, Enum):
     PROJECT = 'PROJECT'
     TEAM = 'TEAM'
     PROJECT_TEAM = 'PROJECT_TEAM'
+
+
+class PaymentProfileStatus(str, Enum):
+    ACTIVE = 'ACTIVE'
+    INACTIVE = 'INACTIVE'

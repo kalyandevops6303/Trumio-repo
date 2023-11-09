@@ -7,7 +7,7 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 from app.server.models import team_info as team_models
 from app.server.models.custom_types import EmailStr
-from app.server.services import talent_onboarding, team_member, validators_helper
+from app.server.services import talent_onboarding, team_member, validations, validators_helper
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, otp_utils, template_util
@@ -30,7 +30,7 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
 
     # Convert params to a dictionary
     params_dict: dict[str, Any] = params.dict(exclude_none=True)
-
+    await validations.check_user_profile(_token['user_id'], _token['user_type'])
     # Verify and generate download URL for team logo if it exists
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
