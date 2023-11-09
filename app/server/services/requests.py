@@ -304,7 +304,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                     if existing_document:
                         for worker in existing_document['signatures']:
                             if worker['role'] == existing_request['request_for']['role']:
-                                if worker['user_id']:
+                                if worker['user_id'] and worker['accepted_date']:
                                     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Document has already been signed!')
                                 worker['user_id'] = existing_talent['user_id']
                                 worker['first_name'] = existing_talent['first_name']
