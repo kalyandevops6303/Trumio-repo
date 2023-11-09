@@ -171,10 +171,12 @@ class TeamJoinRequestStatus(str, Enum):
 
 class BidStatus(str, Enum):
     DRAFT = 'DRAFT'
+    NEW = 'NEW'
     ACTIVE = 'ACTIVE'
     REVIEWED = 'REVIEWED'
     ACCEPTED = 'ACCEPTED'
     DECLINED = 'DECLINED'
+    REJECTED = 'REJECTED'
     DELETED = 'DELETED'
 
 
