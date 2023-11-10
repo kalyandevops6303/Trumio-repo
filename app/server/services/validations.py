@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
+from app.server.services.talent_onboarding import get_user_profile_percentage
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 
@@ -149,3 +150,23 @@ async def resolve_user(token: dict[str, Any]):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
 
     return existing_user
+
+
+async def check_admin_for_team(team_id: str, user_id: str):
+    admin_response = await core_service.read_one(Collections.TEAM_MEMBERS, {'team_id': team_id, 'user_id': user_id, 'member_type': enums.TeamMemberType.ADMIN.value, 'is_deleted': False})
+    if not admin_response:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_NOT_A_ADMIN)
+
+    return admin_response
+
+
+async def check_user_profile(user_id: str, user_type: enums.Role):
+    user_profile_percentage = await get_user_profile_percentage(user_id, user_type)
+    if user_profile_percentage['profile_completed'] < 70:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PROFILE_NOT_COMPLETE)
+    if user_type == enums.Role.TALENT:
+        user_payment_account = await core_service.read_one(Collections.PAYMENT_ACCOUNTS, {'user_id': user_id, 'is_deleted': False})
+        if not user_payment_account:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE)
+        if user_payment_account['status'] != enums.PaymentProfileStatus.ACTIVE:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE)

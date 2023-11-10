@@ -15,6 +15,7 @@ class Role(str, Enum):
     SUPER_ADMIN = 'SUPER_ADMIN'
     TALENT = 'TALENT'
     CLIENT = 'CLIENT'
+    ADMIN = 'ADMIN'
 
 
 class AccountStatus(str, Enum):
@@ -170,10 +171,12 @@ class TeamJoinRequestStatus(str, Enum):
 
 class BidStatus(str, Enum):
     DRAFT = 'DRAFT'
+    NEW = 'NEW'
     ACTIVE = 'ACTIVE'
     REVIEWED = 'REVIEWED'
     ACCEPTED = 'ACCEPTED'
     DECLINED = 'DECLINED'
+    REJECTED = 'REJECTED'
     DELETED = 'DELETED'
 
 
@@ -200,3 +203,40 @@ class UserReportReason(str, Enum):
     ABUSE = 'ABUSE'
     INAPPROPRIATE_BEHAVIOUR = 'INAPPROPRIATE_BEHAVIOUR'
     OTHER = 'OTHER'
+
+
+class TeamType(str, Enum):
+    TEAM = 'TEAM'
+    CLUB = 'CLUB'
+
+
+class TeamMemberType(str, Enum):
+    MEMBER = 'MEMBER'
+    ADMIN = 'ADMIN'
+
+
+class ClubStatus(str, Enum):
+    IN_REVIEW = 'IN_REVIEW'
+    ACCEPTED = 'ACCEPTED'
+    DECLINED = 'DECLINED'
+
+
+class ReferralInvitationType(str, Enum):
+    ORGANIC = 'ORGANIC'
+    PROJECT = 'PROJECT'
+    TEAM = 'TEAM'
+    PROJECT_TEAM = 'PROJECT_TEAM'
+
+
+class PaymentProfileStatus(str, Enum):
+    ACTIVE = 'ACTIVE'
+    INACTIVE = 'INACTIVE'
+
+
+class ProjectLevel1Status(str, Enum):
+    OPEN = 'OPEN'
+    IN_REVIEW = 'IN_REVIEW'
+    ON_GOING = 'ON_GOING'
+    CLOSED = 'CLOSED'
+    TERMINATED = 'TERMINATED'
+    COMPLETED = 'COMPLETED'

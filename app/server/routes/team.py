@@ -1,7 +1,8 @@
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 
+from app.server.models.custom_types import EmailStr
 from app.server.models.team_info import TeamInfoCreateRequest, TeamInfoUpdateRequest
 from app.server.services import team
 from app.server.static.enums import Role
@@ -118,3 +119,22 @@ async def delete_team(team_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Rol
     """
     await team.delete_team(team_id)
     return {'status': 'SUCCESS'}
+
+
+@router.post('/club/email/create-otp', summary='Creates a new OTP for email verification')
+async def create_email_otp(email: EmailStr = Body(), _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+    """
+    Creates a new OTP for email verification.
+
+    Args:
+        request (EmailCreateRequest): The email information for the new OTP.
+        _token: The JWT token for authentication.
+
+    Returns:
+        dict[str, Any]: The response containing the created OTP data and status.
+    """
+    # Create the OTP using the provided parameters and token
+    data = await team.create_email_otp(email)
+
+    # Return the response
+    return {'message': data, 'status': 'SUCCESS'}
