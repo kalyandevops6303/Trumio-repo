@@ -162,7 +162,7 @@ async def check_admin_for_team(team_id: str, user_id: str):
 
 async def check_user_profile(user_id: str, user_type: enums.Role):
     user_profile_percentage = await get_user_profile_percentage(user_id, user_type)
-    if user_profile_percentage['profile_completed'] < 80:
+    if user_profile_percentage['profile_completed'] < 70:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PROFILE_NOT_COMPLETE)
     if user_type == enums.Role.TALENT:
         user_payment_account = await core_service.read_one(Collections.PAYMENT_ACCOUNTS, {'user_id': user_id, 'is_deleted': False})
