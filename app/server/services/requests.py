@@ -293,7 +293,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                             worker['user_id'] = existing_talent['user_id']
                             worker['first_name'] = existing_talent['first_name']
                             worker['last_name'] = existing_talent['last_name']
-                            worker['accepted_date'] = date_utils.get_today_midnight_time()
+                            worker['accepted_date'] = date_utils.get_current_timestamp()
 
                         updated_workers.append(worker)
 
