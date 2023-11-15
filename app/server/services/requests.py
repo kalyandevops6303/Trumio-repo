@@ -215,6 +215,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
     # Only a talent or a team member can accept a request.
     existing_talent = await check_talent(token['user_id'])
+    current_date_in_epochs = date_utils.get_current_timestamp()
 
     if team_id:
         await check_team(team_id)
@@ -293,12 +294,27 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                             worker['user_id'] = existing_talent['user_id']
                             worker['first_name'] = existing_talent['first_name']
                             worker['last_name'] = existing_talent['last_name']
-                            worker['accepted_date'] = date_utils.get_current_timestamp()
+                            worker['accepted_date'] = current_date_in_epochs
 
                         updated_workers.append(worker)
 
                     # Update the bid with the new worker.
                     existing_bid = await core_service.update_one(Collections.BIDS, data_filter={'_id': existing_bid['_id']}, update={'$set': {'workers': updated_workers}}, session=session)
+
+                    # Update the milestones as well.
+                    existing_milestones = await core_service.read_many(Collections.MILESTONES, data_filter={'bid_id': existing_bid['_id'], 'is_deleted': False})
+                    if existing_milestones:
+                        for milestone in existing_milestones:
+                            milestone_workers = []
+                            for worker in milestone['workers']:
+                                if worker['role'] == existing_request['request_for']['role']:
+                                    worker['user_id'] = existing_talent['user_id']
+                                    worker['first_name'] = existing_talent['first_name']
+                                    worker['last_name'] = existing_talent['last_name']
+                                    worker['accepted_date'] = current_date_in_epochs
+                                milestone_workers.append(worker)
+                            milestone['workers'] = milestone_workers
+                            await core_service.update_one(Collections.MILESTONES, data_filter={'_id': milestone['_id']}, update={'$set': {'workers': milestone_workers}}, session=session)
 
                     # @todo The contract notification should also be sent to the new worker, if the contract is initiated by the client.
                     signatures = []
