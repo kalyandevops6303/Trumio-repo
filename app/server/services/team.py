@@ -1,47 +1,72 @@
+import asyncio
+from datetime import timedelta
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models import team_info as team_models
+from app.server.models.custom_types import EmailStr
 from app.server.services import talent_onboarding, team_member, validators_helper
-from app.server.static import constants, localization
+from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
+from app.server.utils import date_utils, otp_utils, template_util
 from app.server.vendor import storage
+from app.server.vendor.email import send_email
+from app.server.vendor.fcm import send_all as send_notifications
 
 
 async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[str, Any]) -> dict[str, Any]:
     """
-    Creates a team with the given parameters.
+    Create a team with the given parameters.
 
     Args:
         params (team_models.TeamInfoCreateRequest): The parameters for creating the team.
-        _token (dict[str, Any]): The authentication token.
+        _token (dict[str, Any]): The user token.
 
     Returns:
-        dict[str, Any]: The created team.
-
-    Raises:
-        validators_helper.ValidationException: If the model metadata fails validation.
-        talent_onboarding.TalentException: If getting the talent fails.
+        dict[str, Any]: The created team data.
     """
-    params_dict: dict[str, Any] = params.dict(exclude_none=True)
 
+    # Convert params to a dictionary
+    params_dict: dict[str, Any] = params.dict(exclude_none=True)
+    # @note Currently check is not needed.
+    # await validations.check_user_profile(_token['user_id'], _token['user_type'])
+    # Verify and generate download URL for team logo if it exists
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
         await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
         params_dict['team_logo'] = await storage.generate_download_url(logo_uri, False)
 
+    # Validate and set the team member type based on the team type
+    if params.team_type == enums.TeamType.CLUB:
+        await validators_helper.validate_club_request(params_dict)
+        creater_team_member = enums.TeamMemberType.ADMIN
+    else:
+        await validators_helper.validate_team_request(params_dict)
+        creater_team_member = enums.TeamMemberType.MEMBER
+
+    # Validate model metadata and get talent information
     await validators_helper.validate_model_metadata(params_dict)
     await talent_onboarding.get_talent(_token['user_id'], validate_only=True)
 
+    # Set the created_by field to the user ID
     params_dict['created_by'] = _token['user_id']
-    params_dict = team_models.TeamInfoCreateDB(**params_dict).dict(exclude_none=True)
-    team = await core_service.create_one(Collections.TEAM_INFO, data=params_dict)
 
-    # add creator as a team member
-    await team_member.add_team_member(_token['user_id'], team['_id'])
+    # Create the team in the database based on the team type
+    if params.team_type == enums.TeamType.TEAM:
+        team_data = team_models.TeamInfoCreateDB(**params_dict).dict(exclude_none=True)
+    else:
+        await verify_email_otp(str(params.email), str(params.email_code))
+        del params_dict['email_code']
+        team_data = team_models.ClubInfoCreateDB(**params_dict).dict(exclude_none=True)
 
+    team = await core_service.create_one(Collections.TEAM_INFO, data=team_data)
+    await send_team_notification(team, _token)
+    # Add creator as a team member
+    await team_member.add_team_member(_token['user_id'], team['_id'], creater_team_member)
+
+    # Query the team details with member information
     aggregate_query: list[dict[str, Any]] = [
         {'$match': {'_id': team['_id']}},
         {'$lookup': {'from': Collections.SKILLS, 'localField': 'skills', 'foreignField': '_id', 'as': 'skills'}},
@@ -53,6 +78,7 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
         {'$project': constants.TEAM_DETAILS_PROJECTION_WITH_MEMBERS},
     ]
     team_data = await core_service.query_read(Collections.TEAM_INFO, aggregate_query)
+
     return team_data[0]
 
 
@@ -78,11 +104,15 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
         params_dict['team_logo'] = await storage.generate_download_url(logo_uri, False)
 
     await validators_helper.validate_model_metadata(params_dict)
-    await get_team(team_id, validate_only=True)
+    team_details = await get_team(team_id)
+    if team_details['team_type'] == enums.TeamType.CLUB:
+        if team_details['club_status'] != enums.ClubStatus.ACCEPTED:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_CLUB_NOT_APPROVED)
+        update = team_models.ClubInfoUpdateDB(**params_dict).dict(exclude_none=True)
+    else:
+        update = team_models.TeamInfoUpdateDB(**params_dict).dict(exclude_none=True)
 
-    team = await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': params_dict})
-    # TODO - validate user availability
-    return team
+    return await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': update})
 
 
 async def get_team(team_id: str, validate_only=False) -> Optional[dict[str, Any]]:
@@ -173,3 +203,70 @@ async def delete_team(team_id: str):
     # TODO - who can delete? - functionality not in this milestone
     await get_team(team_id, validate_only=True)
     await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': {'is_deleted': True}})
+
+
+async def create_email_otp(email: EmailStr):
+    """
+    Creates a new OTP for email verification.
+
+    Args:
+        email (str): The email address to create an OTP for.
+
+    Returns:
+        None
+    """
+    # Email should not already exist.
+    existing_email_user = await core_service.read_one(Collections.USERS, data_filter={'email': email})
+    existing_email_club = await core_service.read_one(Collections.TEAM_INFO, data_filter={'email': email})
+    if existing_email_user or existing_email_club:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_EMAIL_EXISTS)
+    # Invalidate previously generated OTP, if found.
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
+    if existing_otp:
+        existing_otp['is_used'] = True
+        await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+
+    # Generate the new OTP.
+    (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
+    otp_data = {'email': email, 'code': otp, 'is_used': False, 'expiry': otp_expiry, 'user_type': enums.TeamType.CLUB}
+
+    # Save the new OTP to the database.
+    await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
+
+    # Send the email to the user with the otp.
+    template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
+    await send_email([email], 'Trumio - Create Club Request', template_body, is_html=True)
+
+    return f'OTP sent to {email}.'
+
+
+async def verify_email_otp(email: str, email_code: str):
+    # Check if the OTP is valid.
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'user_type': enums.TeamType.CLUB, 'is_used': False})
+    if not existing_otp:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
+    if existing_otp['is_used']:
+        return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+    if email_code != existing_otp['code']:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+
+    if date_utils.has_expired(existing_otp['expiry']):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
+    # Invalidate the current OTP.
+    existing_otp['is_used'] = True
+    await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+
+
+async def send_team_notification(team: dict[str, Any], token: dict[str, Any]):
+    if team['team_type'] == enums.TeamType.CLUB:
+        head_message = 'Club - Request Submitted'
+        body_message = f"Your request has been submitted for club {team['name']}."
+        custom_payload = {'team_type': enums.TeamType.CLUB}
+    else:
+        head_message = 'Team Created'
+        body_message = f"Your team {team['name']} has been created."
+        custom_payload = {'team_type': enums.TeamType.TEAM}
+    custom_payload = {'team_id': team['_id']}
+    asyncio.create_task(
+        send_notifications(title=head_message, message=body_message, topics=[token['user_id']], custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload})
+    )

@@ -15,6 +15,7 @@ from app.server.models import invitations as invitation_models
 from app.server.models import team_info as team_models
 from app.server.models.fcm import NotificationDB
 from app.server.services import education_institutes, talent_onboarding, users
+from app.server.services.validations import check_admin_for_team, check_team_member
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import Entity, InvitationStatus, InvitationType, NotificationPriority, TeamMemberStatusChange, UserStatus
@@ -76,7 +77,7 @@ async def get_team_member(user_id: str, team_id: str, custom_exception: str = No
     return team_member
 
 
-async def add_team_member(user_id: str, team_id: str):
+async def add_team_member(user_id: str, team_id: str, member_type: enums.TeamMemberType = enums.TeamMemberType.MEMBER):
     """
     Add a team member to the specified team.
 
@@ -88,7 +89,7 @@ async def add_team_member(user_id: str, team_id: str):
         None
     """
     # create team member
-    team_member_obj = {'user_id': user_id, 'team_id': team_id}
+    team_member_obj = {'user_id': user_id, 'team_id': team_id, 'member_type': member_type}
 
     await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member_obj)
 
@@ -360,10 +361,23 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
     await talent_onboarding.get_talent(update_team_member.user_id, validate_only=True)
 
     # validate that team exists
-    await get_team(update_team_member.team_id, validate_only=True)
+    team_details = await get_team(update_team_member.team_id)
+
+    if team_details.get('team_type') == enums.TeamType.CLUB.value:
+        await check_admin_for_team(update_team_member.team_id, _token['user_id'])
 
     team_member = await get_team_member(user_id=update_team_member.user_id, team_id=update_team_member.team_id, raise_exception=True, custom_exception=localization.EXCEPTION_TEAM_MEMBER_NOT_FOUND)
-
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'bid_by.entity_id': update_team_member.team_id, 'status': {'$ne': enums.BidStatus.REJECTED.value}}},
+        {'$unwind': {'path': '$workers', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'workers.user_id': update_team_member.user_id, 'workers.accepted_date': {'$ne': 0}}},
+        {'$lookup': {'from': Collections.PROJECTS, 'localField': 'project_id', 'foreignField': '_id', 'as': 'bid_project'}},
+        {'$unwind': {'path': '$bid_project', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'bid_project.is_deleted': False, 'bid_project.status': {'$ne': enums.ProjectLevel1Status.COMPLETED}}},
+    ]
+    team_member_in_project = await core_service.query_read(Collections.BIDS, aggregate_query)
+    if team_member_in_project:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TEAM_MEMBER_ENGAGED)
     # validate person who is trying to delete, should be a member of the team
     await get_team_member(user_id=_token['user_id'], team_id=update_team_member.team_id, raise_exception=True, custom_exception=localization.EXCEPTION_ONLY_TEAM_MEMBER_ACCESS)
 
@@ -445,6 +459,7 @@ async def get_team_members(project_id: str, team_id: str, search_text: Optional[
                 'rating': 1,
                 'role': {'_id': 1, 'name': 1},
                 'match_percentage': 1,
+                'member_type': 1,
             }
         }
     )
@@ -776,11 +791,10 @@ async def create_notification_for_team_join_request(user_id: str, team_id: str):
         # Create the notification instances in the database.
         member_id: str = member.get('user_id')
         notification_info = {
-            'priority': enums.NotificationPriority.PRIORITY_2.value,
             'topic': f'u{member_id}',
             'title': 'Team Join Request',
             'message': f'From: {talent_details.get("first_name")} {talent_details.get("last_name")}',
-            'custom_payload': {'team_id': team_id, 'from_talent': user_id, 'to_talent': member_id},
+            'custom_payload': {'team_id': team_id, 'from_talent': user_id, 'to_talent': member_id, 'priority': enums.NotificationPriority.PRIORITY_2.value},
         }
         notification_info = NotificationDB(**notification_info).dict()
         notification_data.append(notification_info)
@@ -788,7 +802,26 @@ async def create_notification_for_team_join_request(user_id: str, team_id: str):
     await core_service.create_many(Collections.NOTIFICATIONS, notification_data)
 
 
-async def check_team_member(user_id: str, team_id: str):
-    team_member = await core_service.read_one(Collections.TEAM_MEMBERS, {'team_id': team_id, 'user_id': user_id})
-    if not team_member:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_NOT_TEAM_MEMBER)
+async def update_member_type(user_id: str, team_id: str, member_type: str):
+    team_member_details = await check_team_member(team_id, user_id)
+    team_info = await core_service.read_one(Collections.TEAM_INFO, {'_id': team_id})
+    if not team_info:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
+    if team_member_details['member_type'] == member_type:
+        if member_type == enums.TeamMemberType.ADMIN.value:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_ALREADY_A_ADMIN)
+        elif member_type == enums.TeamMemberType.MEMBER.value:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_ALREADY_A_TEAM_MEMBER)
+    await core_service.update_one(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'user_id': user_id}, update={'$set': {'member_type': member_type}})
+    title = 'Membership Updated'
+    message = f'Your role has been updated to {member_type.capitalize()} for {team_info["team_type"].capitalize()}: {team_info["name"].capitalize()}'
+    notification_info = {
+        'topic': f'u{user_id}',
+        'title': title,
+        'message': message,
+        'custom_payload': {'team_id': team_id, 'switch_team_id': team_id, 'priority': enums.NotificationPriority.PRIORITY_2.value, 'team_type': team_info['team_type']},
+    }
+    notification_info = NotificationDB(**notification_info).dict()
+    asyncio.create_task(send_push_notification(title=title, message=message, topic=user_id))
+    await core_service.create_one(Collections.NOTIFICATIONS, notification_info)
+    return {'message': 'Your team member role has been updated successfully'}

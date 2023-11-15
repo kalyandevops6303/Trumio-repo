@@ -89,6 +89,7 @@ class RequestFor(BaseModel):
     # Role is only provided when team is inviting a talent for a project
     # for a specific role.
     role: Optional[str] = ''
+    member_type: Optional[enums.TeamMemberType] = enums.TeamMemberType.MEMBER.value
 
 
 class CreateRequest(BaseModel):

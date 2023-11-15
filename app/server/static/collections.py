@@ -47,3 +47,4 @@ class Collections:
     REPORTED_USERS = 'reported_users'
     TAX_INFO = 'tax-info'
     PAYMENT_ACCOUNTS = 'payment_accounts'
+    MILESTONES = 'milestones'
