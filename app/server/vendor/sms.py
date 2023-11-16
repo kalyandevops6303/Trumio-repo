@@ -18,7 +18,7 @@ async def send_sms(phone: str, message: str) -> dict[str, Any]:
         dict[str, Any]: response
     """
     try:
-        message_arguments = {'body': message, 'from_': config.TWILIO_NUMBER, 'to': phone}
+        message_arguments = {'body': message, 'messaging_service_sid': config.TWILIO_MESSAGING_SERVICE_SID, 'to': phone}
         sms_client.messages.create(**message_arguments)
         return {'message': 'Successfully sent sms'}
     except Exception as error:  # pylint: disable=broad-exception-caught
