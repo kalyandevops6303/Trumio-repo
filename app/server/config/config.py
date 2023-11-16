@@ -56,7 +56,7 @@ SENDGRID_API_KEY = get_secret('SendgridApiKey', '')
 EMAIL_SENDER = get_secret('EmailSender', 'test@gmail.com')
 TWILIO_ACCOUNT_SID = get_secret('TwilioAccountSid', 'abc123')
 TWILIO_AUTH_TOKEN = get_secret('TwilioAuthToken', 'abc123')
-TWILIO_NUMBER = get_secret('TwilioNumber', '123')
+TWILIO_MESSAGING_SERVICE_SID = get_secret('TwilioMessagingServiceSid', '')
 
 # Firebase
 FIREBASE_TYPE = get_secret('FirebaseType', 'service_account')
