@@ -266,7 +266,7 @@ async def send_team_notification(team: dict[str, Any], token: dict[str, Any]):
         head_message = 'Team Created'
         body_message = f"Your team {team['name']} has been created."
         custom_payload = {'team_type': enums.TeamType.TEAM}
-    custom_payload = {'team_id': team['_id']}
+    custom_payload = {'team_id': team['_id'], 'switch_team_id': team['_id']}
     asyncio.create_task(
         send_notifications(title=head_message, message=body_message, topics=[token['user_id']], custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload})
     )

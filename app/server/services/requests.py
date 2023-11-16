@@ -851,5 +851,7 @@ async def send_team_member_added_notification(team_id: str, user_id: str):
     user_details = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
     body_message = f'New team member {user_details["first_name"]} {user_details["last_name"]} added.'
     asyncio.create_task(
-        send_notifications(title=head_message, message=body_message, topics=team_member_ids, custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'team_id': team_id})
+        send_notifications(
+            title=head_message, message=body_message, topics=team_member_ids, custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'team_id': team_id, 'switch_team_id': team_id}
+        )
     )
