@@ -318,20 +318,22 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
                     # @todo The contract notification should also be sent to the new worker, if the contract is initiated by the client.
                     signatures = []
-                    existing_document = await core_service.read_one(
+                    existing_documents = await core_service.read_many(
                         Collections.PROJECT_DOCUMENTS,
                         data_filter={'project_id': existing_request['request_for']['project_id'], 'bid_id': existing_bid['_id'], 'status': enums.DocumentStatus.ACTIVE.value, 'is_deleted': False},
                     )
-                    if existing_document:
-                        for worker in existing_document['signatures']:
-                            if worker['role'] == existing_request['request_for']['role']:
-                                if worker['user_id'] and worker['accepted_date']:
-                                    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Document has already been signed!')
-                                worker['user_id'] = existing_talent['user_id']
-                                worker['first_name'] = existing_talent['first_name']
-                                worker['last_name'] = existing_talent['last_name']
-                            signatures.append(worker)
-                        await core_service.update_one(Collections.PROJECT_DOCUMENTS, data_filter={'_id': existing_document['_id']}, update={'$set': {'signatures': signatures}}, session=session)
+                    if existing_documents:
+                        for existing_document in existing_documents:
+                            for worker in existing_document['signatures']:
+                                if worker['role'] == existing_request['request_for']['role']:
+                                    if worker['user_id'] and worker['accepted_date']:
+                                        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Document has already been signed!')
+                                    worker['user_id'] = existing_talent['user_id']
+                                    worker['first_name'] = existing_talent['first_name']
+                                    worker['last_name'] = existing_talent['last_name']
+                                    worker['accepted_date'] = current_date_in_epochs
+                                signatures.append(worker)
+                            await core_service.update_one(Collections.PROJECT_DOCUMENTS, data_filter={'_id': existing_document['_id']}, update={'$set': {'signatures': signatures}}, session=session)
 
                     head_message = 'Project Team Invitation Request'
                     body_message = (
