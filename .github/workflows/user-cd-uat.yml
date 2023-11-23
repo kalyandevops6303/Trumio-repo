@@ -50,3 +50,7 @@ jobs:
         manifests: |
           manifests/uat/deployment_user_be.yml
           manifests/uat/service_user_be.yml
+
+    ##Docker Logout
+    - run: |
+            docker logout ${{ secrets.UAT_REGISTRY_URL }}
