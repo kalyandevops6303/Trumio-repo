@@ -46,7 +46,7 @@ jobs:
     - uses: Azure/k8s-deploy@v4
       with:
         action: deploy
-        namespace: 'default'
+        namespace: 'test'
         manifests: |
           manifests/prod/deployment_user_be.yml
           manifests/prod/service_user_be.yml
