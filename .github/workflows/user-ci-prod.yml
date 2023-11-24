@@ -5,7 +5,7 @@ on:
     # branches:
     #   - production
     tags:
-      - 'v*'
+      - 'test_v*'
 
 env:
   IMAGE_NAME: user_management
