@@ -46,7 +46,7 @@ jobs:
     - uses: Azure/k8s-deploy@v4
       with:
         action: deploy
-        namespace: 'test'
+        namespace: 'default'
         manifests: |
           manifests/prod/deployment_user_be.yml
           manifests/prod/service_user_be.yml
@@ -55,9 +55,3 @@ jobs:
     - name: docker logout
       run: |
             docker logout ${{ secrets.REGISTRY_URL }}
-
-    ##Azure logout
-    - name: az logout
-      run: |
-            az logout
-      if: always()
