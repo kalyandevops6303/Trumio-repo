@@ -8,7 +8,7 @@ on:
       - 'v*'
 
 env:
-  IMAGE_NAME: user
+  IMAGE_NAME: user_management
 
 jobs:
   user-ci-prod:
