@@ -3,7 +3,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: user-management
-  #namespace: prod
+  namespace: test
 spec:
   replicas: 1
   selector:
@@ -24,12 +24,12 @@ spec:
         image: azusctracr.azurecr.io/user_management:v1.0.9
         envFrom:
         - configMapRef:
-            name: env-config
+            name: test-env-config
         ports:
           - containerPort: 4000
         imagePullPolicy: Always
       nodeSelector:
-        workload: application
+        workload: actions
         # resources:
         #   requests:
         #     memory: "250Mi"
