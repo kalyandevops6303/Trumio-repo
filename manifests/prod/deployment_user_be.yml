@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: user-management
-          image: azusctracr.azurecr.io/user_management:test_v0.0.1
+          image: azusctracr.azurecr.io/user_management:test_v0.0.2
           envFrom:
             - configMapRef:
                 name: test-env-config
