@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: user-management
-  namespace: test
+  # namespace: production
 spec:
   replicas: 1
   selector:
@@ -20,9 +20,9 @@ spec:
           image: azusctracr.azurecr.io/user_management:test_v0.0.2
           envFrom:
             - configMapRef:
-                name: test-env-config
+                name: env-config
           ports:
             - containerPort: 4000
           imagePullPolicy: Always
       nodeSelector:
-        workload: actions
+        workload: application
