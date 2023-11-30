@@ -124,6 +124,10 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
             availability_data = UsersAvailabilityCreateDB(user_id=user_id, **input_data['availability']).dict(exclude_none=True)
         del input_data['availability']
 
+    if input_data.get('resume'):
+        resume = await file_service.verify_project_files([Document(**input_data['resume'])])
+        input_data['resume'] = resume[-1]
+
     # Prepare the talent update data
     talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
 
