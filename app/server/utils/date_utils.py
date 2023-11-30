@@ -108,3 +108,32 @@ def date_to_milliseconds(date_string: str, date_format: str = '%d-%m-%Y') -> int
     timestamp_seconds = date_object.timestamp()
 
     return int(timestamp_seconds * 1000)
+
+
+def get_future_end_of_day_timestamp(days: int, existing_timestamp: int = None) -> int:
+    """Get the UNIX timestamp in milliseconds of `days` number of days in the future at midnight UTC.
+
+    Args:
+        days (int): The number of days in the future to retrieve the timestamp for.
+        existing_timestamp (int, optional): The existing timestamp in milliseconds. Defaults to None.
+
+    Returns:
+        int: The timestamp in milliseconds.
+    """
+    # Convert existing timestamp from milliseconds to seconds
+    if existing_timestamp is not None:
+        current_timestamp = datetime.datetime.utcfromtimestamp(existing_timestamp / 1000)
+    else:
+        current_timestamp = datetime.datetime.now(timezone.utc)
+
+    # Calculate future time by adding specified number of days to current timestamp
+    future_time = current_timestamp + datetime.timedelta(days=days)
+
+    # Set future time to the last second of the day
+    midnight_future_time = datetime.datetime.combine(future_time, datetime.time.max)
+
+    # Convert future time to UTC timezone
+    midnight_future_time_utc = midnight_future_time.replace(tzinfo=timezone.utc)
+
+    # Convert future time to timestamp in milliseconds
+    return int(midnight_future_time_utc.timestamp() * 1000)

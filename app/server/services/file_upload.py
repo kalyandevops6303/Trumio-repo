@@ -1,7 +1,8 @@
 from datetime import timedelta
 from typing import Any
 
-from app.server.utils import file_utils
+from app.server.models.file_upload import Document
+from app.server.utils import date_utils, file_utils
 from app.server.vendor import storage
 
 
@@ -73,3 +74,45 @@ async def get_team_logo_upload_url(filename: str, token: dict[str, Any]) -> dict
 
     # Return the upload URL and file key
     return {'upload_url': upload_url, 'file_key': filepath}
+
+
+async def get_file_upload_url(filename: str, folder: str, unique_id: str, is_private: bool = True, expires_delta_in_min: int = 5) -> dict[str, Any]:
+    """
+    Generates a presigned upload URL for a file.
+
+    Args:
+        filename (str): The name of the file.
+        folder (str): The folder where the file will be uploaded.
+        unique_id (str): A unique identifier for the file.
+        is_private (bool, optional): A flag indicating whether the uploaded file should be private. Defaults to True.
+        expires_delta_in_min (int, optional): The expiration time for the presigned URL in minutes. Defaults to 5.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the generated upload URL and the file key.
+    """
+    filepath = file_utils.get_temp_file_path(folder=f'{folder}/{unique_id}/', filename=filename)
+
+    expires_delta = timedelta(minutes=expires_delta_in_min)
+    upload_url = await storage.generate_presigned_upload_url(file_key=filepath, is_private=is_private, expires_delta=expires_delta)
+
+    return {'upload_url': upload_url, 'file_key': filepath}
+
+
+async def verify_project_files(documents: list[Document]) -> list[Document]:
+    for document in documents:
+        file_properties = await storage.verify_blob(
+            document.file_key,
+            [
+                # 'image/jpg',
+                # 'image/jpeg',
+                # 'image/png',
+                # 'text/*',
+                'application/pdf',
+                # 'application/msword',
+                # 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                # 'application/epub+zip',
+            ],
+        )
+        document.size = file_properties.size
+        document.created_at = date_utils.get_current_timestamp()
+    return documents or []

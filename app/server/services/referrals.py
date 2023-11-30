@@ -70,7 +70,7 @@ async def create_referral_invitations(redirect_url: str, emails: list[str], toke
             template_body = await template_util.get_template('app/server/templates/referrals.html', body_message=body_message, referral_link=referral_link)
             asyncio.create_task(send_email(recipients=[existing_referral['referral_to']['email']], subject=head_message, body=template_body, is_html=True))
     else:
-        return 'No referrals were created!'
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='No referrals were created, as all emails provided are already registered.')
 
     return 'Referral(s) have been created successfully!'
 
