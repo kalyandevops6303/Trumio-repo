@@ -42,6 +42,7 @@ TALENT_INFO_FIELDS = {
     'languages_write': LANGUAGES_DATA_FIELDS,
     'current_residency': LOCATION_DATA_FIELDS,
     'expertise': {'skills': EXPERTISE_DATA_FIELDS, 'tools': EXPERTISE_DATA_FIELDS, 'certificates': EXPERTISE_DATA_FIELDS},
+    'resume': 1,
 }
 
 CLIENT_INFO_FIELDS = {
