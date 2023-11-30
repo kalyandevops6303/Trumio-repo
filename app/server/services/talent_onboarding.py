@@ -7,6 +7,7 @@ import app.server.services.comet_chat as comet_chat_service
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
+from app.server.services import file_upload as file_service
 from app.server.services import validators_helper
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
@@ -49,6 +50,9 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     # If talent info already exists, create a TalentInfoUpdateDB object
     # Otherwise, create a TalentInfoCreateDB object and set is_update to True
     if talent:
+        if input_data.get('resume'):
+            resume = await file_service.verify_project_files([input_data['resume']])
+            input_data['resume'] = resume[-1]
         talent_to_create = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
     else:
         input_data['user_id'] = user_id

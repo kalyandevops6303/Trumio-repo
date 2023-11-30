@@ -27,6 +27,24 @@ async def get_profile_upload_url(filename: str, _token=Depends(JWTAuthUser([enum
     return {'data': data, 'status': 'SUCCESS'}
 
 
+@router.get('/onboarding/resume')
+async def onboarding_resume_handler(filename: str, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Accepts Talent token.
+
+    ### Args:
+    - **filename**: The name of the file to upload.
+    - **token**: The token used for authentication.
+
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the data and status of the upload.
+    """
+
+    data = await file_upload.get_file_upload_url(filename, 'resumes', token['user_id'], False, 5)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
 @router.get('/team/team-logo-url', summary='Get team logo image upload url')
 async def get_team_logo_upload_url(filename: str, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
