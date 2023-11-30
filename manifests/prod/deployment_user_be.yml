@@ -2,7 +2,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: user-management
-  # namespace: production
 spec:
   replicas: 1
   selector:
@@ -17,7 +16,7 @@ spec:
     spec:
       containers:
         - name: user-management
-          image: azusctracr.azurecr.io/user_management:test_v0.0.2
+          image: azusctracr.azurecr.io/user_management:v1.0.10
           envFrom:
             - configMapRef:
                 name: env-config
