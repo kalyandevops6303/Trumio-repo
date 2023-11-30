@@ -1,12 +1,15 @@
+from datetime import timedelta
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
+from app.server.models.file_upload import Document
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
+from app.server.services import file_upload as file_service
 from app.server.services import validators_helper
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
@@ -49,6 +52,9 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     # If talent info already exists, create a TalentInfoUpdateDB object
     # Otherwise, create a TalentInfoCreateDB object and set is_update to True
     if talent:
+        if input_data.get('resume'):
+            resume = await file_service.verify_project_files([Document(**input_data['resume'])])
+            input_data['resume'] = resume[-1]
         talent_to_create = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
     else:
         input_data['user_id'] = user_id
@@ -118,6 +124,10 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         else:
             availability_data = UsersAvailabilityCreateDB(user_id=user_id, **input_data['availability']).dict(exclude_none=True)
         del input_data['availability']
+
+    if input_data.get('resume'):
+        resume = await file_service.verify_project_files([Document(**input_data['resume'])])
+        input_data['resume'] = resume[-1]
 
     # Prepare the talent update data
     talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
@@ -201,6 +211,13 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
     user_details = user_details[0] if user_details else {}
+
+    if user_type == enums.Role.TALENT:
+        if user_details['talent_info'].get('resume'):
+            user_details['talent_info']['resume']['download_url'] = await storage.get_presigned_download_url(
+                user_details['talent_info']['resume']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
+            )
+
     return user_details
 
 
