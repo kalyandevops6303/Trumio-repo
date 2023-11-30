@@ -3,6 +3,7 @@ from typing import Optional
 from pydantic import conint, constr, validator
 
 from app.server.models import model_validators
+from app.server.models.file_upload import Document
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdate
 
@@ -83,6 +84,7 @@ class TalentInfoUpdateRequest(BaseModel):
     availability: Optional[UsersAvailabilityUpdate]
     rating: Optional[float]
     projects_worked_on_count: Optional[int]
+    resume: Optional[Document]
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -107,6 +109,7 @@ class TalentInfoCreateDB(BaseModel):
     social_links: list[SocialLinks] = []
     rating: float = 0.0
     projects_worked_on_count: int = 0
+    resume: Optional[Document] = {}
 
 
 class TalentInfoUpdateDB(BaseModel):
@@ -128,3 +131,4 @@ class TalentInfoUpdateDB(BaseModel):
     social_links: Optional[list[SocialLinks]]
     rating: Optional[float]
     projects_worked_on_count: Optional[int]
+    resume: Optional[Document]

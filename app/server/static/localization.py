@@ -119,3 +119,7 @@ EXCEPTION_INTERESTS_LENGTH_VALIDATION = 'Interests length should be between 1 an
 EXCEPTION_SERVICES_LENGTH_VALIDATION = 'Services length should be between 1 and 5'
 EXCEPTION_ALREADY_A_ADMIN = 'User is already an admin'
 EXCEPTION_ALREADY_A_TEAM_MEMBER = 'User is already a team member'
+EXCEPTION_PROFILE_NOT_COMPLETE = 'Profile is not complete'
+EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE = 'Payment onboarding is not complete'
+EXCEPTION_CLUB_NOT_APPROVED = 'Club is not approved'
+EXCEPTION_TEAM_MEMBER_ENGAGED = 'Team member is engaged in project'

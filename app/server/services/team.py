@@ -30,7 +30,8 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
 
     # Convert params to a dictionary
     params_dict: dict[str, Any] = params.dict(exclude_none=True)
-
+    # @note Currently check is not needed.
+    # await validations.check_user_profile(_token['user_id'], _token['user_type'])
     # Verify and generate download URL for team logo if it exists
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
@@ -105,6 +106,8 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
     await validators_helper.validate_model_metadata(params_dict)
     team_details = await get_team(team_id)
     if team_details['team_type'] == enums.TeamType.CLUB:
+        if team_details['club_status'] != enums.ClubStatus.ACCEPTED:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_CLUB_NOT_APPROVED)
         update = team_models.ClubInfoUpdateDB(**params_dict).dict(exclude_none=True)
     else:
         update = team_models.TeamInfoUpdateDB(**params_dict).dict(exclude_none=True)
@@ -263,7 +266,7 @@ async def send_team_notification(team: dict[str, Any], token: dict[str, Any]):
         head_message = 'Team Created'
         body_message = f"Your team {team['name']} has been created."
         custom_payload = {'team_type': enums.TeamType.TEAM}
-    custom_payload = {'team_id': team['_id']}
+    custom_payload = {'team_id': team['_id'], 'switch_team_id': team['_id']}
     asyncio.create_task(
         send_notifications(title=head_message, message=body_message, topics=[token['user_id']], custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload})
     )

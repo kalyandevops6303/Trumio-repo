@@ -367,7 +367,17 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
         await check_admin_for_team(update_team_member.team_id, _token['user_id'])
 
     team_member = await get_team_member(user_id=update_team_member.user_id, team_id=update_team_member.team_id, raise_exception=True, custom_exception=localization.EXCEPTION_TEAM_MEMBER_NOT_FOUND)
-
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'bid_by.entity_id': update_team_member.team_id, 'status': {'$ne': enums.BidStatus.REJECTED.value}}},
+        {'$unwind': {'path': '$workers', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'workers.user_id': update_team_member.user_id, 'workers.accepted_date': {'$ne': 0}}},
+        {'$lookup': {'from': Collections.PROJECTS, 'localField': 'project_id', 'foreignField': '_id', 'as': 'bid_project'}},
+        {'$unwind': {'path': '$bid_project', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'bid_project.is_deleted': False, 'bid_project.status': {'$ne': enums.ProjectLevel1Status.COMPLETED}}},
+    ]
+    team_member_in_project = await core_service.query_read(Collections.BIDS, aggregate_query)
+    if team_member_in_project:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TEAM_MEMBER_ENGAGED)
     # validate person who is trying to delete, should be a member of the team
     await get_team_member(user_id=_token['user_id'], team_id=update_team_member.team_id, raise_exception=True, custom_exception=localization.EXCEPTION_ONLY_TEAM_MEMBER_ACCESS)
 

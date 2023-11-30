@@ -55,7 +55,7 @@ class TeamInfoUpdateRequest(BaseModel):
 class ClubInfoUpdateDB(BaseModel):
     team_logo: Optional[str]
     tagline: Optional[str]
-    linkedin: Optional[str]
+    linked_in: Optional[str]
     interests: Optional[list[str]]
     tools: Optional[list[str]]
     skills: Optional[list[str]]

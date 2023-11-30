@@ -83,7 +83,8 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
 
         if token['user_type'] == enums.Role.CLIENT.value:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Client cannot send join requests!')
-
+        # @note Currently check is not needed.
+        # await check_user_profile(existing_user['user_id'], enums.Role.TALENT)
         # The talent shouldn't be able to send any requests to individual users on / off the platform.
         if params.requests_to.user_ids or params.requests_to.email_ids:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Cannot send requests to individuals!')
@@ -214,6 +215,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
     # Only a talent or a team member can accept a request.
     existing_talent = await check_talent(token['user_id'])
+    current_date_in_epochs = date_utils.get_current_timestamp()
 
     if team_id:
         await check_team(team_id)
@@ -251,6 +253,8 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                 existing_team = await check_team(team_id)
                 head_message = 'Team Join Request'
                 body_message = f'Congratulations! You are now a member of the team: {existing_team["name"]}.'
+                # @note Currently check is not needed.
+                # await check_user_profile(existing_talent['user_id'], enums.Role.TALENT)
                 await add_team_member(existing_request['request_from']['user_id'], team_id, session)
                 await core_service.update_many(
                     Collections.REQUESTS,
@@ -263,6 +267,8 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
             # The single talent is accepting the request to join the team or team and project. INVITATION REQUEST ACCEPTANCE
             elif existing_request['request_for']['team_id']:
                 existing_team = await check_team(existing_request['request_for']['team_id'])
+                # @note Currently check is not needed.
+                # await check_user_profile(existing_talent['user_id'], enums.Role.TALENT)
                 if existing_team.get('team_type') == enums.TeamType.CLUB.value:
                     head_message = 'Club Invitation Request'
                     body_message = f'Congratulations! Your invitation request was accepted by {existing_talent["first_name"]} {existing_talent["last_name"]} to join the club: {existing_team["name"]}.'
@@ -288,29 +294,46 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                             worker['user_id'] = existing_talent['user_id']
                             worker['first_name'] = existing_talent['first_name']
                             worker['last_name'] = existing_talent['last_name']
-                            worker['accepted_date'] = date_utils.get_today_midnight_time()
+                            worker['accepted_date'] = current_date_in_epochs
 
                         updated_workers.append(worker)
 
                     # Update the bid with the new worker.
                     existing_bid = await core_service.update_one(Collections.BIDS, data_filter={'_id': existing_bid['_id']}, update={'$set': {'workers': updated_workers}}, session=session)
 
+                    # Update the milestones as well.
+                    existing_milestones = await core_service.read_many(Collections.MILESTONES, data_filter={'bid_id': existing_bid['_id'], 'is_deleted': False})
+                    if existing_milestones:
+                        for milestone in existing_milestones:
+                            milestone_workers = []
+                            for worker in milestone['workers']:
+                                if worker['role'] == existing_request['request_for']['role']:
+                                    worker['user_id'] = existing_talent['user_id']
+                                    worker['first_name'] = existing_talent['first_name']
+                                    worker['last_name'] = existing_talent['last_name']
+                                    worker['accepted_date'] = current_date_in_epochs
+                                milestone_workers.append(worker)
+                            milestone['workers'] = milestone_workers
+                            await core_service.update_one(Collections.MILESTONES, data_filter={'_id': milestone['_id']}, update={'$set': {'workers': milestone_workers}}, session=session)
+
                     # @todo The contract notification should also be sent to the new worker, if the contract is initiated by the client.
                     signatures = []
-                    existing_document = await core_service.read_one(
+                    existing_documents = await core_service.read_many(
                         Collections.PROJECT_DOCUMENTS,
                         data_filter={'project_id': existing_request['request_for']['project_id'], 'bid_id': existing_bid['_id'], 'status': enums.DocumentStatus.ACTIVE.value, 'is_deleted': False},
                     )
-                    if existing_document:
-                        for worker in existing_document['signatures']:
-                            if worker['role'] == existing_request['request_for']['role']:
-                                if worker['user_id']:
-                                    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Document has already been signed!')
-                                worker['user_id'] = existing_talent['user_id']
-                                worker['first_name'] = existing_talent['first_name']
-                                worker['last_name'] = existing_talent['last_name']
-                            signatures.append(worker)
-                        await core_service.update_one(Collections.PROJECT_DOCUMENTS, data_filter={'_id': existing_document['_id']}, update={'$set': {'signatures': signatures}}, session=session)
+                    if existing_documents:
+                        for existing_document in existing_documents:
+                            for worker in existing_document['signatures']:
+                                if worker['role'] == existing_request['request_for']['role']:
+                                    if worker['user_id'] and worker['accepted_date']:
+                                        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Document has already been signed!')
+                                    worker['user_id'] = existing_talent['user_id']
+                                    worker['first_name'] = existing_talent['first_name']
+                                    worker['last_name'] = existing_talent['last_name']
+                                    worker['accepted_date'] = current_date_in_epochs
+                                signatures.append(worker)
+                            await core_service.update_one(Collections.PROJECT_DOCUMENTS, data_filter={'_id': existing_document['_id']}, update={'$set': {'signatures': signatures}}, session=session)
 
                     head_message = 'Project Team Invitation Request'
                     body_message = (
@@ -524,7 +547,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
         data['request_for'] = {'team_id': request_for['_id'], 'team_name': request_for['name'], 'team_introduction': request_for['introduction'], 'team_logo': request_for['team_logo']}
         data['request_type'] = 'Team Join Request'
 
-    elif existing_request['head_message'] == 'Team Invitation Request':
+    elif existing_request['head_message'] == 'Team Invitation Request' or existing_request['head_message'] == 'Club Invitation Request':
 
         request_from_talent = await check_talent(existing_request['request_from']['user_id'])
         role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': request_from_talent['role'], 'is_deleted': False})
@@ -548,7 +571,7 @@ async def get_request(request_id: str, token: dict[str, Any]):
         }
         data['request_type'] = 'Team Invitation Request'
 
-    elif existing_request['head_message'] == 'Project Team Invitation Request':
+    elif existing_request['head_message'] == 'Project Team Invitation Request' or existing_request['head_message'] == 'Project Club Invitation Request':
 
         request_from_talent = await check_talent(existing_request['request_from']['user_id'])
         role = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': request_from_talent['role'], 'is_deleted': False})
@@ -830,5 +853,7 @@ async def send_team_member_added_notification(team_id: str, user_id: str):
     user_details = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
     body_message = f'New team member {user_details["first_name"]} {user_details["last_name"]} added.'
     asyncio.create_task(
-        send_notifications(title=head_message, message=body_message, topics=team_member_ids, custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'team_id': team_id})
+        send_notifications(
+            title=head_message, message=body_message, topics=team_member_ids, custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, 'team_id': team_id, 'switch_team_id': team_id}
+        )
     )
