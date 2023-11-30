@@ -40,7 +40,7 @@ async def get_talent_resume_handler(filename: str, token=Depends(JWTAuthUser([en
     - **dict[str, Any]**: A dictionary containing the data and status of the upload.
     """
 
-    data = await file_upload.get_file_upload_url(filename, 'resumes', token['user_id'], False, 5)
+    data = await file_upload.get_file_upload_url(filename, 'resumes', token['user_id'], True, 5)
 
     return {'status': 'SUCCESS', 'data': data}
 
