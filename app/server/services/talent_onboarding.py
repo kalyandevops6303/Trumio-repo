@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
@@ -210,6 +211,13 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
     user_details = user_details[0] if user_details else {}
+
+    if user_type == enums.Role.TALENT:
+        if user_details['talent_info'].get('resume'):
+            user_details['talent_info']['resume']['download_url'] = await storage.get_presigned_download_url(
+                user_details['talent_info']['resume']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
+            )
+
     return user_details
 
 
