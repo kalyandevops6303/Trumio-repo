@@ -213,10 +213,8 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
     user_details = user_details[0] if user_details else {}
 
     if user_type == enums.Role.TALENT:
-        if user_details['talent_info'].get('resume'):
-            user_details['talent_info']['resume']['download_url'] = await storage.get_presigned_download_url(
-                user_details['talent_info']['resume']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
-            )
+        if user_details.get('resume'):
+            user_details['resume']['download_url'] = await storage.get_presigned_download_url(user_details['resume']['file_key'], is_private=True, expires_delta=timedelta(minutes=10))
 
     return user_details
 
