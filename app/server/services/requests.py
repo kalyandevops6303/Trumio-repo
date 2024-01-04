@@ -334,6 +334,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                                     worker['accepted_date'] = current_date_in_epochs
                                 signatures.append(worker)
                             await core_service.update_one(Collections.PROJECT_DOCUMENTS, data_filter={'_id': existing_document['_id']}, update={'$set': {'signatures': signatures}}, session=session)
+                            signatures.clear()
 
                     head_message = 'Project Team Invitation Request'
                     body_message = (
