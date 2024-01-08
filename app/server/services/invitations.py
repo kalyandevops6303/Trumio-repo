@@ -12,9 +12,9 @@ from app.server.models.invitations import CreateRequest, CreateRequestDB, Invita
 from app.server.services.validations import check_project, check_talent, check_team, check_team_member, resolve_user
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
-from app.server.utils import date_utils, template_util, token_util
-from app.server.vendor.email import send_email
+from app.server.utils import date_utils, token_util
 from app.server.vendor.fcm import send as send_push_notification
+from app.server.vendor.notification.master import Notification
 
 
 async def send_request(params: CreateRequest, team_id: Optional[str], token: dict[str, Any]):
@@ -460,10 +460,12 @@ async def send_email_for_team_invite(
     # pylint: disable=too-many-arguments
     invitation_by = sender_details['first_name'] + ' ' + sender_details['last_name']
     team_name = team['name']
-    template_body = await template_util.get_template(
-        'app/server/templates/invite_team_member.html', message=invitation['invitation_message'], invitation_by=invitation_by, team=team_name, invite_link=link_response['deep_link']
-    )
-    asyncio.create_task(send_email(recipients=[email], subject='Trumio Team Invitation', body=template_body, is_html=True))
+    # template_body = await template_util.get_template(
+    #     'app/server/templates/invite_team_member.html', message=invitation['invitation_message'], invitation_by=invitation_by, team=team_name, invite_link=link_response['deep_link']
+    # )
+
+    notification = Notification(notification_type='TEAM_INVITATION_REQUEST', to_entity_emails=[email], metadata={'user_name': invitation_by, 'team_name': team_name})
+    asyncio.create_task(notification.send_notifications())
     if push_notification:
         asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{user_id}'))
 
@@ -471,21 +473,28 @@ async def send_email_for_team_invite(
 async def send_email_for_project(user_id: str, email: str, invitation: dict[str, Any], project: dict[str, Any], sender_details: dict[str, Any], push_notification: bool = True) -> None:
     # pylint: disable=too-many-arguments
     current_date_in_epochs = date_utils.get_today_midnight_time()
-    template_body = await template_util.get_template(
-        'app/server/templates/project_invitation.html',
-        message=invitation['invitation_message'],
-        project_name=project['details']['name'],
-        project_duration=project['details']['expected_duration']['duration'],
-        project_duration_type=project['details']['expected_duration']['duration_type'],
-        project_listing_start_date=project['listing_details']['start_date'],
-        project_listing_end_date=project['listing_details']['end_date'],
-        client_first_name=sender_details['first_name'],
-        client_last_name=sender_details['last_name'],
-        client_company_name=sender_details['company_name'],
-    )
+    # template_body = await template_util.get_template(
+    #     'app/server/templates/project_invitation.html',
+    #     message=invitation['invitation_message'],
+    #     project_name=project['details']['name'],
+    #     project_duration=project['details']['expected_duration']['duration'],
+    #     project_duration_type=project['details']['expected_duration']['duration_type'],
+    #     project_listing_start_date=project['listing_details']['start_date'],
+    #     project_listing_end_date=project['listing_details']['end_date'],
+    #     client_first_name=sender_details['first_name'],
+    #     client_last_name=sender_details['last_name'],
+    #     client_company_name=sender_details['company_name'],
+    # )
     if push_notification and current_date_in_epochs >= project['listing_details']['start_date_epoch']:
         asyncio.create_task(send_push_notification(title='Project Invitation', message=f'Project name : {project["details"]["name"]}', topic=user_id))
-    asyncio.create_task(send_email(recipients=[email], subject='Trumio Project Invitation', body=template_body, is_html=True))
+
+    notification = Notification(
+        notification_type='PROJECT_INVITATION_REQUEST',
+        to_entity_emails=[email],
+        metadata={'project_name': project['details']['name'], 'client_name': sender_details['first_name'] + ' ' + sender_details['last_name']},
+    )
+    # asyncio.create_task(send_email(recipients=[email], subject='Trumio Project Invitation', body=template_body, is_html=True))
+    asyncio.create_task(notification.send_notifications())
 
 
 async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[str, Any], project_id: str = '', team_id: str = '') -> dict[str, Any]:

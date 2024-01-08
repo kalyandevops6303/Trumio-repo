@@ -66,6 +66,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
         if existing_project['client_user_id'] != existing_user['user_id']:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Invalid client access for this project!')
 
+        # notification_type = 'PROJECT_INVITATION_REQUEST'
         head_message = 'Project Invitation Request'
         body_message = f'You have been invited to join the project: {existing_project["details"]["name"]} by client: {existing_user["first_name"]} {existing_user["last_name"]}.'
         if params.requests_to.user_ids:
@@ -90,7 +91,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Cannot send requests to individuals!')
 
         request_from = RequestFrom(user_id=existing_user['user_id'], entity=enums.Entity.TALENT.value)
-
+        # notification_type = 'TEAM_JOIN_REQUEST'
         head_message = 'Team Join Request'
         body_message = f'{existing_user["first_name"]} {existing_user["last_name"]} wants to join your team'
         if params.requests_to.team_ids:
@@ -109,6 +110,10 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
 
         existing_team = await check_team(params.request_for.team_id)
         request_from = RequestFrom(user_id=existing_user['user_id'], team_id=existing_team['_id'], entity=enums.Entity.TEAM.value)
+        # if team_type == 'club':
+        #     notification_type = 'CLUB_INVITATION_REQUEST'
+        # else:
+        #     notification_type = 'TEAM_INVITATION_REQUEST'
         head_message = f'{team_type.title()} Invitation Request'
         body_message = f'You are invited by {existing_user["first_name"]} {existing_user["last_name"]} to join the {team_type}: {existing_team["name"]}'
         if params.requests_to.user_ids:

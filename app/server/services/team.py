@@ -10,10 +10,10 @@ from app.server.models.custom_types import EmailStr
 from app.server.services import talent_onboarding, team_member, validators_helper
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
-from app.server.utils import date_utils, otp_utils, template_util
+from app.server.utils import date_utils, otp_utils
 from app.server.vendor import storage
-from app.server.vendor.email import send_email
 from app.server.vendor.fcm import send_all as send_notifications
+from app.server.vendor.notification.master import Notification
 
 
 async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[str, Any]) -> dict[str, Any]:
@@ -234,9 +234,10 @@ async def create_email_otp(email: EmailStr):
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
     # Send the email to the user with the otp.
-    template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
-    await send_email([email], 'Trumio - Create Club Request', template_body, is_html=True)
-
+    notification = Notification(notification_type='CLUB_REQUEST_SUBMITTED', to_entity_emails=[email], metadata={'otp': otp})
+    # template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
+    # await send_email([email], 'Trumio - Create Club Request', template_body, is_html=True)
+    await notification.send_notifications()
     return f'OTP sent to {email}.'
 
 

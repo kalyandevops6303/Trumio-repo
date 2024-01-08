@@ -5,6 +5,14 @@ from fastapi import HTTPException, status
 from app.server.static import localization
 
 
+class Entities(str, Enum):
+    TALENT = 'TALENT'
+    CLIENT = 'CLIENT'
+    SYSTEM = 'SYSTEM'
+    ADMIN = 'ADMIN'
+    OUTSIDER = 'OUTSIDER'
+
+
 class TokenType(str, Enum):
     BEARER = 'bearer'
     RESET_PASSWORD = 'reset_password'
