@@ -240,3 +240,16 @@ class ProjectLevel1Status(str, Enum):
     CLOSED = 'CLOSED'
     TERMINATED = 'TERMINATED'
     COMPLETED = 'COMPLETED'
+
+
+class TriggerType(str, Enum):
+    AUTOMATED = 'AUTOMATED'
+    MANUAL = 'MANUAL'
+
+
+class Entities(str, Enum):
+    TALENT = 'TALENT'
+    CLIENT = 'CLIENT'
+    SYSTEM = 'SYSTEM'
+    ADMIN = 'ADMIN'
+    OUTSIDER = 'OUTSIDER'

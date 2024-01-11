@@ -14,8 +14,8 @@ from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreate
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserUpdateDB
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
-from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, template_util, token_util
-from app.server.vendor.email import send_email
+from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, token_util
+from app.server.vendor.notification.master import Notification
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
@@ -49,8 +49,10 @@ async def create_email_otp_handler(request: EmailCreateRequest):
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
     # Send the email to the user with the otp.
-    template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
-    await send_email([request.email], 'Trumio - Create Account Request', template_body, is_html=True)
+    # template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
+    # await send_email([request.email], 'Trumio - Create Account Request', template_body, is_html=True)
+    notification = Notification(notification_type='EMAIL_OTP_VERIFICATION', to_entity_emails=[request.email], metadata={'otp': otp})
+    await notification.send_notifications()
 
     return f'OTP sent to {request.email}.'
 
@@ -429,8 +431,10 @@ async def fp_create_email_otp(email: EmailStr):
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
     # Send the email to the user with the otp.
-    template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
-    await send_email([email], 'Trumio - Password Reset Request', template_body, is_html=True)
+    # template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
+    notification = Notification(notification_type='PASSWORD_RESET_REQUEST', to_entity_emails=[email], metadata={'otp': otp})
+    await notification.send_notifications()
+    # await send_email([email], 'Trumio - Password Reset Request', template_body, is_html=True)
 
 
 async def fp_creation_handler(request: ForgotPasswordCreateRequest):
