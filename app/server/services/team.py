@@ -257,7 +257,7 @@ async def verify_email_otp(email: str, email_code: str):
     await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
 
-async def send_team_notification(team: dict[str, Any], _token: dict[str, Any]):
+async def send_team_notification(team: dict[str, Any], token: dict[str, Any]):
     entity = enums.TeamType.TEAM.value
     custom_payload = {}
     if team['team_type'] == enums.TeamType.CLUB:
@@ -269,5 +269,5 @@ async def send_team_notification(team: dict[str, Any], _token: dict[str, Any]):
     #     send_notifications(title=head_message, message=body_message, topics=[token['user_id']], custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload})
     # )
 
-    notification = Notification(notification_type='TEAM_CREATED', to_entity_ids=[team['created_by']], metadata={'team_name': team['name'], **custom_payload})
+    notification = Notification(notification_type='TEAM_CREATED', to_entity_ids=[token['user_id']], metadata={'team_name': team['name'], **custom_payload})
     await notification.send_notifications()
