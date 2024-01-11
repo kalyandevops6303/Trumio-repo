@@ -61,7 +61,7 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
 
     team = await core_service.create_one(Collections.TEAM_INFO, data=team_data)
 
-    # await send_team_notification(team, _token)
+    await send_team_notification(team, _token)
     # Add creator as a team member
     await team_member.add_team_member(_token['user_id'], team['_id'], creater_team_member)
 
