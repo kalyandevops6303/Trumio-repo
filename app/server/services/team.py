@@ -1,4 +1,3 @@
-import asyncio
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -12,7 +11,6 @@ from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, otp_utils
 from app.server.vendor import storage
-from app.server.vendor.fcm import send_all as send_notifications
 from app.server.vendor.notification.master import Notification
 
 
@@ -62,7 +60,8 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
         team_data = team_models.ClubInfoCreateDB(**params_dict).dict(exclude_none=True)
 
     team = await core_service.create_one(Collections.TEAM_INFO, data=team_data)
-    await send_team_notification(team, _token)
+
+    # await send_team_notification(team, _token)
     # Add creator as a team member
     await team_member.add_team_member(_token['user_id'], team['_id'], creater_team_member)
 
@@ -258,16 +257,17 @@ async def verify_email_otp(email: str, email_code: str):
     await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
 
-async def send_team_notification(team: dict[str, Any], token: dict[str, Any]):
+async def send_team_notification(team: dict[str, Any], _token: dict[str, Any]):
+    entity = enums.TeamType.TEAM.value
+    custom_payload = {}
     if team['team_type'] == enums.TeamType.CLUB:
-        head_message = 'Club - Request Submitted'
-        body_message = f"Your request has been submitted for club {team['name']}."
-        custom_payload = {'team_type': enums.TeamType.CLUB}
-    else:
-        head_message = 'Team Created'
-        body_message = f"Your team {team['name']} has been created."
-        custom_payload = {'team_type': enums.TeamType.TEAM}
-    custom_payload = {'team_id': team['_id'], 'switch_team_id': team['_id']}
-    asyncio.create_task(
-        send_notifications(title=head_message, message=body_message, topics=[token['user_id']], custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload})
-    )
+        entity = enums.TeamType.CLUB.value
+        # head_message = 'Club - Request Submitted'
+        # body_message = f"Your request has been submitted for club {team['name']}."
+    custom_payload = {'team_id': team['_id'], 'switch_team_id': team['_id'], 'entity': entity}
+    # asyncio.create_task(
+    #     send_notifications(title=head_message, message=body_message, topics=[token['user_id']], custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload})
+    # )
+
+    notification = Notification(notification_type='TEAM_CREATED', to_entity_ids=[team['created_by']], metadata={'team_name': team['name'], **custom_payload})
+    await notification.send_notifications()
