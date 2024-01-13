@@ -7,6 +7,7 @@ import app.server.database.core_data as core_service
 from app.server.models import team_info as team_models
 from app.server.models.custom_types import EmailStr
 from app.server.services import talent_onboarding, team_member, validators_helper
+from app.server.services.validations import check_talent
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, otp_utils
@@ -46,7 +47,7 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
 
     # Validate model metadata and get talent information
     await validators_helper.validate_model_metadata(params_dict)
-    await talent_onboarding.get_talent(_token['user_id'], validate_only=True)
+    existing_talent = await talent_onboarding.get_talent(_token['user_id'], validate_only=False)
 
     # Set the created_by field to the user ID
     params_dict['created_by'] = _token['user_id']
@@ -61,7 +62,7 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
 
     team = await core_service.create_one(Collections.TEAM_INFO, data=team_data)
 
-    await send_team_notification(team, _token)
+    await send_team_notification(existing_talent, team, _token)
     # Add creator as a team member
     await team_member.add_team_member(_token['user_id'], team['_id'], creater_team_member)
 
@@ -204,7 +205,7 @@ async def delete_team(team_id: str):
     await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': {'is_deleted': True}})
 
 
-async def create_email_otp(email: EmailStr):
+async def create_email_otp(email: EmailStr, token: dict[str, Any]):
     """
     Creates a new OTP for email verification.
 
@@ -219,6 +220,11 @@ async def create_email_otp(email: EmailStr):
     existing_email_club = await core_service.read_one(Collections.TEAM_INFO, data_filter={'email': email})
     if existing_email_user or existing_email_club:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_EMAIL_EXISTS)
+
+    existing_talent = await check_talent(token['user_id'])
+    sender_name = existing_talent['first_name'] + ' ' + existing_talent['last_name']
+    sender_image = existing_talent['image_uri']
+
     # Invalidate previously generated OTP, if found.
     existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
     if existing_otp:
@@ -232,11 +238,9 @@ async def create_email_otp(email: EmailStr):
     # Save the new OTP to the database.
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
-    # Send the email to the user with the otp.
-    notification = Notification(notification_type='CLUB_REQUEST_SUBMITTED', to_entity_emails=[email], metadata={'otp': otp})
-    # template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
-    # await send_email([email], 'Trumio - Create Club Request', template_body, is_html=True)
+    notification = Notification(notification_type='CLUB_REQUEST_SUBMITTED', to_entity_emails=[email], metadata={'otp': otp, 'sender_name': sender_name, 'sender_image': sender_image})
     await notification.send_notifications()
+
     return f'OTP sent to {email}.'
 
 
@@ -257,17 +261,16 @@ async def verify_email_otp(email: str, email_code: str):
     await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
 
-async def send_team_notification(team: dict[str, Any], token: dict[str, Any]):
-    entity = enums.TeamType.TEAM.value
+async def send_team_notification(talent: Optional[dict[str, Any]], team: dict[str, Any], token: dict[str, Any]):
     custom_payload = {}
+    sender_name = talent['first_name'] + ' ' + talent['last_name'] if talent else ''
+    sender_image = talent['image_uri'] if talent else ''
+    entity = enums.TeamType.TEAM.value
+
     if team['team_type'] == enums.TeamType.CLUB:
         entity = enums.TeamType.CLUB.value
-        # head_message = 'Club - Request Submitted'
-        # body_message = f"Your request has been submitted for club {team['name']}."
-    custom_payload = {'team_id': team['_id'], 'switch_team_id': team['_id'], 'entity': entity}
-    # asyncio.create_task(
-    #     send_notifications(title=head_message, message=body_message, topics=[token['user_id']], custom_payload={'priority': enums.NotificationPriority.PRIORITY_2.value, **custom_payload})
-    # )
 
-    notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={'team_name': team['name'], **custom_payload})
+    custom_payload = {'team_name': team['name'], 'switch_team_id': team['_id'], 'entity': entity, 'sender_name': sender_name, 'sender_image': sender_image}
+
+    notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
     await notification.send_notifications()

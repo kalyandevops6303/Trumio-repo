@@ -2,7 +2,6 @@
 # pylint: skip-file
 
 import asyncio
-from datetime import timedelta
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
@@ -169,18 +168,9 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
             {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
             {
                 '$lookup': {
-                    'from': Collections.TALENT_INFO,
-                    'let': {'user_id': '$user_details._id'},
-                    'pipeline': [{'$match': {'$expr': {'$or': [{'$eq': ['$user_id', '$$user_id']}]}}}],
-                    'as': 'talent_details',
-                }
-            },
-            {'$unwind': {'path': '$talent_details', 'preserveNullAndEmptyArrays': True}},
-            {
-                '$lookup': {
                     'from': Collections.TEAM_INFO,
-                    'let': {'team_id': '$request_to.team_id'},
-                    'pipeline': [{'$match': {'$expr': {'$or': [{'$eq': ['$_id', '$$team_id']}]}}}],
+                    'let': {'to_team_id': '$request_to.team_id'},
+                    'pipeline': [{'$match': {'$expr': {'$or': [{'$eq': ['$_id', '$$to_team_id']}]}}}],
                     'as': 'team_details',
                 }
             },
@@ -203,21 +193,21 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                 existing_referral = await core_service.create_one(Collections.REFERRAL_INVITATIONS, referral)
                 token_payload.update({'referral_id': existing_referral['_id'], 'referral_invitation_type': existing_referral['invitation_type'], 'referred_email': unregistered_email})
 
-            request_token, _expires_at = token_util.create_jwt_token(payload=token_payload, expires_delta=timedelta(days=30))
+            # request_token, _expires_at = token_util.create_jwt_token(payload=token_payload, expires_delta=timedelta(days=30))
 
             if unregistered_email:
                 notification = Notification(
                     notification_type=notification_type,
                     from_entity_id=token['user_id'],
                     to_entity_emails=[unregistered_email],
-                    metadata=create_request_metadata(sender_name, sender_image, request, existing_project, request_token, custom_payload),
+                    metadata=create_request_metadata(sender_name, sender_image, request, existing_project, custom_payload),
                 )
             else:
                 notification = Notification(
                     notification_type=notification_type,
                     from_entity_id=token['user_id'],
                     to_entity_ids=[request['request_to']['user_id']],
-                    metadata=create_request_metadata(sender_name, sender_image, request, existing_project, request_token, custom_payload),
+                    metadata=create_request_metadata(sender_name, sender_image, request, existing_project, custom_payload),
                 )
             await notification.send_notifications()
     else:
@@ -226,35 +216,18 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     return message
 
 
-def create_request_metadata(sender_name: str, sender_image: str, request: dict[str, Any], existing_project: dict[str, Any], request_token: str, custom_payload: dict[str, Any]):
-    """
-    Create metadata for a request.
-
-    Args:
-        sender_name (str): The name of the sender.
-        sender_image (str): The image of the sender.
-        request (dict[str, Any]): The request details.
-        existing_project (dict[str, Any]): The existing project details.
-        request_token (str): The request token.
-        custom_payload (dict[str, Any]): Custom payload for the request.
-
-    Returns:
-        dict[str, Any]: The request metadata.
-    """
-
+def create_request_metadata(sender_name: str, sender_image: str, request: dict[str, Any], existing_project: dict[str, Any], custom_payload: dict[str, Any]):
     return {
         'sender_name': sender_name,
         'sender_image': sender_image,
-        'talent_name': request.get('talent_details').get('first_name') + ' ' + request.get('talent_details').get('last_name') if request.get('talent_details') else '',
-        'talent_image': request.get('talent_details').get('image_uri') if request.get('talent_details') else '',
-        'team_name': request.get('team_details').get('name') if request.get('team_details') else '',
-        'team_logo': request.get('team_details').get('team_logo') if request.get('team_details') else '',
+        'group_name': request.get('team_details').get('name') if request.get('team_details') else '',
+        'group_logo': request.get('team_details').get('team_logo') if request.get('team_details') else '',
+        'group_type': request.get('team_details').get('team_type') if request.get('team_details') else '',
         'project_id': existing_project['_id'] if existing_project else '',
         'project_name': existing_project['details']['name'] if existing_project else '',
         'switch_team_id': request['request_to']['team_id'],
         'entity': request.get('team_details').get('team_type') if request.get('team_details') else enums.Entity.TALENT.value,
         'role_name': request['request_for']['role'],
-        'request_token': request_token,
         **custom_payload,
     }
 
@@ -301,15 +274,8 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            # This will go inside the emails and notifications.
-            # head_message = ''
-            # body_message = ''
-
             # The team member is accepting the request for the talent to join. JOIN REQUEST ACCEPTANCE
             if team_id:
-                # existing_team = await check_team(team_id)
-                # head_message = 'Team Join Request'
-                # body_message = f'Congratulations! You are now a member of the team: {existing_team["name"]}.'
                 # @note Currently check is not needed.
                 # await check_user_profile(existing_talent['user_id'], enums.Role.TALENT)
                 await add_team_member(existing_request['request_from']['user_id'], team_id, session)
@@ -323,17 +289,6 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
             # The single talent is accepting the request to join the team or team and project. INVITATION REQUEST ACCEPTANCE
             elif existing_request['request_for']['team_id']:
-                # existing_team = await check_team(existing_request['request_for']['team_id'])
-                # @note Currently check is not needed.
-                # await check_user_profile(existing_talent['user_id'], enums.Role.TALENT)
-                # if existing_team.get('team_type') == enums.TeamType.CLUB.value:
-                #     head_message = 'Club Invitation Request'
-                #     body_message = f'Congratulations! Your invitation request was accepted by {existing_talent["first_name"]}
-                #     {existing_talent["last_name"]} to join the club: {existing_team["name"]}.'
-                # else:
-                #     head_message = 'Team Invitation Request'
-                #     body_message = f'Congratulations! Your invitation request was accepted by {existing_talent["first_name"]}
-                #     {existing_talent["last_name"]} to join the team: {existing_team["name"]}.'
                 await add_team_member(existing_talent['user_id'], existing_request['request_for']['team_id'], session, existing_request['request_for']['member_type'])
 
                 if existing_request['request_for']['project_id'] and existing_request['request_for']['team_id'] and existing_request['request_for']['role']:
@@ -343,8 +298,6 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                     )
                     if not existing_bid:
                         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_BID_NOT_FOUND)
-
-                    # existing_project = await check_project(existing_bid['project_id'])
 
                     for worker in existing_bid['workers']:
                         if worker['role'] == existing_request['request_for']['role']:
@@ -394,11 +347,6 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                                 signatures.append(worker)
                             await core_service.update_one(Collections.PROJECT_DOCUMENTS, data_filter={'_id': existing_document['_id']}, update={'$set': {'signatures': signatures}}, session=session)
                             signatures.clear()
-
-                    # head_message = 'Project Team Invitation Request'
-                    # body_message = (
-                    #     f'Congratulations! Your invitation was accepted by {existing_talent["first_name"]} {existing_talent["last_name"]} to join the project: {existing_project["details"]["name"]}.'
-                    # )
 
                 await core_service.update_many(
                     Collections.REQUESTS,
@@ -459,24 +407,6 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
     from_user = await core_service.read_one(Collections.USERS, {'_id': existing_request['request_from']['user_id'], 'is_deleted': False})
     if not from_user:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='The user who sent the request does not exist!')
-
-    # The team member is rejecting the request for the talent to join. JOIN REQUEST ACCEPTANCE
-    # if team_id:
-    #     existing_team = await check_team(team_id)
-    #     head_message = 'Team Join Request'
-    #     body_message = f'Unfortunately! Your request to join the team: {existing_team["name"]} was rejected by one of the members.'
-
-    # The single talent is accepting the request to join the team or team and project. INVITATION REQUEST ACCEPTANCE
-    # elif existing_request['request_for']['team_id']:
-    #     existing_team = await check_team(existing_request['request_for']['team_id'])
-    # head_message = 'Team Invitation Request'
-    # body_message = f'Unfortunately! Your invitation request was rejected by {existing_talent["first_name"]} {existing_talent["last_name"]} to join the team: {existing_team["name"]}.'
-
-    # if existing_request['request_for']['project_id'] and existing_request['request_for']['team_id'] and existing_request['request_for']['role']:
-    # existing_project = await check_project(existing_request['request_for']['project_id'])
-    # head_message = 'Project Team Invitation Request'
-    # body_message = f'Congratulations! Your invitation was accepted by {existing_talent["first_name"]} {existing_talent["last_name"]} \
-    #                 to join the project: {existing_project["details"]["name"]} for the role: {existing_request["request_for"]["role"]}.'
 
     await core_service.update_one(Collections.REQUESTS, data_filter={'_id': existing_request['_id']}, update={'$set': {'request_status': enums.RequestStatus.REJECTED.value, 'has_visited': True}})
 
@@ -686,13 +616,15 @@ async def create_requests_for_user_ids(params: CreateRequest, request_from: Requ
     requests = []
 
     for user_id in params.requests_to.user_ids:
+        if params.request_for.team_id:
+            is_team_member = await core_service.read_one(Collections.TEAM_MEMBERS, data_filter={'team_id': params.request_for.team_id, 'user_id': user_id, 'is_deleted': False})
         request_payload = CreateRequestDB(
             head_message=head_message,
             body_message=body_message,
             message=params.message,
             redirect_url=params.redirect_url,
             request_from=request_from.dict(),
-            request_to=RequestTo(user_id=user_id).dict(),
+            request_to=RequestTo(user_id=user_id, team_id=is_team_member.get('team_id', '')).dict(),
             request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role, member_type=params.request_for.member_type).dict(),
             request_status=request_status,
         ).dict()
@@ -770,8 +702,11 @@ async def create_requests_for_email_ids(params: CreateRequest, request_from: Req
         ).dict()
         registered_user = await core_service.read_one(Collections.USERS, data_filter={'email': email_id, 'checkpoint': enums.Checkpoint.COMPLETE.value, 'is_deleted': False})
         if registered_user:
+            if params.request_for.team_id:
+                is_team_member = await core_service.read_one(Collections.TEAM_MEMBERS, data_filter={'team_id': params.request_for.team_id, 'user_id': registered_user['_id'], 'is_deleted': False})
             request_payload['request_to']['email_id'] = ''
             request_payload['request_to']['user_id'] = registered_user['_id']
+            request_payload['request_to']['team_id'] = is_team_member.get('team_id', '')
             request_payload['user_status'] = enums.UserStatus.REGISTERED.value
         requests.append(request_payload)
 

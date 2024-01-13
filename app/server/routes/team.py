@@ -122,7 +122,7 @@ async def delete_team(team_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Rol
 
 
 @router.post('/club/email/create-otp', summary='Creates a new OTP for email verification')
-async def create_email_otp(email: EmailStr = Body(), _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+async def create_email_otp(email: EmailStr = Body(), token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
     """
     Creates a new OTP for email verification.
 
@@ -134,7 +134,7 @@ async def create_email_otp(email: EmailStr = Body(), _token=Depends(JWTAuthUser(
         dict[str, Any]: The response containing the created OTP data and status.
     """
     # Create the OTP using the provided parameters and token
-    data = await team.create_email_otp(email)
+    data = await team.create_email_otp(email, token)
 
     # Return the response
     return {'message': data, 'status': 'SUCCESS'}

@@ -252,8 +252,8 @@ class Notification:
 
         # ---------- Send email notifications ----------
         if email_notifications:
+            await core_service.create_many(Collections.EMAIL_NOTIFICATIONS, email_notifications)
             if notification_info['email_info']['template_id']:
-                await core_service.create_many(Collections.EMAIL_NOTIFICATIONS, email_notifications)
                 asyncio.create_task(send_email_notifications_via_template(to_emails=to_entities_email, template_id=notification_info['email_info']['template_id']))
             else:
                 template_body = await template_util.get_template('app/server/templates/email_notification.html', title=notification_info['email_info']['title'], message=email_message)
