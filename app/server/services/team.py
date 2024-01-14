@@ -224,6 +224,7 @@ async def create_email_otp(email: EmailStr, token: dict[str, Any]):
     existing_talent = await check_talent(token['user_id'])
     sender_name = existing_talent['first_name'] + ' ' + existing_talent['last_name']
     sender_image = existing_talent['image_uri']
+    sender_type = token['user_type']
 
     # Invalidate previously generated OTP, if found.
     existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
@@ -238,7 +239,9 @@ async def create_email_otp(email: EmailStr, token: dict[str, Any]):
     # Save the new OTP to the database.
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
-    notification = Notification(notification_type='CLUB_REQUEST_SUBMITTED', to_entity_emails=[email], metadata={'otp': otp, 'sender_name': sender_name, 'sender_image': sender_image})
+    notification = Notification(
+        notification_type='CLUB_REQUEST_SUBMITTED', to_entity_emails=[email], metadata={'otp': otp, 'sender_name': sender_name, 'sender_image': sender_image, 'sender_type': sender_type}
+    )
     await notification.send_notifications()
 
     return f'OTP sent to {email}.'
@@ -265,12 +268,22 @@ async def send_team_notification(talent: Optional[dict[str, Any]], team: dict[st
     custom_payload = {}
     sender_name = talent['first_name'] + ' ' + talent['last_name'] if talent else ''
     sender_image = talent['image_uri'] if talent else ''
+    sender_type = enums.Entities.TALENT.value
     entity = enums.TeamType.TEAM.value
 
     if team['team_type'] == enums.TeamType.CLUB:
         entity = enums.TeamType.CLUB.value
 
-    custom_payload = {'team_name': team['name'], 'switch_team_id': team['_id'], 'entity': entity, 'sender_name': sender_name, 'sender_image': sender_image}
+    custom_payload = {
+        'group_name': team['name'],
+        'group_logo': team['team_logo'],
+        'group_type': team['team_type'],
+        'switch_team_id': team['_id'],
+        'entity': entity,
+        'sender_name': sender_name,
+        'sender_image': sender_image,
+        'sender_type': sender_type,
+    }
 
     notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
     await notification.send_notifications()

@@ -44,6 +44,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     existing_user = await resolve_user(token)
     sender_name = f'{existing_user["first_name"]} {existing_user["last_name"]}'
     sender_image = existing_user['image_uri']
+    sender_type = token['user_type']
     referral_invitation_type = enums.ReferralInvitationType.ORGANIC
     notification_type = ''
 
@@ -58,6 +59,10 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
         if existing_team.get('team_type') == enums.TeamType.CLUB.value:
             await check_admin_for_team(team_id, existing_user['user_id'])
             team_type = 'club'
+
+        sender_name = existing_team['name']
+        sender_image = existing_team['team_logo']
+        sender_type = existing_team['team_type']
 
     if params.request_for.project_id:
         existing_project = await check_project(params.request_for.project_id)
@@ -200,14 +205,14 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                     notification_type=notification_type,
                     from_entity_id=token['user_id'],
                     to_entity_emails=[unregistered_email],
-                    metadata=create_request_metadata(sender_name, sender_image, request, existing_project, custom_payload),
+                    metadata=create_request_metadata(sender_name, sender_image, sender_type, request, existing_project, custom_payload),
                 )
             else:
                 notification = Notification(
                     notification_type=notification_type,
                     from_entity_id=token['user_id'],
                     to_entity_ids=[request['request_to']['user_id']],
-                    metadata=create_request_metadata(sender_name, sender_image, request, existing_project, custom_payload),
+                    metadata=create_request_metadata(sender_name, sender_image, sender_type, request, existing_project, custom_payload),
                 )
             await notification.send_notifications()
     else:
@@ -216,10 +221,11 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     return message
 
 
-def create_request_metadata(sender_name: str, sender_image: str, request: dict[str, Any], existing_project: dict[str, Any], custom_payload: dict[str, Any]):
+def create_request_metadata(sender_name: str, sender_image: str, sender_type: str, request: dict[str, Any], existing_project: dict[str, Any], custom_payload: dict[str, Any]):
     return {
         'sender_name': sender_name,
         'sender_image': sender_image,
+        'sender_type': sender_type,
         'group_name': request.get('team_details').get('name') if request.get('team_details') else '',
         'group_logo': request.get('team_details').get('team_logo') if request.get('team_details') else '',
         'group_type': request.get('team_details').get('team_type') if request.get('team_details') else '',
