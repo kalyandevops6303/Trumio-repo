@@ -273,12 +273,12 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                 # @note Currently check is not needed.
                 # await check_user_profile(existing_talent['user_id'], enums.Role.TALENT)
                 await check_team_member(team_id, existing_request['request_from']['user_id'])
-                await add_team_member(existing_request['request_from']['user_id'], team_id)
+                await add_team_member(existing_request['request_from']['user_id'], team_id, session)
                 # await send_team_member_added_notification(team_id, existing_request['request_from']['user_id'])
 
             # TEAM INVITATION REQUEST ACCEPTANCE: The talent is accepting the request from a team member to join their team
             elif existing_request['request_for']['team_id']:
-                await add_team_member(existing_talent['user_id'], existing_request['request_for']['team_id'], existing_request['request_for']['member_type'])
+                await add_team_member(existing_talent['user_id'], existing_request['request_for']['team_id'], session, existing_request['request_for']['member_type'])
 
                 # PROJECT TEAM INVITATION REQUEST ACCEPTANCE: The talent is accepting the request for working on a project from a team member
                 if existing_request['request_for']['project_id'] and existing_request['request_for']['team_id'] and existing_request['request_for']['role']:
@@ -288,8 +288,8 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                     if not existing_bid:
                         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_BID_NOT_FOUND)
 
-                    existing_worker = filter_list(existing_bid['workers'], 'role', existing_request['request_for']['role'])
-                    if existing_worker and existing_worker['accepted_date']:
+                    existing_worker = list(filter_list(existing_bid['workers'], 'role', existing_request['request_for']['role']))
+                    if existing_worker and existing_worker[0]['accepted_date']:
                         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Role has been already accepted!')
 
                     await core_service.update_one(
@@ -303,6 +303,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                                 'workers.$.accepted_date': current_date_in_epochs,
                             }
                         },
+                        session=session,
                     )
 
                     await core_service.update_many(
@@ -316,6 +317,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                                 'workers.$.accepted_date': current_date_in_epochs,
                             }
                         },
+                        session=session,
                     )
 
                     await core_service.update_many(
@@ -336,10 +338,11 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                                 'signatures.$.signed_on': 0,
                             }
                         },
+                        session=session,
                     )
 
             await core_service.update_one(
-                Collections.REQUESTS, data_filter={'_id': existing_request['_id']}, update={'$set': {'request_status': enums.RequestStatus.ACCEPTED.value, 'has_visited': True}}
+                Collections.REQUESTS, data_filter={'_id': existing_request['_id']}, update={'$set': {'request_status': enums.RequestStatus.ACCEPTED.value, 'has_visited': True}}, session=session
             )
 
             # notification = Notification(
@@ -740,7 +743,7 @@ async def get_invitations(project_id: str, team_id: str, page: int, page_size: i
     return await core_service.query_read(Collections.INVITATIONS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def add_team_member(user_id: str, team_id: str, member_type: str = enums.TeamMemberType.MEMBER.value):
+async def add_team_member(user_id: str, team_id: str, session: Any, member_type: str = enums.TeamMemberType.MEMBER.value):
     """
     Adds a team member to a specific team.
 
@@ -757,6 +760,7 @@ async def add_team_member(user_id: str, team_id: str, member_type: str = enums.T
         data_filter={'user_id': user_id, 'team_id': team_id, 'is_deleted': False},
         update={'$set': {'user_id': user_id, 'team_id': team_id, 'member_type': member_type}},
         upsert=True,
+        session=session,
     )
 
 
