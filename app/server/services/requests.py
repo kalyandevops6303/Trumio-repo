@@ -620,7 +620,7 @@ async def create_requests_for_user_ids(params: CreateRequest, request_from: Requ
     """
 
     requests = []
-
+    is_team_member = {}
     for user_id in params.requests_to.user_ids:
         if params.request_for.team_id:
             is_team_member = await core_service.read_one(Collections.TEAM_MEMBERS, data_filter={'team_id': params.request_for.team_id, 'user_id': user_id, 'is_deleted': False})
@@ -654,7 +654,7 @@ async def create_requests_for_team_ids(params: CreateRequest, request_from: Requ
     """
 
     requests = []
-
+    is_team_member = {}
     for team_id in params.requests_to.team_ids:
         is_team_member = await core_service.read_one(Collections.TEAM_MEMBERS, data_filter={'team_id': team_id, 'user_id': request_from.user_id, 'is_deleted': False})
         if not is_team_member:
@@ -693,7 +693,7 @@ async def create_requests_for_email_ids(params: CreateRequest, request_from: Req
     """
 
     requests = []
-
+    is_team_member = {}
     for email_id in params.requests_to.email_ids:
         request_payload = CreateRequestDB(
             head_message=head_message,
