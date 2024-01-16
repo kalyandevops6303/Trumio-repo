@@ -288,9 +288,9 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                     if not existing_bid:
                         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_BID_NOT_FOUND)
 
-                    # existing_worker = list(filter_list(existing_bid['workers'], 'role', existing_request['request_for']['role']))
-                    # if existing_worker and existing_worker[0]['accepted_date']:
-                    #     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Role has been already accepted!')
+                    existing_worker = list(filter_list(existing_bid['workers'], 'role', existing_request['request_for']['role']))
+                    if existing_worker and existing_worker[0]['accepted_date']:
+                        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Role has been already accepted!')
 
                     await core_service.update_one(
                         collection_name=Collections.BIDS,
