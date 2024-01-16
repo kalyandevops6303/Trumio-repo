@@ -269,7 +269,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             # TEAM JOIN REQUEST ACCEPTANCE: The team member is accepting the request for the talent to join the team
-            if team_id:
+            if not (existing_request['request_for']['project_id'] and existing_request['request_for']['team_id'] and existing_request['request_for']['role']):
                 # @note Currently check is not needed.
                 # await check_user_profile(existing_talent['user_id'], enums.Role.TALENT)
                 await check_team_member(team_id, existing_request['request_from']['user_id'])
