@@ -196,7 +196,7 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
     notification = Notification(
         notification_type='TEAM_INVITATION_REQUEST', to_entity_emails=[invite_request.email], metadata={'team_name': team_name, 'user_name': invitation_by, 'request_id': invite_obj['_id']}
     )
-    asyncio.create_task(notification.send_notification())
+    notification.send_background_notifications()
     # asyncio.create_task(send_email(recipients=[invite_request.email], subject='Trumio Team Invitation', body=template_body, is_html=True))
     # parsed_url = urllib.parse.urlparse(deep_link)
     # query_parameters = urllib.parse.parse_qs(parsed_url.query)
@@ -205,7 +205,7 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
         notification = Notification(
             notification_type='TEAM_INVITATION_REQUEST', to_entity_ids=invite_request.user_id, metadata={'team_name': team_name, 'user_name': invitation_by, 'request_id': invite_obj['_id']}
         )
-        await notification.send_notification()
+        notification.send_background_notifications()
         # notification_data = {
         #     'priority': NotificationPriority.PRIORITY_1.value,
         #     'topic': f'u{invite_request.user_id}',
@@ -392,7 +392,6 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
 
 
 async def get_team_members(project_id: str, team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
-
     existing_project = await core_service.read_one(Collections.PROJECTS, data_filter={'_id': project_id, 'is_deleted': False})
     if not existing_project:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_PROJECT_NOT_FOUND)
@@ -570,7 +569,6 @@ async def send_invitations(team_id: str, talent_ids: list[str], redirect_url: st
     """
     message = str(message)
     if talent_ids:
-
         for talent_id in talent_ids:
             invite_request = {'user_id': talent_id, 'team_id': team_id, 'message': message}
             invite_request = team_models.TeamMemberInviteRequest(**invite_request)

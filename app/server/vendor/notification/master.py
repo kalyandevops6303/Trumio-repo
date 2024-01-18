@@ -8,6 +8,7 @@ from fastapi import HTTPException, status
 from sendgrid.helpers.mail import To
 
 import app.server.database.core_data as core_service
+from app.server.logger.custom_logger import logger
 from app.server.models.custom_types import EmailStr
 from app.server.static import enums
 from app.server.static.collections import Collections
@@ -254,12 +255,20 @@ class Notification:
         if email_notifications:
             await core_service.create_many(Collections.EMAIL_NOTIFICATIONS, email_notifications)
             if notification_info['email_info']['template_id']:
-                asyncio.create_task(send_email_notifications_via_template(to_emails=to_entities_email, template_id=notification_info['email_info']['template_id']))
+                await send_email_notifications_via_template(to_emails=to_entities_email, template_id=notification_info['email_info']['template_id'])
             else:
                 template_body = await template_util.get_template('app/server/templates/email_notification.html', title=notification_info['email_info']['title'], message=email_message)
-                asyncio.create_task(send_email_notifications(recipients=to_entities_email, subject=notification_info['email_info']['subject'], body=template_body, is_html=True))
+                await send_email_notifications(recipients=to_entities_email, subject=notification_info['email_info']['subject'], body=template_body, is_html=True)
 
         # ---------- Send app notifications ----------
         if app_notifications:
             await core_service.create_many(Collections.APP_NOTIFICATIONS, app_notifications)
-            asyncio.create_task(send_app_notifications(title=notification_info['app_info']['title'], message=app_message, topics=self.to_entity_ids))
+            await send_app_notifications(title=notification_info['app_info']['title'], message=app_message, topics=self.to_entity_ids)
+
+    def send_background_notifications(self):
+        """Sends notifications to the specified entities in the background"""
+
+        try:
+            asyncio.create_task(self.send_notifications())
+        except Exception as error:
+            logger.error(f'Failed to send notifications: {error}')

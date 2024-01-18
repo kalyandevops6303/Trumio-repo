@@ -214,7 +214,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                     to_entity_ids=[request['request_to']['user_id']],
                     metadata=create_request_metadata(sender_name, sender_image, sender_type, request, existing_project, custom_payload),
                 )
-            await notification.send_notifications()
+            notification.send_background_notifications()
     else:
         message = 'No requests sent!'
 

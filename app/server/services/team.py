@@ -242,7 +242,7 @@ async def create_email_otp(email: EmailStr, token: dict[str, Any]):
     notification = Notification(
         notification_type='CLUB_REQUEST_SUBMITTED', to_entity_emails=[email], metadata={'otp': otp, 'sender_name': sender_name, 'sender_image': sender_image, 'sender_type': sender_type}
     )
-    await notification.send_notifications()
+    notification.send_background_notifications()
 
     return f'OTP sent to {email}.'
 
@@ -286,4 +286,4 @@ async def send_team_notification(talent: Optional[dict[str, Any]], team: dict[st
     }
 
     notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
-    await notification.send_notifications()
+    notification.send_background_notifications()
