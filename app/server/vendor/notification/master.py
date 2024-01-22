@@ -215,6 +215,7 @@ class Notification:
                         'title': notification_info['email_info']['title'],
                         'message': email_message,
                         'path': email_path,
+                        'cta_text': notification_info['email_info']['cta_text'] if notification_info['email_info'].get('cta_text') else 'Go To Trumio',
                     },
                 )
             )
