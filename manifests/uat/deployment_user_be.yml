@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: user-management
-          image: azusctracr.azurecr.io/user:uat_v0.0.18
+          image: azusctracr.azurecr.io/user:uat_v0.0.19
           envFrom:
             - configMapRef:
                 name: uat-be-env-config
