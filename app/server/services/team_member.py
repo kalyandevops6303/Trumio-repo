@@ -3,7 +3,6 @@
 
 import asyncio
 import re
-import urllib.parse
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -18,10 +17,10 @@ from app.server.services import education_institutes, talent_onboarding, users
 from app.server.services.validations import check_admin_for_team, check_team_member
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
-from app.server.static.enums import Entity, InvitationStatus, InvitationType, NotificationPriority, TeamMemberStatusChange, UserStatus
-from app.server.utils import template_util, token_util
-from app.server.vendor.email import send_email
+from app.server.static.enums import Entity, InvitationStatus, InvitationType, TeamMemberStatusChange, UserStatus
+from app.server.utils import token_util
 from app.server.vendor.fcm import send as send_push_notification
+from app.server.vendor.notification.master import Notification
 
 
 async def get_team(team_id: str, validate_only=False) -> Optional[dict[str, Any]]:
@@ -186,30 +185,38 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
     team_name = await get_team(invite_request.team_id)
     team_name = team_name['name']
 
-    template_body = await template_util.get_template(
-        'app/server/templates/invite_team_member.html', message=invite_obj['invitation_message'], invitation_by=invitation_by, team=team_name, invite_link=deep_link
-    )
+    # template_body = await template_util.get_template(
+    #     'app/server/templates/invite_team_member.html', message=invite_obj['invitation_message'], invitation_by=invitation_by, team=team_name, invite_link=deep_link
+    # )
 
     if invite_request.user_id and not invite_request.email:
         invite_request.email = await users.get_user({'_id': invite_request.user_id}, raise_exception=True)
         invite_request.email = invite_request.email.get('email')
 
-    asyncio.create_task(send_email(recipients=[invite_request.email], subject='Trumio Team Invitation', body=template_body, is_html=True))
-    parsed_url = urllib.parse.urlparse(deep_link)
-    query_parameters = urllib.parse.parse_qs(parsed_url.query)
-    token = query_parameters.get('data', [])[0]
+    notification = Notification(
+        notification_type='TEAM_INVITATION_REQUEST', to_entity_emails=[invite_request.email], metadata={'team_name': team_name, 'user_name': invitation_by, 'request_id': invite_obj['_id']}
+    )
+    notification.send_background_notifications()
+    # asyncio.create_task(send_email(recipients=[invite_request.email], subject='Trumio Team Invitation', body=template_body, is_html=True))
+    # parsed_url = urllib.parse.urlparse(deep_link)
+    # query_parameters = urllib.parse.parse_qs(parsed_url.query)
+    # token = query_parameters.get('data', [])[0]
     if invite_request.user_id:
-        notification_data = {
-            'priority': NotificationPriority.PRIORITY_1.value,
-            'topic': f'u{invite_request.user_id}',
-            'title': 'Team Invite',
-            'status': enums.NotificationStatus.UNREAD.value,
-            'message': f'Invitation to join the team : {team_name}',
-            'custom_payload': {'invitation_id': invite_obj['_id'], 'token': token},
-        }
-        notification_data = NotificationDB(**notification_data).dict()
-        asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{invite_request.user_id}'))
-        await core_service.create_one(Collections.NOTIFICATIONS, notification_data)
+        notification = Notification(
+            notification_type='TEAM_INVITATION_REQUEST', to_entity_ids=invite_request.user_id, metadata={'team_name': team_name, 'user_name': invitation_by, 'request_id': invite_obj['_id']}
+        )
+        notification.send_background_notifications()
+        # notification_data = {
+        #     'priority': NotificationPriority.PRIORITY_1.value,
+        #     'topic': f'u{invite_request.user_id}',
+        #     'title': 'Team Invite',
+        #     'status': enums.NotificationStatus.UNREAD.value,
+        #     'message': f'Invitation to join the team : {team_name}',
+        #     'custom_payload': {'invitation_id': invite_obj['_id'], 'token': token},
+        # }
+        # notification_data = NotificationDB(**notification_data).dict()
+        # asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{invite_request.user_id}'))
+        # await core_service.create_one(Collections.NOTIFICATIONS, notification_data)
 
 
 async def validate_invite_data(invite_data, _token, update_request):
@@ -385,7 +392,6 @@ async def delete_member(update_team_member: team_models.TeamMemberDB, _token):
 
 
 async def get_team_members(project_id: str, team_id: str, search_text: Optional[str], page: int, page_size: int, token: dict[str, Any]) -> dict[str, Any]:
-
     existing_project = await core_service.read_one(Collections.PROJECTS, data_filter={'_id': project_id, 'is_deleted': False})
     if not existing_project:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_PROJECT_NOT_FOUND)
@@ -563,7 +569,6 @@ async def send_invitations(team_id: str, talent_ids: list[str], redirect_url: st
     """
     message = str(message)
     if talent_ids:
-
         for talent_id in talent_ids:
             invite_request = {'user_id': talent_id, 'team_id': team_id, 'message': message}
             invite_request = team_models.TeamMemberInviteRequest(**invite_request)

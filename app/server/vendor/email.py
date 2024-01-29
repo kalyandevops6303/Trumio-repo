@@ -5,7 +5,7 @@ from typing import Any, Optional, Union
 from urllib.parse import urlparse
 
 import requests
-from sendgrid.helpers.mail import Attachment, Content, Disposition, FileContent, FileName, FileType, Mail
+from sendgrid.helpers.mail import Attachment, Content, Disposition, FileContent, FileName, FileType, From, Mail
 
 from app.server.config import config
 from app.server.logger.custom_logger import logger
@@ -116,3 +116,17 @@ async def send_email(recipients: list[EmailStr], subject: str, body: str, attach
     except Exception as error:  # pylint: disable=broad-exception-caught
         email_logger.exception(error)
         return {'message': 'Failed to send email'}
+
+
+async def send_email_notifications_via_template(to_emails: list[EmailStr], template_id: str):
+    """Send a dynamic email to a list of email addresses"""
+
+    message = Mail(from_email=From(email=config.EMAIL_SENDER, name='Trumio Inc.'), to_emails=to_emails, is_multiple=True)
+    message.template_id = template_id
+
+    try:
+        email_client.send(message)
+        return {'message': 'Successfully sent email(s)'}
+    except Exception as error:  # pylint: disable=broad-exception-caught
+        email_logger.exception(error)
+        return {'message': 'Failed to send email(s)'}

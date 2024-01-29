@@ -48,3 +48,6 @@ class Collections:
     TAX_INFO = 'tax-info'
     PAYMENT_ACCOUNTS = 'payment_accounts'
     MILESTONES = 'milestones'
+    BASE_NOTIFICATIONS = 'base_notifications'
+    EMAIL_NOTIFICATIONS = 'email_notifications'
+    APP_NOTIFICATIONS = 'app_notifications'

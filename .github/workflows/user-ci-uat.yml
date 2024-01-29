@@ -57,20 +57,20 @@ jobs:
     - name: 'Docker Login'
       uses: azure/docker-login@v1
       with:
-        login-server: ${{ secrets.UAT_REGISTRY_URL }}
-        username: ${{ secrets.UAT_REGISTRY_USERNAME }}
-        password: ${{ secrets.UAT_REGISTRY_PASSWORD }}
+        login-server: ${{ secrets.REGISTRY_URL }}
+        username: ${{ secrets.REGISTRY_USERNAME }}
+        password: ${{ secrets.REGISTRY_PASSWORD }}
             
     - name: Extract metadata (tags, labels) for Docker
       id: meta
       uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
       with:
-        images: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}
+        images: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}
 
     #build and push to ACR (method1)  for AKS runner  
     - run: |
-           docker build -f ./Dockerfile -t ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }} .
-           docker push ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+           docker build -f ./Dockerfile -t ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }} .
+           docker push ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
 
     # to update deployment yaml file with proper tag
     - name: Update deployment yml
@@ -78,7 +78,7 @@ jobs:
       with:
         valueFile: 'manifests/uat/deployment_user_be.yml'
         propertyPath: 'spec.template.spec.containers[0].image'
-        value: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+        value: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
         branch: uat
         targetBranch: uat
 
