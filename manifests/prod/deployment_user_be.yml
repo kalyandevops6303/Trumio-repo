@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: user-management
-          image: azusctracr.azurecr.io/user_management:v1.0.13
+          image: azusctracr.azurecr.io/user_management:v1.0.14
           envFrom:
             - configMapRef:
                 name: env-config
