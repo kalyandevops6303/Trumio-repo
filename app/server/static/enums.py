@@ -253,3 +253,10 @@ class Entities(str, Enum):
     SYSTEM = 'SYSTEM'
     ADMIN = 'ADMIN'
     OUTSIDER = 'OUTSIDER'
+
+
+class NotificationFilter(int, Enum):
+    PRIORITY_1 = 1
+    PRIORITY_2 = 2
+    PRIORITY_3 = 3
+    PRIORITY_4 = 4
