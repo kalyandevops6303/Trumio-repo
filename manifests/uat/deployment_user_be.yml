@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: user-management
-          image: azusctracr.azurecr.io/user:uat_v0.0.19
+          image: azusctracr.azurecr.io/user:trivy_v1.0.0
           envFrom:
             - configMapRef:
                 name: uat-be-env-config
