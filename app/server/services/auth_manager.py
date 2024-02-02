@@ -570,6 +570,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                 passport_exists = await core_service.update_one(
                     Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': passport_data.dict(exclude_none=True)}, session=session
                 )
+                await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': existing_user['_id']}, session=session)
                 action = 'updated'
 
     return f'The password has been {action}'
@@ -599,5 +600,6 @@ async def reset_password(request: ResetPasswordRequest, token_data: dict[str, An
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_SAME_NEW_PASSWORD)
 
     await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']}, update={'$set': {'password': new_password}})
+    await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': token_data['user_id']})
 
     return 'Password reset successful!'
