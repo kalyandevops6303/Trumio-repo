@@ -22,8 +22,8 @@ spec:
           #   - configMapRef:
           #       name: uat-be-env-config
           envFrom:
-            - secretRef:
-                name: trumio-vault
+          - secretRef:
+              name: trumio-vault
           ports:
             - containerPort: 4000
           imagePullPolicy: Always
