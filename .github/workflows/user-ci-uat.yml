@@ -70,6 +70,45 @@ jobs:
     #build and push to ACR (method1)  for AKS runner  
     - run: |
            docker build -f ./Dockerfile -t ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }} .
+           
+    - name: Trivy Scan - Unknown, Low and Medium Severity
+      uses: aquasecurity/trivy-action@0.16.1
+      with:
+        image-ref: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}  
+        exit-code: 0
+        severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL 
+        format: 'table'
+        output: 'trivy-results.sarif'
+    # - name: Upload Trivy scan results to GitHub Security tab
+    #   uses: github/codeql-action/upload-sarif@v2
+    #   with:
+    #     sarif_file: 'trivy-results.sarif'
+    # - name: Upload Trivy report
+    #   uses: actions/upload-artifact@v2
+    #   with:
+    #       name: trivy-admin-be-uat
+    #       path: 'trivy-results.sarif'
+
+    - name: Install Azure cli        
+      run: |
+          sudo apt-get install ca-certificates curl apt-transport-https lsb-release gnupg
+          curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
+          AZ_REPO=$(lsb_release -cs)
+          echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
+          sudo apt-get update
+          sudo apt-get install azure-cli
+
+    - uses: azure/login@v1
+      with:
+          creds: ${{ secrets.AZURE_CREDENTIALS_UAT }}
+
+    - name: Upload to blob storage
+      run: |
+        today=$(date +%d-%m-%Y-%H.%M)
+        az storage blob upload-batch --account-name azusctruatwebsa --auth-mode key -d "uat-trivy-scan/user/$today" --source . --pattern "trivy-results.sarif"
+
+    #push to ACR
+    - run: |           
            docker push ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
 
     # to update deployment yaml file with proper tag
