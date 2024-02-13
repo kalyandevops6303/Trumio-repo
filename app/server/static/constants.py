@@ -139,3 +139,5 @@ TEAM_DETAILS_PROJECTION_WITH_MEMBERS = {
 }
 
 TEAM_FAVOURITE_FIELDS = {'_id': 1, 'name': 1, 'team_logo': 1, 'rating': 1, 'match_percentage': 1}
+
+NOTIFICATION_PROJECTION = {'_id': 1, 'notification_type': 1, 'priority': 1, 'title': 1, 'message': 1, 'status': 1, 'path': 1, 'trigger_type': 1, 'created_at': 1}
