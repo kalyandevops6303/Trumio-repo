@@ -7,6 +7,7 @@ from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
+from app.server.config import config
 from app.server.database import core_data as core_service
 from app.server.models.invitations import CreateRequest, CreateRequestDB, InvitationCreateDB, InvitationCreateRequest, InvitedBy, InvitedFor, Invitee, RequestFor, RequestFrom, RequestTo
 from app.server.services.validations import check_project, check_talent, check_team, check_team_member, resolve_user
@@ -508,7 +509,7 @@ async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[s
     Returns:
         tuple: A tuple containing the generated deep link and the expiration timestamp.
     """
-    jwt_token, expires_at = token_util.create_jwt_token(payload=variables_dict, expires_delta=timedelta(hours=1))
+    jwt_token, expires_at = token_util.create_jwt_token(payload=variables_dict, expires_delta=timedelta(minutes=config.GENERATE_DEEP_LINK_VALIDITY))
     deep_link = f'{redirect_url}?data={jwt_token}&invite_id={variables_dict["_id"]}'
     if project_id:
         deep_link = f'{deep_link}&project_id={project_id}'

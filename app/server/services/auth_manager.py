@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
+from app.server.config import config
 from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.custom_types import EmailStr
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
@@ -14,6 +15,7 @@ from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreate
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserUpdateDB
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
+from app.server.static.enums import TokenType
 from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, token_util
 from app.server.vendor.notification.master import Notification
 
@@ -308,7 +310,7 @@ async def create_tokens(user_id: str, user_type: enums.Role, user_agent: dict[st
     token_payload = {'user_id': user_id, 'user_type': user_type}
 
     (access_token, access_token_expires) = token_util.create_jwt_token(token_payload)
-    (refresh_token, refresh_token_expires) = token_util.create_jwt_token(token_payload, timedelta(days=10), token_type=enums.TokenType.REFRESH)
+    (refresh_token, refresh_token_expires) = token_util.create_jwt_token(token_payload, timedelta(minutes=config.REFRESH_TOKEN_VALIDITY), token_type=enums.TokenType.REFRESH)
     token_data = {
         'user_id': user_id,
         'user_type': user_type,
@@ -344,7 +346,7 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, user_
 
     # Creating the new reset password token for one time use.
     payload = {'user_id': user_id, 'user_type': user_type}
-    (rp_token, _) = token_util.create_jwt_token(payload, timedelta(minutes=5), token_type=enums.TokenType.RESET_PASSWORD)
+    (rp_token, _) = token_util.create_jwt_token(payload, timedelta(minutes=config.RESET_PASSWORD_TOKEN_VALIDITY), token_type=enums.TokenType.RESET_PASSWORD)
     rp_token_data = {'user_id': user_id, 'user_type': user_type, 'token': rp_token, 'token_type': enums.TokenType.RESET_PASSWORD.value, 'metadata': user_agent}
     rp_token_data = RequestTokenCreateDB(**rp_token_data)
 
@@ -603,3 +605,30 @@ async def reset_password(request: ResetPasswordRequest, token_data: dict[str, An
     await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': token_data['user_id']})
 
     return 'Password reset successful!'
+
+
+async def refresh_access_token(token: str):
+    """
+    Refreshes the access token for a user.
+
+    Args:
+        token (str): The JWT refresh token.
+
+    Raises:
+        HTTPException: If the token is invalid or does not exist in the database.
+
+    Returns:
+        dict: A dictionary containing the new access token and its expiry time.
+    """
+    refresh_token_payload = token_util.verify_jwt_token(token, remove_reserved_claims=True)
+    if refresh_token_payload['token_type'] != TokenType.REFRESH:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_REFRESH_TOKEN_INVALID)
+    existing_refresh_token = await core_service.read_one(Collections.ACCESS_TOKENS, data_filter={'user_id': refresh_token_payload['user_id'], 'refresh_token': token})
+    if not existing_refresh_token:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_REFRESH_TOKEN_INVALID)
+    access_token, access_token_expiry = token_util.create_jwt_token(refresh_token_payload, timedelta(minutes=config.ACCESS_TOKEN_VALIDITY))
+    del refresh_token_payload['token_type']
+    await core_service.update_one(
+        Collections.ACCESS_TOKENS, data_filter={'_id': existing_refresh_token['_id']}, update={'$set': {'access_token': access_token, 'access_token_expires': access_token_expiry}}
+    )
+    return {'access_token': access_token, 'access_token_expiry': access_token_expiry}
