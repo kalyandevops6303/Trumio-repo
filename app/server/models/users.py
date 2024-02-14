@@ -62,6 +62,7 @@ class UserCreateDB(BaseModel):
     checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD
     oauth_type: OAuthType = OAuthType.NONE
     account_status: AccountStatus = AccountStatus.ACTIVE
+    retry_count: 0
 
 
 class UserUpdateDB(BaseModel):
