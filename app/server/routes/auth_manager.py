@@ -117,6 +117,12 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
     return {'status': 'SUCCESS', 'data': data}
 
 
+@sign_in_router.post('/auth/refresh', summary='Creates new access token for session maintenance')
+async def refresh_access_token(refresh_token: str = Body(..., embed=True)) -> dict[str, Any]:
+    data = await auth_manager.refresh_access_token(refresh_token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
 @forgot_password_router.post('/user/forgot-password/create', summary='Creates a forgot password request for a user using an OTP')
 async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest, Body()]) -> dict[str, Any]:
     """

@@ -7,6 +7,7 @@ from typing import Any
 
 from fastapi import HTTPException, status
 
+from app.server.config import config
 from app.server.database import core_data as core_service
 from app.server.models.rewards import CreateReferralConversionDB, CreateReferralInvitationDB, ReferralFrom, ReferralTo
 from app.server.services.validations import check_user
@@ -65,7 +66,7 @@ async def create_referral_invitations(redirect_url: str, emails: list[str], toke
         result = await core_service.create_many(Collections.REFERRAL_INVITATIONS, all_referrals)
         for _id in result['ids']:
             existing_referral = await core_service.read_one(Collections.REFERRAL_INVITATIONS, data_filter={'_id': _id, 'is_deleted': False})
-            jwt_token, _expires_at = token_util.create_jwt_token(payload=existing_referral, expires_delta=timedelta(days=1))
+            jwt_token, _expires_at = token_util.create_jwt_token(payload=existing_referral, expires_delta=timedelta(minutes=config.REFERRAL_INVITATION_VALIDITY))
             referral_link = f'{redirect_url}?referral_token={jwt_token}'
             template_body = await template_util.get_template('app/server/templates/referrals.html', body_message=body_message, referral_link=referral_link)
             asyncio.create_task(send_email(recipients=[existing_referral['referral_to']['email']], subject=head_message, body=template_body, is_html=True))

@@ -15,7 +15,7 @@ phonenumbers==8.13.22
 pip-licenses==4.3.3
 pybars3==0.9.7
 python-jose[cryptography]==3.3.0
-python-multipart==0.0.6
+python-multipart==0.0.9
 sendgrid==6.10.0
 twilio==8.9.1
 user-agents==2.2.0
