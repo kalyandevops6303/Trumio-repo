@@ -376,7 +376,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_RESTRICTED)
     if existing_user['retry_count'] == config.LOGIN_RETRY_COUNT:
         await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.RESTRICTED}})
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_RESTRICTED)
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f'This email address uses {existing_user["oauth_type"].capitalize()} Sign in')
