@@ -17,13 +17,10 @@ spec:
     spec:
       containers:
         - name: user-management
-          image: azusctracr.azurecr.io/user:trivy_v1.0.0
-          # envFrom:
-          #   - configMapRef:
-          #       name: uat-be-env-config
+          image: azusctracr.azurecr.io/user:uat_v0.0.20
           envFrom:
-          - secretRef:
-              name: trumio-vault
+            - secretRef:
+                name: trumio-vault
           ports:
             - containerPort: 4000
           imagePullPolicy: Always
