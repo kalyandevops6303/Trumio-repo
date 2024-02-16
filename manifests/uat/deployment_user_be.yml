@@ -24,5 +24,12 @@ spec:
           ports:
             - containerPort: 4000
           imagePullPolicy: Always
+                  resources:
+          requests:
+            memory: "250Mi"
+            cpu: "200m"
+          limits:
+            memory: "350Mi"
+            cpu: "300m"
       nodeSelector:
         workload: uat
