@@ -3,55 +3,93 @@ import contextlib
 
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import Message
 
 import app.server.database.core_data as core_service
 from app.server.logger.custom_logger import logger
+from app.server.static import constants
 from app.server.static.collections import Collections
 from app.server.utils import token_util
 
 
 class RequestsTrackerMiddleware(BaseHTTPMiddleware):
-    """Request tracker middleware to log IP addresses for each requests along with user id if the request as Authorization header"""
+    """
+    Middleware to log IP addresses for each request and user ID if the request has an Authorization header.
+    """
+
+    SENSITIVE_HEADERS = ['authorization', 'cookie', 'set-cookie']
 
     async def dispatch(self, request: Request, call_next):
-        asyncio.create_task(tract_request_address(request))
+        asyncio.create_task(self.track_request_address(request))
         response = await call_next(request)
-        asyncio.create_task(logging_api_requests(request, response))
+        asyncio.create_task(self.log_api_requests(request, response))
         return response
 
+    async def log_api_requests(self, request: Request, response: Response):
+        if self.should_skip_logging(request):
+            return
 
-async def logging_api_requests(request: Request, response: Response):
-    if request['path'] == '/':
-        return
-    host = ''
-    if forwarded := request.headers.get('X-Forwarded-For'):
-        host = forwarded.split(',')[0]
-    elif request.client:
-        host = request.client.host
-    request_headers = dict(request.headers)
-    response_headers = dict(response.headers)
-    logger_ctx = logger.bind(client_ip=host, url=request.url, method=request.method, status=response.status_code, request_headers=request_headers, response_headers=response_headers)
-    logger_ctx.debug('Request received')
+        host = self.get_client_ip(request)
+        # Filter sensitive headers from request and response
+        request_headers = {key: value for key, value in request.headers.items() if key not in self.SENSITIVE_HEADERS}
+        # response_headers = {key: value for key, value in response.headers.items() if key not in self.SENSITIVE_HEADERS}
 
+        logger_ctx = logger.bind(client_ip=host, url=request.url, method=request.method, status=response.status_code, request_headers=request_headers)
+        logger_ctx.debug('Request received')
 
-async def tract_request_address(request: Request):
-    if request['path'] == '/':
-        return
-    host = ''
-    user_id = ''
-    # extract user id from authorization header of the request
-    if 'authorization' in request.headers:
-        token = request.headers.get('authorization')
-        parts = token.split()
-        if len(parts) == 2 and parts[0].lower() == 'bearer' and parts[1] not in ['', ' ', 'null']:
-            token = token.split(' ')[-1]
-            with contextlib.suppress(Exception):
-                if user := token_util.verify_jwt_token(token):
-                    user_id = user['user_id']
-    if forwarded := request.headers.get('X-Forwarded-For'):
-        host = forwarded.split(',')[0]
-    else:
-        host = request.client.host
+    async def track_request_address(self, request: Request):
+        if self.should_skip_logging(request):
+            return
 
-    data = {'user_id': user_id, 'ip': host, 'path': f"{request.scope['method']}:{request.scope['path']}"}
-    await core_service.update_one(Collections.REQUEST_TRACKER, data_filter=data, update={'$inc': {'count': 1}}, upsert=True)
+        host = self.get_client_ip(request)
+        user_id = self.extract_user_id(request)
+
+        query_params = dict(request.query_params)
+        await self.set_body(request, await request.body())
+
+        # Extract request body (if needed)
+        body = await request.json() if request.method in ['POST', 'PUT', 'PATCH'] else {}
+        masked_body = self.mask_sensitive_data(body)
+
+        data = {'user_id': user_id, 'service': constants.LOGGER_SERVICE_NAME, 'ip': host, 'method': request.method, 'path': f'{request.url.path}', 'query_params': query_params, 'body': masked_body}
+
+        await core_service.create_one(Collections.REQUEST_TRACKER, data)
+
+    @staticmethod
+    async def set_body(request: Request, body: bytes):
+        async def receive() -> Message:
+            return {'type': 'http.request', 'body': body}
+
+        request._receive = receive  # pylint: disable=protected-access
+
+    def extract_user_id(self, request: Request):
+        user_id = ''
+        if 'authorization' in request.headers:
+            token = request.headers.get('authorization').split()
+            if len(token) == 2 and token[0].lower() == 'bearer' and token[1] not in ['', ' ', 'null']:
+                with contextlib.suppress(Exception):
+                    if user := token_util.verify_jwt_token(token[1]):
+                        user_id = user['user_id']
+        return user_id
+
+    @staticmethod
+    def get_client_ip(request: Request):
+        forwarded = request.headers.get('X-Forwarded-For')
+        return forwarded.split(',')[0] if forwarded else request.client.host
+
+    @staticmethod
+    def should_skip_logging(request: Request):
+        return request.url.path in ['/']
+
+    @staticmethod
+    def mask_sensitive_data(data):
+        sensitive_fields = ['password', 'new_password', 'current_password', 'access_token', 'refresh_token']  # Add more fields as needed
+
+        def mask_string(value):
+            return '*' * len(value)
+
+        for key, value in data.items():
+            if key in sensitive_fields and isinstance(value, str):
+                data[key] = mask_string(value)
+
+        return data
