@@ -16,7 +16,7 @@ spec:
     spec:
       containers:
         - name: user-management
-          image: azusctracr.azurecr.io/user_management:v1.0.15
+          image: azusctracr.azurecr.io/user_management:v1.0.16
           envFrom:
             - secretRef:
                 name: trumio-vault-prod
