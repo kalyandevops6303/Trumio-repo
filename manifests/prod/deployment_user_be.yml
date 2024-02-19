@@ -18,8 +18,8 @@ spec:
         - name: user-management
           image: azusctracr.azurecr.io/user_management:v1.0.14
           envFrom:
-            - configMapRef:
-                name: env-config
+            - secretRef:
+                name: trumio-vault-prod
           ports:
             - containerPort: 4000
           imagePullPolicy: Always
