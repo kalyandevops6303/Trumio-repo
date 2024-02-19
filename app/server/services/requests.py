@@ -105,6 +105,11 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
         notification_type = 'TEAM_JOIN_REQUEST'
         head_message = 'Team Join Request'
         body_message = f'{existing_user["first_name"]} {existing_user["last_name"]} wants to join your team'
+        existing_requests = await core_service.read_one(
+            collection_name=Collections.REQUESTS, data_filter={'request_from.user_id': token['user_id'], 'request_to.team_id': params.requests_to.team_ids[0]}
+        )
+        if existing_requests:
+            return 'Request Sent Already!'
         if params.requests_to.team_ids:
             all_requests.extend(await create_requests_for_team_ids(params, request_from, enums.RequestStatus.PENDING, head_message, body_message))
 
@@ -272,7 +277,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
             if not (existing_request['request_for']['project_id'] and existing_request['request_for']['team_id'] and existing_request['request_for']['role']):
                 # @note Currently check is not needed.
                 # await check_user_profile(existing_talent['user_id'], enums.Role.TALENT)
-                await check_team_member(team_id, existing_request['request_from']['user_id'])
+                # await check_team_member(team_id, existing_request['request_from']['user_id'])
                 await add_team_member(existing_request['request_from']['user_id'], team_id, session)
                 # await send_team_member_added_notification(team_id, existing_request['request_from']['user_id'])
 

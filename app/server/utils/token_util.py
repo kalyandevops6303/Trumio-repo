@@ -27,7 +27,7 @@ def authorize_docs(credentials: HTTPBasicCredentials = Depends(security_basic)):
     return credentials.username
 
 
-def create_jwt_token(payload: dict[str, Any], expires_delta: timedelta = timedelta(days=1), token_type: TokenType = TokenType.BEARER) -> tuple[str, int]:
+def create_jwt_token(payload: dict[str, Any], expires_delta: timedelta = timedelta(minutes=config.ACCESS_TOKEN_VALIDITY), token_type: TokenType = TokenType.BEARER) -> tuple[str, int]:
     """Creates jwt token
 
     Args:

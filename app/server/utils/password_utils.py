@@ -31,3 +31,16 @@ def check_password(password: str, password_hash: str, reset: bool = False) -> bo
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
 
     return True
+
+
+def decrypt_password(password: str) -> str:
+    """
+    Decrypt a given password
+
+    Args:
+        password: The password to be decrypted.
+    Returns:
+        str: Decrypt password.
+    """
+    password_received = crypto_utils.sha256(password)
+    return password_received
