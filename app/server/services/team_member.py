@@ -10,6 +10,7 @@ import jwt
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
+from app.server.config import config
 from app.server.models import invitations as invitation_models
 from app.server.models import team_info as team_models
 from app.server.models.fcm import NotificationDB
@@ -104,7 +105,7 @@ async def generate_deep_link(redirect_url: Optional[str], variables_dict: dict[s
     Returns:
         tuple: A tuple containing the generated deep link and the expiration timestamp.
     """
-    jwt_token, expires_at = token_util.create_jwt_token(payload=variables_dict, expires_delta=timedelta(hours=1))
+    jwt_token, expires_at = token_util.create_jwt_token(payload=variables_dict, expires_delta=timedelta(minutes=config.GENERATE_DEEP_LINK_VALIDITY))
     deep_link = f'{redirect_url}?data={jwt_token}&invite_id={variables_dict["_id"]}'
     return deep_link, expires_at
 

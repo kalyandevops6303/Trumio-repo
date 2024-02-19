@@ -27,6 +27,7 @@ from app.server.routes.fcm import fcm_router as FCM_ROUTER
 from app.server.routes.file_upload import router as FILE_UPLOAD_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
+from app.server.routes.notifications import router as NOTIFICATIONS_ROUTER
 from app.server.routes.preferences import router as PREFERENCES_ROUTER
 from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
 from app.server.routes.rating_tags import router as RATINGS_TAGS_ROUTER
@@ -87,6 +88,7 @@ app.include_router(SERVICES_ROUTER, tags=['Services'], prefix='/api/v1/static')
 app.include_router(DISPUTE_TYPE_ROUTER, tags=['Dispute Type'], prefix='/api/v1/static')
 app.include_router(RATINGS_TAGS_ROUTER, tags=['Rating Tags'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
+app.include_router(NOTIFICATIONS_ROUTER, tags=['Notification APIs'], prefix='/api/v1')
 
 
 # add exception handlers

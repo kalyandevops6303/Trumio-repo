@@ -80,3 +80,13 @@ COMET_CHAT_API_KEY = get_secret('CometChatApiKey', '')
 STRIPE_API_KEY = get_secret('StripeApiKey', '')
 STRIPE_MAIN_ENDPOINT_SECRET = get_secret('StripeMainEndpointSecret', '')
 STRIPE_CONNECT_ENDPOINT_SECRET = get_secret('StripeConnectEndpointSecret', '')
+
+# Validity in minutes
+ACCESS_TOKEN_VALIDITY = int(get_secret('AccessTokenValidity', 1440))
+REFRESH_TOKEN_VALIDITY = int(get_secret('RefreshTokenValidity', 2880))
+RESET_PASSWORD_TOKEN_VALIDITY = int(get_secret('ResetPasswordTokenValidity', 5))
+GENERATE_DEEP_LINK_VALIDITY = int(get_secret('GenerateDeepLinkValidity', 60))
+REFERRAL_INVITATION_VALIDITY = int(get_secret('ReferralInvitationValidity', 60))
+
+# Login Retry Count
+LOGIN_RETRY_COUNT = int(get_secret('LoginRetryCount', 5))
