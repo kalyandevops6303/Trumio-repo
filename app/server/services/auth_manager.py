@@ -621,11 +621,10 @@ async def reset_password(request: ResetPasswordRequest, token_data: dict[str, An
     if not is_match:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INCORRECT_IN_RESET)
 
-    new_password = crypto_utils.hash_bcrypt(request.new_password)
-
-    if old_password == new_password:
+    if bcrypt.checkpw(request.new_password.encode(), old_password.encode()):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_SAME_NEW_PASSWORD)
 
+    new_password = crypto_utils.hash_bcrypt(request.new_password)
     await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']}, update={'$set': {'password': new_password, 'version': 'v2'}})
     await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': token_data['user_id']})
 
