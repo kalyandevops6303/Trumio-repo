@@ -4,6 +4,7 @@ from typing import Any, Optional
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
+from app.server.config import config
 from app.server.models import team_info as team_models
 from app.server.models.custom_types import EmailStr
 from app.server.services import talent_onboarding, team_member, validators_helper
@@ -35,7 +36,8 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
         await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        params_dict['team_logo'] = await storage.generate_download_url(logo_uri, False)
+        team_logo = await storage.generate_download_url(logo_uri, False)
+        params_dict['team_logo'] = team_logo.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
 
     # Validate and set the team member type based on the team type
     if params.team_type == enums.TeamType.CLUB:
@@ -101,7 +103,8 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
         await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        params_dict['team_logo'] = await storage.generate_download_url(logo_uri, False)
+        team_logo = await storage.generate_download_url(logo_uri, False)
+        params_dict['team_logo'] = team_logo.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
 
     await validators_helper.validate_model_metadata(params_dict)
     team_details = await get_team(team_id)
