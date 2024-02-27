@@ -105,7 +105,7 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
 
     # Masking additional data.
     # token_data_response = await core_service.read_one(Collections.ACCESS_TOKENS, {'user_id': user_created['_id']})
-    keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token']
+    keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
     token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
 
     token_data_response['checkpoint'] = user_created['checkpoint']
