@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
+from app.server.config import config
 from app.server.models.client_info import ClientInfoCreateDB, ClientInfoCreateRequest, ClientInfoUpdateDB, ClientInfoUpdateRequest
 from app.server.models.users import UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
@@ -34,7 +35,9 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     is_update = False
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        input_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
+        image_uri = await storage.generate_download_url(params.image_uri, False)
+        input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
+
     if client:
         client_to_create = ClientInfoUpdateDB(**input_data).dict(exclude_none=True)
     else:
@@ -80,11 +83,13 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token: 
 
     if params.company_logo:
         await storage.verify_blob(params.company_logo, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        input_data['company_logo'] = await storage.generate_download_url(params.company_logo, False)
+        company_logo = await storage.generate_download_url(params.company_logo, False)
+        input_data['company_logo'] = company_logo.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
 
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        input_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
+        image_uri = await storage.generate_download_url(params.image_uri, False)
+        input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
 
     change_availability = False
     if params.availability:

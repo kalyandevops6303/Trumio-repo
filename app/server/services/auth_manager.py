@@ -2,6 +2,7 @@ import asyncio
 from datetime import timedelta
 from typing import Any
 
+import bcrypt
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
@@ -16,7 +17,7 @@ from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, Rese
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import TokenType
-from app.server.utils import crypto_utils, date_utils, otp_utils, password_utils, token_util
+from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
 from app.server.vendor.notification.master import Notification
 
 
@@ -142,7 +143,7 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_DIFFERENT_PROVIDER)
 
     # Create the new password data with hashing.
-    hashed_password = crypto_utils.sha256(request.password)
+    hashed_password = crypto_utils.hash_bcrypt(request.password)
     passport_data = {'user_id': existing_user['_id'], 'password': hashed_password, 'user_type': existing_user['user_type']}
     passport_data = PassportCreateDB(**passport_data)
 
@@ -389,13 +390,19 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
 
     # Check the password received from the user input and compare it with the one stored in the passport collection
-    encrypted_password = crypto_utils.sha256(params.password)
-    if encrypted_password != existing_passport['password']:
-        await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
+    if existing_passport['version'] == 'v1':
+        encrypted_password = crypto_utils.sha256(params.password)
+        if encrypted_password != existing_passport['password']:
+            await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
+        new_password = crypto_utils.hash_bcrypt(params.password)
+        await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': {'password': new_password, 'version': 'v2'}})
+    else:
+        if not bcrypt.checkpw(params.password.encode(), existing_passport['password'].encode()):
+            await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
 
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
-
     # Attaching the checkpoint of the user.
     token_data_response['checkpoint'] = existing_user['checkpoint']
 
@@ -556,8 +563,8 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
             if not existing_user:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
-            # Hash the new password using sha256.
-            hashed_password = crypto_utils.sha256(request.new_password)
+            # Hash the new password using bcrypt.
+            hashed_password = crypto_utils.hash_bcrypt(request.new_password)
 
             # Common password data for creation and updation.
             passport_data = {'user_id': existing_user['_id'], 'password': hashed_password}
@@ -601,15 +608,24 @@ async def reset_password(request: ResetPasswordRequest, token_data: dict[str, An
     if not existing_passport:
         raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
 
+    old_password = existing_passport['password']
     # Check the password received from the user input and compare it with the one stored in the passport collection
-    password_utils.check_password(request.current_password, existing_passport['password'], reset=True)
+    is_match = True
+    if existing_passport['version'] == 'v1':
+        password_received = crypto_utils.sha256(request.current_password)
+        if password_received != existing_passport['password']:
+            is_match = False
+    else:
+        is_match = bcrypt.checkpw(request.current_password.encode(), existing_passport['password'].encode())
 
-    new_password = crypto_utils.sha256(request.new_password)
+    if not is_match:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INCORRECT_IN_RESET)
 
-    if existing_passport['password'] == new_password:
+    if bcrypt.checkpw(request.new_password.encode(), old_password.encode()):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_SAME_NEW_PASSWORD)
 
-    await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']}, update={'$set': {'password': new_password}})
+    new_password = crypto_utils.hash_bcrypt(request.new_password)
+    await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']}, update={'$set': {'password': new_password, 'version': 'v2'}})
     await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': token_data['user_id']})
 
     return 'Password reset successful!'
