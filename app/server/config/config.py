@@ -93,4 +93,4 @@ LOGIN_RETRY_COUNT = int(get_secret('LoginRetryCount', 5))
 
 # Blob
 BLOB_BASE_URI = get_secret('BlobBaseUri', 'trumiodevsa.blob.core.windows.net')
-REDIRECTION_BLOB_BASE_URI = get_secret('RedirectionBlobBaseUri', 'uat-api.trumio.ai')
+REDIRECTION_BLOB_BASE_URI = get_secret('RedirectionBlobBaseUri', 'trumiodevsa.blob.core.windows.net')
