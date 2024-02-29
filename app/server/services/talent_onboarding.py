@@ -5,6 +5,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
+from app.server.config import config
 from app.server.models.file_upload import Document
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
@@ -47,7 +48,8 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     # If image_uri is provided, verify the blob and generate a download URL
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        input_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
+        image_uri = await storage.generate_download_url(params.image_uri, False)
+        input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
 
     # If talent info already exists, create a TalentInfoUpdateDB object
     # Otherwise, create a TalentInfoCreateDB object and set is_update to True
@@ -110,7 +112,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     # Process the image URI, if present
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
-        input_data['image_uri'] = await storage.generate_download_url(params.image_uri, False)
+        image_uri = await storage.generate_download_url(params.image_uri, False)
+        input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
 
     # Process the availability data, if present
     change_availability = False

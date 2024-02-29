@@ -19,7 +19,7 @@ TIMEZONE_DATA_FIELDS = {'_id': 1, 'name': 1, 'abbreviation': 1, 'offset': 1, 'of
 LANGUAGES_DATA_FIELDS = {'name': 1, '_id': 1}
 RESET_PASSWORD_TOKEN_FIELDS = {'user_id': 1, 'user_type': 1, 'token': 1, 'token_type': 1, 'is_used': 1}
 
-ACCESS_TOKEN_FIELDS = {'_id': 0, 'user_id': 1, 'user_type': 1, 'access_token': 1, 'refresh_token': 1}
+ACCESS_TOKEN_FIELDS = {'_id': 0, 'user_id': 1, 'user_type': 1, 'access_token': 1, 'refresh_token': 1, 'access_token_expires': 1, 'refresh_token_expires': 1}
 
 AVAILABILITY = {'weekends_avl': 1, 'timezone': {'_id': 1, 'name': 1, 'abbreviation': 1, 'offset': 1, 'offset_name': 1}, 'weekdays_avl': 1}
 
