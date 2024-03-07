@@ -199,10 +199,11 @@ async def generate_presigned_upload_url(file_key: str, is_private: bool = True, 
             permission=sas_permissions,
             expiry=sas_expiry,
         )
-        blob_client.url = blob_client.url.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
+        upload_url = blob_client.url
+        upload_url = upload_url.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
 
         # Return the pre-signed URL with the SAS token
-        return f'{blob_client.url}?{sas_token}'
+        return f'{upload_url}?{sas_token}'
     except Exception as error:
         storage_logger.exception(error)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
