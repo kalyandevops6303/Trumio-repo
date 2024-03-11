@@ -44,10 +44,10 @@ spec:
         resources:
           requests:
             memory: "250Mi"
-            cpu: "200m"
+            cpu: "150m"
           limits:
-            memory: "350Mi"
-            cpu: "300m"
+            memory: "400Mi"
+            cpu: "200m"
         volumeMounts:
         - mountPath: /home/apm
           name: s247agent
