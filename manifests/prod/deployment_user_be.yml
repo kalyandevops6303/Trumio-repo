@@ -1,4 +1,3 @@
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -16,59 +15,54 @@ spec:
       labels:
         app: user-management
         type: backend
-     
     spec:
-      # automountServiceAccountToken: false
       containers:
-      - name: user-management
-        image: azusctracr.azurecr.io/user_management:v1.0.16
-        command: ["/bin/sh","-c","/home/apm/agent_start.sh"]
-        envFrom:
-          - secretRef:
-              name: trumio-vault-prod
-        env:
-        - name: APP_RUN_COMMAND
-          value: uvicorn app.main:app --proxy-headers --host 0.0.0.0 --timeout-keep-alive 5 --timeout-graceful-shutdown 15 --port 4000
-
-        - name: APM_APP_NAME
-          value: user-management
-        
-        - name: S247_LICENSE_KEY
-          valueFrom:
-            secretKeyRef:
-              key: site24x7-licence-key
-              name: site24x7-licence-key
-        ports:
-          - containerPort: 4000
-        imagePullPolicy: Always
-        resources:
-          requests:
-            memory: "250Mi"
-            cpu: "200m"
-          limits:
-            memory: "350Mi"
-            cpu: "300m"
-        volumeMounts:
-        - mountPath: /home/apm
-          name: s247agent
+        - name: user-management
+          image: azusctracr.azurecr.io/user_management:v1.0.17
+          command:
+            - /bin/sh
+            - '-c'
+            - /home/apm/agent_start.sh
+          envFrom:
+            - secretRef:
+                name: trumio-vault-prod
+          env:
+            - name: APP_RUN_COMMAND
+              value: uvicorn app.main:app --proxy-headers --host 0.0.0.0 --timeout-keep-alive 5 --timeout-graceful-shutdown 15 --port 4000
+            - name: APM_APP_NAME
+              value: user-management
+            - name: S247_LICENSE_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: site24x7-licence-key
+                  name: site24x7-licence-key
+          ports:
+            - containerPort: 4000
+          imagePullPolicy: Always
+          resources:
+            requests:
+              memory: 250Mi
+              cpu: 150m
+            limits:
+              memory: 400Mi
+              cpu: 200m
+          volumeMounts:
+            - mountPath: /home/apm
+              name: s247agent
       nodeSelector:
         workload: application
-        
       initContainers:
-      - command: ["/bin/sh","-c"]
-        args: ["cp -r /opt/site24x7/. /home/apm"]
-        
-       
-        image: docker.io/site24x7/apminsight-pythonagent:v1.0
-               
-        imagePullPolicy: Always
-        name: agent-copy-init
-        volumeMounts:
-        - mountPath: /home/apm
-          name: s247agent
-      
+        - command:
+            - /bin/sh
+            - '-c'
+          args:
+            - cp -r /opt/site24x7/. /home/apm
+          image: docker.io/site24x7/apminsight-pythonagent:v1.0
+          imagePullPolicy: Always
+          name: agent-copy-init
+          volumeMounts:
+            - mountPath: /home/apm
+              name: s247agent
       volumes:
-      - name: s247agent
-      restartPolicy: Always  
-
-
+        - name: s247agent
+      restartPolicy: Always
