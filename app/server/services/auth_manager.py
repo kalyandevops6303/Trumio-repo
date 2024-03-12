@@ -390,7 +390,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
 
     # Check the password received from the user input and compare it with the one stored in the passport collection
-    if existing_passport['version'] == 'v1':
+    if existing_passport.get('version') == 'v1':
         encrypted_password = crypto_utils.sha256(params.password)
         if encrypted_password != existing_passport['password']:
             await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
