@@ -567,7 +567,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
             hashed_password = crypto_utils.hash_bcrypt(request.new_password)
 
             # Common password data for creation and updation.
-            passport_data = {'user_id': existing_user['_id'], 'password': hashed_password}
+            passport_data = {'user_id': existing_user['_id'], 'password': hashed_password, 'version': 'v2'}
 
             # Get the existing passport data.
             passport_exists = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
