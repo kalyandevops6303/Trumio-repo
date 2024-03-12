@@ -19,6 +19,7 @@ class PassportCreateDB(BaseModel):
 class PassportUpdateDB(BaseModel):
     user_id: str
     password: str
+    version: str = 'v2'
 
 
 class PassportUpdateRequest(BaseModel):
