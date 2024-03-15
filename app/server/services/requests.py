@@ -273,16 +273,9 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            # TEAM JOIN REQUEST ACCEPTANCE: The team member is accepting the request for the talent to join the team
-            if not (existing_request['request_for']['project_id'] and existing_request['request_for']['team_id'] and existing_request['request_for']['role']):
-                # @note Currently check is not needed.
-                # await check_user_profile(existing_talent['user_id'], enums.Role.TALENT)
-                # await check_team_member(team_id, existing_request['request_from']['user_id'])
-                await add_team_member(existing_request['request_from']['user_id'], team_id, session)
-                # await send_team_member_added_notification(team_id, existing_request['request_from']['user_id'])
 
             # TEAM INVITATION REQUEST ACCEPTANCE: The talent is accepting the request from a team member to join their team
-            elif existing_request['request_for']['team_id']:
+            if existing_request['request_for']['team_id']:
                 await add_team_member(existing_talent['user_id'], existing_request['request_for']['team_id'], session, existing_request['request_for']['member_type'])
 
                 # PROJECT TEAM INVITATION REQUEST ACCEPTANCE: The talent is accepting the request for working on a project from a team member
@@ -345,27 +338,13 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                         },
                         session=session,
                     )
+            else:
+                # TEAM JOIN REQUEST ACCEPTANCE: The team member is accepting the request for the talent to join the team
+                await add_team_member(existing_request['request_from']['user_id'], team_id, session)
 
             await core_service.update_one(
                 Collections.REQUESTS, data_filter={'_id': existing_request['_id']}, update={'$set': {'request_status': enums.RequestStatus.ACCEPTED.value, 'has_visited': True}}, session=session
             )
-
-            # notification = Notification(
-            #     notification_type=notification_type,
-            #     from_entity_id=token['user_id'],
-            #     to_entity_ids=[existing_request['request_from']['user_id']],
-            #     metadata={
-            #         'sender_name': sender_name,
-            #         'sender_image': sender_image,
-            #         'sender_type': sender_type,
-            #         'project_id': existing_request['request_for']['project_id'],
-            #         'project_name': existing_project['details']['name'] if existing_project else '',
-            #         'bid_id': existing_bid['_id'],
-            #         'switch_team_id': team_id,
-            #         'entity': existing_team['team_type'],
-            #     },
-            # )
-            # await notification.send_notifications()
 
     return 'Congratulations! You have accepted the request!'
 
