@@ -392,6 +392,8 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
 
     # Only a talent or a team member can reject a request.
     existing_talent = await check_talent(token['user_id'])
+    notification_type = 'TEAM_JOIN_REQUEST_REJECTED'
+    team, entity, team_name, project_name = {}, '', '', ''
 
     if team_id:
         await check_team(team_id)
@@ -400,6 +402,24 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
     existing_request = await core_service.read_one(Collections.REQUESTS, {'_id': request_id, 'is_deleted': False})
     if not existing_request:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_REQUEST_NOT_FOUND)
+
+    talent_name = existing_talent['first_name'] + ' ' + existing_talent['last_name']
+    switch_team_id = existing_request.get('request_to').get('team_id')
+    if switch_team_id:
+        team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': switch_team_id})
+        entity = team['team_type']
+        team_name = team['name']
+
+    if existing_request['request_for']['team_id']:
+        notification_type = 'TEAM_INVITATION_REQUEST_ACCEPTED'
+        team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': existing_request['request_for']['team_id']})
+        entity = enums.Entity.TALENT
+        team_name = team['name']
+
+    if existing_request['request_for']['project_id'] and existing_request['request_for']['team_id'] and existing_request['request_for']['role']:
+        notification_type = 'PROJECT_TEAM_INVITATION_REQUEST_ACCEPTED'
+        project = await core_service.read_one(Collections.PROJECTS, {'_id': existing_request['request_for']['project_id']})
+        project_name = project['details']['name']
 
     # To accept the request, the request should always be in PENDING status.
     if existing_request['request_status'] != enums.RequestStatus.PENDING.value:
@@ -418,6 +438,17 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='The user who sent the request does not exist!')
 
     await core_service.update_one(Collections.REQUESTS, data_filter={'_id': existing_request['_id']}, update={'$set': {'request_status': enums.RequestStatus.REJECTED.value, 'has_visited': True}})
+
+    sender_id = existing_request['request_to']['user_id']
+    recipient_id = existing_request['request_from']['user_id']
+
+    notification = Notification(
+        notification_type=notification_type,
+        from_entity_id=sender_id,
+        to_entity_ids=[recipient_id],
+        metadata={'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
+    )
+    notification.send_background_notifications()
 
     return 'You have rejected the request!'
 
