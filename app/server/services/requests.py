@@ -411,13 +411,13 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
         team_name = team['name']
 
     if existing_request['request_for']['team_id']:
-        notification_type = 'TEAM_INVITATION_REQUEST_ACCEPTED'
+        notification_type = 'TEAM_INVITATION_REQUEST_REJECTED'
         team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': existing_request['request_for']['team_id']})
         entity = enums.Entity.TALENT
         team_name = team['name']
 
     if existing_request['request_for']['project_id'] and existing_request['request_for']['team_id'] and existing_request['request_for']['role']:
-        notification_type = 'PROJECT_TEAM_INVITATION_REQUEST_ACCEPTED'
+        notification_type = 'PROJECT_TEAM_INVITATION_REQUEST_REJECTED'
         project = await core_service.read_one(Collections.PROJECTS, {'_id': existing_request['request_for']['project_id']})
         project_name = project['details']['name']
 
