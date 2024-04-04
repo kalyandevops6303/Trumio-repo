@@ -82,8 +82,8 @@ class TalentInfoUpdateRequest(BaseModel):
     work_experience: Optional[conint(ge=0, le=1188)]
     social_links: Optional[list[SocialLinks]]
     availability: Optional[UsersAvailabilityUpdate]
-    rating: Optional[float]
-    projects_worked_on_count: Optional[int]
+    # rating: Optional[float]
+    # projects_worked_on_count: Optional[int]
     resume: Optional[Document]
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
@@ -129,6 +129,6 @@ class TalentInfoUpdateDB(BaseModel):
     hourly_rate: Optional[float]
     work_experience: Optional[int]
     social_links: Optional[list[SocialLinks]]
-    rating: Optional[float]
-    projects_worked_on_count: Optional[int]
+    # rating: Optional[float]
+    # projects_worked_on_count: Optional[int]
     resume: Optional[Document]
