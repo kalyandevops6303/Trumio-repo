@@ -243,7 +243,7 @@ async def create_email_otp(email: EmailStr, token: dict[str, Any]):
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
     notification = Notification(
-        notification_type='CLUB_REQUEST_SUBMITTED', to_entity_emails=[email], metadata={'otp': otp, 'sender_name': sender_name, 'sender_image': sender_image, 'sender_type': sender_type}
+        notification_type='CLUB_CREATION_INITIATED', to_entity_emails=[email], metadata={'otp': otp, 'sender_name': sender_name, 'sender_image': sender_image, 'sender_type': sender_type}
     )
     notification.send_background_notifications()
 
