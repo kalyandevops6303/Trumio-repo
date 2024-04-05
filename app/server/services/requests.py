@@ -36,6 +36,9 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     if len(params.requests_to.user_ids) > 25 or len(params.requests_to.team_ids) > 5 or len(params.requests_to.email_ids) > 25:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Max limit of requests is 25 for talents and 5 for teams!')
 
+    if token['user_id'] in params.requests_to.user_ids:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Cannot send request to yourself!')
+
     all_requests = []
     head_message = ''
     body_message = ''
