@@ -652,7 +652,11 @@ async def refresh_access_token(token: str):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_REFRESH_TOKEN_INVALID)
     access_token, access_token_expiry = token_util.create_jwt_token(refresh_token_payload, timedelta(minutes=config.ACCESS_TOKEN_VALIDITY))
     del refresh_token_payload['token_type']
+    refresh_token, refresh_token_expires = token_util.create_jwt_token(refresh_token_payload, timedelta(minutes=config.REFRESH_TOKEN_VALIDITY), token_type=enums.TokenType.REFRESH)
+
     await core_service.update_one(
-        Collections.ACCESS_TOKENS, data_filter={'_id': existing_refresh_token['_id']}, update={'$set': {'access_token': access_token, 'access_token_expires': access_token_expiry}}
+        Collections.ACCESS_TOKENS,
+        data_filter={'_id': existing_refresh_token['_id']},
+        update={'$set': {'access_token': access_token, 'access_token_expires': access_token_expiry, 'refresh_token': refresh_token, 'refresh_token_expires': refresh_token_expires}},
     )
-    return {'access_token': access_token, 'access_token_expiry': access_token_expiry}
+    return {'access_token': access_token, 'access_token_expiry': access_token_expiry, 'refresh_token': refresh_token, 'refresh_token_expiry': refresh_token_expires}
