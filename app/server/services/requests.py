@@ -807,7 +807,12 @@ async def add_team_member(user_id: str, team_id: str, session: Any, member_type:
     )
 
 
-REQUEST_PROJECTION = {'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1, 'user_id': 1}, 'created_at': 1, 'status': '$request_status', 'request_for': {'role': 1}}
+REQUEST_PROJECTION = {
+    'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1, 'user_id': 1, 'projects_worked_on_count': 1},
+    'created_at': 1,
+    'status': '$request_status',
+    'request_for': {'role': 1},
+}
 
 
 async def send_team_member_added_notification(team_id: str, user_id: str):
