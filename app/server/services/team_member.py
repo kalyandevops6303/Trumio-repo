@@ -163,12 +163,12 @@ async def get_invite_obj(invite_request: team_models.TeamMemberInviteRequest, _t
         'invitation_to': invitee,
         'invitation_message': invite_request.message,
         'invitation_status': InvitationStatus.PENDING,
-        'redirect_url': invite_request.redirect_url,
+        # 'redirect_url': invite_request.redirect_url,
     }
     return invite_obj
 
 
-async def notify_invite(invite_request, _token, invite_obj, deep_link):
+async def notify_invite(invite_request, _token, invite_obj):
     """
     Asynchronously notifies the invitee about an invitation.
 
@@ -176,7 +176,6 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
         invite_request (Any): The invite request object.
         _token (Any): The token object.
         invite_obj (Any): The invite object.
-        deep_link (Any): The deep link.
 
     Returns:
         None
@@ -186,10 +185,6 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
     team_name = await get_team(invite_request.team_id)
     team_name = team_name['name']
 
-    # template_body = await template_util.get_template(
-    #     'app/server/templates/invite_team_member.html', message=invite_obj['invitation_message'], invitation_by=invitation_by, team=team_name, invite_link=deep_link
-    # )
-
     if invite_request.user_id and not invite_request.email:
         invite_request.email = await users.get_user({'_id': invite_request.user_id}, raise_exception=True)
         invite_request.email = invite_request.email.get('email')
@@ -198,26 +193,12 @@ async def notify_invite(invite_request, _token, invite_obj, deep_link):
         notification_type='TEAM_INVITATION_REQUEST', to_entity_emails=[invite_request.email], metadata={'team_name': team_name, 'user_name': invitation_by, 'request_id': invite_obj['_id']}
     )
     notification.send_background_notifications()
-    # asyncio.create_task(send_email(recipients=[invite_request.email], subject='Trumio Team Invitation', body=template_body, is_html=True))
-    # parsed_url = urllib.parse.urlparse(deep_link)
-    # query_parameters = urllib.parse.parse_qs(parsed_url.query)
-    # token = query_parameters.get('data', [])[0]
+
     if invite_request.user_id:
         notification = Notification(
             notification_type='TEAM_INVITATION_REQUEST', to_entity_ids=invite_request.user_id, metadata={'team_name': team_name, 'user_name': invitation_by, 'request_id': invite_obj['_id']}
         )
         notification.send_background_notifications()
-        # notification_data = {
-        #     'priority': NotificationPriority.PRIORITY_1.value,
-        #     'topic': f'u{invite_request.user_id}',
-        #     'title': 'Team Invite',
-        #     'status': enums.NotificationStatus.UNREAD.value,
-        #     'message': f'Invitation to join the team : {team_name}',
-        #     'custom_payload': {'invitation_id': invite_obj['_id'], 'token': token},
-        # }
-        # notification_data = NotificationDB(**notification_data).dict()
-        # asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{invite_request.user_id}'))
-        # await core_service.create_one(Collections.NOTIFICATIONS, notification_data)
 
 
 async def validate_invite_data(invite_data, _token, update_request):
@@ -253,7 +234,7 @@ async def validate_invite_data(invite_data, _token, update_request):
     return invite_data
 
 
-async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest, _token, redirect_url, team_profile_id: str = None):
+async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest, _token, team_profile_id: str = None):
     """
     Invite a team member to join a team.
 
@@ -266,7 +247,7 @@ async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest
     :return: A dictionary with a message indicating that the invitation is sent.
     :rtype: dict
     """
-    invite_request.redirect_url = redirect_url
+    # invite_request.redirect_url = redirect_url
     if invite_request.user_id:
         await talent_onboarding.get_talent(invite_request.user_id, validate_only=True)
         # check if team member already exists
@@ -291,10 +272,10 @@ async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest
 
     invite_obj = await core_service.create_one(Collections.INVITATIONS, invite_obj)
 
-    deep_link, expires_at = await generate_deep_link(invite_request.redirect_url, invite_obj)
-    print('token:', deep_link)
-    invite_obj['expires_at'] = expires_at
-    await notify_invite(invite_request, _token, invite_obj, deep_link)
+    # deep_link, expires_at = await generate_deep_link(invite_request.redirect_url, invite_obj)
+    # print('token:', deep_link)
+    # invite_obj['expires_at'] = expires_at
+    await notify_invite(invite_request, _token, invite_obj)
     return {'message': 'Invitation is sent'}
 
 
@@ -554,14 +535,13 @@ async def get_alma_mater_talents(team_id: str, search_text: Optional[str], page:
     return await core_service.query_read(Collections.TALENT_INFO, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
 
-async def send_invitations(team_id: str, talent_ids: list[str], redirect_url: str, message: Optional[str], token: dict[str, Any]):
+async def send_invitations(team_id: str, talent_ids: list[str], message: Optional[str], token: dict[str, Any]):
     """
     Sends invitations to a list of talents to join a team.
 
     Args:
         team_id (str): The ID of the team to send invitations to.
         talent_ids (list[str]): A list of talent IDs to send invitations to.
-        redirect_url (str): The URL to redirect the talents to after accepting the invitation.
         message (Optional[str]): An optional message to include in the invitation.
         token (dict[str, Any]): A dictionary containing the user token.
 
@@ -574,7 +554,7 @@ async def send_invitations(team_id: str, talent_ids: list[str], redirect_url: st
             invite_request = {'user_id': talent_id, 'team_id': team_id, 'message': message}
             invite_request = team_models.TeamMemberInviteRequest(**invite_request)
 
-            await invite_team_member(invite_request, token, redirect_url)
+            await invite_team_member(invite_request, token)
 
     return {'message': 'Invitation(s) sent!'}
 

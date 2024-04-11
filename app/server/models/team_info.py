@@ -114,7 +114,6 @@ class TeamMemberInviteRequest(BaseModel):
     team_id: str
     message: str
     email: Optional[EmailStr]
-    redirect_url: Optional[str]
     member_type: Optional[enums.TeamMemberType]
 
     @validator('user_id', 'email')

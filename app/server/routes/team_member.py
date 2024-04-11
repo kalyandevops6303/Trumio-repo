@@ -24,7 +24,7 @@ async def add_team_member(invite_data: team_models.TeamInvites, _token=Depends(J
         dict[str,Any]: A dictionary with the status of the invitation.
     """
     for invite in invite_data.invite_data:
-        await team_member.invite_team_member(invite, _token, invite_data.redirect_url, team_profile_id)
+        await team_member.invite_team_member(invite, _token, team_profile_id)
     return {'status': 'SUCCESS'}
 
 
@@ -158,7 +158,7 @@ async def get_alma_mater_talents(team_id: str, search_text: Optional[str] = None
 async def send_invitations(
     team_id: str = Query(),
     talent_ids: list[str] = Body(default=[], description='Required for notifications.'),
-    redirect_url: str = Body(default=''),
+    # redirect_url: str = Body(default=''),
     message: Optional[str] = Body(default=''),
     _token=Depends(JWTAuthUser([Role.TALENT])),
 ) -> dict[str, Any]:
@@ -179,7 +179,8 @@ async def send_invitations(
         This function sends invitations to talents to join a team. It requires the team ID and talent IDs for notifications.
         The redirect URL and an optional message can also be provided. The function returns a dictionary with the status of the operation.
     """
-    await team_member.send_invitations(team_id, talent_ids, redirect_url, message, _token)
+    # await team_member.send_invitations(team_id, talent_ids, redirect_url, message, _token)
+    await team_member.send_invitations(team_id, talent_ids, message, _token)
     return {'status': 'SUCCESS'}
 
 

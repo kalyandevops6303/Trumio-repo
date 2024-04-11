@@ -201,7 +201,6 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                     referral_from=ReferralFrom(user_id=token['user_id'], user_type=token['user_type']).dict(),
                     referral_to=ReferralTo(email=unregistered_email).dict(),
                     invitation_type=referral_invitation_type,
-                    redirect_url='',
                 ).dict()
                 existing_referral = await core_service.create_one(Collections.REFERRAL_INVITATIONS, referral)
                 token_payload.update({'referral_id': existing_referral['_id'], 'referral_invitation_type': existing_referral['invitation_type'], 'referred_email': unregistered_email})
@@ -665,7 +664,6 @@ async def create_requests_for_user_ids(params: CreateRequest, request_from: Requ
             head_message=head_message,
             body_message=body_message,
             message=params.message,
-            redirect_url=params.redirect_url,
             request_from=request_from.dict(),
             request_to=RequestTo(user_id=user_id, team_id=is_team_member.get('team_id', '')).dict(),
             request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role, member_type=params.request_for.member_type).dict(),
@@ -701,7 +699,6 @@ async def create_requests_for_team_ids(params: CreateRequest, request_from: Requ
                     head_message=head_message,
                     body_message=body_message,
                     message=params.message,
-                    redirect_url=params.redirect_url,
                     request_from=request_from.dict(),
                     request_to=RequestTo(user_id=existing_team_member['user_id'], team_id=existing_team_member['team_id']).dict(),
                     request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id).dict(),
@@ -736,7 +733,6 @@ async def create_requests_for_email_ids(params: CreateRequest, request_from: Req
             head_message=head_message,
             body_message=body_message,
             message=params.message,
-            redirect_url=params.redirect_url,
             request_from=request_from.dict(),
             request_to=RequestTo(email_id=email_id).dict(),
             request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role, member_type=params.request_for.member_type).dict(),
@@ -811,7 +807,12 @@ async def add_team_member(user_id: str, team_id: str, session: Any, member_type:
     )
 
 
-REQUEST_PROJECTION = {'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1, 'user_id': 1}, 'created_at': 1, 'status': '$request_status', 'request_for': {'role': 1}}
+REQUEST_PROJECTION = {
+    'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1, 'user_id': 1, 'projects_worked_on_count': 1},
+    'created_at': 1,
+    'status': '$request_status',
+    'request_for': {'role': 1},
+}
 
 
 async def send_team_member_added_notification(team_id: str, user_id: str):

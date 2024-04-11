@@ -14,7 +14,6 @@ class ReferralTo(ReferralFrom):
 
 
 class CreateReferralInvitationDB(BaseModel):
-    redirect_url: str
     referral_from: ReferralFrom
     referral_to: ReferralTo
     invitation_type: enums.ReferralInvitationType = enums.ReferralInvitationType.ORGANIC
