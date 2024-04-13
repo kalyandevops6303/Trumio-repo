@@ -31,6 +31,10 @@ spec:
               value: uvicorn app.main:app --proxy-headers --host 0.0.0.0 --timeout-keep-alive 5 --timeout-graceful-shutdown 15 --port 4000
             - name: APM_APP_NAME
               value: user-management
+            - name: APM_LOGS_DIR
+              value: /var/tmp
+            - name: APM_EXPORTER_HOST
+              value: apminsight-dataexporter-service
             - name: S247_LICENSE_KEY
               valueFrom:
                 secretKeyRef:
@@ -57,7 +61,7 @@ spec:
             - '-c'
           args:
             - cp -r /opt/site24x7/. /home/apm
-          image: docker.io/site24x7/apminsight-pythonagent:V1.3.5_E1.4
+          image: docker.io/site24x7/apminsight-pythonagent:V1_4_PATCH
           imagePullPolicy: Always
           name: agent-copy-init
           volumeMounts:
