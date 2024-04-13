@@ -36,6 +36,9 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     if len(params.requests_to.user_ids) > 25 or len(params.requests_to.team_ids) > 5 or len(params.requests_to.email_ids) > 25:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Max limit of requests is 25 for talents and 5 for teams!')
 
+    if token['user_id'] in params.requests_to.user_ids:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Cannot send request to yourself!')
+
     all_requests = []
     head_message = ''
     body_message = ''
@@ -198,7 +201,6 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                     referral_from=ReferralFrom(user_id=token['user_id'], user_type=token['user_type']).dict(),
                     referral_to=ReferralTo(email=unregistered_email).dict(),
                     invitation_type=referral_invitation_type,
-                    redirect_url='',
                 ).dict()
                 existing_referral = await core_service.create_one(Collections.REFERRAL_INVITATIONS, referral)
                 token_payload.update({'referral_id': existing_referral['_id'], 'referral_invitation_type': existing_referral['invitation_type'], 'referred_email': unregistered_email})
@@ -258,6 +260,8 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
 
     current_date_in_epochs = date_utils.get_current_timestamp()
     existing_talent = await check_talent(token['user_id'])
+    notification_type = 'TEAM_JOIN_REQUEST_ACCEPTED'
+    team, entity, team_name, project_name = {}, '', '', ''
 
     if team_id:
         await check_team(team_id)
@@ -271,15 +275,31 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
     if existing_request['request_to']['user_id'] != token['user_id']:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Invalid access to request')
 
+    talent_name = existing_talent['first_name'] + ' ' + existing_talent['last_name']
+    switch_team_id = existing_request.get('request_to').get('team_id')
+    if switch_team_id:
+        team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': switch_team_id})
+        entity = team['team_type']
+        team_name = team['name']
+
     async with await core_service.get_session() as session:
         async with session.start_transaction():
 
             # TEAM INVITATION REQUEST ACCEPTANCE: The talent is accepting the request from a team member to join their team
             if existing_request['request_for']['team_id']:
+                notification_type = 'TEAM_INVITATION_REQUEST_ACCEPTED'
+                team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': existing_request['request_for']['team_id']})
+                entity = enums.Entity.TALENT
+                team_name = team['name']
+
                 await add_team_member(existing_talent['user_id'], existing_request['request_for']['team_id'], session, existing_request['request_for']['member_type'])
 
                 # PROJECT TEAM INVITATION REQUEST ACCEPTANCE: The talent is accepting the request for working on a project from a team member
                 if existing_request['request_for']['project_id'] and existing_request['request_for']['team_id'] and existing_request['request_for']['role']:
+                    notification_type = 'PROJECT_TEAM_INVITATION_REQUEST_ACCEPTED'
+                    project = await core_service.read_one(Collections.PROJECTS, {'_id': existing_request['request_for']['project_id']})
+                    project_name = project['details']['name']
+
                     existing_bid = await core_service.read_one(
                         Collections.BIDS, {'project_id': existing_request['request_for']['project_id'], 'bid_by.entity_id': existing_request['request_for']['team_id'], 'is_deleted': False}
                     )
@@ -346,6 +366,17 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                 Collections.REQUESTS, data_filter={'_id': existing_request['_id']}, update={'$set': {'request_status': enums.RequestStatus.ACCEPTED.value, 'has_visited': True}}, session=session
             )
 
+    sender_id = existing_request['request_to']['user_id']
+    recipient_id = existing_request['request_from']['user_id']
+
+    notification = Notification(
+        notification_type=notification_type,
+        from_entity_id=sender_id,
+        to_entity_ids=[recipient_id],
+        metadata={'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
+    )
+    notification.send_background_notifications()
+
     return 'Congratulations! You have accepted the request!'
 
 
@@ -363,6 +394,8 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
 
     # Only a talent or a team member can reject a request.
     existing_talent = await check_talent(token['user_id'])
+    notification_type = 'TEAM_JOIN_REQUEST_REJECTED'
+    team, entity, team_name, project_name = {}, '', '', ''
 
     if team_id:
         await check_team(team_id)
@@ -371,6 +404,24 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
     existing_request = await core_service.read_one(Collections.REQUESTS, {'_id': request_id, 'is_deleted': False})
     if not existing_request:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_REQUEST_NOT_FOUND)
+
+    talent_name = existing_talent['first_name'] + ' ' + existing_talent['last_name']
+    switch_team_id = existing_request.get('request_to').get('team_id')
+    if switch_team_id:
+        team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': switch_team_id})
+        entity = team['team_type']
+        team_name = team['name']
+
+    if existing_request['request_for']['team_id']:
+        notification_type = 'TEAM_INVITATION_REQUEST_REJECTED'
+        team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': existing_request['request_for']['team_id']})
+        entity = enums.Entity.TALENT
+        team_name = team['name']
+
+    if existing_request['request_for']['project_id'] and existing_request['request_for']['team_id'] and existing_request['request_for']['role']:
+        notification_type = 'PROJECT_TEAM_INVITATION_REQUEST_REJECTED'
+        project = await core_service.read_one(Collections.PROJECTS, {'_id': existing_request['request_for']['project_id']})
+        project_name = project['details']['name']
 
     # To accept the request, the request should always be in PENDING status.
     if existing_request['request_status'] != enums.RequestStatus.PENDING.value:
@@ -389,6 +440,17 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='The user who sent the request does not exist!')
 
     await core_service.update_one(Collections.REQUESTS, data_filter={'_id': existing_request['_id']}, update={'$set': {'request_status': enums.RequestStatus.REJECTED.value, 'has_visited': True}})
+
+    sender_id = existing_request['request_to']['user_id']
+    recipient_id = existing_request['request_from']['user_id']
+
+    notification = Notification(
+        notification_type=notification_type,
+        from_entity_id=sender_id,
+        to_entity_ids=[recipient_id],
+        metadata={'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
+    )
+    notification.send_background_notifications()
 
     return 'You have rejected the request!'
 
@@ -602,7 +664,6 @@ async def create_requests_for_user_ids(params: CreateRequest, request_from: Requ
             head_message=head_message,
             body_message=body_message,
             message=params.message,
-            redirect_url=params.redirect_url,
             request_from=request_from.dict(),
             request_to=RequestTo(user_id=user_id, team_id=is_team_member.get('team_id', '')).dict(),
             request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role, member_type=params.request_for.member_type).dict(),
@@ -638,7 +699,6 @@ async def create_requests_for_team_ids(params: CreateRequest, request_from: Requ
                     head_message=head_message,
                     body_message=body_message,
                     message=params.message,
-                    redirect_url=params.redirect_url,
                     request_from=request_from.dict(),
                     request_to=RequestTo(user_id=existing_team_member['user_id'], team_id=existing_team_member['team_id']).dict(),
                     request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id).dict(),
@@ -673,7 +733,6 @@ async def create_requests_for_email_ids(params: CreateRequest, request_from: Req
             head_message=head_message,
             body_message=body_message,
             message=params.message,
-            redirect_url=params.redirect_url,
             request_from=request_from.dict(),
             request_to=RequestTo(email_id=email_id).dict(),
             request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role, member_type=params.request_for.member_type).dict(),
@@ -748,7 +807,12 @@ async def add_team_member(user_id: str, team_id: str, session: Any, member_type:
     )
 
 
-REQUEST_PROJECTION = {'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1, 'user_id': 1}, 'created_at': 1, 'status': '$request_status', 'request_for': {'role': 1}}
+REQUEST_PROJECTION = {
+    'send_to': {'first_name': 1, 'last_name': 1, 'image_uri': 1, 'role': 1, 'rating': 1, 'user_id': 1, 'projects_worked_on_count': 1},
+    'created_at': 1,
+    'status': '$request_status',
+    'request_for': {'role': 1},
+}
 
 
 async def send_team_member_added_notification(team_id: str, user_id: str):

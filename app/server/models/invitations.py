@@ -94,7 +94,6 @@ class RequestFor(BaseModel):
 
 class CreateRequest(BaseModel):
     message: Optional[str] = ''
-    redirect_url: str
     requests_to: RequestsTo
     request_for: RequestFor
 
@@ -109,5 +108,4 @@ class CreateRequestDB(BaseModel):
     message: str
     head_message: str = ''
     body_message: str = ''
-    redirect_url: str
     has_visited: bool = False

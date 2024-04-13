@@ -169,7 +169,6 @@ async def create_requests_for_user_ids(params: CreateRequest, request_from: Requ
     for user_id in params.requests_to.user_ids:
         request_payload = CreateRequestDB(
             message=params.message,
-            redirect_url=params.redirect_url,
             request_from=request_from.dict(),
             request_to=RequestTo(user_id=user_id).dict(),
             request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).dict(),
@@ -191,7 +190,6 @@ async def create_requests_for_team_ids(params: CreateRequest, request_from: Requ
             requests_payload = [
                 CreateRequestDB(
                     message=params.message,
-                    redirect_url=params.redirect_url,
                     request_from=request_from.dict(),
                     request_to=RequestTo(user_id=existing_team_member['user_id'], team_id=existing_team_member['team_id']).dict(),
                     request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id).dict(),
@@ -212,7 +210,6 @@ async def create_requests_for_email_ids(params: CreateRequest, request_from: Req
     for email_id in params.requests_to.email_ids:
         request_payload = CreateRequestDB(
             message=params.message,
-            redirect_url=params.redirect_url,
             request_from=request_from.dict(),
             request_to=RequestTo(email_id=email_id).dict(),
             request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).dict(),

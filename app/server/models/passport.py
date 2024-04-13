@@ -12,8 +12,7 @@ class PassportCreateDB(BaseModel):
     user_id: str
     password: str
     user_type: Role
-    hashing_version: str = 'v2'
-    # version: str = 'v1'
+    version: str = 'v2'
 
 
 class PassportUpdateDB(BaseModel):
