@@ -107,8 +107,8 @@ async def mark_all_as_read(team_id: Optional[str], token: dict[str, Any]):
 
     existing_user = await validations.resolve_user(token)
 
-    # The clients / talents filter where switch_team_id is not set
-    data_filter = {'to_entity.user_id': existing_user['user_id'], 'status': 'UNREAD', 'metadata.switch_team_id': {'$or': [{'$exists': False}, {'$exists': True, '$eq': ''}]}}
+    # The clients / talents filter
+    data_filter = {'to_entity.user_id': existing_user['user_id'], 'status': 'UNREAD'}
 
     if team_id:
         data_filter = {'to_entity.user_id': existing_user['user_id'], 'status': 'UNREAD', 'metadata.switch_team_id': {'$exists': True, '$ne': ''}}

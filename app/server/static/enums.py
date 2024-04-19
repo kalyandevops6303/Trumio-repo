@@ -260,3 +260,10 @@ class NotificationFilter(int, Enum):
     PRIORITY_2 = 2
     PRIORITY_3 = 3
     PRIORITY_4 = 4
+
+
+class FileScanningStatus(str, Enum):
+    CLEAN = 'CLEAN'
+    THREAT = 'THREAT'
+    SCANNING = 'SCANNING'
+    UNKNOWN = 'UNKNOWN'
