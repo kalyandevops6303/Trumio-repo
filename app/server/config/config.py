@@ -92,5 +92,4 @@ REFERRAL_INVITATION_VALIDITY = int(get_secret('ReferralInvitationValidity', 60))
 LOGIN_RETRY_COUNT = int(get_secret('LoginRetryCount', 5))
 
 # Blob
-BLOB_BASE_URI = get_secret('BlobBaseUri', 'trumiouatsa.blob.core.windows.net')
-REDIRECTION_BLOB_BASE_URI = get_secret('RedirectionBlobBaseUri', 'uat-api.trumio.ai')
+REDIRECTION_BLOB_BASE_URI = get_secret('RedirectionBlobBaseUri', '')
