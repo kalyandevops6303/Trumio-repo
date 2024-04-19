@@ -140,6 +140,6 @@ async def health_check():
     return {'message': app.title}
 
 
-@app.get('/', tags=['Root'], include_in_schema=False)
-async def read_root():
-    return {'message': app.title}
+#@app.get('/', tags=['Root'], include_in_schema=False)
+#async def read_root():
+#    return {'message': app.title}
