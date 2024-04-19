@@ -135,11 +135,6 @@ def shutdown_event():
     logger.debug(f'App shutdown: {str(date_utils.get_current_date_time())}')
 
 
-@app.get('/', tags=['Root'], include_in_schema=False)
-async def read_root():
-    return {'message': app.title}
-
-
 @app.get('/health-check', tags=['Health-Check'], include_in_schema=False)
 async def health_check():
     return {'message': app.title}
