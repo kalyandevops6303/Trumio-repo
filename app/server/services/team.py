@@ -100,6 +100,9 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
     team_id = params_dict['_id']
     del params_dict['_id']
 
+    if 'team_logo' in params_dict:
+        params_dict['team_logo'] = params_dict['team_logo']
+
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
         await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
