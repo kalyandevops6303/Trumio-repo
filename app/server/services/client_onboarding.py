@@ -81,6 +81,12 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token: 
     # await check_all_ids(params)
     await validators_helper.validate_model_metadata(params_dict=input_data)
 
+    if 'company_logo' in params:
+        input_data['company_logo'] = params.company_logo
+
+    if 'image_uri' in params:
+        input_data['image_uri'] = params.image_uri
+
     if params.company_logo:
         await storage.verify_blob(params.company_logo, ['image/jpg', 'image/jpeg', 'image/png'], False)
         company_logo = await storage.generate_download_url(params.company_logo, False)
