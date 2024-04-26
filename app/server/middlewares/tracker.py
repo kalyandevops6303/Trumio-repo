@@ -20,7 +20,9 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
     SENSITIVE_HEADERS = ['authorization', 'cookie', 'set-cookie']
 
     async def dispatch(self, request: Request, call_next):
-        asyncio.create_task(self.track_request_address(request))
+        # Check if the request method is GET; if not, track the request address
+        if request.method != 'GET':
+            asyncio.create_task(self.track_request_address(request))
         response = await call_next(request)
         asyncio.create_task(self.log_api_requests(request, response))
         return response
