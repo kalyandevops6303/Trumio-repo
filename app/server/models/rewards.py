@@ -1,3 +1,5 @@
+from typing import Optional
+
 from app.server.models.generic import BaseModel
 from app.server.static import enums
 
@@ -17,6 +19,7 @@ class CreateReferralInvitationDB(BaseModel):
     referral_from: ReferralFrom
     referral_to: ReferralTo
     invitation_type: enums.ReferralInvitationType = enums.ReferralInvitationType.ORGANIC
+    redirect_url: Optional[str]
 
 
 class CreateReferralConversionDB(BaseModel):
