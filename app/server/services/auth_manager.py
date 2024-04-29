@@ -583,6 +583,9 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                 action = 'created'
             # Update the passport in the database.
             else:
+                if bcrypt.checkpw(request.new_password.encode(), passport_exists['password'].encode()):
+                    raise HTTPException(status.HTTP_400_BAD_REQUEST, 'The new password should be different from the old password')
+
                 passport_data = PassportUpdateDB(**passport_data)
                 passport_exists = await core_service.update_one(
                     Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': passport_data.dict(exclude_none=True)}, session=session
