@@ -5,7 +5,6 @@ from datetime import timedelta
 from typing import Any
 
 import bcrypt
-from azure import servicebus
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
@@ -26,6 +25,7 @@ from app.server.static.enums import TokenType
 from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
 from app.server.vendor.notification.master import Notification
 from app.server.vendor.sms import send_sms
+from app.server.vendor import servicebus
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
@@ -764,4 +764,4 @@ async def send_signup_event_message(email: str):
 
         ]
     }
-    servicebus.sendEventToBus(json.dumps(dict(**signup_data)))
+    await servicebus.sendEventToBus(dict(**signup_data))
