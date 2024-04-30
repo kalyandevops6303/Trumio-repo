@@ -1,0 +1,44 @@
+import json
+import uuid
+
+from azure.servicebus import ServiceBusMessage
+from fastapi import HTTPException, UploadFile, status
+
+from app.server.config import config
+from app.server.logger.custom_logger import logger
+
+from app.server.vendor.client import servicebus_client
+
+azure_bus_logger = logger.bind(vendor='Azure-Service-Bus')
+
+
+async def sendEventToBus(event_data: str):
+    """
+       Sends a Relevant Message based on Event Types to Service Bus Topic
+    Args:
+        **kwargs: Additional arguments that can be passed to BlobSasPermissions.
+
+    Returns:
+        str: The generated SAS token for the blob.
+    """
+    topic_name = config.AZURE_SERVICE_TOPIC
+    try:
+
+        # Create a sender for the topic
+        sender = servicebus_client.get_topic_sender(topic_name)
+
+        # Create a message
+        message = ServiceBusMessage(json.dumps(event_data))
+        message.session_id = str(uuid.uuid4())
+        # Send the message Sign up
+        sender.send_messages(message)
+
+        # Close the sender and client
+
+    except Exception as error:
+        azure_bus_logger.exception(error)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+    finally:
+        if sender is not None or servicebus_client is not None:
+            sender.close()
+            servicebus_client.close()
