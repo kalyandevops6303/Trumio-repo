@@ -25,7 +25,9 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
     else:
         # No error, default message
         error_message = 'Request validation error unknown'
-    logger.error(error_message)
+    hex_code = hex(hash(exc))
+    error_message = f'{error_message}: {hex_code}'
+    logger.exception(f'{error_message} >> {str(exc)}')
     return JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response(error_message, status.HTTP_422_UNPROCESSABLE_ENTITY, exc.errors()))
 
 
@@ -38,13 +40,13 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     Returns:
         JSONResponse: Returns error data in the desired format
     """
-    logger.exception(exc.detail)
-    # logger.exception(exc)
-    code = exc.status_code or status.HTTP_404_NOT_FOUND
+    hex_code = hex(hash(exc))
+    error_message = f'{str(exc.detail)}: {hex_code}'
+    logger.exception(f'{error_message} >> {str(exc)}')
     headers = {}
     with contextlib.suppress(AttributeError):
         headers = exc.headers
-    return JSONResponse(status_code=code, content=get_error_response(exc.detail, code), headers=headers)
+    return JSONResponse(status_code=exc.status_code, content=get_error_response(error_message, exc.status_code), headers=headers)
 
 
 def get_error_response(message: str, code: int, detail: Any = None) -> dict[str, Any]:

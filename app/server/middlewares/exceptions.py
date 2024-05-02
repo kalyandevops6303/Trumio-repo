@@ -29,26 +29,45 @@ async def handle_exceptions(request: Request, call_next) -> JSONResponse:
         process_time = time.time() - start_time
         response.headers['X-Process-Time'] = f'{round(process_time*1000, 2)}'
     except RequestValidationError as error:
-        logger.exception(error)
-        response = JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response('Request validation error', status.HTTP_422_UNPROCESSABLE_ENTITY, error.errors()))
+        hex_code = hex(hash(error))
+        if errors := error.errors():
+            # Use only the first error message
+            first_error = errors[0]
+            error_message = f"Request validation error at ({first_error['loc'][-1]}): {first_error['msg']}"
+        else:
+            # No error, default message
+            error_message = 'Request validation error unknown'
+        error_message = f'{error_message}: {hex_code}'
+        logger.exception(f'{error_message} >> {str(error)}')
+        response = JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response(error_message, status.HTTP_422_UNPROCESSABLE_ENTITY, error.errors()))
     except ValueError as error:
-        logger.exception(error)
-        response = JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response(str(error), status.HTTP_422_UNPROCESSABLE_ENTITY))
+        hex_code = hex(hash(error))
+        error_message = f'{str(error)}: {hex_code}'
+        logger.exception(f'{error_message} >> {str(error)}')
+        response = JSONResponse(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, content=get_error_response(error_message, status.HTTP_422_UNPROCESSABLE_ENTITY))
     except ExpiredSignatureError as error:
-        logger.exception(error)
-        response = JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content=get_error_response(localization.EXCEPTION_TOKEN_INVALID, status.HTTP_401_UNAUTHORIZED))
+        hex_code = hex(hash(error))
+        error_message = f'{localization.EXCEPTION_TOKEN_INVALID}: {hex_code}'
+        logger.exception(f'{error_message} >> {str(error)}')
+        response = JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content=get_error_response(error_message, status.HTTP_401_UNAUTHORIZED))
     except JWTError as error:
-        logger.exception(error)
-        response = JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content=get_error_response(str(error), status.HTTP_401_UNAUTHORIZED))
+        hex_code = hex(hash(error))
+        error_message = f'{str(error)}: {hex_code}'
+        logger.exception(f'{error_message} >> {str(error)}')
+        response = JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content=get_error_response(error_message, status.HTTP_401_UNAUTHORIZED))
     except HTTPException as error:
-        logger.exception(error)
+        hex_code = hex(hash(error))
+        error_message = f'{str(error.detail)}: {hex_code}'
+        logger.exception(f'{error_message} >> {str(error.detail)}')
         headers = {}
         with contextlib.suppress(AttributeError):
             headers = error.headers
-        response = JSONResponse(status_code=error.status_code, content=get_error_response(str(error.detail), error.status_code), headers=headers)
+        response = JSONResponse(status_code=error.status_code, content=get_error_response(error_message, error.status_code), headers=headers)
     except Exception as error:  # pylint: disable=broad-except
-        logger.exception(error)
-        response = JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content=get_error_response(str(error), status.HTTP_500_INTERNAL_SERVER_ERROR))
+        hex_code = hex(hash(error))
+        error_message = f'{localization.EXCEPTION_GENERIC_ERROR}: {hex_code}'
+        logger.exception(f'{error_message} >> {str(error)}')
+        response = JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content=get_error_response(error_message, status.HTTP_500_INTERNAL_SERVER_ERROR))
     return response
 
 
