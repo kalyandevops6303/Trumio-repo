@@ -763,4 +763,4 @@ async def send_signup_event_message(existing_user: dict[str, Any]):
 
         ]
     }
-    await servicebus.sendEventToBus(dict(**signup_data))
+    await servicebus.sendEventToBus(signup_data)
