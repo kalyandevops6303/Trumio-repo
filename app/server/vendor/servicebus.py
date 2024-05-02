@@ -1,5 +1,6 @@
 import json
 import uuid
+from typing import Any
 
 from azure.servicebus import ServiceBusMessage
 from fastapi import HTTPException, UploadFile, status
@@ -12,10 +13,11 @@ from app.server.vendor.client import servicebus_client
 azure_bus_logger = logger.bind(vendor='Azure-Service-Bus')
 
 
-async def sendEventToBus(event_data: str):
+async def sendEventToBus(event_data:  dict[str, Any]):
     """
        Sends a Relevant Message based on Event Types to Service Bus Topic
     Args:
+        event_data:
         **kwargs: Additional arguments that can be passed to BlobSasPermissions.
 
     Returns:
@@ -32,7 +34,6 @@ async def sendEventToBus(event_data: str):
         message.session_id = str(uuid.uuid4())
         # Send the message Sign up
         sender.send_messages(message)
-
         # Close the sender and client
 
     except Exception as error:

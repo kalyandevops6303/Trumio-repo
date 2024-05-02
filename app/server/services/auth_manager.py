@@ -297,7 +297,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
     user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'],
                                                       update={'$set': user_data_updated})
     # SIGN UP Event published to Event Bus
-    asyncio.create_task(send_signup_event_message(existing_user['email']))
+    asyncio.create_task(send_signup_event_message(user_data_updated))
 
     return {'message': 'Phone number verified.', 'checkpoint': user_data_updated['checkpoint']}
 
@@ -747,9 +747,9 @@ async def refresh_access_token(token: str):
             'refresh_token_expiry': refresh_token_expires}
 
 
-async def send_signup_event_message(email: str):
-    existing_user = await core_service.read_one(Collections.USERS,
-                                                data_filter={'email': email, 'is_deleted': False})
+async def send_signup_event_message(existing_user: dict[str, Any]):
+
+    print(existing_user)
     signup_data = {
         "event_type": enums.Event.SIGN_UP.value,
         "event_id": str(uuid.uuid4()),
