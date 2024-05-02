@@ -749,7 +749,6 @@ async def refresh_access_token(token: str):
 
 async def send_signup_event_message(existing_user: dict[str, Any]):
 
-    print(existing_user)
     signup_data = {
         "event_type": enums.Event.SIGN_UP.value,
         "event_id": str(uuid.uuid4()),
