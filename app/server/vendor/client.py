@@ -5,7 +5,7 @@ from sendgrid import SendGridAPIClient
 from twilio.rest import Client
 
 from app.server.config import config
-
+from azure.servicebus import ServiceBusClient,  ServiceBusMessage
 
 def init_firebase_app():
     firebase_config = {
@@ -29,3 +29,4 @@ sms_client = Client(config.TWILIO_ACCOUNT_SID, config.TWILIO_AUTH_TOKEN)
 email_client = SendGridAPIClient(config.SENDGRID_API_KEY)
 blob_service_client = BlobServiceClient.from_connection_string(config.AZURE_STORAGE_CONNECTION_STRING)
 firebase_client = init_firebase_app()
+servicebus_client = ServiceBusClient.from_connection_string(config.AZURE_SERVICE_BUS_CONNECTION)

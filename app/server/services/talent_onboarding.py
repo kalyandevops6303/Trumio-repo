@@ -108,6 +108,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
 
     # Validate the model metadata
     await validators_helper.validate_model_metadata(params_dict=input_data)
+    if 'image_uri' in params:
+        input_data['image_uri'] = params.image_uri
 
     # Process the image URI, if present
     if params.image_uri:
