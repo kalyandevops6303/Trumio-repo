@@ -5,7 +5,7 @@ from loguru import logger
 
 from app.server.static import constants
 
-sys.tracebacklimit = 0
+sys.tracebacklimit = 1
 
 # Get the uvicorn logger and remove its handlers
 logging.getLogger('uvicorn').handlers.clear()
