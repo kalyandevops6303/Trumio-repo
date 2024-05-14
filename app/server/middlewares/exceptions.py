@@ -56,8 +56,8 @@ async def handle_exceptions(request: Request, call_next) -> JSONResponse:
         logger.exception(f'{error_message} >> {str(error)}')
         response = JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content=get_error_response(error_message, status.HTTP_401_UNAUTHORIZED))
     except HTTPException as error:
-        hex_code = hex(hash(error))
-        error_message = f'{str(error.detail)}: {hex_code}'
+        # hex_code = hex(hash(error))
+        error_message = f'{str(error.detail)}'
         logger.exception(f'{error_message} >> {str(error.detail)}')
         headers = {}
         with contextlib.suppress(AttributeError):
