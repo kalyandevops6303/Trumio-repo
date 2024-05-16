@@ -40,8 +40,8 @@ async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONR
     Returns:
         JSONResponse: Returns error data in the desired format
     """
-    hex_code = hex(hash(exc))
-    error_message = f'{str(exc.detail)}: {hex_code}'
+    # hex_code = hex(hash(exc))
+    error_message = f'{str(exc.detail)}'
     logger.exception(f'{error_message} >> {str(exc)}')
     headers = {}
     with contextlib.suppress(AttributeError):
