@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: user-management
-          image: azusctracr.azurecr.io/user_management:v1.0.2.GA
+          image: azusctracr.azurecr.io/user_management:v1.0.3.GA
           command:
             - /bin/sh
             - '-c'
