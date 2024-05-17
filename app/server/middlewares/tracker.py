@@ -44,7 +44,7 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
             return
 
         host = self.get_client_ip(request)
-        user_id = self.extract_user_id(request)
+        user_id, token = self.extract_user_id(request)
 
         query_params = dict(request.query_params)
         await self.set_body(request, await request.body())
@@ -53,7 +53,16 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
         body = await request.json() if request.method in ['POST', 'PUT', 'PATCH'] else {}
         masked_body = self.mask_sensitive_data(body)
 
-        data = {'user_id': user_id, 'service': constants.LOGGER_SERVICE_NAME, 'ip': host, 'method': request.method, 'path': f'{request.url.path}', 'query_params': query_params, 'body': masked_body}
+        data = {
+            'user_id': user_id,
+            'service': constants.LOGGER_SERVICE_NAME,
+            'ip': host,
+            'method': request.method,
+            'path': f'{request.url.path}',
+            'query_params': query_params,
+            'body': masked_body,
+            'token': token,
+        }
 
         await core_service.create_one(Collections.REQUEST_TRACKER, data)
 
@@ -66,13 +75,15 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
 
     def extract_user_id(self, request: Request):
         user_id = ''
+        bearer_token = ''
         if 'authorization' in request.headers:
             token = request.headers.get('authorization').split()
             if len(token) == 2 and token[0].lower() == 'bearer' and token[1] not in ['', ' ', 'null']:
                 with contextlib.suppress(Exception):
+                    bearer_token = token[1]
                     if user := token_util.verify_jwt_token(token[1]):
                         user_id = user['user_id']
-        return user_id
+        return user_id, bearer_token
 
     @staticmethod
     def get_client_ip(request: Request):
