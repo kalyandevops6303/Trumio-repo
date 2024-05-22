@@ -16,7 +16,7 @@ class Interest(BaseModel):
 
 
 class InterestUpdateRequest(BaseModel):
-    skills: list[constr(min_length=0, max_length=24)]
+    skills: Optional[list[constr(min_length=0, max_length=24)]]
     tools: Optional[list[constr(min_length=0, max_length=24)]]
     area: Optional[constr(min_length=0, max_length=24)]
 
