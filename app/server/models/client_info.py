@@ -16,11 +16,11 @@ class Interest(BaseModel):
 
 
 class InterestUpdateRequest(BaseModel):
-    skills: list[constr(min_length=24, max_length=24)]
-    tools: Optional[list[constr(min_length=24, max_length=24)]]
-    area: Optional[constr(min_length=24, max_length=24)]
+    skills: Optional[list[constr(min_length=0, max_length=24)]]
+    tools: Optional[list[constr(min_length=0, max_length=24)]]
+    area: Optional[constr(min_length=0, max_length=24)]
 
-    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=0, max_len=5))
     _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=0, max_len=5))
 
 
