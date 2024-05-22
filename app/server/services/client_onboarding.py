@@ -103,6 +103,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token: 
     if params.availability:
         # if not params.availability.weekdays_avl and not params.availability.weekends_avl:
         #     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
+
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
         if availability_exists:
