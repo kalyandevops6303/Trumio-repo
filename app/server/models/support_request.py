@@ -1,0 +1,38 @@
+from typing import Any, Optional
+
+from pydantic import EmailStr, constr, root_validator
+
+from app.server.models.generic import BaseModel
+from app.server.static import enums
+from app.server.static.constants import ISSUE_TYPE_TO_APPROVAL_CONFIG
+
+
+class CreatedBy(BaseModel):
+    entity_type: enums.Entity
+    entity_id: str
+    team_member_id: Optional[str] = ''
+
+
+class SupportRequestCreateRequest(BaseModel):
+    to_email: EmailStr
+    cc_email: list[EmailStr]
+    description: constr(min_length=3, max_length=500, strip_whitespace=True)
+    issue_type: str
+    missing_name: str = ''
+
+    @root_validator(pre=True)
+    def check_issue_type(cls, values):
+        issue_type, missing_name = values.get('issue_type'), values.get('missing_name')
+        if missing_name and issue_type not in ISSUE_TYPE_TO_APPROVAL_CONFIG:
+            raise ValueError(f'Invalid issue type. For missing name the issue types can be {list(ISSUE_TYPE_TO_APPROVAL_CONFIG.keys())}')
+        return values
+
+
+class SupportRequestCreateDB(BaseModel):
+    type: enums.SupportRequestType
+    issue_type: str
+    description: str
+    created_by: CreatedBy
+    metadata: Optional[dict[str, Any]] = None
+    approval_id: str = ''
+    missing_name: str = ''

@@ -268,9 +268,24 @@ class FileScanningStatus(str, Enum):
     SCANNING = 'SCANNING'
     UNKNOWN = 'UNKNOWN'
 
+
 class Event(str, Enum):
     SIGN_UP = 'SIGN_UP'
     PROJECT_LISTING = 'PROJECT_LISTING'
     BIDS_SUBMISSION = 'BIDS_SUBMISSION'
     INITIAL_PAYMENT_MADE = 'INITIAL_PAYMENT_MADE'
     FINAL_PAYMENT_MADE = 'FINAL_PAYMENT_MADE'
+
+
+class SupportRequestType(str, Enum):
+    EMAIL = 'EMAIL'
+
+
+class ApprovalType(str, Enum):
+    APPROVED = 'APPROVED'
+    IN_PROCESS = 'IN_PROCESS'
+    DENIED = 'DENIED'
+
+
+class DropdownConfigTypes(str, Enum):
+    SUPPORT_ISSUE_TYPE = 'SUPPORT_ISSUE_TYPE'
