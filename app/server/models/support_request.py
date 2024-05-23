@@ -1,7 +1,8 @@
 from typing import Any, Optional
 
-from pydantic import EmailStr, constr, root_validator
+from pydantic import constr, root_validator
 
+from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.static import enums
 from app.server.static.constants import ISSUE_TYPE_TO_APPROVAL_CONFIG
