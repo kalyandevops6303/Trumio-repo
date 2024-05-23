@@ -1,10 +1,10 @@
 from typing import Any
 
 from fastapi import HTTPException, status
-from pydantic import EmailStr
 
 import app.server.database.core_data as core_service
 from app.server.models.approval import ApprovalCreateDB
+from app.server.models.custom_types import EmailStr
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.static.constants import ISSUE_TYPE_TO_APPROVAL_CONFIG
