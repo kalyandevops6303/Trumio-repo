@@ -143,7 +143,7 @@ TEAM_FAVOURITE_FIELDS = {'_id': 1, 'name': 1, 'team_logo': 1, 'rating': 1, 'matc
 NOTIFICATION_PROJECTION = {'_id': 1, 'notification_type': 1, 'priority': 1, 'title': 1, 'message': 1, 'status': 1, 'path': 1, 'trigger_type': 1, 'created_at': 1}
 
 ISSUE_TYPE_TO_APPROVAL_CONFIG = {
-    'missing_skill': ('/static/skills/create/', 'SKILLS_MANAGEMENT'),
+    'missing_skill': ('/static/skills/create', 'SKILLS_MANAGEMENT'),
     'missing_institute': ('/static/institute/create', 'EDUCATIONAL_INSTITUTE_MANAGEMENT'),
-    'missing_tool': ('/static/tool/create/', 'TOOLS_MANAGEMENT'),
+    'missing_tool': ('/static/tool/create', 'TOOLS_MANAGEMENT'),
 }
