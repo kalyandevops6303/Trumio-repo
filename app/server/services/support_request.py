@@ -79,10 +79,11 @@ async def create_created_by_instance(token: dict[str, Any], team_id: Optional[st
 
 async def handle_team_context(team_id: str, existing_entity: dict[str, Any]) -> CreatedBy:
     existing_team = await validations.check_team(team_id)
+    entity_type = existing_team['team_type']
 
     await validations.check_team_member(existing_team['_id'], existing_entity['user_id'])
 
-    return CreatedBy(entity_type=enums.Entity.TEAM.value, entity_id=team_id, team_member_id=existing_entity['user_id'])
+    return CreatedBy(entity_type=entity_type, entity_id=team_id, team_member_id=existing_entity['user_id'])
 
 
 async def get_support_request_count(token: dict[str, Any], team_id: Optional[str] = None) -> dict[str, Any]:

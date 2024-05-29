@@ -93,6 +93,7 @@ class Entity(str, Enum):
     TALENT = 'TALENT'
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
+    CLUB = 'CLUB'
 
 
 class TeamMemberStatusChange(str, Enum):
