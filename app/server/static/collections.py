@@ -51,3 +51,6 @@ class Collections:
     BASE_NOTIFICATIONS = 'base_notifications'
     EMAIL_NOTIFICATIONS = 'email_notifications'
     APP_NOTIFICATIONS = 'app_notifications'
+    APPROVALS = 'approvals'
+    SUPPORT_REQUESTS = 'support_requests'
+    DROPDOWN_CONFIG = 'dropdown_config'

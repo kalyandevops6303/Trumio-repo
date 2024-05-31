@@ -5,7 +5,7 @@ from typing import Any, Optional, Union
 from urllib.parse import urlparse
 
 import requests
-from sendgrid.helpers.mail import Attachment, Content, Disposition, FileContent, FileName, FileType, From, Mail
+from sendgrid.helpers.mail import Attachment, Cc, Content, Disposition, FileContent, FileName, FileType, From, Mail, Personalization
 
 from app.server.config import config
 from app.server.logger.custom_logger import logger
@@ -118,11 +118,21 @@ async def send_email(recipients: list[EmailStr], subject: str, body: str, attach
         return {'message': 'Failed to send email'}
 
 
-async def send_email_notifications_via_template(to_emails: list[EmailStr], template_id: str):
+async def send_email_notifications_via_template(to_emails: list[EmailStr], template_id: str, to_cc_emails: Optional[list[EmailStr]] = None):
     """Send a dynamic email to a list of email addresses"""
 
-    message = Mail(from_email=From(email=config.EMAIL_SENDER, name='Trumio Inc.'), to_emails=to_emails, is_multiple=True)
+    message = Mail(from_email=From(email=config.EMAIL_SENDER, name='Trumio Inc.'), is_multiple=True)
     message.template_id = template_id
+
+    personalization = Personalization()
+    for to_email in to_emails:
+        personalization.add_to(to_email)
+
+    if to_cc_emails:
+        for to_cc_email in to_cc_emails:
+            personalization.add_cc(Cc(to_cc_email))
+
+    message.add_personalization(personalization)
 
     try:
         email_client.send(message)
