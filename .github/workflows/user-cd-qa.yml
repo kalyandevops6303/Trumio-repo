@@ -1,24 +1,24 @@
-name: user-cd-uat
+name: user-cd-qa
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["user-ci-uat"]
-    # branches: [uat]
+    workflows: ["user-ci-qa"]
+    # branches: [dev-test]
     types: 
       - completed
 env:
-  RGNAME: azusctr-uat-rg
-  AKSNAME: azusctr-uat-aks
+  RGNAME: '${{ variables.QA_RG }}'
+  AKSNAME: '${{ variables.QA_AKS }}'
 
 jobs:
-  user-cd-uat:
-    runs-on: [self-hosted, linux, X64, trumio-orgrunner]
+  user-cd-qa:
+    runs-on: [self-hosted, linux, X64, trumio-qa-orgrunner]
     steps:
   
    # Checkout the branch
     - uses: actions/checkout@v2
       with:
-        ref: uat
+        ref: dev-test
         submodules: true
 
    # Set the target AKS cluster.
@@ -46,10 +46,10 @@ jobs:
     - uses: Azure/k8s-deploy@v4
       with:
         action: deploy
-        namespace: 'uat'
+        namespace: 'qa'
         manifests: |
-          manifests/uat/deployment_user_be.yml
-          manifests/uat/service_user_be.yml
+          manifests/qa/deployment_user_be.yml
+          manifests/qa/service_user_be.yml
 
     ##Docker Logout
     - name: docker logout
