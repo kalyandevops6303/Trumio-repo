@@ -35,7 +35,7 @@ class TeamInfoCreateRequest(BaseModel):
 
 
 class TeamInfoUpdateRequest(BaseModel):
-    id: Optional[str] = Field(None, alias='_id')
+    id: str = Field(..., alias='_id')
     name: Optional[str]
     team_logo: Optional[str]
     tagline: Optional[str]
