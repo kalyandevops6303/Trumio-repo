@@ -7,7 +7,7 @@ import app.server.database.core_data as core_service
 from app.server.models import team_info as team_models
 from app.server.models.custom_types import EmailStr
 from app.server.services import talent_onboarding, team_member, validators_helper
-from app.server.services.validations import check_talent
+from app.server.services.validations import check_talent, check_team
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, otp_utils
@@ -15,7 +15,7 @@ from app.server.vendor import storage
 from app.server.vendor.notification.master import Notification
 
 
-async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[str, Any]) -> dict[str, Any]:
+async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[str, Any], team_id: Optional[str] = None) -> dict[str, Any]:
     """
     Create a team with the given parameters.
 
@@ -26,6 +26,11 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
     Returns:
         dict[str, Any]: The created team data.
     """
+
+    if team_id:
+        existing_team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': team_id, 'creation_status': {'$in': [enums.TeamCreationStatus.DRAFT]}, 'is_deleted': False})
+        if not existing_team:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
 
     # Convert params to a dictionary
     params_dict: dict[str, Any] = params.dict(exclude_none=True)
@@ -62,11 +67,16 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
         del params_dict['email_code']
         team_data = team_models.ClubInfoCreateDB(**params_dict).dict(exclude_none=True)
 
-    team = await core_service.create_one(Collections.TEAM_INFO, data=team_data)
+    if team_id:
+        team = await core_service.update_one(collection_name=Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': team_data})
+    else:
+        team = await core_service.create_one(Collections.TEAM_INFO, data=team_data)
 
     await send_team_notification(existing_talent, team, _token)
-    # Add creator as a team member
-    await team_member.add_team_member(_token['user_id'], team['_id'], creater_team_member)
+
+    # Add creator as a team member if team is not already created as part of a draft
+    if not team_id:
+        await team_member.add_team_member(_token['user_id'], team['_id'], creater_team_member)
 
     # Query the team details with member information
     aggregate_query: list[dict[str, Any]] = [
@@ -120,6 +130,94 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
         update = team_models.TeamInfoUpdateDB(**params_dict).dict(exclude_none=True)
 
     return await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': update})
+
+
+async def delete_draft_team(team_id: str, token: dict[str, Any]):
+    existing_team = await check_team(team_id)
+    if token['user_id'] != existing_team['created_by']:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_USER_TEAM_DRAFT_DELETE_INVALID_ACCESS)
+
+    if existing_team['creation_status'] != enums.TeamCreationStatus.DRAFT:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='The team is not in draft status')
+
+    await core_service.delete_one(collection_name=Collections.TEAM_INFO, data_filter={'_id': team_id})
+    return 'The team draft has been deleted'
+
+
+async def check_draft_team(token: dict[str, Any]):
+    """
+    Check if there is any draft team for the user.
+    """
+
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'created_by': token['user_id'], 'creation_status': enums.TeamCreationStatus.DRAFT.value, 'is_deleted': False}},
+        {'$lookup': {'from': Collections.SKILLS, 'localField': 'skills', 'foreignField': '_id', 'as': 'skills'}},
+        {'$lookup': {'from': Collections.TOOLS, 'localField': 'tools', 'foreignField': '_id', 'as': 'tools'}},
+        {'$lookup': {'from': Collections.PROJECT_AREA, 'localField': 'interests', 'foreignField': '_id', 'as': 'interests'}},
+        {'$lookup': {'from': Collections.SERVICES, 'localField': 'services', 'foreignField': '_id', 'as': 'services'}},
+        {'$lookup': {'from': Collections.LANGUAGES, 'localField': 'languages_supported', 'foreignField': '_id', 'as': 'languages_supported'}},
+        {'$lookup': {'from': Collections.EDUCATION_INSTITUTES, 'localField': 'education_institute', 'foreignField': '_id', 'as': 'education_institute'}},
+        {'$lookup': {'from': Collections.TEAM_MEMBERS, 'localField': '_id', 'foreignField': 'team_id', 'as': 'team_members'}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'team_members.user_id', 'foreignField': 'user_id', 'as': 'team_members'}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'created_by', 'foreignField': 'user_id', 'as': 'created_by'}},
+        {'$unwind': {'path': '$created_by', 'preserveNullAndEmptyArrays': True}},
+        {'$project': constants.TEAM_DETAILS_PROJECTION_WITH_MEMBERS},
+    ]
+    team_data = await core_service.query_read(Collections.TEAM_INFO, aggregate_query)
+
+    if team_data:
+        return {'has_draft_team': True, 'data': team_data[0]}
+
+    return {'has_draft_team': False, 'data': None}
+
+
+async def save_draft_team(request: team_models.TeamInfoCreateRequest, _token: dict[str, Any], team_id: Optional[str] = None):
+    """
+    Save draft team.
+    """
+    if team_id:
+        existing_team = await core_service.read_one(Collections.TEAM_INFO, data_filter={'_id': team_id, 'creation_status': {'$in': [enums.TeamCreationStatus.DRAFT]}, 'is_deleted': False})
+        if not existing_team:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
+
+    params_dict: dict[str, Any] = request.dict(exclude_none=True)
+
+    if params_dict.get('team_logo'):
+        logo_uri: str = params_dict.get('team_logo')
+        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        team_logo = await storage.generate_download_url(logo_uri, False)
+        params_dict['team_logo'] = team_logo
+
+    params_dict['creation_status'] = enums.TeamCreationStatus.DRAFT.value
+
+    # Set the team member type based on the team type
+    if request.team_type == enums.TeamType.CLUB:
+        creater_team_member = enums.TeamMemberType.ADMIN
+    else:
+        creater_team_member = enums.TeamMemberType.MEMBER
+
+    # Validate model metadata
+    await validators_helper.validate_model_metadata(params_dict)
+
+    # Set the created_by field to the user ID
+    params_dict['created_by'] = _token['user_id']
+
+    # Create the team in the database based on the team type
+    if request.team_type == enums.TeamType.TEAM:
+        team_data = team_models.TeamInfoCreateDB(**params_dict).dict(exclude_none=True)
+    else:
+        team_data = team_models.ClubInfoCreateDB(**params_dict).dict(exclude_none=True)
+
+    if team_id:
+        team = await core_service.update_one(collection_name=Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': team_data})
+    else:
+        team = await core_service.create_one(Collections.TEAM_INFO, data=team_data)
+
+    # Add creator as a team member if team is not already created as part of a draft
+    if not team_id:
+        await team_member.add_team_member(_token['user_id'], team['_id'], creater_team_member)
+
+    return {'message': f"The team draft '{team['name']}' has been created!", 'team_id': team['_id']}
 
 
 async def get_team(team_id: str, validate_only=False) -> Optional[dict[str, Any]]:
