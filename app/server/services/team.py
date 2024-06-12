@@ -188,7 +188,6 @@ async def save_draft_team(request: team_models.TeamInfoDraftCreateRequest, _toke
         team_logo = await storage.generate_download_url(logo_uri, False)
         params_dict['team_logo'] = team_logo
 
-    params_dict.pop('_id', None)
     params_dict['creation_status'] = enums.TeamCreationStatus.DRAFT.value
 
     # Set the team member type based on the team type
