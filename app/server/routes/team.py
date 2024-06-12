@@ -3,7 +3,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Body, Depends
 
 from app.server.models.custom_types import EmailStr
-from app.server.models.team_info import TeamInfoCreateRequest, TeamInfoDraftCreateRequest, TeamInfoUpdateRequest
+from app.server.models.team_info import TeamInfoCreateRequest, TeamInfoUpdateRequest
 from app.server.services import team
 from app.server.static.enums import Role
 from app.server.utils.token_util import JWTAuthUser
@@ -66,7 +66,7 @@ async def check_draft_team(token: dict[str, Any] = Depends(JWTAuthUser([Role.TAL
 
 
 @router.post('/team/draft/save')
-async def save_draft_team(request: TeamInfoDraftCreateRequest, token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT])), team_id: Optional[str] = None) -> dict[str, Any]:
+async def save_draft_team(request: TeamInfoCreateRequest, token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT])), team_id: Optional[str] = None) -> dict[str, Any]:
 
     data = await team.save_draft_team(request, token, team_id)
 

@@ -171,7 +171,7 @@ async def check_draft_team(token: dict[str, Any]):
     return {'has_draft_team': False, 'data': None}
 
 
-async def save_draft_team(request: team_models.TeamInfoDraftCreateRequest, _token: dict[str, Any], team_id: Optional[str] = None):
+async def save_draft_team(request: team_models.TeamInfoCreateRequest, _token: dict[str, Any], team_id: Optional[str] = None):
     """
     Save draft team.
     """

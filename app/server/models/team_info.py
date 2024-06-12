@@ -54,29 +54,6 @@ class TeamInfoUpdateRequest(BaseModel):
     _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
 
 
-class TeamInfoDraftCreateRequest(BaseModel):
-    team_type: Optional[enums.TeamType] = enums.TeamType.TEAM
-    name: str
-    team_logo: str = ''
-    tagline: str
-    email: Optional[EmailStr]
-    website: Optional[str]
-    linked_in: Optional[str]
-    university_webpage: Optional[str]
-    introduction: str
-    education_institute: Optional[constr(min_length=24, max_length=24)]
-    interests: Optional[list[constr(min_length=24, max_length=24)]]
-    services: Optional[list[constr(min_length=24, max_length=24)]]
-    languages_supported: Optional[list[constr(min_length=24, max_length=24)]]
-    tools: Optional[list[constr(min_length=24, max_length=24)]]
-    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
-    availability: Optional[UsersAvailabilityUpdate]
-    creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
-
-    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
-    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
-
-
 class ClubInfoUpdateDB(BaseModel):
     team_logo: Optional[str]
     tagline: Optional[str]
