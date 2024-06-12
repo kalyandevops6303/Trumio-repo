@@ -118,8 +118,8 @@ jobs:
         valueFile: 'manifests/qa/deployment_user_be.yml'
         propertyPath: 'spec.template.spec.containers[0].image'
         value: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-        branch: qa
-        targetBranch: qa
+        branch: dev-test
+        targetBranch: dev-test
 
     - run: |
           cat manifests/qa/deployment_user_be.yml
