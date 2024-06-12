@@ -3,7 +3,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Body, Depends
 
 from app.server.models.custom_types import EmailStr
-from app.server.models.team_info import TeamInfoCreateRequest, TeamInfoUpdateRequest
+from app.server.models.team_info import TeamInfoCreateRequest, TeamInfoDraftCreateRequest, TeamInfoUpdateRequest
 from app.server.services import team
 from app.server.static.enums import Role
 from app.server.utils.token_util import JWTAuthUser
@@ -12,7 +12,7 @@ router = APIRouter()
 
 
 @router.post('/team/create', summary='Creates a new team')
-async def create_team(params: TeamInfoCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+async def create_team(params: TeamInfoCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT])), team_id: Optional[str] = None) -> dict[str, Any]:
     """
     Creates a new team.
 
@@ -24,7 +24,7 @@ async def create_team(params: TeamInfoCreateRequest, _token=Depends(JWTAuthUser(
         dict[str, Any]: The response containing the created team data and status.
     """
     # Create the team using the provided parameters and token
-    data = await team.create_team(params, _token)
+    data = await team.create_team(params, _token, team_id)
 
     # Return the response
     return {'data': data, 'status': 'SUCCESS'}
@@ -47,6 +47,30 @@ async def update_team(params: TeamInfoUpdateRequest, _token=Depends(JWTAuthUser(
 
     # Return the response containing the updated team data and status
     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.delete('/team/draft')
+async def delete_draft_team(team_id: str, token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+
+    data = await team.delete_draft_team(team_id, token)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/team/draft/check')
+async def check_draft_team(token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+
+    data = await team.check_draft_team(token)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.post('/team/draft/save')
+async def save_draft_team(request: TeamInfoDraftCreateRequest, token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT])), team_id: Optional[str] = None) -> dict[str, Any]:
+
+    data = await team.save_draft_team(request, token, team_id)
+
+    return {'status': 'SUCCESS', 'data': data}
 
 
 # add auth

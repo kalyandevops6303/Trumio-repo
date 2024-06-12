@@ -136,6 +136,12 @@ TEAM_DETAILS_PROJECTION_WITH_MEMBERS = {
     'user_type': 'TEAM',
     'team_type': 1,
     'club_status': 1,
+    'email': 1,
+    'creation_status': 1,
+    'university_webpage': 1,
+    'website': 1,
+    'interests': 1,
+    'linked_in': 1,
 }
 
 TEAM_FAVOURITE_FIELDS = {'_id': 1, 'name': 1, 'team_logo': 1, 'rating': 1, 'match_percentage': 1}

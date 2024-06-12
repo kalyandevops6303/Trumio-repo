@@ -28,13 +28,14 @@ class TeamInfoCreateRequest(BaseModel):
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
     availability: Optional[UsersAvailabilityUpdate]
+    creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
     _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
     _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
 
 
 class TeamInfoUpdateRequest(BaseModel):
-    id: str = Field(..., alias='_id')
+    id: Optional[str] = Field(None, alias='_id')
     name: Optional[str]
     team_logo: Optional[str]
     tagline: Optional[str]
@@ -47,6 +48,30 @@ class TeamInfoUpdateRequest(BaseModel):
     tools: Optional[list[constr(min_length=24, max_length=24)]]
     skills: Optional[list[constr(min_length=24, max_length=24)]]
     availability: Optional[UsersAvailabilityUpdate]
+    creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
+
+    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
+    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
+
+
+class TeamInfoDraftCreateRequest(BaseModel):
+    team_type: Optional[enums.TeamType] = enums.TeamType.TEAM
+    name: str
+    team_logo: str = ''
+    tagline: str
+    email: Optional[EmailStr]
+    website: Optional[str]
+    linked_in: Optional[str]
+    university_webpage: Optional[str]
+    introduction: str
+    education_institute: Optional[constr(min_length=24, max_length=24)]
+    interests: Optional[list[constr(min_length=24, max_length=24)]]
+    services: Optional[list[constr(min_length=24, max_length=24)]]
+    languages_supported: Optional[list[constr(min_length=24, max_length=24)]]
+    tools: Optional[list[constr(min_length=24, max_length=24)]]
+    skills: list[constr(min_length=24, max_length=24)] = Field(..., min_items=1, max_items=5)
+    availability: Optional[UsersAvailabilityUpdate]
+    creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
     _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
     _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
@@ -61,6 +86,7 @@ class ClubInfoUpdateDB(BaseModel):
     skills: Optional[list[str]]
     university_webpage: Optional[str]
     introduction: Optional[str]
+    creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
 
 class TeamInfoCreateDB(BaseModel):
@@ -76,6 +102,7 @@ class TeamInfoCreateDB(BaseModel):
     availability: UsersAvailabilityUpdate
     created_by: str
     rating: float = 0
+    creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
 
 class TeamInfoUpdateDB(BaseModel):
@@ -88,6 +115,7 @@ class TeamInfoUpdateDB(BaseModel):
     tools: Optional[list[constr(min_length=24, max_length=24)]] = []
     skills: Optional[list[constr(min_length=24, max_length=24)]]
     availability: Optional[UsersAvailabilityUpdate]
+    creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
 
 class ClubInfoCreateDB(BaseModel):
@@ -107,6 +135,7 @@ class ClubInfoCreateDB(BaseModel):
     rating: float = 0
     created_by: str
     club_status: enums.ClubStatus = enums.ClubStatus.IN_REVIEW
+    creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
 
 class TeamMemberInviteRequest(BaseModel):

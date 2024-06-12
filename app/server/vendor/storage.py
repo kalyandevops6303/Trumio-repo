@@ -250,16 +250,19 @@ async def generate_presigned_upload_url(file_key: str, is_private: bool = True, 
 async def verify_blob(file_key: str, allowed_content_types: list[str] = None, is_private: bool = True):
     # Determine the container name based on whether the file is private or public
     container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
-    blob_client = blob_service_client.get_blob_client(container_name, file_key)
-
-    # Get blob properties
-    properties = blob_client.get_blob_properties()
-    content_type = properties.content_settings.content_type
-    for allowed_type in allowed_content_types:
-        # Replace wildcard character with regex equivalent
-        pattern = '^' + allowed_type.replace('*', '.*') + '$'
-        if re.match(pattern, content_type):
-            return properties
+    try:
+        blob_client = blob_service_client.get_blob_client(container_name, file_key)
+        # Get blob properties
+        properties = blob_client.get_blob_properties()
+        content_type = properties.content_settings.content_type
+        for allowed_type in allowed_content_types:
+            # Replace wildcard character with regex equivalent
+            pattern = '^' + allowed_type.replace('*', '.*') + '$'
+            if re.match(pattern, content_type):
+                return properties
+    except Exception:
+        raise HTTPException(status_code=400, detail='Blob not found')
+    
     raise HTTPException(status_code=400, detail=f'Content type is not valid for file {file_key}. Allowed content types are {allowed_content_types}')
 
 
