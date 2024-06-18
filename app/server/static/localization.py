@@ -127,3 +127,4 @@ EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD = 'Account restricted due to mul
 EXCEPTION_GENERIC_ERROR = 'Something went wrong'
 EXCEPTION_INVALID_SUPPORT_REQUEST_MISSING_NAME_EXISTS = 'Request for missing name already exists and is pending for approval'
 EXCEPTION_USER_TEAM_DRAFT_DELETE_INVALID_ACCESS = 'User cannot delete draft due to lack of permissions'
+EXCEPTION_SUPPORT_REQUEST_NOT_FOUND = 'Support Request not found'

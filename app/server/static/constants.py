@@ -152,4 +152,5 @@ ISSUE_TYPE_TO_APPROVAL_CONFIG = {
     'missing_skill': ('/static/skills/create', 'SKILLS_MANAGEMENT'),
     'missing_institute': ('/static/institute/create', 'EDUCATIONAL_INSTITUTE_MANAGEMENT'),
     'missing_tool': ('/static/tool/create', 'TOOLS_MANAGEMENT'),
+    'missing_assessment': ('', 'ASSESSMENT_MANAGEMENT'),
 }
