@@ -2,7 +2,7 @@ import asyncio
 from typing import Any, Optional
 
 import app.server.database.core_data as core_service
-from app.server.models.support_request import CreatedBy, SupportRequestCreateDB, SupportRequestCreateRequest
+from app.server.models.support_request import CreatedBy, SupportRequestCreateDB, SupportRequestCreateRequest, SupportRequestResponse
 from app.server.services import approval, validations
 from app.server.static import enums
 from app.server.static.collections import Collections
@@ -139,3 +139,46 @@ async def get_issue_name_for_type(issue_type: str) -> str:
         if issue['type'] == issue_type:
             return issue['name']
     return ''
+
+
+async def get_support_requests_paginated(enitity_id: str, issue_types: list[str], page: int, page_size: int) -> list[dict[str, Any]]:
+    """
+    Gets support requests for the entitiy_id with the issue_types
+
+    Args:
+        entity_id: Id of the entity for support requests
+        issue_types: List of issue_types to get support request for
+        page: Page number of the resulting support requests result
+        page_size: Page size of the resulting support requests result
+
+    Returns:
+        list[dict[str, Any]]: List of dictionaries representing support requests
+    """
+
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'created_by.entity_id': enitity_id, 'issue_type': {'$in': issue_types}}},
+        {'$lookup': {'from': Collections.APPROVALS, 'localField': 'approval_id', 'foreignField': '_id', 'as': 'approval'}},
+        {'$unwind': {'path': '$approval', 'preserveNullAndEmptyArrays': True}},
+    ]
+
+    support_requests = await core_service.query_read(collection_name=Collections.SUPPORT_REQUESTS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
+
+    support_requests_response = [
+        SupportRequestResponse(approval_status=support_request.get('approval', {}).get('status', None), id=str(support_request['_id']), missing_name=support_request['missing_name']).dict()
+        for support_request in support_requests['data']
+    ]
+    support_requests['data'] = support_requests_response
+
+    return support_requests
+
+
+async def delete_support_request(support_request_id: str):
+    """
+    Deletes a support request for the support_request_id
+
+    Raises:
+        HTTPException: If support request is not found
+    """
+
+    await validations.check_support_request(support_request_id)
+    await core_service.delete_one(Collections.SUPPORT_REQUESTS, support_request_id)
