@@ -7,8 +7,8 @@ on:
     types: 
       - completed
 env:
-  RGNAME: azusctr-uat-rg
-  AKSNAME: azusctr-uat-aks
+  RGNAME: '${{ vars.UAT_RG }}'
+  AKSNAME: '${{ vars.UAT_AKS }}'
 
 jobs:
   user-cd-uat:
