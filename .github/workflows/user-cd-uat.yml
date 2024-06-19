@@ -1,11 +1,11 @@
 name: user-cd-uat
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: ["user-ci-uat"]
-    # branches: [uat]
-    types: 
-      - completed
+  # workflow_run:
+  #   workflows: ["user-ci-uat"]
+  #   # branches: [uat]
+  #   types: 
+  #     - completed
 env:
   RGNAME: '${{ vars.UAT_RG }}'
   AKSNAME: '${{ vars.UAT_AKS }}'
