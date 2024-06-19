@@ -49,11 +49,11 @@ RUN set -ex \
 # Copy the application code
 COPY ./app /code/app
 
+# add read, write and execute permission for /home
+RUN chmod -R 777 /home
+
 # Switch to the non-root user
 USER appuser
-
-# add read, write and execute permission to user for /home
-RUN chmod -R 777 /home
 
 # Set tini as the entry point
 ENTRYPOINT ["/usr/bin/tini", "--"]
