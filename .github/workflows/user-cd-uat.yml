@@ -1,18 +1,18 @@
 name: user-cd-uat
 on:
-  # workflow_dispatch:
-  # workflow_run:
-  #   workflows: ["user-ci-uat"]
-  #   # branches: [uat]
-  #   types: 
-  #     - completed
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["user-ci-uat"]
+    # branches: [uat]
+    types: 
+      - completed
 env:
   RGNAME: '${{ vars.UAT_RG }}'
   AKSNAME: '${{ vars.UAT_AKS }}'
-
+##Vijay
 jobs:
   user-cd-uat:
-    runs-on: [self-hosted, linux, X64, trumio-orgrunner]
+    runs-on: [self-hosted, linux, X64, trumio-dr-orgrunner]
     steps:
   
    # Checkout the branch
@@ -37,9 +37,9 @@ jobs:
     # to access ACR from runner
     - uses: Azure/k8s-create-secret@v1
       with:
-        container-registry-url: ${{ secrets.REGISTRY_URL }}
-        container-registry-username: ${{ secrets.REGISTRY_USERNAME }}
-        container-registry-password: ${{ secrets.REGISTRY_PASSWORD }}
+        container-registry-url: ${{ secrets.UAT_REGISTRY_URL }}
+        container-registry-username: ${{ secrets.UAT_REGISTRY_USERNAME }}
+        container-registry-password: ${{ secrets.UAT_REGISTRY_PASSWORD }}
         secret-name: k8s-secret
         
     ##to deploy on AKS
@@ -54,10 +54,4 @@ jobs:
     ##Docker Logout
     - name: docker logout
       run: |
-            docker logout ${{ secrets.REGISTRY_URL }}
-
-    ##Azure logout
-    - name: az logout
-      run: |
-            az logout
-      if: always()
+            docker logout ${{ secrets.UAT_REGISTRY_URL }}
