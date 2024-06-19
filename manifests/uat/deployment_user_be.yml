@@ -19,7 +19,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: user-management
-          image: tracrprodcus01.azurecr.io/user:uat_vdr1
+          image: tracrprodcus01.azurecr.io/user:uat_vdr2
           envFrom:
             - secretRef:
                 name: trumio-vault
