@@ -21,11 +21,11 @@ COPY ./requirements.txt /code/requirements.txt
 # Install requirements and remove unnecessary files
 RUN pip install --no-cache-dir -r /code/requirements.txt \
     && find /usr/local -depth \
-        \( \
-          \( -type d -a \( -name test -o -name tests \) \) \
-          -o \
-          \( -type f -a \( -name '*.pyc' -o -name '*.pyo' \) \) \
-        \) -exec rm -rf '{}' +
+    \( \
+    \( -type d -a \( -name test -o -name tests \) \) \
+    -o \
+    \( -type f -a \( -name '*.pyc' -o -name '*.pyo' \) \) \
+    \) -exec rm -rf '{}' +
 
 # Multi-stage build
 FROM python:3.10-slim
@@ -51,6 +51,9 @@ COPY ./app /code/app
 
 # Switch to the non-root user
 USER appuser
+
+# add read, write and execute permission to user for /home
+RUN chmod -R 777 /home
 
 # Set tini as the entry point
 ENTRYPOINT ["/usr/bin/tini", "--"]
