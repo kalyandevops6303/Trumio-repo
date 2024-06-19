@@ -7,8 +7,8 @@ on:
     types: 
       - completed
 env:
-  RGNAME: '${{ variables.QA_RG }}'
-  AKSNAME: '${{ variables.QA_AKS }}'
+  RGNAME: '${{ vars.QA_RG }}'
+  AKSNAME: '${{ vars.QA_AKS }}'
 
 jobs:
   user-cd-qa:
