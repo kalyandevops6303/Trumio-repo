@@ -1,18 +1,18 @@
-name: user-ci-uat
+name: user-ci-dr
 on:
   workflow_dispatch:
   push:
     # branches:
-    #   - uat
+    #   - dr
     tags:
-      - 'uat_v*'
+      - 'dr_v*'
 
 env:
   IMAGE_NAME: user
 
 jobs:
-  user-ci-uat:
-    runs-on: [self-hosted, Linux, X64, trumio-orgrunner]
+  user-ci-dr:
+    runs-on: [self-hosted, Linux, X64, trumio-dr-orgrunner]
     concurrency: release
     permissions:
       id-token: write
@@ -23,7 +23,7 @@ jobs:
     - uses: actions/checkout@v3
       with:
         fetch-depth: 0
-        ref: uat
+        ref: dr
         submodules: true
 
     - name: 'Get tag'
@@ -57,24 +57,24 @@ jobs:
     - name: 'Docker Login'
       uses: azure/docker-login@v1
       with:
-        login-server: ${{ secrets.REGISTRY_URL }}
-        username: ${{ secrets.REGISTRY_USERNAME }}
-        password: ${{ secrets.REGISTRY_PASSWORD }}
+        login-server: ${{ secrets.DR_REGISTRY_URL }}
+        username: ${{ secrets.DR_REGISTRY_USERNAME }}
+        password: ${{ secrets.DR_REGISTRY_PASSWORD }}
             
     - name: Extract metadata (tags, labels) for Docker
       id: meta
       uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
       with:
-        images: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}
+        images: ${{ secrets.DR_REGISTRY_URL }}/${{ env.IMAGE_NAME }}
 
     #build and push to ACR (method1)  for AKS runner  
     - run: |
-           docker build -f ./Dockerfile -t ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }} .
+           docker build -f ./Dockerfile -t ${{ secrets.DR_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }} .
            
     - name: Trivy Scan - Unknown, Low and Medium Severity
       uses: aquasecurity/trivy-action@0.16.1
       with:
-        image-ref: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}  
+        image-ref: ${{ secrets.DR_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}  
         exit-code: 0
         severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL 
         format: 'table'
@@ -86,7 +86,7 @@ jobs:
     # - name: Upload Trivy report
     #   uses: actions/upload-artifact@v2
     #   with:
-    #       name: trivy-admin-be-uat
+    #       name: trivy-admin-be-dr
     #       path: 'trivy-results.sarif'
 
     - name: Install Azure cli        
@@ -105,21 +105,21 @@ jobs:
     - name: Upload to blob storage
       run: |
         today=$(date +%d-%m-%Y-%H.%M)
-        az storage blob upload-batch --account-name trumiotrivysa --auth-mode login -d "uat-trivy-scan/user/trivy-$today" --source . --pattern "trivy-results.sarif"
+        az storage blob upload-batch --account-name trumiotrivysa --auth-mode login -d "dr-trivy-scan/user/trivy-$today" --source . --pattern "trivy-results.sarif"
 
     #push to ACR
     - run: |           
-           docker push ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+           docker push ${{ secrets.DR_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
 
     # to update deployment yaml file with proper tag
     - name: Update deployment yml
       uses: fjogeleit/yaml-update-action@main
       with:
-        valueFile: 'manifests/uat/deployment_user_be.yml'
+        valueFile: 'manifests/dr/deployment_user_be.yml'
         propertyPath: 'spec.template.spec.containers[0].image'
-        value: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-        branch: uat
-        targetBranch: uat
+        value: ${{ secrets.DR_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+        branch: dr
+        targetBranch: dr
 
     - run: |
-          cat manifests/uat/deployment_user_be.yml
+          cat manifests/dr/deployment_user_be.yml
