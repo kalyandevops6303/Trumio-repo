@@ -1,24 +1,24 @@
-name: user-cd-uat
+name: user-cd-dr
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["user-ci-uat"]
-    # branches: [uat]
+    workflows: ["user-ci-dr"]
+    # branches: [dr]
     types: 
       - completed
 env:
-  RGNAME: '${{ vars.UAT_RG }}'
-  AKSNAME: '${{ vars.UAT_AKS }}'
+  RGNAME: '${{ vars.dr_RG }}'
+  AKSNAME: '${{ vars.dr_AKS }}'
 
 jobs:
-  user-cd-uat:
-    runs-on: [self-hosted, linux, X64, trumio-orgrunner]
+  user-cd-dr:
+    runs-on: [self-hosted, linux, X64, trumio-dr-orgrunner]
     steps:
   
    # Checkout the branch
     - uses: actions/checkout@v2
       with:
-        ref: uat
+        ref: dr
         submodules: true
 
    # Set the target AKS cluster.
@@ -37,9 +37,9 @@ jobs:
     # to access ACR from runner
     - uses: Azure/k8s-create-secret@v1
       with:
-        container-registry-url: ${{ secrets.REGISTRY_URL }}
-        container-registry-username: ${{ secrets.REGISTRY_USERNAME }}
-        container-registry-password: ${{ secrets.REGISTRY_PASSWORD }}
+        container-registry-url: ${{ secrets.DR_REGISTRY_URL }}
+        container-registry-username: ${{ secrets.DR_REGISTRY_USERNAME }}
+        container-registry-password: ${{ secrets.DR_REGISTRY_PASSWORD }}
         secret-name: k8s-secret
         
     ##to deploy on AKS
@@ -48,10 +48,10 @@ jobs:
         action: deploy
         namespace: 'uat'
         manifests: |
-          manifests/uat/deployment_user_be.yml
-          manifests/uat/service_user_be.yml
+          manifests/dr/deployment_user_be.yml
+          manifests/dr/service_user_be.yml
 
     ##Docker Logout
     - name: docker logout
       run: |
-            docker logout ${{ secrets.REGISTRY_URL }}
+            docker logout ${{ secrets.DR_REGISTRY_URL }}
