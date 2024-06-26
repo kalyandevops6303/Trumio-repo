@@ -140,8 +140,3 @@ def shutdown_event():
 @app.get('/health-check', tags=['Health-Check'], include_in_schema=False)
 async def health_check():
     return {'message': app.title}
-
-
-#@app.get('/', tags=['Root'], include_in_schema=False)
-#async def read_root():
-#    return {'message': app.title}
