@@ -583,6 +583,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                     Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'checkpoint': enums.Checkpoint.MOBILE_VERIFICATION.value}}, session=session
                 )
                 action = 'created'
+
             # Update the passport in the database.
             else:
                 if bcrypt.checkpw(request.new_password.encode(), passport_exists['password'].encode()):
