@@ -389,6 +389,9 @@ async def send_team_notification(talent: Optional[dict[str, Any]], team: dict[st
         'sender_image': sender_image,
         'sender_type': sender_type,
     }
-
-    notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
-    notification.send_background_notifications()
+    if team['team_type'] == enums.TeamType.TEAM:
+        notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
+        notification.send_background_notifications()
+    elif team['team_type'] == enums.TeamType.CLUB:
+        notification = Notification(notification_type='CLUB_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
+        notification.send_background_notifications()
