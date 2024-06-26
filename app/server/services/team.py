@@ -390,5 +390,5 @@ async def send_team_notification(talent: Optional[dict[str, Any]], team: dict[st
         'sender_type': sender_type,
     }
 
-    notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
+    notification = Notification(notification_type=f'{team["team_type"]}_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
     notification.send_background_notifications()
