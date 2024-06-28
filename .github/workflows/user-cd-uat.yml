@@ -7,8 +7,8 @@ on:
     types: 
       - completed
 env:
-  RGNAME: azusctr-uat-rg
-  AKSNAME: azusctr-uat-aks
+  RGNAME: '${{ vars.UAT_RG }}'
+  AKSNAME: '${{ vars.UAT_AKS }}'
 
 jobs:
   user-cd-uat:
@@ -55,9 +55,3 @@ jobs:
     - name: docker logout
       run: |
             docker logout ${{ secrets.REGISTRY_URL }}
-
-    ##Azure logout
-    - name: az logout
-      run: |
-            az logout
-      if: always()

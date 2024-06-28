@@ -170,3 +170,12 @@ async def check_user_profile(user_id: str, user_type: enums.Role):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE)
         if user_payment_account['status'] != enums.PaymentProfileStatus.ACTIVE:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE)
+
+
+async def check_support_request(support_request_id: str):
+    support_request = await core_service.read_one(Collections.SUPPORT_REQUESTS, {'_id': support_request_id})
+
+    if not support_request:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SUPPORT_REQUEST_NOT_FOUND)
+
+    return support_request

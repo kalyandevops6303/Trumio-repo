@@ -37,3 +37,13 @@ class SupportRequestCreateDB(BaseModel):
     metadata: Optional[dict[str, Any]] = None
     approval_id: str = ''
     missing_name: str = ''
+
+
+class SupportRequestResponse(BaseModel):
+    id: str
+    missing_name: str
+    approval_status: Optional[str]
+
+
+class SupportIssueTypes(BaseModel):
+    issue_types: list[str]

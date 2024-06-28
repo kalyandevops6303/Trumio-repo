@@ -216,6 +216,11 @@ class TeamMemberType(str, Enum):
     ADMIN = 'ADMIN'
 
 
+class TeamCreationStatus(str, Enum):
+    DRAFT = 'DRAFT'
+    SAVED = 'SAVED'
+
+
 class ClubStatus(str, Enum):
     IN_REVIEW = 'IN_REVIEW'
     ACCEPTED = 'ACCEPTED'

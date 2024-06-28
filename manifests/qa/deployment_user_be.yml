@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-management
+  namespace: qa
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-management
+      type: backend
+  template:
+    metadata:
+      labels:
+        app: user-management
+        type: backend
+    spec:
+      serviceAccountName: default
+      automountServiceAccountToken: false
+      containers:
+        - name: user-management
+          image: azusctracr.azurecr.io/user:qa_v0.0.36
+          envFrom:
+            - secretRef:
+                name: trumio-vault
+          ports:
+            - containerPort: 4000
+          imagePullPolicy: Always
+          resources:
+            requests:
+              memory: 250Mi
+              cpu: 200m
+            limits:
+              memory: 350Mi
+              cpu: 300m
+      nodeSelector:
+        workload: qa
