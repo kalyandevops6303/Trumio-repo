@@ -97,7 +97,7 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             user_created = await create_user(existing_otp['email'], request.user_type, True, session=session)
-            token_data_response = await create_tokens(user_created['_id'], request.user_type, user_agent, session=session)
+            token_data_response = await create_reset_password_token(user_created['_id'], request.user_type, user_agent, session=session)
 
             # This will update all the invitations sent to the user in the database from email to user_id.
             await core_service.update_many(
