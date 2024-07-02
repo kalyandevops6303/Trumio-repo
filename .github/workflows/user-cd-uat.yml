@@ -12,7 +12,7 @@ env:
 
 jobs:
   user-cd-uat:
-    runs-on: [self-hosted, linux, X64, trumio-orgrunner]
+    runs-on: [self-hosted, linux, X64, trumio-uat-orgrunner]
     steps:
   
    # Checkout the branch
