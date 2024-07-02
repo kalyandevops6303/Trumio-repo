@@ -12,7 +12,7 @@ env:
 
 jobs:
   user-ci-uat:
-    runs-on: [self-hosted, Linux, X64, trumio-orgrunner]
+    runs-on: [self-hosted, Linux, X64, trumio-uat-orgrunner]
     concurrency: release
     permissions:
       id-token: write
