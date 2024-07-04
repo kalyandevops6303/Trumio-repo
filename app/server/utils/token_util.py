@@ -42,7 +42,6 @@ def create_jwt_token(payload: dict[str, Any], expires_delta: timedelta = timedel
     expire = now + expires_delta
     exp_timestamp = int(expire.timestamp() * 1000)
     to_encode |= {'token_type': token_type, 'iat': now, 'exp': expire}
-    print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>",to_encode)
     return jwt.encode(to_encode, config.JWT_SECRET, algorithm='HS256'), exp_timestamp
 
 
