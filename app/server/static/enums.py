@@ -9,7 +9,7 @@ class TokenType(str, Enum):
     BEARER = 'bearer'
     RESET_PASSWORD = 'reset_password'
     REFRESH = 'refresh'
-
+    SIGN_UP='sign_up'
 
 class Role(str, Enum):
     SUPER_ADMIN = 'SUPER_ADMIN'
@@ -22,6 +22,7 @@ class AccountStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     INACTIVE = 'INACTIVE'
     RESTRICTED = 'RESTRICTED'
+    SIGN_UP='SIGN_UP'
 
 
 class Gender(str, Enum):
