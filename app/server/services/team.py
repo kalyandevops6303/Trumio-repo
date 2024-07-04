@@ -54,6 +54,7 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
 
     # Validate model metadata and get talent information
     await validators_helper.validate_model_metadata(params_dict)
+    await validators_helper.check_team_name(params.team_type.value, params.name, params.education_institute)
     existing_talent = await talent_onboarding.get_talent(_token['user_id'], validate_only=False)
 
     # Set the created_by field to the user ID
@@ -122,6 +123,12 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
 
     await validators_helper.validate_model_metadata(params_dict)
     team_details = await get_team(team_id)
+
+    # validate team/club name
+    if params.name:
+        education_institute = team_details.get('education_institute') if team_details['team_type'] == enums.TeamType.CLUB else None
+        await validators_helper.check_team_name(team_details['team_type'], params.name, education_institute)
+
     if team_details['team_type'] == enums.TeamType.CLUB:
         if team_details['club_status'] != enums.ClubStatus.ACCEPTED:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_CLUB_NOT_APPROVED)
@@ -198,6 +205,8 @@ async def save_draft_team(request: team_models.TeamInfoCreateRequest, _token: di
 
     # Validate model metadata
     await validators_helper.validate_model_metadata(params_dict)
+
+    await validators_helper.check_team_name(request.team_type.value, request.name, request.education_institute)
 
     # Set the created_by field to the user ID
     params_dict['created_by'] = _token['user_id']
@@ -390,5 +399,5 @@ async def send_team_notification(talent: Optional[dict[str, Any]], team: dict[st
         'sender_type': sender_type,
     }
 
-    notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
+    notification = Notification(notification_type=f'{team["team_type"]}_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
     notification.send_background_notifications()
