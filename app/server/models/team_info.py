@@ -8,6 +8,7 @@ from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdate
 from app.server.static import enums, localization
+from app.server.utils.schema_util import optional
 
 
 class TeamInfoCreateRequest(BaseModel):
@@ -32,6 +33,27 @@ class TeamInfoCreateRequest(BaseModel):
 
     _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
     _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
+
+
+class TeamInfoDraftCreateRequest(BaseModel):
+    team_type: Optional[enums.TeamType] = enums.TeamType.TEAM
+    name: str
+    team_logo: Optional[str] = None
+    tagline: Optional[str] = None
+    email: Optional[EmailStr] = None
+    email_code: Optional[str] = None
+    website: Optional[str] = None
+    linked_in: Optional[str] = None
+    university_webpage: Optional[str] = None
+    introduction: Optional[str] = None
+    education_institute: Optional[str] = None
+    interests: Optional[list[constr(min_length=24, max_length=24)]] = None
+    services: Optional[list[constr(min_length=24, max_length=24)]] = None
+    languages_supported: Optional[list[constr(min_length=24, max_length=24)]] = None
+    tools: Optional[list[constr(min_length=24, max_length=24)]] = None
+    skills: Optional[list[constr(min_length=24, max_length=24)]] = None
+    availability: Optional[UsersAvailabilityUpdate] = None
+    creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
 
 class TeamInfoUpdateRequest(BaseModel):
@@ -82,6 +104,11 @@ class TeamInfoCreateDB(BaseModel):
     creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
 
+@optional
+class TeamInfoCreateDraftDB(TeamInfoCreateDB):
+    pass
+
+
 class TeamInfoUpdateDB(BaseModel):
     name: Optional[str]
     team_logo: Optional[str]
@@ -113,6 +140,11 @@ class ClubInfoCreateDB(BaseModel):
     created_by: str
     club_status: enums.ClubStatus = enums.ClubStatus.IN_REVIEW
     creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
+
+
+@optional
+class ClubInfoCreateDraftDB(ClubInfoCreateDB):
+    pass
 
 
 class TeamMemberInviteRequest(BaseModel):
