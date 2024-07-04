@@ -17,6 +17,7 @@ class UserTokensCreateDB(BaseModel):
     refresh_token: str = ''
     access_token_expires: int = ''
     refresh_token_expires: int = ''
+    token_type: Optional[str]
 
 
 # For creating a new token instance in REQUEST_TOKENS collections

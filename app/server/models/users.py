@@ -65,6 +65,7 @@ class UserCreateDB(BaseModel):
     retry_count: int = 0
 
 
+
 class UserUpdateDB(BaseModel):
     country_code: Optional[str]
     phone: Optional[str]
@@ -78,6 +79,7 @@ class UserUpdateDB(BaseModel):
     phone_verified: Optional[bool]
     checkpoint: Optional[Checkpoint]
     is_deleted: Optional[bool]
+    account_status:Optional[AccountStatus]
 
 
 class ResetPasswordRequest(BaseModel):
