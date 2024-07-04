@@ -17,7 +17,7 @@ from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreate
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserUpdateDB
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
-from app.server.static.enums import TokenType
+from app.server.static.enums import TokenType, AccountStatus
 from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
 from app.server.vendor import servicebus
 from app.server.vendor.notification.master import Notification
@@ -97,7 +97,7 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             user_created = await create_user(existing_otp['email'], request.user_type, True, session=session)
-            token_data_response = await create_tokens(user_created['_id'], request.user_type, user_agent, session=session)
+            token_data_response = await create_tokens(user_created['_id'], request.user_type,enums.TokenType.SIGN_UP ,user_agent, session=session)
 
             # This will update all the invitations sent to the user in the database from email to user_id.
             await core_service.update_many(
@@ -109,7 +109,7 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
 
     # Masking additional data.
     # token_data_response = await core_service.read_one(Collections.ACCESS_TOKENS, {'user_id': user_created['_id']})
-    keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
+    keys_required = ['user_id', 'user_type','token_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
     token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
 
     token_data_response['checkpoint'] = user_created['checkpoint']
@@ -267,7 +267,8 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
 
     # Update the user data with the new checkpoint i.e ACCOUNT_DETAILS.
     user_data_updated = UserUpdateDB(
-        country_code=request.country_code, country_id=request.country_id, phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value
+        country_code=request.country_code, country_id=request.country_id, 
+        phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value,account_status=AccountStatus.ACTIVE
     ).dict(exclude_none=True)
     user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'], update={'$set': user_data_updated})
     # SIGN UP Event published to Event Bus
@@ -294,14 +295,14 @@ async def create_user(email: str, user_type: enums.Role, email_verified: bool = 
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': email})
     if user_exists:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_EMAIL_IN_USE)
-    user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified}
+    user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified,'account_status':enums.AccountStatus.SIGN_UP}
     user_data = UserCreateDB(**user_data)
     return_data = await core_service.create_one(Collections.USERS, user_data, session=session)
     return_data['checkpoint'] = user_data.checkpoint
     return return_data
 
 
-async def create_tokens(user_id: str, user_type: enums.Role, user_agent: dict[str, Any], session: Any = None):
+async def create_tokens(user_id: str, user_type: enums.Role,token_type:enums.TokenType, user_agent: dict[str, Any], session: Any = None):
     """
     Create tokens for a given user ID and user type.
 
@@ -312,14 +313,21 @@ async def create_tokens(user_id: str, user_type: enums.Role, user_agent: dict[st
     Returns:
         coroutine: A coroutine that creates and saves the tokens to the database.
     """
-    token_payload = {'user_id': user_id, 'user_type': user_type}
+    token_payload = {'user_id': user_id, 'user_type': user_type,'token_type':token_type.value}
+    if token_type == enums.TokenType.SIGN_UP:
+        access_time_validity=config.RESET_PASSWORD_TOKEN_VALIDITY
+        refresh_access_token_validity=-1000
 
-    (access_token, access_token_expires) = token_util.create_jwt_token(token_payload)
-    (refresh_token, refresh_token_expires) = token_util.create_jwt_token(token_payload, timedelta(minutes=config.REFRESH_TOKEN_VALIDITY), token_type=enums.TokenType.REFRESH)
+    else:
+        access_time_validity=config.ACCESS_TOKEN_VALIDITY
+        refresh_access_token_validity=config.REFRESH_TOKEN_VALIDITY
+    (access_token, access_token_expires) = token_util.create_jwt_token(token_payload,timedelta(minutes=access_time_validity),token_type=token_type)
+    (refresh_token, refresh_token_expires) = token_util.create_jwt_token(token_payload, timedelta(minutes=refresh_access_token_validity), token_type=token_type)
     token_data = {
         'user_id': user_id,
         'user_type': user_type,
         'access_token': access_token,
+        'token_type': token_type,
         'refresh_token': refresh_token,
         'access_token_expires': access_token_expires,
         'refresh_token_expires': refresh_token_expires,
@@ -406,7 +414,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
             await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
 
-    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
+    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'],token_type=enums.TokenType.BEARER, user_agent=user_agent)
     # Attaching the checkpoint of the user.
     token_data_response['checkpoint'] = existing_user['checkpoint']
 

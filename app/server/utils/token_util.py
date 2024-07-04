@@ -42,6 +42,7 @@ def create_jwt_token(payload: dict[str, Any], expires_delta: timedelta = timedel
     expire = now + expires_delta
     exp_timestamp = int(expire.timestamp() * 1000)
     to_encode |= {'token_type': token_type, 'iat': now, 'exp': expire}
+    print(">>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>",to_encode)
     return jwt.encode(to_encode, config.JWT_SECRET, algorithm='HS256'), exp_timestamp
 
 
@@ -147,16 +148,20 @@ class JWTAuthUser:
         # Check if the user exists
         if not existing_user:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
+        if token_data['token_type'] == TokenType.SIGN_UP :
+            if existing_user['account_status'] != AccountStatus.SIGN_UP:
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                                    detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
+        else:
+            if existing_user['account_status'] == AccountStatus.INACTIVE:
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
 
-        if existing_user['account_status'] == AccountStatus.INACTIVE:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
+            if existing_user['account_status'] == AccountStatus.RESTRICTED:
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_RESTRICTED)
 
-        if existing_user['account_status'] == AccountStatus.RESTRICTED:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_RESTRICTED)
-
-        # Check if the user's account is active
-        if existing_user['account_status'] != AccountStatus.ACTIVE:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
+            # Check if the user's account is active
+            if existing_user['account_status'] != AccountStatus.ACTIVE:
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
 
         # Check if the user has the required access level
         if token_data['user_type'] not in self.access_levels:
