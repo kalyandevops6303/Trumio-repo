@@ -31,7 +31,7 @@ pipeline {
                 branch 'origin/jenkins_multi_env' // Example: Deploy only on the qa branch
             }
             steps {
-		echo  ${env.BRANCH_NAME}
+		echo  "${env.BRANCH_NAME}"
                 script {
                     deployToEnvironment(QA_SERVICE_NAME, QA_SERVICE_PORT)
                 }
