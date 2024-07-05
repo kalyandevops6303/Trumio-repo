@@ -10,12 +10,12 @@ pipeline {
         QA_SERVICE_NAME = 'user_management_qa'
         QA_SERVICE_PORT = '14000'
     }
-    steps{
+    
     stages {
            
 	    
 	   stage('Deploy to Dev') {
-	    echo  ${env.BRANCH_NAME}
+	    
             when {
                 branch 'dev-test' // Example: Deploy only on the develop branch
             }
@@ -31,6 +31,7 @@ pipeline {
                 branch 'origin/jenkins_multi_env' // Example: Deploy only on the qa branch
             }
             steps {
+		echo  ${env.BRANCH_NAME}
                 script {
                     deployToEnvironment(QA_SERVICE_NAME, QA_SERVICE_PORT)
                 }
@@ -55,5 +56,5 @@ pipeline {
             }
         }
     }
-    }
+    
 }
