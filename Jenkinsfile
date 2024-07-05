@@ -1,50 +1,39 @@
 pipeline {
     agent any
-    
 
     parameters {
         choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'prod'], description: 'Select deployment environment')
     }
 
-               stages {
+    stages {
         stage('Deploy with Docker Compose') {
             steps {
                 script {
                     def composeFile
-                    
+
                     // Determine which Docker Compose file to use based on selected environment
                     switch (params.ENVIRONMENT) {
                         case 'dev':
-          		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
-				sh '''
-    					chmod +w $myenvfile
-					cp $myenvfile .env							
-					docker-compose -f docker-compose.dev.yml build
-					docker-compose -f docker-compose.dev.yml up -d
-				'''
-				cleanWs()
-                		}
+                            composeFile = 'docker-compose.dev.yml'
                             break
                         case 'qa':
-			    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
-				sh '''
-    					chmod +w $myenvfile
-					cp $myenvfile .env							
-					docker-compose -f docker_compose_qa.yml build
-					docker-compose -f docker_compose_qa.yml up -d
-				'''
-				cleanWs()
-                		}
+                            composeFile = 'docker_compose.qa.yml'
                             break
                         default:
-                            env.composeFile = 'docker-compose.yml'
+                            composeFile = 'docker-compose.yml'
                     }
-		    echo "docker-compose -f ${env.composeFile} build"
-
+                    echo "docker-compose -f ${composeFile} build"
+                    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
+                        sh """
+                            chmod +w \$myenvfile
+                            cp \$myenvfile .env
+                            docker compose -f ${composeFile} build
+                            docker compose -f ${composeFile} up -d
+                        """
+                        cleanWs()
+                    }
+                }
             }
         }
     }
-
-    }
 }
-
