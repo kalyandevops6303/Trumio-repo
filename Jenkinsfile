@@ -7,16 +7,13 @@ pipeline {
         DEV_SERVICE_PORT = '4000'
 
         // Environment variables for qa
-        QA_SERVICE_NAME = 'my-service-qa'
+        QA_SERVICE_NAME = 'user_management_qa'
         QA_SERVICE_PORT = '14000'
     }
     stages {
-        // stage('checkout'){
-        //     steps{
-        //         checkout scm
-        //     }
-        // }
-		stage('Deploy to Dev') {
+           echo  ${env.BRANCH_NAME}
+	    
+	   stage('Deploy to Dev') {
             when {
                 branch 'dev-test' // Example: Deploy only on the develop branch
             }
