@@ -29,7 +29,7 @@ pipeline {
 
         stage('Deploy to QA') {
             when {
-                branch 'jenkins_multi_env' // Example: Deploy only on the qa branch
+                branch 'origin/jenkins_multi_env' // Example: Deploy only on the qa branch
             }
             steps {
                 script {
