@@ -28,8 +28,8 @@ pipeline {
 				sh '''
     					chmod +w $myenvfile
 					cp $myenvfile .env							
-					docker-compose -f docker_compose_qa.yml build
-					docker-compose -f docker_compose_qa.yml up -d
+					docker-compose -f ${composeFile} build
+					docker-compose -f ${composeFile} up -d
 				'''
 				cleanWs()
                 }
