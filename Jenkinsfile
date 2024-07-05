@@ -23,7 +23,7 @@ pipeline {
                         default:
                             composeFile = 'docker-compose.yml'
                     }
-			echo "${composeFile}"
+		    echo "docker-compose -f ${composeFile} build"
 		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
 				sh '''
     					chmod +w $myenvfile
