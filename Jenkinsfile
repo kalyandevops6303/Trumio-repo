@@ -26,7 +26,7 @@ pipeline {
                             composeFile = 'docker-compose.dev.yml'
                             break
                         case 'staging':
-                            composeFile = 'docker-compose.qa.yml'
+                            composeFile = 'docker_compose_qa.yml'
                             break
                         default:
                             composeFile = 'docker-compose.qa.yml'
