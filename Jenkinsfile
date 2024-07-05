@@ -10,6 +10,7 @@ pipeline {
         QA_SERVICE_NAME = 'user_management_qa'
         QA_SERVICE_PORT = '14000'
     }
+    steps{
     stages {
            
 	    
@@ -53,5 +54,6 @@ pipeline {
                 }
             }
         }
+    }
     }
 }
