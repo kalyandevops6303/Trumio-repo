@@ -1,16 +1,8 @@
 pipeline {
     agent any
     
-	environment {
-        // Environment variables for dev
-        DEV_SERVICE_NAME = 'user_management_dev'
-        DEV_SERVICE_PORT = '4000'
 
-        // Environment variables for qa
-        QA_SERVICE_NAME = 'user_management_qa'
-        QA_SERVICE_PORT = '14000'
-    }
-   parameters {
+    parameters {
         choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'prod'], description: 'Select deployment environment')
     }
 
@@ -31,6 +23,7 @@ pipeline {
                         default:
                             composeFile = 'docker-compose.qa.yml'
                     }
+			echo "${composeFile}
 		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
 				sh '''
     					chmod +w $myenvfile
