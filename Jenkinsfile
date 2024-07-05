@@ -19,7 +19,7 @@ pipeline {
                             credentialId = 'user_service_env'
                             break
                         case 'qa':
-                            composeFile = 'docker_compose.qa.yml'
+                            composeFile = 'docker-compose.qa.yml'
                             credentialId = 'qa_env'
                             break
                         default:
