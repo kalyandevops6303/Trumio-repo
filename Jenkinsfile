@@ -15,24 +15,32 @@ pipeline {
                     // Determine which Docker Compose file to use based on selected environment
                     switch (params.ENVIRONMENT) {
                         case 'dev':
-                            env.composeFile = 'docker-compose.dev.yml'
+          		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
+				sh '''
+    					chmod +w $myenvfile
+					cp $myenvfile .env							
+					docker-compose -f docker-compose.dev.yml build
+					docker-compose -f docker-compose.dev.yml up -d
+				'''
+				cleanWs()
+                		}
                             break
                         case 'qa':
-                            env.composeFile = 'docker_compose.qa.yml'
+			    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
+				sh '''
+    					chmod +w $myenvfile
+					cp $myenvfile .env							
+					docker-compose -f docker_compose.qa.yml build
+					docker-compose -f docker_compose.qa.yml up -d
+				'''
+				cleanWs()
+                		}
                             break
                         default:
                             env.composeFile = 'docker-compose.yml'
                     }
 		    echo "docker-compose -f ${env.composeFile} build"
-		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
-				sh '''
-    					chmod +w $myenvfile
-					cp $myenvfile .env							
-					docker-compose -f ${env.composeFile} build
-					docker-compose -f ${env.composeFile} up -d
-				'''
-				cleanWs()
-                }
+
             }
         }
     }
