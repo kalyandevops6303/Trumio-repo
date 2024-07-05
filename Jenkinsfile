@@ -24,7 +24,7 @@ pipeline {
                             composeFile = 'docker-compose.yml'
                     }
 		    echo "docker-compose -f ${composeFile} build"
-		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
+		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile',variable composeFile)]) {
 				sh '''
     					chmod +w $myenvfile
 					cp $myenvfile .env							
