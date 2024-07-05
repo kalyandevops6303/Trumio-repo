@@ -17,11 +17,11 @@ pipeline {
                         case 'dev':
                             composeFile = 'docker-compose.dev.yml'
                             break
-                        case 'staging':
+                        case 'qa':
                             composeFile = 'docker_compose_qa.yml'
                             break
                         default:
-                            composeFile = 'docker-compose.qa.yml'
+                            composeFile = 'docker-compose.yml'
                     }
 			echo "${composeFile}"
 		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
