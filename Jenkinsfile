@@ -27,10 +27,10 @@ pipeline {
                             credentialId = 'credential_id'
                     }
                     echo "docker-compose -f ${composeFile} build"
-                    withCredentials([file(credentialsId: credentialId, variable: 'myenvfile')]) {
+                    withCredentials([file(credentialsId: credentialId, variable: 'envFile')]) {
                         sh """
-                            chmod +w \$myenvfile
-                            cp \$myenvfile .env
+                            chmod +w \$envFile
+                            cp \$envFile .env
                             docker compose -f ${composeFile} build
                             docker compose -f ${composeFile} up -d
                         """
