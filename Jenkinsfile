@@ -10,50 +10,39 @@ pipeline {
         QA_SERVICE_NAME = 'user_management_qa'
         QA_SERVICE_PORT = '14000'
     }
-    
-    stages {
-           
-	    
-	   stage('Deploy to Dev') {
-	    
-            when {
-                branch 'dev-test' // Example: Deploy only on the develop branch
-            }
+   parameters {
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'prod'], description: 'Select deployment environment')
+    }
+
+               stages {
+        stage('Deploy with Docker Compose') {
             steps {
                 script {
-                    deployToEnvironment(DEV_SERVICE_NAME, DEV_SERVICE_PORT)
-                }
-            }
-        }
-
-        stage('Deploy to QA') {
-            when {
-                branch 'origin/jenkins_multi_env' // Example: Deploy only on the qa branch
-            }
-            steps {
-		
-                script {
-                    deployToEnvironment(QA_SERVICE_NAME, QA_SERVICE_PORT)
-                }
-            }
-        }
-        stage('Build') {
-            steps {
-                echo  "${env.BRANCH_NAME}"                
-                withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
-						sh '''
-							cp $myenvfile .env							
-							sed -i "s/\${SERVICE_NAME}/${serviceName}/g" docker-compose.yml
-							sed -i "s/\${SERVICE_PORT}/${servicePort}/g" docker-compose.yml
-							docker compose build
-							docker-compose up -d
-						'''
-                        cleanWs()
-
-
+                    def composeFile
+                    
+                    // Determine which Docker Compose file to use based on selected environment
+                    switch (params.ENVIRONMENT) {
+                        case 'dev':
+                            composeFile = 'docker-compose.dev.yml'
+                            break
+                        case 'staging':
+                            composeFile = 'docker-compose.qa.yml'
+                            break
+                        default:
+                            composeFile = 'docker-compose.qa.yml'
+                    }
+		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
+				sh '''
+					cp $myenvfile .env							
+					docker compose -f ${composeFile} build
+					docker-compose -f ${composeFile} up -d
+				'''
+				cleanWs()
                 }
             }
         }
     }
-    
+
+    }
 }
+
