@@ -23,7 +23,7 @@ pipeline {
                         default:
                             composeFile = 'docker-compose.qa.yml'
                     }
-			echo "${composeFile}
+			echo "${composeFile}"
 		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
 				sh '''
     					chmod +w $myenvfile
