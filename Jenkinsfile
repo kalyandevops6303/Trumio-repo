@@ -11,9 +11,10 @@ pipeline {
         QA_SERVICE_PORT = '14000'
     }
     stages {
-           echo  ${env.BRANCH_NAME}
+           
 	    
 	   stage('Deploy to Dev') {
+	    echo  ${env.BRANCH_NAME}
             when {
                 branch 'dev-test' // Example: Deploy only on the develop branch
             }
