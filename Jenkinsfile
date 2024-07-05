@@ -33,6 +33,7 @@ pipeline {
                     }
 		    withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
 				sh '''
+    					chmod +w $myenvfile
 					cp $myenvfile .env							
 					docker compose -f ${composeFile} build
 					docker-compose -f ${composeFile} up -d
