@@ -28,7 +28,7 @@ pipeline {
 				sh '''
     					chmod +w $myenvfile
 					cp $myenvfile .env							
-					docker compose -f ${composeFile} build
+					docker-compose -f ${composeFile} build
 					docker-compose -f ${composeFile} up -d
 				'''
 				cleanWs()
