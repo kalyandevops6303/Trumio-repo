@@ -18,7 +18,7 @@ pipeline {
                             composeFile = 'docker-compose.dev.yml'
                             break
                         case 'qa':
-                            composeFile = 'docker_compose_qa.yml'
+                            composeFile = 'docker_compose.qa.yml'
                             break
                         default:
                             composeFile = 'docker-compose.yml'
