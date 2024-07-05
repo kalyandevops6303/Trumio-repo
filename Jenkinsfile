@@ -26,7 +26,8 @@ pipeline {
                             composeFile = 'docker-compose.yml'
                             credentialId = 'credential_id'
                     }
-                    echo "docker-compose -f ${composeFile} build"
+                    echo "${composeFile}"
+                    echo "${credentialId}"
                     withCredentials([file(credentialsId: credentialId, variable: 'envFile')]) {
                         sh """
                             chmod +w \$envFile
