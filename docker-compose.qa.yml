@@ -9,7 +9,7 @@ services:
     volumes:
       - ../docker_container_logs:/code/logs
     ports:
-      - 14000:14000
+      - 3001:3001
 
     env_file: .env
     logging:
