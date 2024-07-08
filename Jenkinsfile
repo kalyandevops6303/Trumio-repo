@@ -11,16 +11,22 @@ pipeline {
                 script {
                     def composeFile
                     def credentialId
+		    def serviceName
+		    def servicePort
 
                     // Docker Compose file & Credential ID based on selected environment
                     switch (params.ENVIRONMENT) {
                         case 'dev':
                             composeFile = 'docker-compose.dev.yml'
                             credentialId = 'user_service_env'
+			    serviceName = 'dev'
+			    servicePort = '4000'
                             break
                         case 'qa':
                             composeFile = 'docker-compose.qa.yml'
                             credentialId = 'qa_env'
+			    serviceName = 'qa'
+			    servicePort = '3001'
                             break
                         default:
                             composeFile = 'docker-compose.yml'
@@ -28,14 +34,17 @@ pipeline {
                     }
                     echo "${composeFile}"
                     echo "${credentialId}"
+	            echo "${serviceName}"
+                    echo "${servicePort}"		
                     withCredentials([file(credentialsId: credentialId, variable: 'envFile')]) {
                         sh """
+			    echo ${servicePort}
                             chmod +w \$envFile
                             cp \$envFile .env                         
 			    sed -i "s/\${SERVICE_NAME}/${serviceName}/g" docker-compose.yml
 			    sed -i "s/\${SERVICE_PORT}/${servicePort}/g" docker-compose.yml
-                            docker compose -f ${composeFile} build
-                            docker compose -f ${composeFile} up -d
+                            docker compose build
+                            docker compose up -d
                         """
                         cleanWs()
                     }
