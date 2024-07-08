@@ -9,7 +9,7 @@ services:
     volumes:
       - ../docker_container_logs:/code/logs
     ports:
-      - {SERVICE_PORT}:{SERVICE_PORT}
+      - {SERVICE_PORT}:{TARGET_PORT}
 
     env_file: .env
     logging:
