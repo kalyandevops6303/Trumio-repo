@@ -32,8 +32,8 @@ pipeline {
                         sh """
                             chmod +w \$envFile
                             cp \$envFile .env                         
-							sed -i "s/\${SERVICE_NAME}/${serviceName}/g" docker-compose.yml
-							sed -i "s/\${SERVICE_PORT}/${servicePort}/g" docker-compose.yml
+			    sed -i "s/\${SERVICE_NAME}/${serviceName}/g" docker-compose.yml
+			    sed -i "s/\${SERVICE_PORT}/${servicePort}/g" docker-compose.yml
                             docker compose -f ${composeFile} build
                             docker compose -f ${composeFile} up -d
                         """
