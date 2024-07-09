@@ -47,6 +47,7 @@ pipeline {
 			    sed -i "s/{SERVICE_NAME}/${serviceName}/g" docker-compose.yml
 			    sed -i "s/{SERVICE_PORT}/${servicePort}/g" docker-compose.yml
        			    sed -i "s/{TARGET_PORT}/${targetPort}/g" docker-compose.yml
+	             	    sed -i "s/4000/${targetPort}/g" Dockerfile
                             docker compose build
                             docker compose up -d
                         """
