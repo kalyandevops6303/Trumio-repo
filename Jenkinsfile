@@ -28,7 +28,7 @@ pipeline {
                             composeFile = 'docker-compose.qa.yml'
                             credentialId = 'qa_env'
 			    serviceName = 'qa'
-			    servicePort = '3001'
+			    servicePort = '9001'
 			    targetPort  = '9001'
                             break
                         default:
