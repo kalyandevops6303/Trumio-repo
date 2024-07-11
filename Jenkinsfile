@@ -42,6 +42,7 @@ pipeline {
                     withCredentials([file(credentialsId: credentialId, variable: 'envFile')]) {
                         sh """
 			    echo ${servicePort}
+            		    sudo chmod -R ugo+w /var/lib/jenkins/workspace
                             chmod +w \$envFile
                             cp \$envFile .env                         
 			    sed -i "s/{SERVICE_NAME}/${serviceName}/g" docker-compose.yml
