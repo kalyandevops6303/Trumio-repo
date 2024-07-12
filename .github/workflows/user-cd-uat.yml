@@ -37,9 +37,9 @@ jobs:
     # to access ACR from runner
     - uses: Azure/k8s-create-secret@v1
       with:
-        container-registry-url: ${{ secrets.REGISTRY_URL }}
-        container-registry-username: ${{ secrets.REGISTRY_USERNAME }}
-        container-registry-password: ${{ secrets.REGISTRY_PASSWORD }}
+        container-registry-url: ${{ secrets.UAT_REGISTRY_URL }}
+        container-registry-username: ${{ secrets.UAT_REGISTRY_USERNAME }}
+        container-registry-password: ${{ secrets.UAT_REGISTRY_PASSWORD }}
         secret-name: k8s-secret
         
     ##to deploy on AKS
@@ -54,4 +54,4 @@ jobs:
     ##Docker Logout
     - name: docker logout
       run: |
-            docker logout ${{ secrets.REGISTRY_URL }}
+            docker logout ${{ secrets.UAT_REGISTRY_URL }}
