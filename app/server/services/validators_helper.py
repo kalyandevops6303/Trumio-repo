@@ -98,7 +98,7 @@ async def check_team_name(team_type: str, name: str, education_institute: Option
         None
     """
 
-    filters = {'name': name, 'team_type': team_type}
+    filters = {'name': name, 'team_type': team_type, 'creation_status': {'$ne': enums.TeamCreationStatus.DRAFT.value}}
     if team_type == enums.TeamType.CLUB.value and education_institute:
         filters.update({'education_institute': education_institute})
 

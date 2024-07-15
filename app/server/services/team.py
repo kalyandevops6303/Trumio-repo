@@ -178,7 +178,7 @@ async def check_draft_team(token: dict[str, Any]):
     return {'has_draft_team': False, 'data': None}
 
 
-async def save_draft_team(request: team_models.TeamInfoCreateRequest, _token: dict[str, Any], team_id: Optional[str] = None):
+async def save_draft_team(request: team_models.TeamInfoDraftCreateRequest, _token: dict[str, Any], team_id: Optional[str] = None):
     """
     Save draft team.
     """
@@ -213,9 +213,9 @@ async def save_draft_team(request: team_models.TeamInfoCreateRequest, _token: di
 
     # Create the team in the database based on the team type
     if request.team_type == enums.TeamType.TEAM:
-        team_data = team_models.TeamInfoCreateDB(**params_dict).dict(exclude_none=True)
+        team_data = team_models.TeamInfoCreateDraftDB(**params_dict).dict()
     else:
-        team_data = team_models.ClubInfoCreateDB(**params_dict).dict(exclude_none=True)
+        team_data = team_models.ClubInfoCreateDraftDB(**params_dict).dict()
 
     if team_id:
         team = await core_service.update_one(collection_name=Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': team_data})
