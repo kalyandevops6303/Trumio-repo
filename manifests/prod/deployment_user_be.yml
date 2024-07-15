@@ -59,7 +59,7 @@ spec:
         args: ["cp -r /opt/site24x7/. /home/apm"]
         
        
-        image: docker.io/site24x7/apminsight-pythonagent:v1.0
+        image: docker.io/site24x7/apminsight-pythonagent:latest
                
         imagePullPolicy: Always
         name: agent-copy-init

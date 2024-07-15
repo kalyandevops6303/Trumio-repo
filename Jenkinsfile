@@ -1,31 +1,58 @@
 pipeline {
     agent any
-    
+
+    parameters {
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'prod'], description: 'Select deployment environment')
+    }
+
     stages {
-        // stage('checkout'){
-        //     steps{
-        //         checkout scm
-        //     }
-        // }
-        stage('Build') {
+        stage('Deploy with Docker Compose') {
             steps {
-                
-                
-                withCredentials([file(credentialsId: 'user_service_env', variable: 'myenvfile')]) {
-                    
-                        sh "pwd"
-                        sh "ls -la"
-                    
-                        sh "cp $myenvfile .env"
+                script {
+                    def composeFile
+                    def credentialId
+		    def serviceName
+		    def servicePort
+		    def targetPort
 
-                        sh "docker compose build"
-
-                        sh 'docker compose up -d'
-
-
+                    // Docker Compose file & Credential ID based on selected environment
+                    switch (params.ENVIRONMENT) {
+                        case 'dev':
+                            composeFile = 'docker-compose.dev.yml'
+                            credentialId = 'user_service_env'
+			    serviceName = 'dev'
+			    servicePort = '4000'
+			    targetPort = '4000'
+                            break
+                        case 'qa':
+                            composeFile = 'docker-compose.qa.yml'
+                            credentialId = 'qa_env'
+			    serviceName = 'qa'
+			    servicePort = '9001'
+			    targetPort  = '9001'
+                            break
+                        default:
+                            composeFile = 'docker-compose.yml'
+                            credentialId = 'credential_id'
+                    }
+                    echo "${composeFile}"
+                    echo "${credentialId}"
+	            echo "${serviceName}"
+                    echo "${servicePort}"		
+                    withCredentials([file(credentialsId: credentialId, variable: 'envFile')]) {
+                        sh """
+			    echo ${servicePort}
+                            chmod +w \$envFile
+                            cp \$envFile .env                         
+			    sed -i "s/{SERVICE_NAME}/${serviceName}/g" docker-compose.yml
+			    sed -i "s/{SERVICE_PORT}/${servicePort}/g" docker-compose.yml
+       			    sed -i "s/{TARGET_PORT}/${targetPort}/g" docker-compose.yml
+	             	    sed -i "s/4000/${targetPort}/g" Dockerfile
+                            docker compose build
+                            docker compose up -d
+                        """
                         cleanWs()
-
-
+                    }
                 }
             }
         }
