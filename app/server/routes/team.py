@@ -58,9 +58,9 @@ async def delete_draft_team(team_id: str, token: dict[str, Any] = Depends(JWTAut
 
 
 @router.get('/team/draft/check')
-async def check_draft_team(token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
+async def check_draft_team(team_type: str = None, token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
 
-    data = await team.check_draft_team(token)
+    data = await team.check_draft_team(token, team_type)
 
     return {'status': 'SUCCESS', 'data': data}
 
