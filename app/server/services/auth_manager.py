@@ -340,7 +340,7 @@ async def create_tokens(user_id: str, user_type: enums.Role,token_type:enums.Tok
     token_payload = {'user_id': user_id, 'user_type': user_type,'token_type':token_type.value}
     if token_type == enums.TokenType.SIGN_UP:
         access_time_validity=config.RESET_PASSWORD_TOKEN_VALIDITY
-        refresh_access_token_validity=-1000
+        refresh_access_token_validity=5
     else:
         access_time_validity=config.ACCESS_TOKEN_VALIDITY
         refresh_access_token_validity=config.REFRESH_TOKEN_VALIDITY

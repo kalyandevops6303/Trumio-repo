@@ -151,7 +151,7 @@ async def delete_draft_team(team_id: str, token: dict[str, Any]):
     return 'The team draft has been deleted'
 
 
-async def check_draft_team(token: dict[str, Any]):
+async def check_draft_team(token: dict[str, Any], team_type: str = None):
     """
     Check if there is any draft team for the user.
     """
@@ -170,6 +170,8 @@ async def check_draft_team(token: dict[str, Any]):
         {'$unwind': {'path': '$created_by', 'preserveNullAndEmptyArrays': True}},
         {'$project': constants.TEAM_DETAILS_PROJECTION_WITH_MEMBERS},
     ]
+    if team_type:
+        aggregate_query.append({'$match': {'team_type': team_type}})
     team_data = await core_service.query_read(Collections.TEAM_INFO, aggregate_query)
 
     if team_data:
@@ -178,7 +180,7 @@ async def check_draft_team(token: dict[str, Any]):
     return {'has_draft_team': False, 'data': None}
 
 
-async def save_draft_team(request: team_models.TeamInfoCreateRequest, _token: dict[str, Any], team_id: Optional[str] = None):
+async def save_draft_team(request: team_models.TeamInfoDraftCreateRequest, _token: dict[str, Any], team_id: Optional[str] = None):
     """
     Save draft team.
     """
@@ -213,9 +215,9 @@ async def save_draft_team(request: team_models.TeamInfoCreateRequest, _token: di
 
     # Create the team in the database based on the team type
     if request.team_type == enums.TeamType.TEAM:
-        team_data = team_models.TeamInfoCreateDB(**params_dict).dict(exclude_none=True)
+        team_data = team_models.TeamInfoCreateDraftDB(**params_dict).dict()
     else:
-        team_data = team_models.ClubInfoCreateDB(**params_dict).dict(exclude_none=True)
+        team_data = team_models.ClubInfoCreateDraftDB(**params_dict).dict()
 
     if team_id:
         team = await core_service.update_one(collection_name=Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': team_data})
