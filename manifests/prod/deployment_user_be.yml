@@ -61,7 +61,7 @@ spec:
             - '-c'
           args:
             - cp -r /opt/site24x7/. /home/apm
-          image: docker.io/site24x7/apminsight-pythonagent:V1_4_PATCH
+          image: docker.io/site24x7/apminsight-pythonagent:latest
           imagePullPolicy: Always
           name: agent-copy-init
           volumeMounts:
