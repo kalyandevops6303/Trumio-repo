@@ -2,7 +2,7 @@
 # pylint: skip-file
 
 import asyncio
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 from sendgrid.helpers.mail import To
@@ -13,8 +13,8 @@ from app.server.models.custom_types import EmailStr
 from app.server.static import enums
 from app.server.static.collections import Collections
 from app.server.utils import template_util
-from app.server.vendor.email_vendor import send_email as send_email_notifications
-from app.server.vendor.email_vendor import send_email_notifications_via_template
+from app.server.vendor.email import send_email as send_email_notifications
+from app.server.vendor.email import send_email_notifications_via_template
 from app.server.vendor.fcm import send_all as send_app_notifications
 from app.server.vendor.notification import models
 
@@ -25,7 +25,15 @@ class Notification:
 
         return 'Send different kinds of notifications to users'
 
-    def __init__(self, notification_type: str, from_entity_id: str = '', to_entity_ids: list[str] = [], to_entity_emails: list[EmailStr] = [], metadata: dict[str, Any] = {}):
+    def __init__(
+        self,
+        notification_type: str,
+        from_entity_id: str = '',
+        to_entity_ids: list[str] = [],
+        to_entity_emails: list[EmailStr] = [],
+        to_cc_emails: Optional[list[EmailStr]] = None,
+        metadata: dict[str, Any] = {},
+    ):
         """Initializes a new instance of the class"""
 
         self.notification_type = notification_type
@@ -33,6 +41,7 @@ class Notification:
         self.from_entity_id = from_entity_id
         self.to_entity_ids = to_entity_ids
         self.to_entity_emails = to_entity_emails
+        self.to_cc_emails = to_cc_emails
         self.metadata = metadata
 
     async def get_notification_types(self):
@@ -248,7 +257,7 @@ class Notification:
 
         return to_entities_email, email_notifications
 
-    async def send_notifications(self):
+    async def send_notifications(self, store_email_notification=True):
         """Sends notifications to the specified entities"""
         # Create a function for all the logic that is asynchronous and then call it via create_task
         notification_info = await self.validate_notification_type()
@@ -289,9 +298,10 @@ class Notification:
 
         # ---------- Send email notifications ----------
         if email_notifications:
-            await core_service.create_many(Collections.EMAIL_NOTIFICATIONS, email_notifications)
+            if store_email_notification:
+                await core_service.create_many(Collections.EMAIL_NOTIFICATIONS, email_notifications)
             if notification_info['email_info']['template_id']:
-                await send_email_notifications_via_template(to_emails=to_entities_email, template_id=notification_info['email_info']['template_id'])
+                await send_email_notifications_via_template(to_emails=to_entities_email, to_cc_emails=self.to_cc_emails, template_id=notification_info['email_info']['template_id'])
             else:
                 template_body = await template_util.get_template('app/server/templates/email_notification.html', title=notification_info['email_info']['title'], message=email_message)
                 await send_email_notifications(recipients=to_entities_email, subject=notification_info['email_info']['subject'], body=template_body, is_html=True)
