@@ -56,17 +56,18 @@ spec:
       nodeSelector:
         workload: application
       initContainers:
-        - command:
-            - /bin/sh
-            - '-c'
-          args:
-            - cp -r /opt/site24x7/. /home/apm
-          image: docker.io/site24x7/apminsight-pythonagent:latest
-          imagePullPolicy: Always
-          name: agent-copy-init
-          volumeMounts:
-            - mountPath: /home/apm
-              name: s247agent
+      - command: ["/bin/sh","-c"]
+        args: ["cp -r /opt/site24x7/. /home/apm"]
+        
+       
+        image: docker.io/site24x7/apminsight-pythonagent:latest
+               
+        imagePullPolicy: Always
+        name: agent-copy-init
+        volumeMounts:
+        - mountPath: /home/apm
+          name: s247agent
+      
       volumes:
         - name: s247agent
       restartPolicy: Always

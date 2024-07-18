@@ -15,6 +15,7 @@ from app.server.models.users import UserCreateDB
 from app.server.services.auth_manager import create_tokens
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
+from app.server.static.enums import AccountStatus
 
 
 def verify_token(token: str):
@@ -57,7 +58,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
         async with session.start_transaction():
             existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': email})
             user_type = existing_user.get('user_type') or user_type
-
+            token_type=enums.TokenType.BEARER
             # Creating a new user.
             if not existing_user:
                 if user_type is None:
@@ -70,7 +71,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                 last_name = id_token_verified_dict.get('family_name', '')
                 picture = id_token_verified_dict.get('picture', '')
                 email = id_token_verified_dict.get('email', '')
-
+                token_type=enums.TokenType.SIGN_UP
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict, session=session)
 
@@ -107,7 +108,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
 
     existing_user = await core_service.read_one(Collections.USERS, {'_id': existing_user['_id']})
     # Creating a new access token with a refresh token.
-    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], user_agent=user_agent)
+    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'],token_type=token_type ,user_agent=user_agent)
     chat_response = await comet_chat_service.create_user({'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})
     if not chat_response.get('error'):
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
@@ -129,6 +130,7 @@ async def create_ouath_user_data(email: str, oauth_type: str, email_verified: bo
         A dictionary containing the user's email, oauth_type, email_verified, and user_type.
     """
 
-    user_data = {'email': email, 'oauth_type': oauth_type, 'email_verified': email_verified, 'user_type': user_type, 'checkpoint': enums.Checkpoint.MOBILE_VERIFICATION.value}
+    user_data = {'email': email, 'oauth_type': oauth_type, 'email_verified': email_verified, 'user_type': user_type,
+                 'checkpoint': enums.Checkpoint.MOBILE_VERIFICATION.value,'account_status':AccountStatus.SIGN_UP}
     user_data = UserCreateDB(**user_data)
     return user_data.dict(exclude=None)

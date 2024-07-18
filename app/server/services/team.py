@@ -54,6 +54,7 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
 
     # Validate model metadata and get talent information
     await validators_helper.validate_model_metadata(params_dict)
+    await validators_helper.check_team_name(params.team_type.value, params.name, params.education_institute)
     existing_talent = await talent_onboarding.get_talent(_token['user_id'], validate_only=False)
 
     # Set the created_by field to the user ID
@@ -122,6 +123,12 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
 
     await validators_helper.validate_model_metadata(params_dict)
     team_details = await get_team(team_id)
+
+    # validate team/club name
+    if params.name:
+        education_institute = team_details.get('education_institute') if team_details['team_type'] == enums.TeamType.CLUB else None
+        await validators_helper.check_team_name(team_details['team_type'], params.name, education_institute)
+
     if team_details['team_type'] == enums.TeamType.CLUB:
         if team_details['club_status'] != enums.ClubStatus.ACCEPTED:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_CLUB_NOT_APPROVED)
@@ -144,7 +151,7 @@ async def delete_draft_team(team_id: str, token: dict[str, Any]):
     return 'The team draft has been deleted'
 
 
-async def check_draft_team(token: dict[str, Any]):
+async def check_draft_team(token: dict[str, Any], team_type: str = None):
     """
     Check if there is any draft team for the user.
     """
@@ -163,6 +170,8 @@ async def check_draft_team(token: dict[str, Any]):
         {'$unwind': {'path': '$created_by', 'preserveNullAndEmptyArrays': True}},
         {'$project': constants.TEAM_DETAILS_PROJECTION_WITH_MEMBERS},
     ]
+    if team_type:
+        aggregate_query.append({'$match': {'team_type': team_type}})
     team_data = await core_service.query_read(Collections.TEAM_INFO, aggregate_query)
 
     if team_data:
@@ -171,7 +180,7 @@ async def check_draft_team(token: dict[str, Any]):
     return {'has_draft_team': False, 'data': None}
 
 
-async def save_draft_team(request: team_models.TeamInfoCreateRequest, _token: dict[str, Any], team_id: Optional[str] = None):
+async def save_draft_team(request: team_models.TeamInfoDraftCreateRequest, _token: dict[str, Any], team_id: Optional[str] = None):
     """
     Save draft team.
     """
@@ -199,14 +208,16 @@ async def save_draft_team(request: team_models.TeamInfoCreateRequest, _token: di
     # Validate model metadata
     await validators_helper.validate_model_metadata(params_dict)
 
+    await validators_helper.check_team_name(request.team_type.value, request.name, request.education_institute)
+
     # Set the created_by field to the user ID
     params_dict['created_by'] = _token['user_id']
 
     # Create the team in the database based on the team type
     if request.team_type == enums.TeamType.TEAM:
-        team_data = team_models.TeamInfoCreateDB(**params_dict).dict(exclude_none=True)
+        team_data = team_models.TeamInfoCreateDraftDB(**params_dict).dict()
     else:
-        team_data = team_models.ClubInfoCreateDB(**params_dict).dict(exclude_none=True)
+        team_data = team_models.ClubInfoCreateDraftDB(**params_dict).dict()
 
     if team_id:
         team = await core_service.update_one(collection_name=Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': team_data})
@@ -390,5 +401,5 @@ async def send_team_notification(talent: Optional[dict[str, Any]], team: dict[st
         'sender_type': sender_type,
     }
 
-    notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
+    notification = Notification(notification_type=f'{team["team_type"]}_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
     notification.send_background_notifications()

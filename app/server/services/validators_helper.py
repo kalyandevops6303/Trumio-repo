@@ -1,10 +1,10 @@
 from collections.abc import Awaitable
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.static import localization
+from app.server.static import enums, localization
 from app.server.static.collections import Collections
 
 
@@ -82,6 +82,31 @@ async def check_expertise(expertise: dict[str, Any]) -> None:
 
     if invalid_tool_ids:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND + ', '.join(invalid_tool_ids))
+
+
+async def check_team_name(team_type: str, name: str, education_institute: Optional[str] = None) -> None:
+    """
+    Checks if a club/team with same name already exists for a university
+    Args:
+        name: Name of the club/team to check
+        education_institute: Institute id to check the club name
+
+    Raises:
+        HTTPException: If club/team already exists.
+
+    Returns:
+        None
+    """
+
+    filters = {'name': name, 'team_type': team_type, 'creation_status': {'$ne': enums.TeamCreationStatus.DRAFT.value}}
+    if team_type == enums.TeamType.CLUB.value and education_institute:
+        filters.update({'education_institute': education_institute})
+
+    existing_team = await core_service.read_one(Collections.TEAM_INFO, data_filter=filters)
+
+    if existing_team:
+        error_detail = localization.EXCEPTION_CLUB_WITH_SAME_NAME_ALREADY_EXISTS if team_type == enums.TeamType.CLUB.value else localization.EXCEPTION_TEAM_WITH_SAME_NAME_ALREADY_EXISTS
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error_detail)
 
 
 async def check_project_area_of_interest(project_area_of_interest: dict[str, Any]) -> None:
