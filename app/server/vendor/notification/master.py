@@ -105,15 +105,24 @@ class Notification:
         return string
 
     def create_email_notification_payload(
-        self, notification_type: str, notification_info: dict[str, Any], message: str, path: str, from_entity_info: dict[str, Any], to_entity_info: dict[str, Any], metadata: dict[str, Any]
+        self,
+        notification_type: str,
+        notification_info: dict[str, Any],
+        message: str,
+        path: str,
+        title: str,
+        subject: str,
+        from_entity_info: dict[str, Any],
+        to_entity_info: dict[str, Any],
+        metadata: dict[str, Any],
     ):
         """Creates an email notification payload that will be saved in the database"""
 
         return models.EmailNotificationCreate(
             priority=notification_info['priority'],
             notification_type=notification_type,
-            subject=notification_info['email_info']['subject'],
-            title=notification_info['email_info']['title'],
+            subject=subject,
+            title=title,
             message=message,
             trigger_type=enums.TriggerType.MANUAL.value if from_entity_info else enums.TriggerType.AUTOMATED.value,
             path=path,
@@ -145,7 +154,16 @@ class Notification:
         ).dict()
 
     def create_notifications_from_ids(
-        self, to_entities_info: dict[str, Any], notification_info: dict[str, Any], email_message: str, email_path: str, app_message: str, app_path: str, from_entity_info: dict[str, Any]
+        self,
+        to_entities_info: dict[str, Any],
+        notification_info: dict[str, Any],
+        email_message: str,
+        email_path: str,
+        email_title: str,
+        email_subject: str,
+        app_message: str,
+        app_path: str,
+        from_entity_info: dict[str, Any],
     ):
         """Create notifications from the given IDs"""
 
@@ -158,6 +176,8 @@ class Notification:
                     notification_info=notification_info,
                     message=email_message,
                     path=email_path,
+                    title=email_title,
+                    subject=email_subject,
                     from_entity_info=from_entity_info,
                     to_entity_info=to_entity_info,
                     metadata=self.metadata,
@@ -172,8 +192,8 @@ class Notification:
                         # ---------- Data that will replace the placeholders in the email ----------
                         dynamic_template_data={
                             'name': to_entity_info['client_details']['first_name'] if to_entity_info['user_type'] == enums.Entities.CLIENT.value else to_entity_info['talent_details']['first_name'],
-                            'subject': notification_info['email_info']['subject'],
-                            'title': notification_info['email_info']['title'],
+                            'subject': email_subject,
+                            'title': email_title,
                             'message': email_message,
                             'path': email_path,
                             'cta_text': notification_info['email_info']['cta_text'] if notification_info['email_info'].get('cta_text') else 'Go To Trumio',
@@ -196,7 +216,9 @@ class Notification:
 
         return to_entities_email, email_notifications, app_notifications
 
-    def create_notifications_from_emails(self, potential_user_emails: list[EmailStr], notification_info: dict[str, Any], email_message: str, email_path: str, from_entity_info: dict[str, Any]):
+    def create_notifications_from_emails(
+        self, potential_user_emails: list[EmailStr], notification_info: dict[str, Any], email_message: str, email_path: str, email_title: str, email_subject: str, from_entity_info: dict[str, Any]
+    ):
         """Create notifications for potential users from a list of email addresses"""
 
         potential_user_temp_data = {}
@@ -210,6 +232,8 @@ class Notification:
                 notification_info=notification_info,
                 message=email_message,
                 path=email_path,
+                title=email_title,
+                subject=email_subject,
                 from_entity_info=from_entity_info,
                 to_entity_info=potential_user_temp_data,
                 metadata=self.metadata,
@@ -220,8 +244,8 @@ class Notification:
                     # ---------- Data that will replace the placeholders in the email ----------
                     dynamic_template_data={
                         'name': 'user',
-                        'subject': notification_info['email_info']['subject'],
-                        'title': notification_info['email_info']['title'],
+                        'subject': email_subject,
+                        'title': email_title,
                         'message': email_message,
                         'path': email_path,
                         'cta_text': notification_info['email_info']['cta_text'] if notification_info['email_info'].get('cta_text') else 'Go To Trumio',
@@ -235,7 +259,7 @@ class Notification:
 
     async def send_notifications(self, store_email_notification=True):
         """Sends notifications to the specified entities"""
-
+        # Create a function for all the logic that is asynchronous and then call it via create_task
         notification_info = await self.validate_notification_type()
         from_entity_info = await self.get_from_entity_info()
         to_entities_info = await self.get_to_entity_ids_info()
@@ -245,19 +269,29 @@ class Notification:
         app_message = self.replace_string_values(string=notification_info['app_info']['message'], metadata=self.metadata)
         email_path = self.replace_string_values(string=notification_info['email_info']['path'], metadata=self.metadata)
         app_path = self.replace_string_values(string=notification_info['app_info']['path'], metadata=self.metadata)
+        email_title = self.replace_string_values(string=notification_info['email_info']['title'], metadata=self.metadata)
+        email_subject = self.replace_string_values(string=notification_info['email_info']['subject'], metadata=self.metadata)
 
         to_entities_email, email_notifications, app_notifications = self.create_notifications_from_ids(
             to_entities_info=to_entities_info,
             notification_info=notification_info,
             email_message=email_message,
             email_path=email_path,
+            email_title=email_title,
+            email_subject=email_subject,
             app_message=app_message,
             app_path=app_path,
             from_entity_info=from_entity_info,
         )
 
         notifications_from_emails_data = self.create_notifications_from_emails(
-            potential_user_emails=potential_user_emails, notification_info=notification_info, email_message=email_message, email_path=email_path, from_entity_info=from_entity_info
+            potential_user_emails=potential_user_emails,
+            notification_info=notification_info,
+            email_message=email_message,
+            email_path=email_path,
+            email_title=email_title,
+            email_subject=email_subject,
+            from_entity_info=from_entity_info,
         )
         to_entities_email.extend(notifications_from_emails_data[0])
         email_notifications.extend(notifications_from_emails_data[1])
