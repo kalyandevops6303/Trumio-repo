@@ -417,8 +417,20 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     # Search for user's email in the "users" collection
     existing_user = await core_service.read_one(Collections.USERS,
                                                 data_filter={'email': params.email, 'is_deleted': False})
+    # To be refactored later to a common method
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+    if existing_user['user_type'] == enums.Role.CLIENT.value:
+        client_info = await core_service.read_one(Collections.CLIENT_INFO,
+                                                  data_filter={'user_id': existing_user['_id'], 'is_deleted': False})
+        if not client_info:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+    elif existing_user['user_type'] == enums.Role.TALENT.value:
+        talent_info = await core_service.read_one(Collections.TALENT_INFO,
+                                                  data_filter={'user_id': existing_user['_id'], 'is_deleted': False})
+        if not talent_info:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+
     if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_INACTIVE)
 
