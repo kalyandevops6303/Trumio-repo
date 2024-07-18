@@ -83,7 +83,8 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
 
     # Email should not already exist.
     existing_user = await core_service.read_one(Collections.USERS,
-                                                data_filter={'email': request.email, 'is_deleted': False,'checkpoint':{'$ne':'COMPLETE'}})
+    data_filter={'email': request.email, 'is_deleted': False,'checkpoint':{'$ne':'COMPLETE'}})
+
     if existing_user:
         raise HTTPException(status.HTTP_409_CONFLICT, localization.EXCEPTION_EMAIL_EXISTS)
 
@@ -290,8 +291,9 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
 
     # Update the user data with the new checkpoint i.e ACCOUNT_DETAILS.
     user_data_updated = UserUpdateDB(
-        country_code=request.country_code, country_id=request.country_id, 
-        phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value,account_status=AccountStatus.ACTIVE
+    country_code=request.country_code, country_id=request.country_id, 
+    phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value,account_status=AccountStatus.ACTIVE
+
     ).dict(exclude_none=True)
     user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'],
                                                       update={'$set': user_data_updated})
@@ -419,14 +421,16 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
     if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_INACTIVE)
-    if existing_user['account_status'] == enums.AccountStatus.RESTRICTED and existing_user[
+
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE and existing_user[
         'retry_count'] == config.LOGIN_RETRY_COUNT:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
     if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED)
     if existing_user['retry_count'] == config.LOGIN_RETRY_COUNT:
         await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']},
-                                      update={'$set': {'account_status': enums.AccountStatus.RESTRICTED}})
+                 update={'$set': {'account_status': enums.AccountStatus.INACTIVE}})
+
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':
@@ -449,12 +453,22 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']},
                                       update={'$set': {'password': new_password, 'version': 'v2'}})
     else:
-        if not bcrypt.checkpw(params.password.encode(), existing_passport['password'].encode()):
+        has_pwd_matched=True
+        try:
+            if not bcrypt.checkpw(params.password.encode(), existing_passport['password'].encode()):
+                await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']},
+                                              update={'$inc': {'retry_count': 1}})
+                has_pwd_matched=False
+        except ValueError as error:
+            has_pwd_matched = False
             await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']},
                                           update={'$inc': {'retry_count': 1}})
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
+        if not has_pwd_matched:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                                detail=localization.EXCEPTION_PASSWORD_INVALID)
 
-    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'],token_type=enums.TokenType.BEARER, user_agent=user_agent)
+    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'],token_type=enums.TokenType.BEARER,
+                                              user_agent=user_agent)
 
     # Attaching the checkpoint of the user.
     token_data_response['checkpoint'] = existing_user['checkpoint']
@@ -531,8 +545,8 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
-    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
+    #if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+    #    raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
     if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_RESTRICTED)
 
@@ -655,7 +669,17 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                 action = 'created'
             # Update the passport in the database.
             else:
-                if bcrypt.checkpw(request.new_password.encode(), passport_exists['password'].encode()):
+
+                is_pwd_same = False
+                try:
+                    if bcrypt.checkpw(request.new_password.encode(), passport_exists['password'].encode()):
+                        is_pwd_same = True
+                except ValueError as error:
+                    password_received = crypto_utils.sha256(request.new_password)
+                    if password_received == passport_exists['password']:
+                        is_pwd_same = True
+
+                if is_pwd_same:
                     raise HTTPException(status.HTTP_400_BAD_REQUEST,
                                         'The new password should be different from the old password')
 
@@ -664,9 +688,23 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                     Collections.PASSPORT, data_filter={'user_id': existing_user['_id']},
                     update={'$set': passport_data.dict(exclude_none=True)}, session=session
                 )
+
+                await core_service.update_one(
+                    Collections.USERS, data_filter={'_id': existing_user['_id']},
+                    update={'$set': {'account_status': enums.AccountStatus.ACTIVE.value, 'retry_count': 0}},
+                    session=session
+                )
+
                 await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': existing_user['_id']},
                                                session=session)
                 action = 'updated'
+
+
+            existing_token['is_used'] = True
+            await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'],
+                                          update={'$set': existing_token})
+
+
 
     return f'The password has been {action}'
 
@@ -753,7 +791,6 @@ async def refresh_access_token(token: str):
 
 
 async def send_signup_event_message(existing_user: dict[str, Any]):
-
     signup_data = {
         "event_type": enums.Event.SIGN_UP.value,
         "event_id": str(uuid.uuid4()),
@@ -767,5 +804,6 @@ async def send_signup_event_message(existing_user: dict[str, Any]):
             }
 
         ]
+
     }
     await servicebus.sendEventToBus(signup_data)
