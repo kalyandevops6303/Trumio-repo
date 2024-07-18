@@ -467,7 +467,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
                                 detail=localization.EXCEPTION_PASSWORD_INVALID)
 
-    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'],
+    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'],token_type=enums.TokenType.BEARER,
                                               user_agent=user_agent)
 
     # Attaching the checkpoint of the user.
