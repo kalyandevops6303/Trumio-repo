@@ -9,9 +9,22 @@ from fastapi import HTTPException, status
 
 from app.server.config import config
 from app.server.database import core_data as core_service
-from app.server.models.invitations import CreateRequest, CreateRequestDB, InvitationCreateDB, InvitationCreateRequest, InvitedBy, InvitedFor, Invitee, RequestFor, RequestFrom, RequestTo
-from app.server.services.validations import check_project, check_talent, check_team, check_team_member, resolve_user
-from app.server.static import enums, localization
+from app.server.models.invitations import (
+    CreateRequest,
+    CreateRequestDB,
+    DelegateInvitationDB,
+    DelegateInvitationRequest,
+    InvitationCreateDB,
+    InvitationCreateRequest,
+    InvitedBy,
+    InvitedFor,
+    Invitee,
+    RequestFor,
+    RequestFrom,
+    RequestTo,
+)
+from app.server.services.validations import check_client, check_project, check_talent, check_team, check_team_member, resolve_user
+from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, token_util
 from app.server.vendor.fcm import send as send_push_notification
@@ -651,3 +664,40 @@ async def add_team_member(user_id: str, team_id: str):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_TEAM_MEMBER_ALREADY_EXISTS)
 
     await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member)
+
+
+async def send_delegate_invitation(invitation_request: DelegateInvitationRequest, token: dict[str, Any]):
+    """
+    Sends invitation email to the delegate
+    Args:
+        invitation_request: DelegateInvitationRequest instance having the email to send the invitation to.
+        token: Dictionary having user_id and user_type from auth token
+
+    Raises:
+        HTTPException: If the email already exists as a client or talent.
+    """
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email})
+    if existing_user:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
+
+    # Check if a previous invitation has been sent that has not expired yet
+    invitation_expiry_timestamp = date_utils.get_n_previous_day_timestamp(constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
+    previous_invitation = await core_service.read_one(Collections.EMAIL_NOTIFICATIONS, data_filter={'notification_type': 'DELEGATE_INVITATION', 'to_entity.user_id': invitation_request.email})
+
+    if previous_invitation and previous_invitation['created_at'] > invitation_expiry_timestamp:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVITATION_ALREADY_SENT)
+
+    existing_client = await check_client(token['user_id'])
+    invitation_token, expiration_time = token_util.create_jwt_token({'invitation_by_user_id': token['user_id']}, expires_delta=timedelta(days=constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS))
+
+    invitation_data = DelegateInvitationDB(invitation_by_user_id=existing_client['user_id'], invitation_to_user_id=invitation_request.email)
+    await core_service.create_one(Collections.DELEGATE_INVITATIONS, invitation_data.dict())
+
+    notification = Notification(
+        'DELEGATE_INVITATION',
+        to_entity_emails=[invitation_request.email],
+        metadata={'first_name': existing_client['first_name'], 'company_name': existing_client['company_name'], 'invitation_token': invitation_token},
+    )
+    notification.send_background_notifications()
+
+    return {'message': 'Invitation has been successfully sent.'}

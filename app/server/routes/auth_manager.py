@@ -3,7 +3,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends
 
 from app.server.middlewares.headers import get_user_agent
-from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
+from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.otp_models import PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateRequest
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest
@@ -50,7 +50,9 @@ async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_
 
 
 @sign_up_router.post('/user/password/create', summary='Creates a new password for a user')
-async def create_new_password(request: Annotated[PassportCreateRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT],token_type=enums.TokenType.SIGN_UP))) -> dict[str, Any]:
+async def create_new_password(
+    request: Annotated[PassportCreateRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
+) -> dict[str, Any]:
     """
     Creates a password for a new user.
 
@@ -67,7 +69,9 @@ async def create_new_password(request: Annotated[PassportCreateRequest, Body()],
 
 
 @sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification')
-async def create_phone_otp(request: Annotated[PhoneOtpCreateRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT],token_type=enums.TokenType.SIGN_UP))) -> dict[str, Any]:
+async def create_phone_otp(
+    request: Annotated[PhoneOtpCreateRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
+) -> dict[str, Any]:
     """
     Creates a new OTP for phone verification.
 
@@ -84,7 +88,9 @@ async def create_phone_otp(request: Annotated[PhoneOtpCreateRequest, Body()], to
 
 
 @sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification')
-async def verify_phone_otp(request: Annotated[PhoneOtpVerifyRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT],token_type=enums.TokenType.SIGN_UP))) -> dict[str, Any]:
+async def verify_phone_otp(
+    request: Annotated[PhoneOtpVerifyRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
+) -> dict[str, Any]:
     """
     Verifies an OTP for phone verification.
 
@@ -96,6 +102,23 @@ async def verify_phone_otp(request: Annotated[PhoneOtpVerifyRequest, Body()], to
     """
 
     data = await auth_manager.verify_phone_otp_handler(request, token)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@sign_up_router.post('/user/delegate/signup', summary='Signs up a client delegate through email and password')
+async def delegate_sign_up(request: Annotated[DelegateSignupCreateRequest, Body()], _invitation_token: str, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+    """
+    Signs up a client delegate through email and password
+
+    ### Args:
+    - **request**: The request object containing email and password of delegate.
+    - **__invitation_token**: The JWT token used for validating expiry of the signup invitation
+    ### Returns:
+    - A dictionary containing the status and data for the phone OTP verification.
+    """
+
+    data = await auth_manager.delegate_sign_up(request, _invitation_token, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 

@@ -154,3 +154,5 @@ ISSUE_TYPE_TO_APPROVAL_CONFIG = {
     'missing_tool': ('/static/tool/create', 'TOOLS_MANAGEMENT'),
     'missing_assessment': ('', 'ASSESSMENT_MANAGEMENT'),
 }
+
+DELEGATE_INVITATION_EXPIRY_IN_DAYS = 6

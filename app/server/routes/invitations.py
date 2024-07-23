@@ -2,7 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Query
 
-from app.server.models.invitations import CreateRequest
+from app.server.models.invitations import CreateRequest, DelegateInvitationRequest
 from app.server.services import invitations
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
@@ -47,4 +47,13 @@ async def get_invitations(
     project_id = str(project_id) if project_id else ''
     team_id = str(team_id) if team_id else ''
     data = await invitations.get_invitations(project_id, team_id, page, page_size, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+#
+
+
+@router.post('/invitation/delegate', summary='Send an invitation to a delegate.')
+async def send_delegate_invitation(invitation_request: DelegateInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
+    data = await invitations.send_delegate_invitation(invitation_request, _token)
     return {'data': data, 'status': 'SUCCESS'}

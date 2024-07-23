@@ -30,7 +30,9 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     user_id = token['user_id']
     input_data = params.dict(exclude_none=True)
     client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
-    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
+    is_delegate = await core_service.read_one(Collections.DELEGATE_INVITATIONS, data_filter={'invitation_to_user_id': token['user_id'], 'user_status': enums.UserStatus.REGISTERED.value})
+    new_checkpoint = enums.Checkpoint.COMPLETE if is_delegate else enums.Checkpoint.PROFILE_DETAILS
+    user_update = UserUpdateDB(checkpoint=new_checkpoint).dict(exclude_none=True)
     is_update = False
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)

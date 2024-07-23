@@ -109,3 +109,13 @@ class CreateRequestDB(BaseModel):
     head_message: str = ''
     body_message: str = ''
     has_visited: bool = False
+
+
+class DelegateInvitationRequest(BaseModel):
+    email: EmailStr
+
+
+class DelegateInvitationDB(BaseModel):
+    user_status: enums.UserStatus = enums.UserStatus.UNREGISTERED
+    invitation_by_user_id: str
+    invitation_to_user_id: str
