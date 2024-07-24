@@ -296,8 +296,7 @@ async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_toke
 
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
     delegate_invitation = await core_service.read_one(
-        Collections.DELEGATE_INVITATIONS,
-        data_filter={'invitation_by_user_id': token['invitation_by_user_id'], 'invitation_to_user_id': request.email, 'user_status': enums.UserStatus.UNREGISTERED.value},
+        Collections.DELEGATE_INVITATIONS, data_filter={'invited_by.user_id': token['invitation_by_user_id'], 'invitee.user_id': request.email, 'user_status': enums.UserStatus.UNREGISTERED.value}
     )
 
     if not delegate_invitation:
@@ -321,7 +320,7 @@ async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_toke
             await core_service.update_one(
                 Collections.DELEGATE_INVITATIONS,
                 data_filter={'_id': delegate_invitation['_id']},
-                update={'$set': {'user_status': enums.UserStatus.REGISTERED.value, 'invitation_to_user_id': user_created['_id']}},
+                update={'$set': {'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': user_created['_id']}},
             )
             # This will update all the invitations sent to the user in the database from email to user_id.
             await core_service.update_many(
@@ -446,14 +445,17 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
-    if existing_user['user_type'] == enums.Role.CLIENT.value:
-        client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': existing_user['_id'], 'is_deleted': False})
-        if not client_info:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
-    elif existing_user['user_type'] == enums.Role.TALENT.value:
-        talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id'], 'is_deleted': False})
-        if not talent_info:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+
+    # TODO: To be added once client/talent creation is moved to signup
+
+    # if existing_user['user_type'] == enums.Role.CLIENT.value:
+    #     client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': existing_user['_id'], 'is_deleted': False})
+    #     if not client_info:
+    #         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+    # elif existing_user['user_type'] == enums.Role.TALENT.value:
+    #     talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id'], 'is_deleted': False})
+    #     if not talent_info:
+    #         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
     if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_INACTIVE)

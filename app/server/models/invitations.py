@@ -66,6 +66,7 @@ class RequestFrom(BaseModel):
     entity: enums.Entity
     user_id: str
     team_id: Optional[str] = ''
+    org_slug_id: Optional[str] = ''
 
 
 class RequestsTo(BaseModel):
@@ -117,5 +118,5 @@ class DelegateInvitationRequest(BaseModel):
 
 class DelegateInvitationDB(BaseModel):
     user_status: enums.UserStatus = enums.UserStatus.UNREGISTERED
-    invitation_by_user_id: str
-    invitation_to_user_id: str
+    invited_by: InvitedBy
+    invitee: Invitee

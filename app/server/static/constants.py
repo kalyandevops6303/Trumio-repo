@@ -62,6 +62,8 @@ CLIENT_INFO_FIELDS = {
     'email': 1,
     'project_area_of_interest': {'skills': EXPERTISE_DATA_FIELDS, 'tools': EXPERTISE_DATA_FIELDS, 'area': EXPERTISE_DATA_FIELDS},
     'projects_listed_count': 1,
+    'is_org_admin': 1,
+    'org_slug_id': 1,
 }
 
 PHONE_COUNTRY_FIELDS = {'code': 1, 'dial_code': 1, 'name': 1}
@@ -92,6 +94,7 @@ CLIENT_FIELDS = {
     'email': 1,
     'country_code': 1,
     'client_info': CLIENT_INFO_FIELDS,
+    'admin_client_info': CLIENT_INFO_FIELDS,
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
 }

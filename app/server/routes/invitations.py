@@ -50,10 +50,23 @@ async def get_invitations(
     return {'data': data, 'status': 'SUCCESS'}
 
 
-#
-
-
 @router.post('/invitation/delegate', summary='Send an invitation to a delegate.')
 async def send_delegate_invitation(invitation_request: DelegateInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
     data = await invitations.send_delegate_invitation(invitation_request, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/invitation/delegate/status', summary='Lists all delegate invitations sent by the client')
+async def get_delegate_invitations(page: int = 1, page_size: int = 5, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    List all delegate invitations sent by the client.
+
+    Args:
+        _token: JWT token for authentication.
+
+    Returns:
+        A dictionary containing the data of delegate invitations and their status
+    """
+
+    data = await invitations.get_delegate_invitations(_token, page=page, page_size=page_size)
     return {'data': data, 'status': 'SUCCESS'}
