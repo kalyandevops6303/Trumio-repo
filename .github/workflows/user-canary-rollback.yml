@@ -5,9 +5,12 @@ on:
 # setting the default value of rollback variable to true      
     inputs:
       rollback:
-        description: "Do you want to rollback?"
-        type: boolean
-        default: false
+        description: 'Do you want to rollback?'
+        required: true
+        type: choice
+        options:
+          - yes
+          - no
 env:
   IMAGE_NAME: user
 
@@ -18,7 +21,7 @@ jobs:
     permissions:
       id-token: write
       contents: write
-    if: ${{ !contains(inputs.rollback, 'false') }}
+    if: ${{ !contains(inputs.rollback, 'no') }}
     steps:
     - run: echo ok
 # ################################## TAGGING ##################################################
