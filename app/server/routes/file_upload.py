@@ -45,6 +45,23 @@ async def get_talent_resume_handler(filename: str, token=Depends(JWTAuthUser([en
     return {'status': 'SUCCESS', 'data': data}
 
 
+@router.delete('/talent/resume')
+async def remove_talent_resume_handler(token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Accepts Talent token. Removes the talent's resume from profile and cleans up from the blob storage.
+
+    ### Args:
+    - **token**: The token used for authentication.
+
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the status of the removal.
+    """
+
+    data = await file_upload.remove_talent_resume(token['user_id'], is_private=True)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
 @router.get('/team/team-logo-url', summary='Get team logo image upload url')
 async def get_team_logo_upload_url(filename: str, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
