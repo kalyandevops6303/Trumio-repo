@@ -7,13 +7,6 @@ on:
     tags:
       - 'can_*'
 
-# setting the default value of rollback variable to true      
-  inputs:
-    rollback:
-      description: "Whether the job should run"
-      type: boolean
-      default: false
-
 env:
   IMAGE_NAME: user
 
@@ -140,34 +133,3 @@ jobs:
     - run: |
           cat manifests/qa/deployment_user_be_can.yml
           cat manifests/canary/deployment_user_be.yml
-
-################################### ROLLBACK ##################################################  
-# the below is job2 for switching the release to previous version    
-  rollback-canary:
-    runs-on: [self-hosted, Linux, X64, trumio-qa-orgrunner]
-    #concurrency: release
-    permissions:
-      id-token: write
-      contents: write
-
-    steps:
-    - name: Fetch the previous tag
-      uses: younited/get-previous-tag-action@v1.0.0
-      with:
-        match: can_*
-
-    - name: This job runs if inputs.rollback is true
-      #runs-on: ubuntu-22.04
-      if: ${{ !contains(inputs.rollback, 'true') }}
-      steps:
-      run: echo ok
-
-
-
-# jobs:
-#   my-job:
-#     name: This job runs if inputs.should_run is true
-#     runs-on: ubuntu-22.04
-#     if: ${{ !contains(inputs.should_run, 'false') }}
-#     steps:
-#     run: echo ok
