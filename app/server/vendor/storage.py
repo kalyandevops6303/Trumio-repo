@@ -262,7 +262,7 @@ async def verify_blob(file_key: str, allowed_content_types: list[str] = None, is
                 return properties
     except Exception:
         raise HTTPException(status_code=400, detail='Blob not found')
-    
+
     raise HTTPException(status_code=400, detail=f'Content type is not valid for file {file_key}. Allowed content types are {allowed_content_types}')
 
 
@@ -284,6 +284,33 @@ def check_file_for_threats(file_key: str, file_name: str, is_private: bool = Tru
                 file_status = FileScanningStatus.THREAT
 
         return {'file_key': file_key, 'status': file_status, 'file_name': file_name}
+
+    except Exception as error:
+        storage_logger.exception(error)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+
+
+async def remove_file(file_path: str, is_private: bool = True) -> str:
+    """
+    Asynchronously uploads a file and returns the path of the uploaded file in blob storage.
+
+    Args:
+        file (str): The path where the file is located.
+        is_private (bool): Flag indicating whether the file should be stored in a private or public blob container. Default is True.
+
+    Returns:
+    """
+    # Determine the container name based on the value of the is_private flag
+    container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+    try:
+        # Get a reference to the container
+        container_client = blob_service_client.get_container_client(container_name)
+
+        # Get the BlobClient
+        blob_client = container_client.get_blob_client(file_path)
+
+        # Delete the blob
+        blob_client.delete_blob()
 
     except Exception as error:
         storage_logger.exception(error)
