@@ -9,8 +9,8 @@ on:
         required: true
         type: choice
         options:
-          - yes
-          - no
+          - true
+          - false
 env:
   IMAGE_NAME: user
 
@@ -21,7 +21,7 @@ jobs:
     permissions:
       id-token: write
       contents: write
-    if: ${{ !contains(inputs.rollback, 'no') }}
+    if: ${{ !contains(inputs.rollback, 'false') }}
     steps:
     - run: echo ok
 # ################################## TAGGING ##################################################
