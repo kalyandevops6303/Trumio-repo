@@ -5,7 +5,7 @@ on:
 # setting the default value of rollback variable to true      
     inputs:
       rollback:
-        description: "Whether the job should run"
+        description: "Do you want to rollback?"
         type: boolean
         default: false
 env:
