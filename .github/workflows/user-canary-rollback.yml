@@ -1,0 +1,50 @@
+name: user-canary-rollback
+on:
+  workflow_dispatch:
+
+# setting the default value of rollback variable to true      
+    inputs:
+      rollback:
+        description: "Whether the job should run"
+        type: boolean
+        default: false
+env:
+  IMAGE_NAME: user
+
+jobs:
+  rollback-canary:
+    runs-on: [self-hosted, Linux, X64, trumio-qa-orgrunner]
+    concurrency: release
+    permissions:
+      id-token: write
+      contents: write
+    if: ${{ !contains(inputs.rollback, 'false') }}
+    steps:
+    - run: echo ok
+# ################################## TAGGING ##################################################
+#     - uses: actions/checkout@v3
+#       with:
+#         fetch-depth: 0
+#         ref: qa
+#         submodules: true
+    
+#     - name: Update deployment yml of qa folder
+#       uses: fjogeleit/yaml-update-action@main
+#       with:
+#         valueFile: 'manifests/qa/deployment_user_be_can.yml'
+#         propertyPath: 'spec.template.spec.containers[0].image'
+#         value: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+#         branch: qa
+#         targetBranch: qa
+
+#     - name: Update deployment yml of canary folder
+#       uses: fjogeleit/yaml-update-action@main
+#       with:
+#         valueFile: 'manifests/canary/deployment_user_be.yml'
+#         propertyPath: 'spec.template.spec.containers[0].image'
+#         value: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+#         branch: qa
+#         targetBranch: qa
+#     - run: |
+#           cat manifests/qa/deployment_user_be_can.yml
+#           cat manifests/canary/deployment_user_be.yml
