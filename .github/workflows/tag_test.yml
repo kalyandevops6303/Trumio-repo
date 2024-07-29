@@ -1,0 +1,38 @@
+name: Tag Dispatch
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 'Target branch to push the tag'
+        required: true
+        type: choice
+        options:
+          - uat
+          - prod
+
+jobs:
+  tag-dispatch:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write 
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v2
+      with:
+        fetch-depth: 0
+        ref: ${{ github.event.inputs.branch }}
+        submodules: true
+        
+    - name: Fetch all tags
+      run: git tag --merged ${{ github.event.inputs.branch }}
+
+    - name: Get Latest Tag
+      id: latest-tag
+      run: |
+        # Fetch all tags merged into the specified branch and sort them by commit date
+        latest_tag=$(git for-each-ref --sort=-creatordate --format '%(refname:strip=2)' refs/tags --merged ${{ github.event.inputs.branch }} | head -n 1)
+        echo "Latest tag on branch ${{ github.event.inputs.branch }}: $latest_tag"
+        echo "::set-output name=LATEST_TAG::$latest_tag"
+      shell: bash

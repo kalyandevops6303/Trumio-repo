@@ -1,7 +1,11 @@
 from datetime import timedelta
 from typing import Any
 
+from fastapi import HTTPException, status
+
+from app.server.database import core_data as core_service
 from app.server.models.file_upload import Document
+from app.server.static.collections import Collections
 from app.server.utils import date_utils, file_utils
 from app.server.vendor import storage
 
@@ -116,3 +120,29 @@ async def verify_project_files(documents: list[Document]) -> list[Document]:
         document.size = file_properties.size
         document.created_at = date_utils.get_current_timestamp()
     return documents or []
+
+
+async def remove_talent_resume(user_id: str, is_private: bool = True) -> dict[str, Any]:
+    """
+    Removes talent's resume from the profile and cleans it up on the blob storage.
+
+    Args:
+        - user_id: A unique identifier of the user.
+        - is_private (bool, optional): A flag indicating whether the resume file is private. Defaults to True.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the status message of the request.
+    """
+
+    try:
+        talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, options={'resume': 1})
+        if 'resume' not in talent_info:
+            return {'message': 'Resume doesn\'t exist'}
+
+        await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$unset': {'resume': ''}}, upsert=False)
+        await storage.remove_file(talent_info['resume']['file_key'], is_private)
+
+    except Exception as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+
+    return {'message': 'Resume deleted successfully'}
