@@ -154,3 +154,5 @@ ISSUE_TYPE_TO_APPROVAL_CONFIG = {
     'missing_tool': ('/static/tool/create', 'TOOLS_MANAGEMENT'),
     'missing_assessment': ('', 'ASSESSMENT_MANAGEMENT'),
 }
+
+SECONDARY_STATUS_TRACKER_DICT = {'BIDS': [], 'SIGN': [], 'PAYMENT': [], 'DISPUTE': [], 'MILESTONE': [], 'next': ''}
