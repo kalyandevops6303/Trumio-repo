@@ -9,7 +9,8 @@ class TokenType(str, Enum):
     BEARER = 'bearer'
     RESET_PASSWORD = 'reset_password'
     REFRESH = 'refresh'
-    SIGN_UP='sign_up'
+    SIGN_UP = 'sign_up'
+
 
 class Role(str, Enum):
     SUPER_ADMIN = 'SUPER_ADMIN'
@@ -22,7 +23,7 @@ class AccountStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     INACTIVE = 'INACTIVE'
     RESTRICTED = 'RESTRICTED'
-    SIGN_UP='SIGN_UP'
+    SIGN_UP = 'SIGN_UP'
 
 
 class Gender(str, Enum):
@@ -296,3 +297,33 @@ class ApprovalType(str, Enum):
 
 class DropdownConfigTypes(str, Enum):
     SUPPORT_ISSUE_TYPE = 'SUPPORT_ISSUE_TYPE'
+
+
+class SecondaryStatusSection(str, Enum):
+    BIDS = 'BIDS'
+    SIGN = 'SIGN'
+    PAYMENT = 'PAYMENT'
+    DISPUTE = 'DISPUTE'
+    MILESTONE = 'MILESTONE'
+
+
+class SecondaryStatus(str, Enum):
+    BID_SUBMITTED = 'BID_SUBMITTED'
+    BID_IN_REVIEW = 'BID_IN_REVIEW'
+    BID_ACCEPTED = 'BID_ACCEPTED'
+    BID_CHANGE_REQUEST = 'BID_CHANGE_REQUEST'
+    SIGN_CONTRACT = 'SIGN_CONTRACT'
+    SIGN_NDA = 'SIGN_NDA'
+    PAYMENT_PENDING = 'PAYMENT_PENDING'
+    COMPLETED = 'COMPLETED'
+
+
+class BidAction(str, Enum):
+    BID_SUBMITTED = 'BID_SUBMITTED'
+    BID_UPDATED = 'BID_UPDATED'
+    BID_REVIEWED = 'BID_REVIEWED'
+    BID_ACCEPTED = 'BID_ACCEPTED'
+    BID_REJECTED = 'BID_REJECTED'
+    BID_CHANGE_REQUEST = 'BID_CHANGE_REQUEST'
+    BID_CHANGE_ACCEPTED = 'BID_CHANGE_ACCEPTED'
+    BID_CHANGE_REJECTED = 'BID_CHANGE_REJECTED'
