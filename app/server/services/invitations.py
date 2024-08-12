@@ -677,9 +677,6 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
     Raises:
         HTTPException: If the email already exists as a client or talent.
     """
-    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email})
-    if existing_user:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
     # Check if a previous invitation has been sent that has not expired yet
     invitation_expiry_timestamp = date_utils.get_n_previous_day_timestamp(constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
@@ -687,6 +684,10 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
 
     if previous_invitation and previous_invitation['created_at'] > invitation_expiry_timestamp:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVITATION_ALREADY_SENT)
+
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email})
+    if existing_user:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
     existing_client = await check_client(token['user_id'])
     invitation_token, expiration_time = token_util.create_jwt_token({'invitation_by_user_id': token['user_id']}, expires_delta=timedelta(days=constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS))
@@ -722,12 +723,14 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
         {'$match': {'invited_by.user_id': token['user_id']}},
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'invitee.user_id', 'foreignField': 'user_id', 'as': 'client_details'}},
         {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.user_id', 'foreignField': '_id', 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
         {
             '$addFields': {
                 'delegate_name': {
                     '$cond': {
                         'if': {'$or': [{'$eq': ['$client_details', {}]}, {'$not': ['$client_details']}]},
-                        'then': '$invitee.user_id',
+                        'then': {'$ifNull': ['$user_details.email', '$invitee.user_id']},
                         'else': {'$concat': ['$client_details.first_name', ' ', '$client_details.last_name']},
                     }
                 },

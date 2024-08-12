@@ -509,7 +509,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
 
     if existing_user['user_type'] == enums.Role.CLIENT.value:
-        is_delegate = await core_service.read_one(Collections.DELEGATE_INVITATIONS, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitation_to_user_id': existing_user['_id']})
+        is_delegate = await core_service.read_one(Collections.DELEGATE_INVITATIONS, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id']})
         token_data_response['is_delegate'] = bool(is_delegate)
 
     return token_data_response
