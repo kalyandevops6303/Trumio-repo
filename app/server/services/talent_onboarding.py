@@ -201,6 +201,9 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         ]
     else:
         pipeline_query.extend(aggregate.CLIENT_INFO)
+        delegate_pipeline_query: list[dict[str, Any]] = [
+            {'$match': {'$expr': {'$and': [{'$eq': ['$org_slug_id', '$$org_slug_id']}, {'$eq': ['$is_org_admin', True]}, {'$ne': ['$user_id', '$$user_id']}]}}}
+        ]
         aggregate_query = [
             {'$match': {'_id': user_id}},
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'phone_country'}},
@@ -213,6 +216,8 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'user_id': '$_id'}, 'pipeline': pipeline_query, 'as': 'client_info'}},
             {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'org_slug_id': '$client_info.org_slug_id', 'user_id': '$_id'}, 'pipeline': delegate_pipeline_query, 'as': 'admin_client_info'}},
+            {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)

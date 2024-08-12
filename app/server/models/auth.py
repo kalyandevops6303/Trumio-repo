@@ -19,3 +19,8 @@ class ForgotPasswordVerifyRequest(ForgotPasswordCreateRequest):
 
 class ForgotPasswordChangeRequest(BaseModel):
     new_password: constr(min_length=5, max_length=30, strip_whitespace=True)
+
+
+class DelegateSignupCreateRequest(BaseModel):
+    email: EmailStr
+    password: constr(min_length=5, max_length=30, strip_whitespace=True)

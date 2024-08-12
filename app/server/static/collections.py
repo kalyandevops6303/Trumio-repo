@@ -54,3 +54,4 @@ class Collections:
     APPROVALS = 'approvals'
     SUPPORT_REQUESTS = 'support_requests'
     DROPDOWN_CONFIG = 'dropdown_config'
+    DELEGATE_INVITATIONS = 'delegate_invitations'

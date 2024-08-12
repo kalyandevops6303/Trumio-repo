@@ -30,7 +30,16 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     user_id = token['user_id']
     input_data = params.dict(exclude_none=True)
     client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
-    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
+    delegate_aggregate_query = [
+        {'$match': {'invitee.user_id': token['user_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'foreignField': 'user_id', 'localField': 'invited_by.user_id', 'as': 'client_details'}},
+        {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
+    ]
+
+    delegate_invitation = await core_service.query_read(Collections.DELEGATE_INVITATIONS, delegate_aggregate_query)
+    delegate_invitation = delegate_invitation[0] if delegate_invitation else None
+    new_checkpoint = enums.Checkpoint.COMPLETE if delegate_invitation else enums.Checkpoint.PROFILE_DETAILS
+    user_update = UserUpdateDB(checkpoint=new_checkpoint).dict(exclude_none=True)
     is_update = False
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
@@ -42,7 +51,11 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
         client_to_create = ClientInfoUpdateDB(**input_data).dict(exclude_none=True)
     else:
         input_data['user_id'] = user_id
-        client_to_create = ClientInfoCreateDB(**input_data).dict()
+        client_to_create = (
+            ClientInfoCreateDB(**input_data, is_org_admin=False, org_slug_id=delegate_invitation.get('client_details', {}).get('org_slug_id')).dict()
+            if delegate_invitation
+            else ClientInfoCreateDB(**input_data).dict()
+        )
         is_update = True
 
     async with await core_service.get_session() as session:
