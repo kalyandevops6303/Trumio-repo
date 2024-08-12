@@ -736,7 +736,7 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
                 },
                 'status': {
                     '$cond': {
-                        'if': {'$eq': ['$user_status', enums.UserStatus.REGISTERED.value]},
+                        'if': {'$and': [{'$eq': ['$user_status', enums.UserStatus.REGISTERED.value]}, {'$not': [{'$or': [{'$eq': ['$client_details', {}]}, {'$not': ['$client_details']}]}]}]},
                         'then': enums.DelegateInvitationStatus.ACCEPTED.value,
                         'else': {
                             '$cond': {
