@@ -327,3 +327,17 @@ class BidAction(str, Enum):
     BID_CHANGE_REQUEST = 'BID_CHANGE_REQUEST'
     BID_CHANGE_ACCEPTED = 'BID_CHANGE_ACCEPTED'
     BID_CHANGE_REJECTED = 'BID_CHANGE_REJECTED'
+
+class PersonalMandatoryUserDetails(str, Enum):
+    CURRENT_RESIDENCY = 'current_residency'
+    PROFESSIONAL_INTRO = 'professional_intro'
+    ROLE = 'role'
+    TAGLINE = 'tagline'
+    CITY = 'city'
+    STATE = 'state'
+    COUNTRY = 'country'
+
+class EducationMandatoryUserDetails(str, Enum):
+    EDUCATIONAL_INSTITUTE = 'educational_institute'
+    EXPERTISE = 'expertise'
+    SKILLS = 'skills'
