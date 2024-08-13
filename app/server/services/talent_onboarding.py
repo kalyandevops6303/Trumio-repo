@@ -370,3 +370,44 @@ async def get_talent(talent_id: str, validate_only: bool = False) -> Optional[di
 
     # Return the talent information if validate_only is False
     return None if validate_only else talent
+
+
+async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bool]:
+    """
+    Checks if all mandatory profile details are present for the talent.
+
+    Args:
+        token: Auth token of the talent.
+
+    Returns:
+        Dictionary containing a boolean key indicating if all mandatory profile details are present.
+    """
+
+    data = {'profile_details_present': False}
+    user_id = token.get('user_id')
+
+    existing_talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+
+    if not existing_talent:
+        return data
+
+    # Check residency details
+    current_residency = existing_talent.get('current_residency', {})
+    if not all(current_residency.get(field) for field in ['city', 'country', 'state']):
+        return data
+
+    # Check personal info
+    if not all(existing_talent.get(field) for field in ['professional_intro', 'role', 'tagline']):
+        return data
+
+    # Check education and skills
+    if not existing_talent.get('educational_institute') or not existing_talent.get('expertise', {}).get('skills'):
+        return data
+
+    # Check talent availability
+    talent_availability = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
+    if not talent_availability:
+        return data
+
+    data['profile_details_present'] = True
+    return data
