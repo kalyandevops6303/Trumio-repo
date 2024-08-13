@@ -392,16 +392,16 @@ async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bo
         return data
 
     # Check residency details
-    current_residency = existing_talent.get('current_residency', {})
-    if not all(current_residency.get(field) for field in ['city', 'country', 'state']):
+    current_residency = existing_talent.get(enums.PersonalMandatoryUserDetails.CURRENT_RESIDENCY, {})
+    if not all(current_residency.get(field) for field in [enums.PersonalMandatoryUserDetails.CITY, enums.PersonalMandatoryUserDetails.STATE, enums.PersonalMandatoryUserDetails.COUNTRY]):
         return data
 
     # Check personal info
-    if not all(existing_talent.get(field) for field in ['professional_intro', 'role', 'tagline']):
+    if not all(existing_talent.get(field) for field in [enums.PersonalMandatoryUserDetails.PROFESSIONAL_INTRO, enums.PersonalMandatoryUserDetails.ROLE, enums.PersonalMandatoryUserDetails.TAGLINE]):
         return data
 
     # Check education and skills
-    if not existing_talent.get('educational_institute') or not existing_talent.get('expertise', {}).get('skills'):
+    if not existing_talent.get(enums.EducationMandatoryUserDetails.EDUCATIONAL_INSTITUTE) or not existing_talent.get(enums.EducationMandatoryUserDetails.EXPERTISE, {}).get(enums.EducationMandatoryUserDetails.SKILLS):
         return data
 
     # Check talent availability
