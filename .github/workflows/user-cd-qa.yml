@@ -3,12 +3,13 @@ on:
   workflow_dispatch:
   workflow_run:
     workflows: ["user-ci-qa"]
-    # branches: [dev-test]
+    # branches: [qa]
     types: 
       - completed
+      
 env:
-  RGNAME: '${{ vars.QA_RG }}'
-  AKSNAME: '${{ vars.QA_AKS }}'
+  RGNAME: ${{ vars.QA_RG }}
+  AKSNAME: ${{ vars.QA_AKS }}
 
 jobs:
   user-cd-qa:
@@ -18,7 +19,7 @@ jobs:
    # Checkout the branch
     - uses: actions/checkout@v2
       with:
-        ref: dev-test
+        ref: qa
         submodules: true
 
    # Set the target AKS cluster.
