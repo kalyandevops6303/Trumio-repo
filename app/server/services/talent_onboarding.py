@@ -374,7 +374,7 @@ async def get_talent(talent_id: str, validate_only: bool = False) -> Optional[di
 
 async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bool]:
     """
-    Checks if all mandatory profile details are present for the talent.
+    Checks if all mandatory profile details are present for the talent, for enabling Intern Hiring.
 
     Args:
         token: Auth token of the talent.
@@ -401,7 +401,9 @@ async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bo
         return data
 
     # Check education and skills
-    if not existing_talent.get(enums.EducationMandatoryUserDetails.EDUCATIONAL_INSTITUTE) or not existing_talent.get(enums.EducationMandatoryUserDetails.EXPERTISE, {}).get(enums.EducationMandatoryUserDetails.SKILLS):
+    if not existing_talent.get(enums.EducationMandatoryUserDetails.EDUCATIONAL_INSTITUTE) or not existing_talent.get(enums.EducationMandatoryUserDetails.EXPERTISE, {}).get(
+        enums.EducationMandatoryUserDetails.SKILLS
+    ):
         return data
 
     # Check talent availability
