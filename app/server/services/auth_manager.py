@@ -1,5 +1,4 @@
 import asyncio
-import json
 import uuid
 from datetime import timedelta
 from typing import Any
@@ -10,22 +9,19 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
 from app.server.config import config
-from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, \
-    ForgotPasswordVerifyRequest
+from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.custom_types import EmailStr
-from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, \
-    PhoneOtpVerifyRequest
+from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
-from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, \
-    UserUpdateDB
+from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserUpdateDB
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
-from app.server.static.enums import TokenType, AccountStatus
+from app.server.static.enums import AccountStatus, TokenType
 from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
+from app.server.vendor import servicebus
 from app.server.vendor.notification.master import Notification
 from app.server.vendor.sms import send_sms
-from app.server.vendor import servicebus
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
@@ -45,24 +41,20 @@ async def create_email_otp_handler(request: EmailCreateRequest):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_EMAIL_EXISTS)
 
     # Invalidate previously generated OTP, if found.
-    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION,
-                                               data_filter={'email': request.email, 'is_used': False})
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': request.email, 'is_used': False})
     if existing_otp:
         existing_otp['is_used'] = True
-        await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'],
-                                      update={'$set': existing_otp})
+        await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
     # Generate the new OTP.
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
-    otp_data = {'email': request.email, 'code': otp, 'is_used': False, 'expiry': otp_expiry,
-                'user_type': request.user_type.value}
+    otp_data = {'email': request.email, 'code': otp, 'is_used': False, 'expiry': otp_expiry, 'user_type': request.user_type.value}
     otp_data = EmailOtpCreateDB(**otp_data)
 
     # Save the new OTP to the database.
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
 
-    notification = Notification(notification_type='EMAIL_OTP_VERIFICATION', to_entity_emails=[request.email],
-                                metadata={'otp': otp, 'sender_name': 'Trumio'})
+    notification = Notification(notification_type='EMAIL_OTP_VERIFICATION', to_entity_emails=[request.email], metadata={'otp': otp, 'sender_name': 'Trumio'})
     notification.send_background_notifications()
 
     return f'OTP sent to {request.email}.'
@@ -82,16 +74,13 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
     """
 
     # Email should not already exist.
-    existing_user = await core_service.read_one(Collections.USERS,
-    data_filter={'email': request.email, 'is_deleted': False,'checkpoint':{'$ne':'COMPLETE'}})
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False, 'checkpoint': {'$ne': 'COMPLETE'}})
 
     if existing_user:
         raise HTTPException(status.HTTP_409_CONFLICT, localization.EXCEPTION_EMAIL_EXISTS)
 
     # Check if the OTP is valid.
-    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION,
-                                               data_filter={'email': request.email, 'user_type': request.user_type,
-                                                            'is_used': False})
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': request.email, 'user_type': request.user_type, 'is_used': False})
     if not existing_otp:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
     if existing_otp['is_used']:
@@ -109,20 +98,19 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             user_created = await create_user(existing_otp['email'], request.user_type, True, session=session)
-            token_data_response = await create_tokens(user_created['_id'], request.user_type,enums.TokenType.SIGN_UP ,user_agent, session=session)
+            token_data_response = await create_tokens(user_created['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
 
             # This will update all the invitations sent to the user in the database from email to user_id.
             await core_service.update_many(
                 collection_name=Collections.REQUESTS,
                 data_filter={'request_to.email_id': request.email},
-                update={'$set': {'request_to.user_id': user_created['_id'],
-                                 'user_status': enums.UserStatus.REGISTERED.value}},
+                update={'$set': {'request_to.user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
                 session=session,
             )
 
     # Masking additional data.
     # token_data_response = await core_service.read_one(Collections.ACCESS_TOKENS, {'user_id': user_created['_id']})
-    keys_required = ['user_id', 'user_type','access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
+    keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
 
     token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
 
@@ -161,8 +149,7 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
 
     # Create the new password data with hashing.
     hashed_password = crypto_utils.hash_bcrypt(request.password)
-    passport_data = {'user_id': existing_user['_id'], 'password': hashed_password,
-                     'user_type': existing_user['user_type']}
+    passport_data = {'user_id': existing_user['_id'], 'password': hashed_password, 'user_type': existing_user['user_type']}
     passport_data = PassportCreateDB(**passport_data)
 
     # Update the checkpoint to MOBILE_VERIFICATION.
@@ -172,8 +159,7 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             await core_service.create_one(Collections.PASSPORT, passport_data, session=session)
-            user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'],
-                                                              update={'$set': user_data_updated})
+            user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'], update={'$set': user_data_updated})
 
     return {'message': 'Password created.', 'checkpoint': user_data_updated['checkpoint']}
 
@@ -194,14 +180,12 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     """
 
     # User should exist when creating the OTP for mobile number.
-    existing_user = await core_service.read_one(Collections.USERS,
-                                                data_filter={'_id': token['user_id'], 'is_deleted': False})
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
     # Email and phone should be 1:1 for the user.
-    existing_phone = await core_service.read_one(Collections.USERS, data_filter={'country_code': request.country_code,
-                                                                                 'phone': request.phone})
+    existing_phone = await core_service.read_one(Collections.USERS, data_filter={'country_code': request.country_code, 'phone': request.phone})
     if existing_phone:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_PHONE_EXISTS)
 
@@ -210,16 +194,14 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_FORBIDDEN_ACCESS)
 
     # Invalidating the previously created OTP for the user, if found.
-    existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION,
-                                               data_filter={'user_id': existing_user['_id'], 'is_used': False})
+    existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': existing_user['_id'], 'is_used': False})
     if existing_otp:
         # Wait for at least 60 seconds to generate a new OTP.
         if existing_otp['created_at'] + 60000 > date_utils.get_current_timestamp():
             raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_GENERATED_OTP_WAIT_PERIOD)
 
         existing_otp['is_used'] = True
-        await core_service.update_one(Collections.PHONE_OTP_COLLECTION, existing_otp['_id'],
-                                      update={'$set': existing_otp})
+        await core_service.update_one(Collections.PHONE_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
     # Creating the phone OTP data.
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
@@ -239,13 +221,11 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     await core_service.create_one(Collections.PHONE_OTP_COLLECTION, otp_data)
 
     try:
-        await send_sms(request.country_code + request.phone,
-                       f'{otp} is your mobile verification code for Trumio. Thank you for registering. (Valid for 5 minutes)')
+        await send_sms(request.country_code + request.phone, f'{otp} is your mobile verification code for Trumio. Thank you for registering. (Valid for 5 minutes)')
     except Exception as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, localization.EXCEPTION_PHONE_NOT_IN_USE) from exc
 
-    return {'message': f'OTP sent to ({request.country_code}) {request.phone}',
-            'checkpoint': existing_user['checkpoint']}
+    return {'message': f'OTP sent to ({request.country_code}) {request.phone}', 'checkpoint': existing_user['checkpoint']}
 
 
 async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[str, Any]):
@@ -264,8 +244,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
     """
 
     # User should exist when verifying the OTP for mobile number.
-    existing_user = await core_service.read_one(Collections.USERS,
-                                                data_filter={'_id': token['user_id'], 'is_deleted': False})
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
@@ -274,8 +253,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_FORBIDDEN_ACCESS)
 
     # OTP validations.
-    existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION,
-                                               data_filter={'user_id': existing_user['_id'], 'is_used': False})
+    existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': existing_user['_id'], 'is_used': False})
     if not existing_otp:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
     if existing_otp['is_used']:
@@ -291,12 +269,14 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
 
     # Update the user data with the new checkpoint i.e ACCOUNT_DETAILS.
     user_data_updated = UserUpdateDB(
-    country_code=request.country_code, country_id=request.country_id, 
-    phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value,account_status=AccountStatus.ACTIVE
-
+        country_code=request.country_code,
+        country_id=request.country_id,
+        phone=request.phone,
+        phone_verified=True,
+        checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value,
+        account_status=AccountStatus.ACTIVE,
     ).dict(exclude_none=True)
-    user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'],
-                                                      update={'$set': user_data_updated})
+    user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'], update={'$set': user_data_updated})
     # SIGN UP Event published to Event Bus
     asyncio.create_task(send_signup_event_message(user_data_updated))
 
@@ -321,14 +301,14 @@ async def create_user(email: str, user_type: enums.Role, email_verified: bool = 
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': email})
     if user_exists:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_EMAIL_IN_USE)
-    user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified,'account_status':enums.AccountStatus.SIGN_UP}
+    user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP}
     user_data = UserCreateDB(**user_data)
     return_data = await core_service.create_one(Collections.USERS, user_data, session=session)
     return_data['checkpoint'] = user_data.checkpoint
     return return_data
 
 
-async def create_tokens(user_id: str, user_type: enums.Role,token_type:enums.TokenType, user_agent: dict[str, Any], session: Any = None):
+async def create_tokens(user_id: str, user_type: enums.Role, token_type: enums.TokenType, user_agent: dict[str, Any], session: Any = None):
     """
     Create tokens for a given user ID and user type.
 
@@ -339,14 +319,14 @@ async def create_tokens(user_id: str, user_type: enums.Role,token_type:enums.Tok
     Returns:
         coroutine: A coroutine that creates and saves the tokens to the database.
     """
-    token_payload = {'user_id': user_id, 'user_type': user_type,'token_type':token_type.value}
+    token_payload = {'user_id': user_id, 'user_type': user_type, 'token_type': token_type.value}
     if token_type == enums.TokenType.SIGN_UP:
-        access_time_validity=config.RESET_PASSWORD_TOKEN_VALIDITY
-        refresh_access_token_validity=5
+        access_time_validity = config.RESET_PASSWORD_TOKEN_VALIDITY
+        refresh_access_token_validity = 5
     else:
-        access_time_validity=config.ACCESS_TOKEN_VALIDITY
-        refresh_access_token_validity=config.REFRESH_TOKEN_VALIDITY
-    (access_token, access_token_expires) = token_util.create_jwt_token(token_payload,timedelta(minutes=access_time_validity),token_type=token_type)
+        access_time_validity = config.ACCESS_TOKEN_VALIDITY
+        refresh_access_token_validity = config.REFRESH_TOKEN_VALIDITY
+    (access_token, access_token_expires) = token_util.create_jwt_token(token_payload, timedelta(minutes=access_time_validity), token_type=token_type)
     (refresh_token, refresh_token_expires) = token_util.create_jwt_token(token_payload, timedelta(minutes=refresh_access_token_validity), token_type=token_type)
 
     token_data = {
@@ -361,13 +341,11 @@ async def create_tokens(user_id: str, user_type: enums.Role,token_type:enums.Tok
     }
 
     token_data_to_create = UserTokensCreateDB(**token_data)
-    token_data_create_result = await core_service.create_one(Collections.ACCESS_TOKENS, token_data_to_create,
-                                                             options=constants.ACCESS_TOKEN_FIELDS, session=session)
+    token_data_create_result = await core_service.create_one(Collections.ACCESS_TOKENS, token_data_to_create, options=constants.ACCESS_TOKEN_FIELDS, session=session)
     return token_data if session else token_data_create_result
 
 
-async def create_reset_password_token(user_id: str, user_type: enums.Role, user_agent: dict[str, Any],
-                                      session: Any = None):
+async def create_reset_password_token(user_id: str, user_type: enums.Role, user_agent: dict[str, Any], session: Any = None):
     """
     Creates a new reset password token for a user and invalidates any existing unused tokens.
 
@@ -380,26 +358,36 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, user_
     """
 
     # If found, invalidating the token, that is unused in the db.
-    existing_token = await core_service.read_one(Collections.REQUEST_TOKENS, data_filter={'user_id': user_id,
-                                                                                          'token_type': enums.TokenType.RESET_PASSWORD.value,
-                                                                                          'is_used': False})
+    existing_token = await core_service.read_one(Collections.REQUEST_TOKENS, data_filter={'user_id': user_id, 'token_type': enums.TokenType.RESET_PASSWORD.value, 'is_used': False})
     if existing_token:
         existing_token['is_used'] = True
-        await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'],
-                                      update={'$set': existing_token}, session=session)
+        await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'], update={'$set': existing_token}, session=session)
 
     # Creating the new reset password token for one time use.
     payload = {'user_id': user_id, 'user_type': user_type}
-    (rp_token, _) = token_util.create_jwt_token(payload, timedelta(minutes=config.RESET_PASSWORD_TOKEN_VALIDITY),
-                                                token_type=enums.TokenType.RESET_PASSWORD)
-    rp_token_data = {'user_id': user_id, 'user_type': user_type, 'token': rp_token,
-                     'token_type': enums.TokenType.RESET_PASSWORD.value, 'metadata': user_agent}
+    (rp_token, _) = token_util.create_jwt_token(payload, timedelta(minutes=config.RESET_PASSWORD_TOKEN_VALIDITY), token_type=enums.TokenType.RESET_PASSWORD)
+    rp_token_data = {'user_id': user_id, 'user_type': user_type, 'token': rp_token, 'token_type': enums.TokenType.RESET_PASSWORD.value, 'metadata': user_agent}
     rp_token_data = RequestTokenCreateDB(**rp_token_data)
 
-    await core_service.create_one(Collections.REQUEST_TOKENS, rp_token_data,
-                                  options=constants.RESET_PASSWORD_TOKEN_FIELDS, session=session)
-    return {'user_id': rp_token_data.user_id, 'user_type': rp_token_data.user_type, 'token': rp_token_data.token,
-            'token_type': rp_token_data.token_type, 'is_used': rp_token_data.is_used}
+    await core_service.create_one(Collections.REQUEST_TOKENS, rp_token_data, options=constants.RESET_PASSWORD_TOKEN_FIELDS, session=session)
+    return {'user_id': rp_token_data.user_id, 'user_type': rp_token_data.user_type, 'token': rp_token_data.token, 'token_type': rp_token_data.token_type, 'is_used': rp_token_data.is_used}
+
+
+async def check_account_status_validation(existing_user):
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_INACTIVE)
+
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE and existing_user['retry_count'] == config.LOGIN_RETRY_COUNT:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
+    if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED)
+    if existing_user['retry_count'] == config.LOGIN_RETRY_COUNT:
+        await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.INACTIVE}})
+
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
+    # Check if the user is signed up via google / facebook auth.
+    if existing_user['oauth_type'] != 'none':
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f'This email address uses {existing_user["oauth_type"].capitalize()} Sign in')
 
 
 async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
@@ -415,69 +403,56 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     """
 
     # Search for user's email in the "users" collection
-    existing_user = await core_service.read_one(Collections.USERS,
-                                                data_filter={'email': params.email, 'is_deleted': False})
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
-    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_INACTIVE)
 
-    if existing_user['account_status'] == enums.AccountStatus.INACTIVE and existing_user[
-        'retry_count'] == config.LOGIN_RETRY_COUNT:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
-    if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED)
-    if existing_user['retry_count'] == config.LOGIN_RETRY_COUNT:
-        await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']},
-                 update={'$set': {'account_status': enums.AccountStatus.INACTIVE}})
-
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
-    # Check if the user is signed up via google / facebook auth.
-    if existing_user['oauth_type'] != 'none':
-        raise HTTPException(status.HTTP_403_FORBIDDEN,
-                            detail=f'This email address uses {existing_user["oauth_type"].capitalize()} Sign in')
+    check_account_status_validation(existing_user)
 
     # Search for the user's passport from the "passport" collection
     existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
-    if not existing_passport:
-        raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
+    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.SIGN_UP, user_agent=user_agent)
+    user_data = {
+        'checkpoint': existing_user['checkpoint'],
+        'user_id': existing_user['_id'],
+        'user_type': existing_user['user_type'],
+        'access_token': token_data_response['access_token'],
+        'refresh_token': token_data_response['refresh_token'],
+        'refresh_token_expires': token_data_response['refresh_token_expires'],
+        'access_token_expires': token_data_response['access_token_expires'],
+    }
+    if not existing_passport or enums.Checkpoint.MOBILE_VERIFICATION.value == existing_user['checkpoint'] or enums.Checkpoint.CREATE_PASSWORD.value == existing_user['checkpoint']:
+        return user_data
+        # raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
 
     # Check the password received from the user input and compare it with the one stored in the passport collection
     if existing_passport.get('version') == 'v1':
         encrypted_password = crypto_utils.sha256(params.password)
         if encrypted_password != existing_passport['password']:
-            await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']},
-                                          update={'$inc': {'retry_count': 1}})
+            await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
         new_password = crypto_utils.hash_bcrypt(params.password)
-        await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']},
-                                      update={'$set': {'password': new_password, 'version': 'v2'}})
+        await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': {'password': new_password, 'version': 'v2'}})
     else:
-        has_pwd_matched=True
+        has_pwd_matched = True
         try:
             if not bcrypt.checkpw(params.password.encode(), existing_passport['password'].encode()):
-                await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']},
-                                              update={'$inc': {'retry_count': 1}})
-                has_pwd_matched=False
-        except ValueError as error:
+                await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
+                has_pwd_matched = False
+        except ValueError:
             has_pwd_matched = False
-            await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']},
-                                          update={'$inc': {'retry_count': 1}})
+            await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
         if not has_pwd_matched:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                                detail=localization.EXCEPTION_PASSWORD_INVALID)
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
 
-    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'],token_type=enums.TokenType.BEARER,
-                                              user_agent=user_agent)
+    token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.BEARER, user_agent=user_agent)
 
     # Attaching the checkpoint of the user.
     token_data_response['checkpoint'] = existing_user['checkpoint']
 
     # Registering latest login date in the background
-    asyncio.create_task(core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={
-        '$set': {'last_login': date_utils.get_current_timestamp(), 'retry_count': 0}}))
-    chat_response = await comet_chat_service.create_user(
-        {'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})
+    asyncio.create_task(core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'last_login': date_utils.get_current_timestamp(), 'retry_count': 0}}))
+    chat_response = await comet_chat_service.create_user({'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})
     if not chat_response.get('error'):
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
     return token_data_response
@@ -500,17 +475,14 @@ async def fp_create_email_otp(email: EmailStr):
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
     # Search for the user's email from the "email_otp" collection which is False
-    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION,
-                                               data_filter={'email': email, 'is_used': False})
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
     if existing_otp:
         existing_otp['is_used'] = True
-        await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'],
-                                      update={'$set': existing_otp})
+        await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
 
     # Create the OTP with 5 minutes as the expiry
     (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
-    otp_data = {'email': email, 'code': otp, 'is_used': False, 'expiry': otp_expiry,
-                'user_type': existing_user['user_type']}
+    otp_data = {'email': email, 'code': otp, 'is_used': False, 'expiry': otp_expiry, 'user_type': existing_user['user_type']}
     otp_data = EmailOtpCreateDB(**otp_data)
 
     # Create the new otp in the database
@@ -518,8 +490,7 @@ async def fp_create_email_otp(email: EmailStr):
 
     # Send the email to the user with the otp.
     # template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
-    notification = Notification(notification_type='PASSWORD_RESET_REQUEST', to_entity_emails=[email],
-                                metadata={'otp': otp, 'sender_name': 'Trumio'})
+    notification = Notification(notification_type='PASSWORD_RESET_REQUEST', to_entity_emails=[email], metadata={'otp': otp, 'sender_name': 'Trumio'})
     notification.send_background_notifications()
     # await send_email([email], 'Trumio - Password Reset Request', template_body, is_html=True)
 
@@ -538,22 +509,20 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
     """
 
     # Search for user's instance using either email.
-    existing_user = await core_service.read_one(Collections.USERS,
-                                                data_filter={'email': request.email, 'is_deleted': False})
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
 
     # Check if the user exists.
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
-    #if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+    # if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
     #    raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
     if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_RESTRICTED)
 
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':
-        raise HTTPException(status.HTTP_403_FORBIDDEN,
-                            f'This email address uses {existing_user["oauth_type"].capitalize()} Sign in')
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f'This email address uses {existing_user["oauth_type"].capitalize()} Sign in')
 
     # Generate OTP.
     await fp_create_email_otp(request.email)
@@ -574,8 +543,7 @@ async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_age
     """
 
     # Reading from user's and otp collections
-    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION,
-                                               data_filter={'email': request.email, 'is_used': False})
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': request.email, 'is_used': False})
 
     # OTP validations
     if not existing_otp:
@@ -593,24 +561,19 @@ async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_age
         async with session.start_transaction():
             # Check if the OTP has expired or not
             if date_utils.has_expired(existing_otp['expiry']):
-                await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'],
-                                              update={'$set': existing_otp}, session=session)
+                await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp}, session=session)
                 raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
 
             # For getting user id
-            existing_user = await core_service.read_one(Collections.USERS,
-                                                        data_filter={'email': request.email, 'is_deleted': False})
+            existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
             if not existing_user:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
             # Generate new reset password token
-            reset_password_token_data = await create_reset_password_token(existing_user['_id'],
-                                                                          existing_user['user_type'], user_agent,
-                                                                          session=session)
+            reset_password_token_data = await create_reset_password_token(existing_user['_id'], existing_user['user_type'], user_agent, session=session)
 
             # Invalidate email OTP in the database so that it can't be used again.
-            await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'],
-                                          update={'$set': existing_otp}, session=session)
+            await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp}, session=session)
 
     return reset_password_token_data
 
@@ -631,9 +594,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
     action = ''
 
     # Check if the token exists. If yes, then invalidating it for the user.
-    existing_token = await core_service.read_one(Collections.REQUEST_TOKENS,
-                                                 data_filter={'user_id': token_data['user_id'],
-                                                              'token_type': token_data['token_type'], 'is_used': False})
+    existing_token = await core_service.read_one(Collections.REQUEST_TOKENS, data_filter={'user_id': token_data['user_id'], 'token_type': token_data['token_type'], 'is_used': False})
     if not existing_token:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_AUTHORIZATION_TOKEN_NOT_FOUND)
     existing_token['is_used'] = True
@@ -642,8 +603,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             # Check if the user exists with user_id from token.
-            existing_user = await core_service.read_one(Collections.USERS,
-                                                        data_filter={'_id': token_data['user_id'], 'is_deleted': False})
+            existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token_data['user_id'], 'is_deleted': False})
             if not existing_user:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
@@ -654,8 +614,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
             passport_data = {'user_id': existing_user['_id'], 'password': hashed_password, 'version': 'v2'}
 
             # Get the existing passport data.
-            passport_exists = await core_service.read_one(Collections.PASSPORT,
-                                                          data_filter={'user_id': existing_user['_id']})
+            passport_exists = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
 
             # If passport data is not found, create it.
             if not passport_exists:
@@ -663,8 +622,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                 passport_exists = await core_service.create_one(Collections.PASSPORT, passport_data, session=session)
                 # Update the checkpoint if the password is not created.
                 await core_service.update_one(
-                    Collections.USERS, data_filter={'_id': existing_user['_id']},
-                    update={'$set': {'checkpoint': enums.Checkpoint.MOBILE_VERIFICATION.value}}, session=session
+                    Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'checkpoint': enums.Checkpoint.MOBILE_VERIFICATION.value}}, session=session
                 )
                 action = 'created'
             # Update the passport in the database.
@@ -674,37 +632,28 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                 try:
                     if bcrypt.checkpw(request.new_password.encode(), passport_exists['password'].encode()):
                         is_pwd_same = True
-                except ValueError as error:
+                except ValueError:
                     password_received = crypto_utils.sha256(request.new_password)
                     if password_received == passport_exists['password']:
                         is_pwd_same = True
 
                 if is_pwd_same:
-                    raise HTTPException(status.HTTP_400_BAD_REQUEST,
-                                        'The new password should be different from the old password')
+                    raise HTTPException(status.HTTP_400_BAD_REQUEST, 'The new password should be different from the old password')
 
                 passport_data = PassportUpdateDB(**passport_data)
                 passport_exists = await core_service.update_one(
-                    Collections.PASSPORT, data_filter={'user_id': existing_user['_id']},
-                    update={'$set': passport_data.dict(exclude_none=True)}, session=session
+                    Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': passport_data.dict(exclude_none=True)}, session=session
                 )
 
                 await core_service.update_one(
-                    Collections.USERS, data_filter={'_id': existing_user['_id']},
-                    update={'$set': {'account_status': enums.AccountStatus.ACTIVE.value, 'retry_count': 0}},
-                    session=session
+                    Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.ACTIVE.value, 'retry_count': 0}}, session=session
                 )
 
-                await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': existing_user['_id']},
-                                               session=session)
+                await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': existing_user['_id']}, session=session)
                 action = 'updated'
 
-
             existing_token['is_used'] = True
-            await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'],
-                                          update={'$set': existing_token})
-
-
+            await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'], update={'$set': existing_token})
 
     return f'The password has been {action}'
 
@@ -720,8 +669,7 @@ async def reset_password(request: ResetPasswordRequest, token_data: dict[str, An
         A string indicating whether the password was reset or not.
     """
 
-    existing_passport = await core_service.read_one(Collections.PASSPORT,
-                                                    data_filter={'user_id': token_data['user_id']})
+    existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']})
     if not existing_passport:
         raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
 
@@ -736,15 +684,13 @@ async def reset_password(request: ResetPasswordRequest, token_data: dict[str, An
         is_match = bcrypt.checkpw(request.current_password.encode(), existing_passport['password'].encode())
 
     if not is_match:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
-                            detail=localization.EXCEPTION_PASSWORD_INCORRECT_IN_RESET)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INCORRECT_IN_RESET)
 
     if bcrypt.checkpw(request.new_password.encode(), old_password.encode()):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_SAME_NEW_PASSWORD)
 
     new_password = crypto_utils.hash_bcrypt(request.new_password)
-    await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']},
-                                  update={'$set': {'password': new_password, 'version': 'v2'}})
+    await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']}, update={'$set': {'password': new_password, 'version': 'v2'}})
     await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': token_data['user_id']})
 
     return 'Password reset successful!'
@@ -765,45 +711,27 @@ async def refresh_access_token(token: str):
     """
     refresh_token_payload = token_util.verify_jwt_token(token, remove_reserved_claims=True)
     if refresh_token_payload['token_type'] != TokenType.REFRESH:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                            detail=localization.EXCEPTION_REFRESH_TOKEN_INVALID)
-    existing_refresh_token = await core_service.read_one(Collections.ACCESS_TOKENS,
-                                                         data_filter={'user_id': refresh_token_payload['user_id'],
-                                                                      'refresh_token': token})
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_REFRESH_TOKEN_INVALID)
+    existing_refresh_token = await core_service.read_one(Collections.ACCESS_TOKENS, data_filter={'user_id': refresh_token_payload['user_id'], 'refresh_token': token})
     if not existing_refresh_token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                            detail=localization.EXCEPTION_REFRESH_TOKEN_INVALID)
-    access_token, access_token_expiry = token_util.create_jwt_token(refresh_token_payload,
-                                                                    timedelta(minutes=config.ACCESS_TOKEN_VALIDITY))
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_REFRESH_TOKEN_INVALID)
+    access_token, access_token_expiry = token_util.create_jwt_token(refresh_token_payload, timedelta(minutes=config.ACCESS_TOKEN_VALIDITY))
     del refresh_token_payload['token_type']
-    refresh_token, refresh_token_expires = token_util.create_jwt_token(refresh_token_payload,
-                                                                       timedelta(minutes=config.REFRESH_TOKEN_VALIDITY),
-                                                                       token_type=enums.TokenType.REFRESH)
+    refresh_token, refresh_token_expires = token_util.create_jwt_token(refresh_token_payload, timedelta(minutes=config.REFRESH_TOKEN_VALIDITY), token_type=enums.TokenType.REFRESH)
 
     await core_service.update_one(
         Collections.ACCESS_TOKENS,
         data_filter={'_id': existing_refresh_token['_id']},
-        update={'$set': {'access_token': access_token, 'access_token_expires': access_token_expiry,
-                         'refresh_token': refresh_token, 'refresh_token_expires': refresh_token_expires}},
+        update={'$set': {'access_token': access_token, 'access_token_expires': access_token_expiry, 'refresh_token': refresh_token, 'refresh_token_expires': refresh_token_expires}},
     )
-    return {'access_token': access_token, 'access_token_expiry': access_token_expiry, 'refresh_token': refresh_token,
-            'refresh_token_expiry': refresh_token_expires}
+    return {'access_token': access_token, 'access_token_expiry': access_token_expiry, 'refresh_token': refresh_token, 'refresh_token_expiry': refresh_token_expires}
 
 
 async def send_signup_event_message(existing_user: dict[str, Any]):
     signup_data = {
-        "event_type": enums.Event.SIGN_UP.value,
-        "event_id": str(uuid.uuid4()),
-        "created_at": date_utils.get_current_timestamp(),
-        "event_data": [
-            {
-                "email_id": existing_user["email"],
-                "phone": existing_user["phone"],
-                "user_type": existing_user["user_type"],
-                "created_at": existing_user["created_at"]
-            }
-
-        ]
-
+        'event_type': enums.Event.SIGN_UP.value,
+        'event_id': str(uuid.uuid4()),
+        'created_at': date_utils.get_current_timestamp(),
+        'event_data': [{'email_id': existing_user['email'], 'phone': existing_user['phone'], 'user_type': existing_user['user_type'], 'created_at': existing_user['created_at']}],
     }
     await servicebus.sendEventToBus(signup_data)

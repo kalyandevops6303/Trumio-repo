@@ -40,6 +40,13 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, _token=
     return {'data': data, 'status': 'SUCCESS'}
 
 
+@router.get('/talent/check-mandatory-onboarding-details', summary='Checks if mandatory profile details are present for a talent')
+async def check_mandatory_profile_details(_token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+
+    data = await talent_onboarding.check_mandatory_profile_details(_token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
 # @router.get('/user/details', summary='Get user details')
 # async def get_user_details(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
 #     """
