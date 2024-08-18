@@ -70,7 +70,7 @@ async def create_new_password(
 
 @sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification')
 async def create_phone_otp(
-    request: Annotated[PhoneOtpCreateRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
+    request: Annotated[PhoneOtpCreateRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP, rate_limiting=True))
 ) -> dict[str, Any]:
     """
     Creates a new OTP for phone verification.
@@ -89,7 +89,7 @@ async def create_phone_otp(
 
 @sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification')
 async def verify_phone_otp(
-    request: Annotated[PhoneOtpVerifyRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
+    request: Annotated[PhoneOtpVerifyRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP, rate_limiting=True))
 ) -> dict[str, Any]:
     """
     Verifies an OTP for phone verification.

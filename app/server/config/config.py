@@ -50,8 +50,8 @@ AZURE_STORAGE_CONNECTION_STRING = get_secret(
 )
 AZURE_PUBLIC_BLOB_CONTAINER_NAME = get_secret('AzurePublicBlobContainerName', '')
 AZURE_PRIVATE_BLOB_CONTAINER_NAME = get_secret('AzurePrivateBlobContainerName', '')
-AZURE_SERVICE_BUS_CONNECTION=get_secret('AzureServiceBusConnectionString','')
-AZURE_SERVICE_TOPIC=get_secret('AzureServiceTopicName','')
+AZURE_SERVICE_BUS_CONNECTION = get_secret('AzureServiceBusConnectionString', '')
+AZURE_SERVICE_TOPIC = get_secret('AzureServiceTopicName', '')
 # Twilio
 SENDGRID_API_KEY = get_secret('SendgridApiKey', '')
 EMAIL_SENDER = get_secret('EmailSender', 'test@gmail.com')
@@ -94,3 +94,13 @@ LOGIN_RETRY_COUNT = int(get_secret('LoginRetryCount', 5))
 
 # Blob
 REDIRECTION_BLOB_BASE_URI = get_secret('RedirectionBlobBaseUri', '')
+
+# Rate Limiting
+MAX_REQUEST_ALLOWED = int(get_secret('MaxRequestAllowed', 5))
+# the maximum allowed request within the # given time window in seconds
+WINDOW_SIZE_OF_MAX_REQUEST = int(get_secret('WindowSizeOfMaxRequest', 60))
+
+# Redis
+REDIS_HOST = get_secret('RedisHost', '')
+REDIS_PORT = int(get_secret('RedisPort', 12480))
+REDIS_PASSWORD = get_secret('RedisPassword', '')
