@@ -260,8 +260,8 @@ async def verify_blob(file_key: str, allowed_content_types: list[str] = None, is
             pattern = '^' + allowed_type.replace('*', '.*') + '$'
             if re.match(pattern, content_type):
                 return properties
-    except Exception:
-        raise HTTPException(status_code=400, detail='Blob not found')
+    except Exception as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
 
     raise HTTPException(status_code=400, detail=f'Content type is not valid for file {file_key}. Allowed content types are {allowed_content_types}')
 
@@ -290,7 +290,7 @@ def check_file_for_threats(file_key: str, file_name: str, is_private: bool = Tru
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 
-async def remove_file(file_path: str, is_private: bool = True) -> str:
+async def remove_file(file_path: str, is_private: bool = True):
     """
     Asynchronously uploads a file and returns the path of the uploaded file in blob storage.
 
