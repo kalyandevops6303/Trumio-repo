@@ -5,6 +5,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
+from app.server.config import config
 from app.server.models.file_upload import Document
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
@@ -387,6 +388,7 @@ async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bo
     user_id = token.get('user_id')
 
     existing_talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
 
     if not existing_talent:
         return data
@@ -406,9 +408,11 @@ async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bo
     ):
         return data
 
+    assesment_candidates = config.ASSESMENT_RECIPIENTS
+
     # Check talent availability
     talent_availability = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
-    if not talent_availability:
+    if not talent_availability or existing_user['email'] not in assesment_candidates:
         return data
 
     data['profile_details_present'] = True
