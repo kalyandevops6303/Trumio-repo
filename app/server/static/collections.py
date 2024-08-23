@@ -1,4 +1,5 @@
 class Collections:
+    ASSESSED_CANDIDATES = 'assessed_candidates'
     USERS = 'users'
     TALENT_INFO = 'talent_info'
     CLIENT_INFO = 'client_info'
