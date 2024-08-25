@@ -588,7 +588,7 @@ ASSESMENT_RECIPIENTS = [
     'pooniaar01@gmail.com',
     'manasraj1208@gmail.com',
     'rajeevverma.ald@gmail.com',
-    'Soniabara321@gmail.com',
+    'soniabara321@gmail.com',
     'utkarshpawan10@gmail.com',
     'abhishekking.allknow@gmail.com',
     'rohankaurav05@gmail.com',
