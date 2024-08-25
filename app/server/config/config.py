@@ -540,7 +540,7 @@ ASSESMENT_RECIPIENTS = [
     'bijuarjun45@gmail.com',
     'kumaranishmth@gmail.com',
     'yashpalchoudhary967@gmail.com',
-    'Shreyash12aug@gmail.com',
+    'shreyash12aug@gmail.com',
     'devjeetsahu03@gmail.com',
     'mayankpratapsingh679@gmail.com',
     'mahinhussain1201@gmail.com',
