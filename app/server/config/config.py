@@ -796,7 +796,7 @@ ASSESMENT_RECIPIENTS = [
     'adityasisodia07@gmail.com',
     'subhusahu786@gmail.com',
     'raazsaurav6@gmail.com',
-    'AVINASHRAKKIREDDY17@GMAIL.com',
+    'avinashrakkireddy17@gmail.com',
     'ayushk0252@gmail.com',
     'rayushkgp@gmail.com',
     'komalarya776@gmail.com',
@@ -826,5 +826,5 @@ ASSESMENT_RECIPIENTS = [
     'syedzeeshan@kgpian.iitkgp.ac.in',
     'ayushkbkc6206@gmail.com',
     'ataullah2k04@gmail.com',
-    'sanyamjhuria807@kgpian.iitkgp.ac.in'
+    'sanyamjhuria807@kgpian.iitkgp.ac.in',
 ]
