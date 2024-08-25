@@ -821,4 +821,5 @@ ASSESMENT_RECIPIENTS = [
     'rajbabuvivek@gmail.com',
     'cheekotilikitha@gmail.com',
     'vishalgupta.gupta277@gmail.com',
+    'vishal1997@yopmail.com'
 ]
