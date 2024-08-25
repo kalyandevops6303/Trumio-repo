@@ -827,4 +827,5 @@ ASSESMENT_RECIPIENTS = [
     'ayushkbkc6206@gmail.com',
     'ataullah2k04@gmail.com',
     'sanyamjhuria807@kgpian.iitkgp.ac.in',
+    'nishanttiwari02192@gmail.com',
 ]
