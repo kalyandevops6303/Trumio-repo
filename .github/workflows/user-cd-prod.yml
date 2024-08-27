@@ -7,8 +7,8 @@ on:
     types: 
       - completed
 env:
-  RGNAME: azusctr-rg
-  AKSNAME: azusctr-aks
+  RGNAME: '${{ vars.PROD_RG }}'
+  AKSNAME: '${{ vars.PROD_AKS }}'
 
 jobs:
   user-cd-prod:
