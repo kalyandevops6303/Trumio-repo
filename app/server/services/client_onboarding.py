@@ -88,7 +88,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token: 
         input_data['image_uri'] = params.image_uri
 
     if params.company_logo:
-        await storage.verify_blob(params.company_logo, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        await storage.verify_blob(params.company_logo, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
         company_logo = await storage.generate_download_url(params.company_logo, False)
         input_data['company_logo'] = company_logo
         # input_data['company_logo'] = company_logo.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
