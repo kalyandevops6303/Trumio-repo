@@ -55,3 +55,12 @@ jobs:
     - name: docker logout
       run: |
             docker logout ${{ secrets.REGISTRY_URL }}
+
+    - name: Sleep
+      run: sleep 15s
+      shell: bash
+
+    # K8s Rollout
+    - name: K8s services-rollout
+      run: |
+        kubectl rollout restart deployment apminsight-dataexporter-deployment -n prod
