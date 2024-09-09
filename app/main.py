@@ -34,9 +34,9 @@ from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
 from app.server.routes.rating_tags import router as RATINGS_TAGS_ROUTER
 from app.server.routes.referrals import router as REFERRALS_ROUTER
 from app.server.routes.requests import router as REQUESTS_ROUTER
-from app.server.routes.satic_role import router as ROLES_ROUTER
 from app.server.routes.services import router as SERVICES_ROUTER
 from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
+from app.server.routes.static_role import router as ROLES_ROUTER
 from app.server.routes.support_request import router as SUPPORT_REQUEST_ROUTER
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
 from app.server.routes.team import router as TEAM_ROUTER
