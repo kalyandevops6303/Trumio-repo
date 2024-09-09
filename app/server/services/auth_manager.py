@@ -377,11 +377,11 @@ async def check_account_status_validation(existing_user):
     if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_INACTIVE)
 
-    if existing_user['account_status'] == enums.AccountStatus.INACTIVE and existing_user['retry_count'] == config.LOGIN_RETRY_COUNT:
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE and existing_user['retry_count'] >= config.LOGIN_RETRY_COUNT:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
     if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED)
-    if existing_user['retry_count'] == config.LOGIN_RETRY_COUNT:
+    if existing_user['retry_count'] >= config.LOGIN_RETRY_COUNT:
         await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.INACTIVE}})
 
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
