@@ -162,16 +162,22 @@ class Notification:
                     to_entity_info=to_entity_info,
                     metadata=self.metadata,
                 )
+
+                if to_entity_info['user_type'] == enums.Entities.CLIENT.value and to_entity_info.get('client_details'):
+                    name = f'{to_entity_info["client_details"].get("first_name", "")} {to_entity_info["client_details"].get("last_name", "")}'
+                elif to_entity_info['user_type'] == enums.Entities.TALENT.value and to_entity_info.get('talent_details'):
+                    name = f'{to_entity_info["talent_details"].get("first_name", "")} {to_entity_info["talent_details"].get("last_name", "")}'
+                else:
+                    name = to_entity_info['email']
+
                 to_entities_email.append(
                     To(
                         email=to_entity_info['email'],
                         # ---------- 'name' argument is preheader in the email ----------
-                        name=f'{to_entity_info["client_details"]["first_name"]} {to_entity_info["client_details"]["last_name"]}'
-                        if to_entity_info['user_type'] == enums.Entities.CLIENT.value
-                        else f'{to_entity_info["talent_details"]["first_name"]} {to_entity_info["talent_details"]["last_name"]}',
+                        name=name,
                         # ---------- Data that will replace the placeholders in the email ----------
                         dynamic_template_data={
-                            'name': to_entity_info['client_details']['first_name'] if to_entity_info['user_type'] == enums.Entities.CLIENT.value else to_entity_info['talent_details']['first_name'],
+                            'name': name,
                             'subject': notification_info['email_info']['subject'],
                             'title': notification_info['email_info']['title'],
                             'message': email_message,
