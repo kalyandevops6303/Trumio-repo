@@ -6,6 +6,7 @@ from app.server.models.support_request import CreatedBy, SupportRequestCreateDB,
 from app.server.services import approval, validations
 from app.server.static import enums
 from app.server.static.collections import Collections
+from app.server.static.enums import SupportIssueTypesChoices
 from app.server.vendor.notification.master import Notification
 
 
@@ -40,6 +41,8 @@ async def create_support_request(support_request: SupportRequestCreateRequest, t
         'missing_name': support_request.missing_name,
         'approval_id': approval_id,
     }
+    if support_request.issue_type == SupportIssueTypesChoices.REPORT.value:
+        support_request_data['metadata'].update(support_request.support_metadata.dict())
 
     await core_service.create_one(Collections.SUPPORT_REQUESTS, SupportRequestCreateDB(**support_request_data))
 
