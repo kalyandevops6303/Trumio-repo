@@ -10,7 +10,7 @@ pipeline {
     }
 
     parameters {
-        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'prod'], description: 'Select deployment environment')
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'qa-auto'], description: 'Select deployment environment')
     }
 
     stages {
@@ -24,6 +24,9 @@ pipeline {
                             break
                         case 'qa':
                             filename = 'env-qa'
+                            break
+                        case 'qa-auto':
+                            filename = 'env-qa-auto'
                             break
                         default:
                             error("Unknown environment: ${params.ENVIRONMENT}")
@@ -95,6 +98,12 @@ pipeline {
                             servicePort = '9001'
                             targetPort = '9001'
                             break
+                        case 'qa-auto':
+                            composeFile = 'docker-compose.qa-auto.yml'
+                            serviceName = 'qa-auto'
+                            servicePort = '7001'
+                            targetPort = '7001'
+                            break
                         default:
                             composeFile = 'docker-compose.yml'
                     }
@@ -105,7 +114,7 @@ pipeline {
                     echo targetport  = "${targetPort}"
                     echo envfile = "${env.FILENAME}"
 
-                    // Use the downloaded environment file for Docker Compose
+                    // Consuming downloaded environment file for Docker Compose
                     sh """
                             cp ${env.FILENAME} .env
                             ls -lrt .env
