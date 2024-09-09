@@ -92,14 +92,11 @@ pipeline {
                         case 'qa':
                             composeFile = 'docker-compose.qa.yml'
                             serviceName = 'qa'
-                            servicePort = '6001'
-                            targetPort = '6001'
+                            servicePort = '9001'
+                            targetPort = '9001'
                             break
                         default:
                             composeFile = 'docker-compose.yml'
-                            serviceName = 'default'
-                            servicePort = '8080'
-                            targetPort = '8080'
                     }
 
                     echo composefile = "${composeFile}"
