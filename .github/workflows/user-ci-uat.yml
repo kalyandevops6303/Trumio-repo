@@ -34,20 +34,25 @@ jobs:
         ref: uat
         submodules: true
 
-    - name: 'Get tag'
-      id: tag
-      uses: 'WyriHaximus/github-action-get-previous-tag@8a0e045f02c0a3a04e1452df58b90fc7e555e950'
+    # - name: 'Get tag'
+    #   id: tag
+    #   uses: 'WyriHaximus/github-action-get-previous-tag@8a0e045f02c0a3a04e1452df58b90fc7e555e950'
     
-    # - name: 'Get Previous tag'
-    #   id: previoustag
+    # - name: Set correct environment
     #   run: |
-    #     TAG=$(git tag -l "uat_*" | sort -V --reverse | sed -n 1p)
-    #     echo "::set-output name=tag::${TAG}"
-    #     [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"  
+    #     TAG=${{ steps.tag.outputs.tag }}
+    #     echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+    - name: 'Get Previous tag'
+      id: previoustag
+      run: |
+        TAG=$(git tag -l "uat_*" | sort -V --reverse | sed -n 1p)
+        echo "::set-output name=tag::${TAG}"
+        [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"  
 
     - name: Set correct environment
       run: |
-        TAG=${{ steps.tag.outputs.tag }}
+        TAG=${{ steps.previoustag.outputs.tag }}
         echo "TAG=$TAG" >> "$GITHUB_ENV"
 
 #####################################  CI  #####################################################
