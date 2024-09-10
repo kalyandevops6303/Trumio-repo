@@ -43,7 +43,7 @@ jobs:
     - name: Get Latest Tag
       id: get_latest_tag
       run: |
-        TAG=$(git tag -l "qa_*" | sort -V --reverse | sed -n 1p)
+        TAG=$(git tag -l "uat_*" | sort -V --reverse | sed -n 1p)
         echo "::set-output name=latest_tag::${TAG}"
         [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"
 
