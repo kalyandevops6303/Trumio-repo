@@ -9,7 +9,7 @@ from fastapi import HTTPException, status
 from app.server.database import core_data as core_service
 from app.server.models.invitations import CreateRequest, CreateRequestDB, RequestFor, RequestFrom, RequestTo
 from app.server.models.rewards import CreateReferralInvitationDB, ReferralFrom, ReferralTo
-from app.server.services.validations import check_admin_for_team, check_client, check_project, check_talent, check_team, check_team_member, resolve_user
+from app.server.services.validations import check_admin_for_team, check_client, check_client_org_admin, check_project, check_talent, check_team, check_team_member, resolve_user
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, token_util
@@ -77,13 +77,17 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
     # from the client to all the talents / teams.
     if params.request_for.project_id and not params.request_for.team_id:
         request_from = RequestFrom(user_id=existing_user['user_id'], entity=enums.Entity.CLIENT.value)
-
-        if existing_project['client_user_id'] != existing_user['user_id']:
+        existing_client = await check_client(existing_user['user_id'])
+        if existing_project.get('org_slug_id') != existing_client.get('org_slug_id'):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Invalid client access for this project!')
 
+        existing_client_admin = await check_client_org_admin(existing_client.get('org_slug_id'))
         notification_type = 'PROJECT_INVITATION_REQUEST'
         head_message = 'Project Invitation Request'
-        body_message = f'You have been invited to join the project: {existing_project["details"]["name"]} by client: {existing_user["first_name"]} {existing_user["last_name"]}.'
+        last_name = existing_user['last_name']
+        if existing_client_admin['_id'] != existing_client['_id']:
+            last_name = f'{last_name}({existing_client_admin["first_name"]} {existing_client_admin["last_name"]})'
+        body_message = f'You have been invited to join the project: {existing_project["details"]["name"]} by client: {existing_user["first_name"]} {last_name}.'
         if params.requests_to.user_ids:
             all_requests.extend(await create_requests_for_user_ids(params, request_from, enums.RequestStatus.READ_ONLY, head_message, body_message))
         if params.requests_to.team_ids:
@@ -494,12 +498,19 @@ async def get_request(request_id: str, token: dict[str, Any]):
 
     if existing_request['head_message'] == 'Project Invitation Request':
         request_from = await check_client(existing_request['request_from']['user_id'])
+        is_org_admin = request_from.get('is_org_admin')
+        role = request_from['title'] + ' of ' + request_from['company_name'] if is_org_admin else ' '
+        existing_client_admin = await check_client_org_admin(request_from['org_slug_id'])
+        last_name = request_from['last_name']
+        if existing_client_admin['_id'] != request_from['_id']:
+            last_name = f'{last_name}({existing_client_admin["first_name"]} {existing_client_admin["last_name"]})'
+
         data['request_from'] = {
             'user_id': request_from['user_id'],
             'first_name': request_from['first_name'],
-            'last_name': request_from['last_name'],
+            'last_name': last_name,
             'image_uri': request_from['image_uri'],
-            'role': request_from['title'] + ' of ' + request_from['company_name'],
+            'role': role,
             'user_type': 'CLIENT',
         }
         request_for = await check_project(existing_request['request_for']['project_id'])

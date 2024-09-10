@@ -95,6 +95,18 @@ async def check_client(client_id: str):
     return existing_client
 
 
+async def check_client_org_admin(org_slug_id: str):
+    """
+    Returns the org client admin for the org slug id
+
+    """
+    existing_client_admin = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'org_slug_id': org_slug_id, 'is_deleted': False, 'is_org_admin': True})
+    if not existing_client_admin:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
+
+    return existing_client_admin
+
+
 async def check_project(project_id: str):
     """
     Check project existence and status.
