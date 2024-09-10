@@ -1,0 +1,14 @@
+    - name: Delete old tags
+      run: |
+        # Fetch all tags
+        git fetch --tags
+        # List all tags that match the pattern uat_v*
+        TAGS=$(git tag -l "qa_v*")
+        # Loop through the tags and delete each one
+        for TAG in $TAGS; do
+          # Delete the tag locally
+          git tag -d $TAG
+          # Delete the tag from the remote repository
+          git push origin :refs/tags/$TAG
+        done
+        echo "Old tags deleted: $TAGS"
