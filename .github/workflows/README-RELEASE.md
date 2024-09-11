@@ -53,7 +53,7 @@ graph TD
 ### 2. CI Workflow 
 This workflow is triggered when a new release is published with the tag pattern `uat_v*`, `v*`. It performs the following tasks:
 
-**File:** `.github/workflows/dashboard-ci-[Env].yml`
+**File:** `.github/workflows/user-ci-[Env].yml`
 
 **Trigger:** `Release published (release.published)`
 
@@ -79,9 +79,9 @@ flowchart TD
 ### 3. CD Workflow 
 This workflow is triggered after the successful completion of the CI workflow. It deploys the new image to the Azure Kubernetes Service (AKS) cluster.
 
-**File:** `.github/workflows/dashboard-cd-[Env].yml`
+**File:** `.github/workflows/user-cd-[Env].yml`
 
-**Trigger:** `Workflow run completed - dashboard-ci-[Env]`
+**Trigger:** `Workflow run completed - user-ci-[Env]`
 
 #### Steps:
 
