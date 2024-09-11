@@ -1,6 +1,6 @@
 
 # GitHub Action for Tag Release, CI and CD
-Contains GitHub-action workflows to manage Tag releases, Continous integration and Continuous deployment for current project.
+Contains GitHub-action workflows to manage Tag releases, Continous integration and Continuous deployment.
 
 ***
 ### *_Quick flow snippet_*:
