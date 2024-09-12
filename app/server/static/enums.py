@@ -299,10 +299,28 @@ class DropdownConfigTypes(str, Enum):
     SUPPORT_ISSUE_TYPE = 'SUPPORT_ISSUE_TYPE'
 
 
+class SecondaryStatusSection(str, Enum):
+    BIDS = 'BIDS'
+    SIGN = 'SIGN'
+    PAYMENT = 'PAYMENT'
+    DISPUTE = 'DISPUTE'
+    MILESTONE = 'MILESTONE'
+
+
 class DelegateInvitationStatus(str, Enum):
     INVITED = 'INVITED'
     ACCEPTED = 'ACCEPTED'
     EXPIRED = 'EXPIRED'
+
+class SecondaryStatus(str, Enum):
+    BID_SUBMITTED = 'BID_SUBMITTED'
+    BID_IN_REVIEW = 'BID_IN_REVIEW'
+    BID_ACCEPTED = 'BID_ACCEPTED'
+    BID_CHANGE_REQUEST = 'BID_CHANGE_REQUEST'
+    SIGN_CONTRACT = 'SIGN_CONTRACT'
+    SIGN_NDA = 'SIGN_NDA'
+    PAYMENT_PENDING = 'PAYMENT_PENDING'
+    COMPLETED = 'COMPLETED'
 
 
 class ReportedEntityTypes(str, Enum):
@@ -311,6 +329,15 @@ class ReportedEntityTypes(str, Enum):
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
 
+class BidAction(str, Enum):
+    BID_SUBMITTED = 'BID_SUBMITTED'
+    BID_UPDATED = 'BID_UPDATED'
+    BID_REVIEWED = 'BID_REVIEWED'
+    BID_ACCEPTED = 'BID_ACCEPTED'
+    BID_REJECTED = 'BID_REJECTED'
+    BID_CHANGE_REQUEST = 'BID_CHANGE_REQUEST'
+    BID_CHANGE_ACCEPTED = 'BID_CHANGE_ACCEPTED'
+    BID_CHANGE_REJECTED = 'BID_CHANGE_REJECTED'
 
 class SupportIssueTypesChoices(str, Enum):
     MISSING_TOOL = 'missing_tool'

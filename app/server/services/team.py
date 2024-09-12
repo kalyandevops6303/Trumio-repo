@@ -39,7 +39,7 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
     # Verify and generate download URL for team logo if it exists
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
-        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
         team_logo = await storage.generate_download_url(logo_uri, False)
         params_dict['team_logo'] = team_logo
         # params_dict['team_logo'] = team_logo.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
@@ -116,7 +116,7 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
 
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
-        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
         team_logo = await storage.generate_download_url(logo_uri, False)
         params_dict['team_logo'] = team_logo
         # params_dict['team_logo'] = team_logo.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
