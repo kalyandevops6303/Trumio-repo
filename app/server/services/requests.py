@@ -5,10 +5,12 @@ import asyncio
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
+from motor.motor_asyncio import AsyncIOMotorClientSession
 
 from app.server.database import core_data as core_service
 from app.server.models.invitations import CreateRequest, CreateRequestDB, RequestFor, RequestFrom, RequestTo
 from app.server.models.rewards import CreateReferralInvitationDB, ReferralFrom, ReferralTo
+from app.server.services import common
 from app.server.services.validations import check_admin_for_team, check_client, check_client_org_admin, check_project, check_talent, check_team, check_team_member, resolve_user
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
@@ -362,6 +364,8 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
                         },
                         session=session,
                     )
+
+                    await update_secondary_status_for_invited_talent(project, existing_bid, existing_talent['user_id'], session)
             else:
                 # TEAM JOIN REQUEST ACCEPTANCE: The team member is accepting the request for the talent to join the team
                 await add_team_member(existing_request['request_from']['user_id'], team_id, session)
@@ -857,3 +861,36 @@ def filter_list(search_list, search_key, search_value):
         return False
 
     return filter(iterator_func, search_list)
+
+
+async def update_secondary_status_for_invited_talent(existing_project: dict[str, Any], existing_bid: dict[str, Any], user_id: str, session: AsyncIOMotorClientSession = None):
+    existing_document = await core_service.read_many(
+        Collections.PROJECT_DOCUMENTS,
+        data_filter={
+            'project_id': existing_project['_id'],
+            'bid_id': existing_bid['_id'],
+            'sent_by': existing_project['client_user_id'],
+            'doc_type': {'$in': ['NDA', 'CONTRACT']},
+            'status': {'$in': [enums.DocumentStatus.ACTIVE, enums.DocumentStatus.SIGNED]},
+            'is_deleted': False,
+        },
+    )
+    current_timestamp = date_utils.get_current_timestamp()
+    talent_secondary_status = enums.SecondaryStatus.BID_SUBMITTED
+    # Check client has signed nda or contract
+    if existing_document:
+        doc_types = [doc['doc_type'] for doc in existing_document]
+
+        # check client has signed the contract or nda
+        if 'CONTRACT' in doc_types or 'NDA' in doc_types:
+            talent_secondary_status = enums.SecondaryStatus.SIGN_NDA if existing_project['nda']['is_nda'] else enums.SecondaryStatus.SIGN_CONTRACT
+
+    else:
+        bid_timeline = existing_bid.get('timeline')
+        last_action = bid_timeline[-1].get('action') if bid_timeline else None
+        if last_action == enums.BidAction.BID_REVIEWED:
+            talent_secondary_status = enums.SecondaryStatus.BID_IN_REVIEW
+        elif last_action == enums.BidAction.BID_CHANGE_REQUEST:
+            talent_secondary_status = enums.SecondaryStatus.BID_CHANGE_REQUEST
+
+    await common.update_secondary_status([user_id], existing_project, current_timestamp, talent_secondary_status, session=session)
