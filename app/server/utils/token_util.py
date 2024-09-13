@@ -2,7 +2,8 @@ import asyncio
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
-
+from starlette.requests import Request
+import re
 from fastapi import HTTPException, status
 from fastapi.param_functions import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBasic, HTTPBasicCredentials, HTTPBearer
@@ -123,7 +124,7 @@ class JWTAuthUser:
         self.access_levels = access_levels
         self.token_type = token_type
 
-    async def __call__(self, credentials: HTTPAuthorizationCredentials = Depends(security)):
+    async def __call__(self, request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)):
         """
         Callable method to verify the authorization token and check the
         user's access levels.
@@ -156,6 +157,15 @@ class JWTAuthUser:
         if not existing_user:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
 
+        url_path = request.url.path
+        # Remove any path parameters from the url_path
+        for param_value in request.path_params.values():
+            param_value_escaped = re.escape(param_value)
+            url_path = re.sub(f'/{param_value_escaped}', '', url_path)
+
+        await check_permissions(url_path, request.method, existing_user)
+
+
         if token_data['token_type'] == TokenType.SIGN_UP :
             if existing_user['account_status'] != AccountStatus.SIGN_UP:
                 raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
@@ -181,3 +191,30 @@ class JWTAuthUser:
         asyncio.create_task(update_last_active(token_data['user_id']))
 
         return token_data
+
+
+async def check_permissions(endpoint: str, method: str, user: dict[str, Any]) -> None:
+
+    if not user.get('user_roles'):
+        return
+
+    pipeline = [
+        # Match the api_permissions based on endpoint and method
+        {'$match': {'endpoint': endpoint, 'method': method}},
+        # Perform lookup to get permissions for the user's roles
+        {
+            '$lookup': {
+                'from': Collections.USER_ROLES_PERMISSIONS,
+                'let': {'required_permission_id': '$permission_id'},
+                'pipeline': [{'$match': {'user_role_id': {'$in': user.get('user_roles')}}}, {'$project': {'permission_id': 1, '_id': 0}}],
+                'as': 'user_permissions',
+            }
+        },
+        # Check if required permission_id exists in user_permissions
+        {'$addFields': {'permission_exists': {'$in': ['$permission_id', '$user_permissions.permission_id']}}},
+    ]
+
+    permissions_available = await core_service.query_read(Collections.API_PERMISSIONS, pipeline)
+
+    if not all(permission.get('permission_exists') for permission in permissions_available):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_PERMISSION_DOESNT_EXIST)

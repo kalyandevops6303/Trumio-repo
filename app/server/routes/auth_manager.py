@@ -14,7 +14,7 @@ from app.server.utils.token_util import JWTAuthUser
 sign_up_router = APIRouter()
 sign_in_router = APIRouter()
 forgot_password_router = APIRouter()
-
+permissions_router = APIRouter()
 
 @sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification')
 async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> dict[str, Any]:
@@ -210,5 +210,21 @@ async def reset_password(request: Annotated[ResetPasswordRequest, Body()], token
     """
 
     data = await auth_manager.reset_password(request, token_data)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@permissions_router.get('/user-permissions', summary='Get user permissions for user role')
+async def get_user_permissions(token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get user permissions for user role
+
+    ### Args:
+    - **token**: The JWT token used for authentication and authorization.
+    ### Returns:
+    - A dictionary containing the user permissions
+    """
+
+    data = await auth_manager.get_user_permissions(token_data['user_id'])
 
     return {'status': 'SUCCESS', 'data': data}

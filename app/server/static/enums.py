@@ -349,3 +349,8 @@ class SupportIssueTypesChoices(str, Enum):
     CLUB_UNIVERSITY_NOT_APPROVED = 'club_no_university_approval'
     REPORT = 'report'
     OTHERS = 'others'
+
+
+class PermissionType(str, Enum):
+    API = 'API'
+    UI = 'UI'

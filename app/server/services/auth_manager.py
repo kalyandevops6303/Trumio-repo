@@ -1,10 +1,12 @@
 import asyncio
 import uuid
+from collections import defaultdict
 from datetime import timedelta
 from typing import Any
 
 import bcrypt
 from fastapi import HTTPException, status
+
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
@@ -22,7 +24,7 @@ from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
 from app.server.vendor import servicebus
 from app.server.vendor.notification.master import Notification
 from app.server.vendor.sms import send_sms
-
+from app.server.services.validations import check_user
 
 async def create_email_otp_handler(request: EmailCreateRequest):
     """
@@ -796,3 +798,62 @@ async def send_signup_event_message(existing_user: dict[str, Any]):
         'event_data': [{'email_id': existing_user['email'], 'phone': existing_user['phone'], 'user_type': existing_user['user_type'], 'created_at': existing_user['created_at']}],
     }
     await servicebus.sendEventToBus(signup_data)
+
+
+async def get_user_permissions(user_id: str):
+    """
+    Returns user permissions as a dictionary
+    """
+    permissions_dict = {}
+
+    # Check if the user exists and retrieve their roles
+    user = await check_user(user_id)
+    user_role_ids = user.get('user_roles', [])
+    if not user_role_ids:
+        return permissions_dict
+
+    # Aggregation pipeline to match roles and fetch permissions
+    aggregation_pipeline = [
+        {'$match': {'user_role_id': {'$in': user_role_ids}}},
+        {
+            '$lookup': {
+                'from': Collections.PERMISSIONS,
+                'let': {'type': enums.PermissionType.UI.value, 'permission_id': '$permission_id'},
+                'pipeline': [
+                    {'$match': {'$expr': {'$and': [
+                        {'$eq': ['$type', '$$type']},
+                        {'$eq': ['$_id', '$$permission_id']}
+                    ]}}}
+                ],
+                'as': 'permissions',
+            }
+        },
+        {'$unwind': {'path': '$permissions', 'preserveNullAndEmptyArrays': False}},
+        {'$replaceRoot': {'newRoot': '$permissions'}},
+        {'$project': {'permission': 1, 'resource': 1, 'section': 1}}
+    ]
+
+    # Query user role permissions
+    user_permissions = await core_service.query_read_all(
+        Collections.USER_ROLES_PERMISSIONS, aggregate=aggregation_pipeline
+    )
+
+    # Function to set values in a nested dictionary
+    def nest_permissions(nested_dict, keys):
+        for key in keys[:-1]:
+            nested_dict = nested_dict.setdefault(key, {})
+        nested_dict[keys[-1]] = True
+
+    # Build nested dictionary structure
+    nested_permissions = defaultdict(dict)
+    for perm in user_permissions:
+        resource = perm['resource']
+        section = perm.get('section')
+        permission = perm['permission']
+
+        if section:
+            nest_permissions(nested_permissions, [resource, section, permission])
+        else:
+            nest_permissions(nested_permissions, [resource, permission])
+
+    return dict(nested_permissions)
