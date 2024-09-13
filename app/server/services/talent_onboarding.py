@@ -6,6 +6,7 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
 from app.server.config import config
+from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
@@ -135,6 +136,20 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     if input_data.get('resume'):
         resume = await file_service.verify_project_files([Document(**input_data['resume'])])
         input_data['resume'] = resume[-1]
+
+    # Update the expertise data for recommendation
+    if params.expertise:
+        if params.expertise.skills:
+            expertises = params.expertise.skills
+        if params.expertise.tools:
+            expertises.extend(params.expertise.tools)
+        data_filter = {'is_deleted': False, 'user_id': user_id}
+        user_exists = await core_service.read_one(Collections.ASSESSED_CANDIDATES, data_filter=data_filter)  # checking whether user exists
+        if user_exists:
+            reccs = user_exists['recommendation_id']
+            reccs.extend(expertises)
+            updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(reccs)).dict(exclude_none=True)  # have to update the existing master list
+            await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Prepare the talent update data
     talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)

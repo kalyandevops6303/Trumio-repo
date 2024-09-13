@@ -1,4 +1,5 @@
 class Collections:
+    ASSESSED_CANDIDATES = 'assessed_candidates'
     USERS = 'users'
     TALENT_INFO = 'talent_info'
     CLIENT_INFO = 'client_info'
@@ -54,3 +55,4 @@ class Collections:
     APPROVALS = 'approvals'
     SUPPORT_REQUESTS = 'support_requests'
     DROPDOWN_CONFIG = 'dropdown_config'
+    DELEGATE_INVITATIONS = 'delegate_invitations'
