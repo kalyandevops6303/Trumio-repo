@@ -5,6 +5,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
+from app.server.config import config
 from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
@@ -114,7 +115,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
 
     # Process the image URI, if present
     if params.image_uri:
-        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
         image_uri = await storage.generate_download_url(params.image_uri, False)
         input_data['image_uri'] = image_uri
         # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
@@ -216,9 +217,6 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         ]
     else:
         pipeline_query.extend(aggregate.CLIENT_INFO)
-        delegate_pipeline_query: list[dict[str, Any]] = [
-            {'$match': {'$expr': {'$and': [{'$eq': ['$org_slug_id', '$$org_slug_id']}, {'$eq': ['$is_org_admin', True]}, {'$ne': ['$user_id', '$$user_id']}]}}}
-        ]
         aggregate_query = [
             {'$match': {'_id': user_id}},
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'phone_country'}},
@@ -231,8 +229,6 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'user_id': '$_id'}, 'pipeline': pipeline_query, 'as': 'client_info'}},
             {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
-            {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'org_slug_id': '$client_info.org_slug_id', 'user_id': '$_id'}, 'pipeline': delegate_pipeline_query, 'as': 'admin_client_info'}},
-            {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
@@ -390,3 +386,49 @@ async def get_talent(talent_id: str, validate_only: bool = False) -> Optional[di
 
     # Return the talent information if validate_only is False
     return None if validate_only else talent
+
+
+async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bool]:
+    """
+    Checks if all mandatory profile details are present for the talent, for enabling Intern Hiring.
+
+    Args:
+        token: Auth token of the talent.
+
+    Returns:
+        Dictionary containing a boolean key indicating if all mandatory profile details are present.
+    """
+
+    data = {'profile_details_present': False}
+    user_id = token.get('user_id')
+
+    existing_talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
+
+    if not existing_talent:
+        return data
+
+    # Check residency details
+    current_residency = existing_talent.get(enums.PersonalMandatoryUserDetails.CURRENT_RESIDENCY, {})
+    if not all(current_residency.get(field) for field in [enums.PersonalMandatoryUserDetails.CITY, enums.PersonalMandatoryUserDetails.STATE, enums.PersonalMandatoryUserDetails.COUNTRY]):
+        return data
+
+    # Check personal info
+    if not all(existing_talent.get(field) for field in [enums.PersonalMandatoryUserDetails.PROFESSIONAL_INTRO, enums.PersonalMandatoryUserDetails.ROLE, enums.PersonalMandatoryUserDetails.TAGLINE]):
+        return data
+
+    # Check education and skills
+    if not existing_talent.get(enums.EducationMandatoryUserDetails.EDUCATIONAL_INSTITUTE) or not existing_talent.get(enums.EducationMandatoryUserDetails.EXPERTISE, {}).get(
+        enums.EducationMandatoryUserDetails.SKILLS
+    ):
+        return data
+
+    assesment_candidates = config.ASSESMENT_RECIPIENTS
+
+    # Check talent availability
+    talent_availability = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
+    if not talent_availability or existing_user['email'] not in assesment_candidates:
+        return data
+
+    data['profile_details_present'] = True
+    return data
