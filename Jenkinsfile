@@ -26,7 +26,7 @@ pipeline {
                             filename = 'env-qa'
                             break
                         case 'qa-auto':
-                            filename = 'env-qa-auto'
+                            filename = 'env-qa-auto.txt'
                             break
                         default:
                             error("Unknown environment: ${params.ENVIRONMENT}")
