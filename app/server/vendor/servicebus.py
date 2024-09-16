@@ -3,17 +3,16 @@ import uuid
 from typing import Any
 
 from azure.servicebus import ServiceBusMessage
-from fastapi import HTTPException, UploadFile, status
+from fastapi import HTTPException, status
 
 from app.server.config import config
 from app.server.logger.custom_logger import logger
-
 from app.server.vendor.client import servicebus_client
 
 azure_bus_logger = logger.bind(vendor='Azure-Service-Bus')
 
 
-async def sendEventToBus(event_data:  dict[str, Any]):
+async def send_event_to_bus(event_data: dict[str, Any], topic_name: str = config.AZURE_SERVICE_TOPIC):
     """
        Sends a Relevant Message based on Event Types to Service Bus Topic
     Args:

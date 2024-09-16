@@ -27,6 +27,7 @@ from app.server.services.validations import check_client, check_project, check_t
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, token_util
+from app.server.vendor import servicebus
 from app.server.vendor.fcm import send as send_push_notification
 from app.server.vendor.notification.master import Notification
 
@@ -475,9 +476,12 @@ async def send_email_for_team_invite(
     # template_body = await template_util.get_template(
     #     'app/server/templates/invite_team_member.html', message=invitation['invitation_message'], invitation_by=invitation_by, team=team_name, invite_link=link_response['deep_link']
     # )
+    notification_data = {'notification_type': 'TEAM_INVITATION_REQUEST', 'to_entity_emails': [email], 'metadata': {'user_name': invitation_by, 'team_name': team_name}}
 
-    notification = Notification(notification_type='TEAM_INVITATION_REQUEST', to_entity_emails=[email], metadata={'user_name': invitation_by, 'team_name': team_name})
-    asyncio.create_task(notification.send_notifications())
+    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+
+    # notification = Notification(notification_type='TEAM_INVITATION_REQUEST', to_entity_emails=[email], metadata={'user_name': invitation_by, 'team_name': team_name})
+    # asyncio.create_task(notification.send_notifications())
     if push_notification:
         asyncio.create_task(send_push_notification(title='Team Invite', message=f'Invited to join the team : {team_name}', topic=f'{user_id}'))
 
