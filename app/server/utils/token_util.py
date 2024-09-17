@@ -10,7 +10,7 @@ from jose import jwt
 
 import app.server.database.core_data as core_service
 from app.server.config import config
-from app.server.static import localization, enums
+from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import AccountStatus, TokenType
 from app.server.utils import date_utils
@@ -23,15 +23,11 @@ def authorize_docs(credentials: HTTPBasicCredentials = Depends(security_basic)):
     correct_password = secrets.compare_digest(credentials.password, config.DOC_PASSWORD)
 
     if not (correct_username and correct_password):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                            detail=localization.EXCEPTION_USERNAME_PASSWORD_INVALID,
-                            headers={'WWW-Authenticate': 'Basic'})
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_USERNAME_PASSWORD_INVALID, headers={'WWW-Authenticate': 'Basic'})
     return credentials.username
 
 
-def create_jwt_token(payload: dict[str, Any],
-                     expires_delta: timedelta = timedelta(minutes=config.ACCESS_TOKEN_VALIDITY),
-                     token_type: TokenType = TokenType.BEARER) -> tuple[str, int]:
+def create_jwt_token(payload: dict[str, Any], expires_delta: timedelta = timedelta(minutes=config.ACCESS_TOKEN_VALIDITY), token_type: TokenType = TokenType.BEARER) -> tuple[str, int]:
     """Creates jwt token
 
     Args:
@@ -68,21 +64,17 @@ def verify_jwt_token(token: str, remove_reserved_claims: bool = False) -> dict[s
 
 
 async def update_last_active(user_id: int) -> None:
-    await core_service.update_one(Collections.USERS, data_filter={'_id': user_id},
-                                  update={'$set': {'last_active': date_utils.get_current_timestamp()}})
+    await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update={'$set': {'last_active': date_utils.get_current_timestamp()}})
 
 
 async def get_current_user(user_data: dict[str, Any], token: str) -> dict[str, Any]:
     pipelines: list[dict[str, Any]] = [
-        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'],
-                    '$or': [{'access_token': token}, {'token': token}]}},
+        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], '$or': [{'access_token': token}, {'token': token}]}},
         {
             '$lookup': {
                 'from': Collections.USERS,
                 'let': {'user_id': '$user_id', 'user_type': '$user_type'},
-                'pipeline': [{'$match': {'$expr': {
-                    '$and': [{'$eq': ['$_id', '$$user_id']}, {'$eq': ['$user_type', '$$user_type']},
-                             {'$eq': ['$is_deleted', False]}]}}}],
+                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$_id', '$$user_id']}, {'$eq': ['$user_type', '$$user_type']}, {'$eq': ['$is_deleted', False]}]}}}],
                 'as': 'user',
             }
         },
@@ -156,22 +148,20 @@ class JWTAuthUser:
         if not existing_user:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
 
-        if token_data['token_type'] == TokenType.SIGN_UP :
+        if token_data['token_type'] == TokenType.SIGN_UP:
             if existing_user['account_status'] != AccountStatus.SIGN_UP:
-                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
-                                    detail=localization.EXCEPTION_ACCOUNT_INACTIVE)        
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
         else:
             if token_data['token_type'] != enums.TokenType.RESET_PASSWORD.value:
-              if existing_user['account_status'] == AccountStatus.INACTIVE:
-                  raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
+                if existing_user['account_status'] == AccountStatus.INACTIVE:
+                    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
 
-              if existing_user['account_status'] == AccountStatus.RESTRICTED:
-                  raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_RESTRICTED)
+                if existing_user['account_status'] == AccountStatus.RESTRICTED:
+                    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_RESTRICTED)
 
-              # Check if the user's account is active
-              if existing_user['account_status'] != AccountStatus.ACTIVE:
-                  raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
-
+                # Check if the user's account is active
+                if existing_user['account_status'] != AccountStatus.ACTIVE:
+                    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
 
         # Check if the user has the required access level
         if token_data['user_type'] not in self.access_levels:
