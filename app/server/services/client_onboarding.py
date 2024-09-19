@@ -42,7 +42,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     user_update = UserUpdateDB(checkpoint=new_checkpoint).dict(exclude_none=True)
     is_update = False
     if params.image_uri:
-        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
         image_uri = await storage.generate_download_url(params.image_uri, False)
         input_data['image_uri'] = image_uri
         # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
