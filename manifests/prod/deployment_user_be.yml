@@ -18,7 +18,7 @@ spec:
     spec:
       containers:
         - name: user-management
-          image: azusctracr.azurecr.io/user_management:v1.1.3.4
+          image: azusctracr.azurecr.io/user_management:v1.2.0.10
           command:
             - /bin/sh
             - '-c'
@@ -56,18 +56,17 @@ spec:
       nodeSelector:
         workload: application
       initContainers:
-      - command: ["/bin/sh","-c"]
-        args: ["cp -r /opt/site24x7/. /home/apm"]
-        
-       
-        image: docker.io/site24x7/apminsight-pythonagent:latest
-               
-        imagePullPolicy: Always
-        name: agent-copy-init
-        volumeMounts:
-        - mountPath: /home/apm
-          name: s247agent
-      
+        - command:
+            - /bin/sh
+            - '-c'
+          args:
+            - cp -r /opt/site24x7/. /home/apm
+          image: docker.io/site24x7/apminsight-pythonagent:latest
+          imagePullPolicy: Always
+          name: agent-copy-init
+          volumeMounts:
+            - mountPath: /home/apm
+              name: s247agent
       volumes:
         - name: s247agent
       restartPolicy: Always

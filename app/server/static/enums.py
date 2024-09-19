@@ -312,6 +312,7 @@ class DelegateInvitationStatus(str, Enum):
     ACCEPTED = 'ACCEPTED'
     EXPIRED = 'EXPIRED'
 
+
 class SecondaryStatus(str, Enum):
     BID_SUBMITTED = 'BID_SUBMITTED'
     BID_IN_REVIEW = 'BID_IN_REVIEW'
@@ -329,6 +330,7 @@ class ReportedEntityTypes(str, Enum):
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
 
+    
 class BidAction(str, Enum):
     BID_SUBMITTED = 'BID_SUBMITTED'
     BID_UPDATED = 'BID_UPDATED'
@@ -349,3 +351,18 @@ class SupportIssueTypesChoices(str, Enum):
     CLUB_UNIVERSITY_NOT_APPROVED = 'club_no_university_approval'
     REPORT = 'report'
     OTHERS = 'others'
+
+class PersonalMandatoryUserDetails(str, Enum):
+    CURRENT_RESIDENCY = 'current_residency'
+    PROFESSIONAL_INTRO = 'professional_intro'
+    ROLE = 'role'
+    TAGLINE = 'tagline'
+    CITY = 'city'
+    STATE = 'state'
+    COUNTRY = 'country'
+
+class EducationMandatoryUserDetails(str, Enum):
+    EDUCATIONAL_INSTITUTE = 'educational_institute'
+    EXPERTISE = 'expertise'
+    SKILLS = 'skills'
+

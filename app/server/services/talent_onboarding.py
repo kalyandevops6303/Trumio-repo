@@ -5,6 +5,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
+
 from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
@@ -149,6 +150,20 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
                         if 'expertise_id' in test:
                             expertises.append(test['expertise_id'])
             updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
+            await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
+
+    # Update the expertise data for recommendation
+    if params.expertise:
+        if params.expertise.skills:
+            expertises = params.expertise.skills
+        if params.expertise.tools:
+            expertises.extend(params.expertise.tools)
+        data_filter = {'is_deleted': False, 'user_id': user_id}
+        user_exists = await core_service.read_one(Collections.ASSESSED_CANDIDATES, data_filter=data_filter)  # checking whether user exists
+        if user_exists:
+            reccs = user_exists['recommendation_id']
+            reccs.extend(expertises)
+            updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(reccs)).dict(exclude_none=True)  # have to update the existing master list
             await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Prepare the talent update data
@@ -391,3 +406,49 @@ async def get_talent(talent_id: str, validate_only: bool = False) -> Optional[di
 
     # Return the talent information if validate_only is False
     return None if validate_only else talent
+
+
+async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bool]:
+    """
+    Checks if all mandatory profile details are present for the talent, for enabling Intern Hiring.
+
+    Args:
+        token: Auth token of the talent.
+
+    Returns:
+        Dictionary containing a boolean key indicating if all mandatory profile details are present.
+    """
+
+    data = {'profile_details_present': False}
+    user_id = token.get('user_id')
+
+    existing_talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
+
+    if not existing_talent:
+        return data
+
+    # Check residency details
+    current_residency = existing_talent.get(enums.PersonalMandatoryUserDetails.CURRENT_RESIDENCY, {})
+    if not all(current_residency.get(field) for field in [enums.PersonalMandatoryUserDetails.CITY, enums.PersonalMandatoryUserDetails.STATE, enums.PersonalMandatoryUserDetails.COUNTRY]):
+        return data
+
+    # Check personal info
+    if not all(existing_talent.get(field) for field in [enums.PersonalMandatoryUserDetails.PROFESSIONAL_INTRO, enums.PersonalMandatoryUserDetails.ROLE, enums.PersonalMandatoryUserDetails.TAGLINE]):
+        return data
+
+    # Check education and skills
+    if not existing_talent.get(enums.EducationMandatoryUserDetails.EDUCATIONAL_INSTITUTE) or not existing_talent.get(enums.EducationMandatoryUserDetails.EXPERTISE, {}).get(
+        enums.EducationMandatoryUserDetails.SKILLS
+    ):
+        return data
+
+    assesment_candidates = config.ASSESMENT_RECIPIENTS
+
+    # Check talent availability
+    talent_availability = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
+    if not talent_availability or existing_user['email'] not in assesment_candidates:
+        return data
+
+    data['profile_details_present'] = True
+    return data

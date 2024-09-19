@@ -3,10 +3,10 @@ on:
   workflow_dispatch:
   workflow_run:
     workflows: ["user-ci-qa"]
-    # branches: [qa]
+
+    # branches: [dev-test]
     types: 
       - completed
-      
 env:
   RGNAME: ${{ vars.QA_RG }}
   AKSNAME: ${{ vars.QA_AKS }}
