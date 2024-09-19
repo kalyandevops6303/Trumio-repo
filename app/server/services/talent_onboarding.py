@@ -47,7 +47,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
 
     # If image_uri is provided, verify the blob and generate a download URL
     if params.image_uri:
-        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
         image_uri = await storage.generate_download_url(params.image_uri, False)
         input_data['image_uri'] = image_uri
         # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
