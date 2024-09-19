@@ -1,0 +1,66 @@
+name: user-cd-canary
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["user-ci-canary"]
+    # branches: [qa]
+    types: 
+      - completed
+      
+env:
+  RGNAME: ${{ vars.QA_RG }}
+  AKSNAME: ${{ vars.QA_AKS }}
+  tag: ${{ vars.tag }}
+
+jobs:
+  user-cd-qa:
+    runs-on: [self-hosted, linux, X64, trumio-qa-orgrunner]
+    steps:
+  
+   # Checkout the branch
+    - uses: actions/checkout@v2
+      with:
+        ref: qa
+        submodules: true
+
+   # Set the target AKS cluster.
+    - uses: Azure/aks-set-context@v1
+      with:
+        creds: '${{ secrets.AZURE_CREDENTIALS_UAT }}'
+        cluster-name: ${{ env.AKSNAME }}
+        resource-group: ${{ env.RGNAME }}
+
+    #install kubectl on container (runner)
+    - uses: azure/setup-kubectl@v3
+      with:
+        version: 'v1.28.2' # default is latest stable
+      id: install
+    
+    # to access ACR from runner
+    - uses: Azure/k8s-create-secret@v1
+      with:
+        container-registry-url: ${{ secrets.REGISTRY_URL }}
+        container-registry-username: ${{ secrets.REGISTRY_USERNAME }}
+        container-registry-password: ${{ secrets.REGISTRY_PASSWORD }}
+        secret-name: k8s-secret
+        
+    ##to deploy on AKS
+    - uses: Azure/k8s-deploy@v4
+      with:
+        action: deploy
+        namespace: 'canary'
+        manifests: |
+          manifests/canary/deployment_user_be.yml
+          manifests/canary/service_user_be.yml
+          manifests/canary/ingress_canary.yml
+
+    ##Docker Logout
+    - name: docker logout
+      run: |
+            docker logout ${{ secrets.REGISTRY_URL }}
+
+    ##Azure logout
+    - name: az logout
+      run: |
+            az logout
+      if: always()

@@ -25,6 +25,7 @@ from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
 from app.server.routes.fcm import fcm_router as FCM_ROUTER
 from app.server.routes.file_upload import router as FILE_UPLOAD_ROUTER
+from app.server.routes.invitations import router as INVITATION_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.notifications import router as NOTIFICATIONS_ROUTER
@@ -32,12 +33,10 @@ from app.server.routes.preferences import router as PREFERENCES_ROUTER
 from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
 from app.server.routes.rating_tags import router as RATINGS_TAGS_ROUTER
 from app.server.routes.referrals import router as REFERRALS_ROUTER
-
-# from app.server.routes.invitations import router as INVITATION_ROUTER
 from app.server.routes.requests import router as REQUESTS_ROUTER
-from app.server.routes.satic_role import router as ROLES_ROUTER
 from app.server.routes.services import router as SERVICES_ROUTER
 from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
+from app.server.routes.static_role import router as ROLES_ROUTER
 from app.server.routes.support_request import router as SUPPORT_REQUEST_ROUTER
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
 from app.server.routes.team import router as TEAM_ROUTER
@@ -72,7 +71,7 @@ app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding Flow'], pr
 app.include_router(TEAM_ROUTER, tags=['Team'], prefix='/api/v1')
 app.include_router(TEAM_MEMBER_ROUTER, tags=['Team Member'], prefix='/api/v1')
 app.include_router(PREFERENCES_ROUTER, tags=['Preferences'], prefix='/api/v1')
-# app.include_router(INVITATION_ROUTER, tags=['Invitation Flow'], prefix='/api/v1')
+app.include_router(INVITATION_ROUTER, tags=['Invitation Flow'], prefix='/api/v1')
 app.include_router(REQUESTS_ROUTER, tags=['Requests'], prefix='/api/v1')
 app.include_router(REFERRALS_ROUTER, tags=['Referrals'], prefix='/api/v1')
 app.include_router(FCM_ROUTER, tags=['FCM Flow'], prefix='/api/v1')
@@ -142,6 +141,6 @@ async def health_check():
     return {'message': app.title}
 
 
-#@app.get('/', tags=['Root'], include_in_schema=False)
-#async def read_root():
+# @app.get('/', tags=['Root'], include_in_schema=False)
+# async def read_root():
 #    return {'message': app.title}

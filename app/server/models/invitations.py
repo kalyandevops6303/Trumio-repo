@@ -66,6 +66,7 @@ class RequestFrom(BaseModel):
     entity: enums.Entity
     user_id: str
     team_id: Optional[str] = ''
+    org_slug_id: Optional[str] = ''
 
 
 class RequestsTo(BaseModel):
@@ -109,3 +110,13 @@ class CreateRequestDB(BaseModel):
     head_message: str = ''
     body_message: str = ''
     has_visited: bool = False
+
+
+class DelegateInvitationRequest(BaseModel):
+    email: EmailStr
+
+
+class DelegateInvitationDB(BaseModel):
+    user_status: enums.UserStatus = enums.UserStatus.UNREGISTERED
+    invited_by: InvitedBy
+    invitee: Invitee

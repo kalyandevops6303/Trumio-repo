@@ -307,6 +307,12 @@ class SecondaryStatusSection(str, Enum):
     MILESTONE = 'MILESTONE'
 
 
+class DelegateInvitationStatus(str, Enum):
+    INVITED = 'INVITED'
+    ACCEPTED = 'ACCEPTED'
+    EXPIRED = 'EXPIRED'
+
+
 class SecondaryStatus(str, Enum):
     BID_SUBMITTED = 'BID_SUBMITTED'
     BID_IN_REVIEW = 'BID_IN_REVIEW'
@@ -318,6 +324,13 @@ class SecondaryStatus(str, Enum):
     COMPLETED = 'COMPLETED'
 
 
+class ReportedEntityTypes(str, Enum):
+    PROJECT = 'PROJECT'
+    TALENT = 'TALENT'
+    CLIENT = 'CLIENT'
+    TEAM = 'TEAM'
+
+    
 class BidAction(str, Enum):
     BID_SUBMITTED = 'BID_SUBMITTED'
     BID_UPDATED = 'BID_UPDATED'
@@ -327,6 +340,17 @@ class BidAction(str, Enum):
     BID_CHANGE_REQUEST = 'BID_CHANGE_REQUEST'
     BID_CHANGE_ACCEPTED = 'BID_CHANGE_ACCEPTED'
     BID_CHANGE_REJECTED = 'BID_CHANGE_REJECTED'
+
+class SupportIssueTypesChoices(str, Enum):
+    MISSING_TOOL = 'missing_tool'
+    MISSING_SKILL = 'missing_skill'
+    MISSING_ASSESSMENT = 'missing_assessment'
+    MISSING_INSTITUTE = 'missing_institute'
+    PAYMENTS = 'payments'
+    CLUB_WEBSITE_NOT_AUTHORIZED = 'club_website_not_authorized'
+    CLUB_UNIVERSITY_NOT_APPROVED = 'club_no_university_approval'
+    REPORT = 'report'
+    OTHERS = 'others'
 
 class PersonalMandatoryUserDetails(str, Enum):
     CURRENT_RESIDENCY = 'current_residency'
@@ -341,3 +365,4 @@ class EducationMandatoryUserDetails(str, Enum):
     EDUCATIONAL_INSTITUTE = 'educational_institute'
     EXPERTISE = 'expertise'
     SKILLS = 'skills'
+

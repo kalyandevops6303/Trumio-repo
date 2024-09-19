@@ -1,58 +1,131 @@
 pipeline {
     agent any
 
+    environment {
+        CLIENT_ID = credentials('env_client_id')
+        CLIENT_SECRET = credentials('env_client_secret')
+        TENANT_ID = credentials('env_tenant_id')
+        SITENAME = 'Trumio-env'
+        SITE_ID = 'trumio.sharepoint.com,0702a39f-d261-4be5-b3d4-76525995bc85,b3578a0e-9132-47da-bf61-cc572bf23ced'
+    }
+
     parameters {
-        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'prod'], description: 'Select deployment environment')
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'qa-auto'], description: 'Select deployment environment')
     }
 
     stages {
+        stage('Get SharePoint Access Token') {
+            steps {
+                script {
+                    def filename
+                    switch (params.ENVIRONMENT) {
+                        case 'dev':
+                            filename = 'env-dev.txt'
+                            break
+                        case 'qa':
+                            filename = 'env-qa.txt'
+                            break
+                        case 'qa-auto':
+                            filename = 'env-qa-auto.txt'
+                            break
+                        default:
+                            error("Unknown environment: ${params.ENVIRONMENT}")
+                    }
+                    env.FILENAME = filename
+                    def response = sh(script: """
+                        curl -X POST -H "Content-Type: application/x-www-form-urlencoded" \
+                        -d "client_id=${CLIENT_ID}&client_secret=${CLIENT_SECRET}&grant_type=client_credentials&resource=https://graph.microsoft.com" \
+                        "https://login.microsoftonline.com/${TENANT_ID}/oauth2/token"
+                    """, returnStdout: true).trim()
+                    env.TOKEN = sh(script: "echo '${response}' | jq -r '.access_token'", returnStdout: true).trim()
+                }
+            }
+        }
+
+        stage('Fetch Download URL from SharePoint') {
+            steps {
+                script {
+                    def fileResponse = sh(script: """
+                        curl -H "Authorization: Bearer ${env.TOKEN}" \
+                        "https://graph.microsoft.com/v1.0/sites/${env.SITE_ID}/drive/root:/${env.FILENAME}"
+                    """, returnStdout: true).trim()
+                    env.DOWNLOAD_URL = sh(script: "echo '${fileResponse}' | jq -r '.\"@microsoft.graph.downloadUrl\"'", returnStdout: true).trim()
+                }
+            }
+        }
+
+        stage('Display Download URL') {
+            steps {
+                echo "Download URL: ${env.DOWNLOAD_URL}"
+            }
+        }
+
+        stage('Download File from SharePoint') {
+            steps {
+                script {
+                    if (!env.DOWNLOAD_URL) {
+                        error("Error: Download URL is empty")
+                    }
+                    sh "curl -L '${env.DOWNLOAD_URL}' --output ${env.FILENAME}"
+                }
+            }
+        }
+
+        stage('Archive the File') {
+            steps {
+                archiveArtifacts artifacts: "${env.FILENAME}", allowEmptyArchive: false
+            }
+        }
+
         stage('Deploy with Docker Compose') {
             steps {
                 script {
                     def composeFile
-                    def credentialId
-		    def serviceName
-		    def servicePort
-		    def targetPort
+                    def serviceName
+                    def servicePort
+                    def targetPort
 
-                    // Docker Compose file & Credential ID based on selected environment
                     switch (params.ENVIRONMENT) {
                         case 'dev':
                             composeFile = 'docker-compose.dev.yml'
-                            credentialId = 'user_service_env'
-			    serviceName = 'dev'
-			    servicePort = '4000'
-			    targetPort = '4000'
+                            serviceName = 'dev'
+                            servicePort = '4000'
+                            targetPort = '4000'
                             break
                         case 'qa':
                             composeFile = 'docker-compose.qa.yml'
-                            credentialId = 'qa_env'
-			    serviceName = 'qa'
-			    servicePort = '9001'
-			    targetPort  = '9001'
+                            serviceName = 'qa'
+                            servicePort = '9001'
+                            targetPort = '9001'
+                            break
+                        case 'qa-auto':
+                            composeFile = 'docker-compose.qa-auto.yml'
+                            serviceName = 'qa-auto'
+                            servicePort = '7001'
+                            targetPort = '7001'
                             break
                         default:
                             composeFile = 'docker-compose.yml'
-                            credentialId = 'credential_id'
                     }
-                    echo "${composeFile}"
-                    echo "${credentialId}"
-	            echo "${serviceName}"
-                    echo "${servicePort}"		
-                    withCredentials([file(credentialsId: credentialId, variable: 'envFile')]) {
-                        sh """
-			    echo ${servicePort}
-                            chmod +w \$envFile
-                            cp \$envFile .env                         
+
+                    echo composefile = "${composeFile}"
+                    echo servicename = "${serviceName}"
+                    echo serviceport = "${servicePort}"
+                    echo targetport  = "${targetPort}"
+                    echo envfile = "${env.FILENAME}"
+
+                    // Consuming downloaded environment file for Docker Compose
+                    sh """
+                            cp ${env.FILENAME} .env
+                            ls -lrt .env
 			    sed -i "s/{SERVICE_NAME}/${serviceName}/g" docker-compose.yml
 			    sed -i "s/{SERVICE_PORT}/${servicePort}/g" docker-compose.yml
        			    sed -i "s/{TARGET_PORT}/${targetPort}/g" docker-compose.yml
 	             	    sed -i "s/4000/${targetPort}/g" Dockerfile
                             docker compose build
                             docker compose up -d
-                        """
-                        cleanWs()
-                    }
+                     """
+                    cleanWs()
                 }
             }
         }

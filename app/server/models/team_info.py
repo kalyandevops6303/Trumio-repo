@@ -38,7 +38,7 @@ class TeamInfoCreateRequest(BaseModel):
 class TeamInfoDraftCreateRequest(BaseModel):
     team_type: Optional[enums.TeamType] = enums.TeamType.TEAM
     name: str
-    team_logo: Optional[str] = None
+    team_logo: Optional[str] = ''
     tagline: Optional[str] = None
     email: Optional[EmailStr] = None
     email_code: Optional[str] = None

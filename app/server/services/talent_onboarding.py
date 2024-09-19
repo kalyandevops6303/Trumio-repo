@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
-from app.server.config import config
+
 from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
@@ -48,7 +48,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
 
     # If image_uri is provided, verify the blob and generate a download URL
     if params.image_uri:
-        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
         image_uri = await storage.generate_download_url(params.image_uri, False)
         input_data['image_uri'] = image_uri
         # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
@@ -136,6 +136,21 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     if input_data.get('resume'):
         resume = await file_service.verify_project_files([Document(**input_data['resume'])])
         input_data['resume'] = resume[-1]
+    # Update the expertise data for recommendation
+    if params.expertise:
+        expertises = params.expertise.skills
+        if params.expertise.tools:
+            expertises.extend(params.expertise.tools)
+        data_filter = {'is_deleted': False, 'user_id': user_id}
+        user_exists = await core_service.read_one(Collections.ASSESSED_CANDIDATES, data_filter=data_filter)  # checking whether user exists
+        if user_exists:
+            for test in user_exists['assessments']:
+                if 'hidden' in test:
+                    if test['hidden'] == False:
+                        if 'expertise_id' in test:
+                            expertises.append(test['expertise_id'])
+            updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
+            await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Update the expertise data for recommendation
     if params.expertise:
@@ -217,6 +232,9 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         ]
     else:
         pipeline_query.extend(aggregate.CLIENT_INFO)
+        delegate_pipeline_query: list[dict[str, Any]] = [
+            {'$match': {'$expr': {'$and': [{'$eq': ['$org_slug_id', '$$org_slug_id']}, {'$eq': ['$is_org_admin', True]}, {'$ne': ['$user_id', '$$user_id']}]}}}
+        ]
         aggregate_query = [
             {'$match': {'_id': user_id}},
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'phone_country'}},
@@ -229,6 +247,8 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'user_id': '$_id'}, 'pipeline': pipeline_query, 'as': 'client_info'}},
             {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'org_slug_id': '$client_info.org_slug_id', 'user_id': '$_id'}, 'pipeline': delegate_pipeline_query, 'as': 'admin_client_info'}},
+            {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)

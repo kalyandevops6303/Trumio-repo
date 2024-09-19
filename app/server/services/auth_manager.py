@@ -9,7 +9,7 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
 from app.server.config import config
-from app.server.models.auth import EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
+from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.custom_types import EmailStr
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
@@ -17,7 +17,7 @@ from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreate
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserUpdateDB
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
-from app.server.static.enums import AccountStatus, TokenType
+from app.server.static.enums import AccountStatus, Checkpoint, TokenType
 from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
 from app.server.vendor import servicebus
 from app.server.vendor.notification.master import Notification
@@ -283,7 +283,62 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
     return {'message': 'Phone number verified.', 'checkpoint': user_data_updated['checkpoint']}
 
 
-async def create_user(email: str, user_type: enums.Role, email_verified: bool = False, session: Any = None):
+async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_token: str, user_agent: dict[str, Any]) -> dict[str, Any]:
+    """
+    Args:
+        request: DelegateSignupCreateRequest instance having email and password of delegate
+        invitation_token: invitation token for the delegate signup
+
+    Returns:
+        dict[str, Any]: Dict of data containing the token and checkpoint.
+    """
+    token = token_util.verify_jwt_token(invitation_token)
+
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
+    delegate_invitation = await core_service.read_one(
+        Collections.DELEGATE_INVITATIONS, data_filter={'invited_by.user_id': token['invitation_by_user_id'], 'invitee.user_id': request.email, 'user_status': enums.UserStatus.UNREGISTERED.value}
+    )
+
+    if not delegate_invitation:
+        raise HTTPException(status.HTTP_409_CONFLICT, localization.EXCEPTION_INVITATION_NOT_FOUND)
+
+    if existing_user:
+        raise HTTPException(status.HTTP_409_CONFLICT, localization.EXCEPTION_EMAIL_EXISTS)
+
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            user_created = await create_user(request.email, enums.Role.CLIENT, True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, session=session)
+            token_data_response = await create_tokens(user_created['_id'], enums.Role.CLIENT, enums.TokenType.SIGN_UP, user_agent, session=session)
+
+            # Create the new password data with hashing.
+            hashed_password = crypto_utils.hash_bcrypt(request.password)
+            passport_data = {'user_id': user_created['_id'], 'password': hashed_password, 'user_type': enums.Role.CLIENT.value}
+            passport_data = PassportCreateDB(**passport_data).dict()
+
+            await core_service.create_one(Collections.PASSPORT, passport_data, session=session)
+
+            await core_service.update_one(
+                Collections.DELEGATE_INVITATIONS,
+                data_filter={'_id': delegate_invitation['_id']},
+                update={'$set': {'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': user_created['_id']}},
+            )
+            # This will update all the invitations sent to the user in the database from email to user_id.
+            await core_service.update_many(
+                collection_name=Collections.REQUESTS,
+                data_filter={'request_to.email_id': request.email},
+                update={'$set': {'request_to.user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
+                session=session,
+            )
+
+    keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
+
+    token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
+    token_data_response['checkpoint'] = user_created['checkpoint']
+
+    return token_data_response
+
+
+async def create_user(email: str, user_type: enums.Role, email_verified: bool = False, session: Any = None, checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD) -> dict[str, Any]:
     """
     Asynchronously creates a new user in the database with the given email, user type, and email verification status.
 
@@ -303,7 +358,8 @@ async def create_user(email: str, user_type: enums.Role, email_verified: bool = 
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_EMAIL_IN_USE)
     user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP}
     user_data = UserCreateDB(**user_data)
-    return_data = await core_service.create_one(Collections.USERS, user_data, session=session)
+    user_data.checkpoint = checkpoint
+    return_data = await core_service.create_one(Collections.USERS, user_data.dict(), session=session)
     return_data['checkpoint'] = user_data.checkpoint
     return return_data
 
@@ -455,6 +511,11 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     chat_response = await comet_chat_service.create_user({'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})
     if not chat_response.get('error'):
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
+
+    if existing_user['user_type'] == enums.Role.CLIENT.value:
+        is_delegate = await core_service.read_one(Collections.DELEGATE_INVITATIONS, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id']})
+        token_data_response['is_delegate'] = bool(is_delegate)
+
     return token_data_response
 
 

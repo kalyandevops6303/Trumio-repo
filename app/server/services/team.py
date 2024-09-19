@@ -193,7 +193,7 @@ async def save_draft_team(request: team_models.TeamInfoDraftCreateRequest, _toke
 
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
-        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
         team_logo = await storage.generate_download_url(logo_uri, False)
         params_dict['team_logo'] = team_logo
 
@@ -400,6 +400,8 @@ async def send_team_notification(talent: Optional[dict[str, Any]], team: dict[st
         'sender_image': sender_image,
         'sender_type': sender_type,
     }
-
-    notification = Notification(notification_type=f'{team["team_type"]}_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
+    if team['team_type'] == enums.TeamType.CLUB:
+        notification = Notification(notification_type='CLUB_CREATED_PENDING_APPROVAL', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
+    elif team['team_type'] == enums.TeamType.TEAM:
+        notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
     notification.send_background_notifications()

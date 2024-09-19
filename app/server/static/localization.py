@@ -130,3 +130,7 @@ EXCEPTION_USER_TEAM_DRAFT_DELETE_INVALID_ACCESS = 'User cannot delete draft due 
 EXCEPTION_SUPPORT_REQUEST_NOT_FOUND = 'Support Request not found'
 EXCEPTION_CLUB_WITH_SAME_NAME_ALREADY_EXISTS = 'A club with the same name already exists for the university.'
 EXCEPTION_TEAM_WITH_SAME_NAME_ALREADY_EXISTS = 'A team with the same name already exists.'
+EXCEPTION_USER_ALREADY_EXISTS = 'User already exists on the platform with the provided email.'
+EXCEPTION_INVITATION_ALREADY_SENT = 'The invitation has already been sent to the email.'
+EXCEPTION_INVITATION_NOT_FOUND = 'The invitation does not exist for the email.'
+EXCEPTION_RATE_LIMIT_EXCEEDED = 'Rate limit exceeded'

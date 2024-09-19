@@ -1,9 +1,11 @@
 from typing import Optional
 
+from bson import ObjectId
 from pydantic import constr, validator
+from pydantic.fields import Field
 
 from app.server.models import model_validators
-from app.server.models.generic import BaseModel
+from app.server.models.generic import BaseModel, PyObjectId
 from app.server.models.talent_info import CurrentResidency, CurrentResidencyUpdateRequest, SocialLinks
 from app.server.models.users_availability import UsersAvailabilityUpdate
 from app.server.static.enums import CompanyStrength
@@ -81,6 +83,12 @@ class ClientInfoCreateDB(BaseModel):
     rating: float = 0
     projects_listed_count: int = 0
     projects_worked_on_count: int = 0
+    is_org_admin: bool = True
+    org_slug_id: str = Field(default_factory=PyObjectId)
+
+    @validator('org_slug_id', pre=True, always=True)
+    def validate_org_slug_id(cls, value: ObjectId) -> str:
+        return str(value) if isinstance(value, ObjectId) else value
 
 
 class ClientInfoUpdateDB(BaseModel):

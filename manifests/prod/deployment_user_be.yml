@@ -39,7 +39,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   key: site24x7-licence-key
-                  name: site24x7-licence-key
+                  name: trumio-vault-prod
           ports:
             - containerPort: 4000
           imagePullPolicy: Always

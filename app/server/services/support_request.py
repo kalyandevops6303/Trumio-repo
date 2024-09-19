@@ -6,6 +6,7 @@ from app.server.models.support_request import CreatedBy, SupportRequestCreateDB,
 from app.server.services import approval, validations
 from app.server.static import enums
 from app.server.static.collections import Collections
+from app.server.static.enums import SupportIssueTypesChoices
 from app.server.vendor.notification.master import Notification
 
 
@@ -40,6 +41,8 @@ async def create_support_request(support_request: SupportRequestCreateRequest, t
         'missing_name': support_request.missing_name,
         'approval_id': approval_id,
     }
+    if support_request.issue_type == SupportIssueTypesChoices.REPORT.value:
+        support_request_data['metadata'].update(support_request.support_metadata.dict())
 
     await core_service.create_one(Collections.SUPPORT_REQUESTS, SupportRequestCreateDB(**support_request_data))
 
@@ -170,6 +173,37 @@ async def get_support_requests_paginated(enitity_id: str, issue_types: list[str]
     support_requests['data'] = support_requests_response
 
     return support_requests
+
+
+async def check_report_submission(reported_entity_id: str, reported_entity_type: str, entity_id: str) -> dict[str, Any]:
+    """
+    Checks if a report has been done by a user for the reported_entity_type and reported_entity_id
+
+    Args:
+        reported_entity_id: Id of the entity which is reported
+        reported_entity_type: Type of the entity which is reported
+        entity_id: Id of the entity for support requests
+
+    Returns:
+        dict[str, Any]: Dictionary containing has_reported_submitted with a boolean
+    """
+
+    data = {'has_report_submitted': False}
+
+    report_support_requests = await core_service.read_one(
+        collection_name=Collections.SUPPORT_REQUESTS,
+        data_filter={
+            'created_by.entity_id': entity_id,
+            'metadata.reported_entity_id': reported_entity_id,
+            'metadata.reported_entity_type': reported_entity_type,
+            'issue_type': enums.SupportIssueTypesChoices.REPORT.value,
+        },
+    )
+
+    if report_support_requests:
+        data['has_report_submitted'] = True
+
+    return data
 
 
 async def delete_support_request(support_request_id: str):

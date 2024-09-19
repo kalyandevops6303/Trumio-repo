@@ -115,6 +115,7 @@ async def verify_project_files(documents: list[Document]) -> list[Document]:
                 # 'application/msword',
                 # 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
                 # 'application/epub+zip',
+                'multipart/form-data',
             ],
         )
         document.size = file_properties.size
@@ -144,5 +145,6 @@ async def remove_talent_resume(user_id: str, is_private: bool = True) -> dict[st
 
     except Exception as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+
 
     return {'message': 'Resume deleted successfully'}

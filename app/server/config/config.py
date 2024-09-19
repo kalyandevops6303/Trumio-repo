@@ -25,7 +25,7 @@ def get_secret(secret_name, default_value=None):
 
 
 # Defaults
-PROXY_API_PREFIX = ''
+PROXY_API_PREFIX = '/user'
 APP_TITLE = 'User Management Service'
 APP_VERSION = '1.0.0'
 
@@ -94,6 +94,16 @@ LOGIN_RETRY_COUNT = int(get_secret('LoginRetryCount', 5))
 
 # Blob
 REDIRECTION_BLOB_BASE_URI = get_secret('RedirectionBlobBaseUri', '')
+
+# Rate Limiting
+MAX_REQUEST_ALLOWED = int(get_secret('MaxRequestAllowed', 5))
+# the maximum allowed request within the # given time window in seconds
+WINDOW_SIZE_OF_MAX_REQUEST = int(get_secret('WindowSizeOfMaxRequest', 60))
+
+# Redis
+REDIS_HOST = get_secret('RedisHost', '')
+REDIS_PORT = int(get_secret('RedisPort', 12480))
+REDIS_PASSWORD = get_secret('RedisPassword', '')
 
 ASSESMENT_RECIPIENTS = [
     'frankshivam07@gmail.com',
@@ -830,3 +840,4 @@ ASSESMENT_RECIPIENTS = [
     'nishanttiwari02192@gmail.com',
     'sikarwalayush147@kgpian.iitkgp.ac.in',
 ]
+

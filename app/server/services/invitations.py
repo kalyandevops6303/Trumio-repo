@@ -9,9 +9,22 @@ from fastapi import HTTPException, status
 
 from app.server.config import config
 from app.server.database import core_data as core_service
-from app.server.models.invitations import CreateRequest, CreateRequestDB, InvitationCreateDB, InvitationCreateRequest, InvitedBy, InvitedFor, Invitee, RequestFor, RequestFrom, RequestTo
-from app.server.services.validations import check_project, check_talent, check_team, check_team_member, resolve_user
-from app.server.static import enums, localization
+from app.server.models.invitations import (
+    CreateRequest,
+    CreateRequestDB,
+    DelegateInvitationDB,
+    DelegateInvitationRequest,
+    InvitationCreateDB,
+    InvitationCreateRequest,
+    InvitedBy,
+    InvitedFor,
+    Invitee,
+    RequestFor,
+    RequestFrom,
+    RequestTo,
+)
+from app.server.services.validations import check_client, check_project, check_talent, check_team, check_team_member, resolve_user
+from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, token_util
 from app.server.vendor.fcm import send as send_push_notification
@@ -40,7 +53,8 @@ async def send_request(params: CreateRequest, team_id: Optional[str], token: dic
     if params.request_for.project_id and not params.request_for.team_id:
 
         existing_project = await check_project(params.request_for.project_id)
-        request_from = RequestFrom(user_id=existing_user['user_id'], entity=enums.Entity.CLIENT.value)
+        existing_client = await check_client(existing_user['user_id'])
+        request_from = RequestFrom(user_id=existing_user['user_id'], entity=enums.Entity.CLIENT.value, org_slug_id=existing_client.get('org_slug_id'))
 
         if existing_project['client_user_id'] != existing_user['user_id']:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Invalid client access for this project!')
@@ -651,3 +665,92 @@ async def add_team_member(user_id: str, team_id: str):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_TEAM_MEMBER_ALREADY_EXISTS)
 
     await core_service.create_one(Collections.TEAM_MEMBERS, data=team_member)
+
+
+async def send_delegate_invitation(invitation_request: DelegateInvitationRequest, token: dict[str, Any]):
+    """
+    Sends invitation email to the delegate
+    Args:
+        invitation_request: DelegateInvitationRequest instance having the email to send the invitation to.
+        token: Dictionary having user_id and user_type from auth token
+
+    Raises:
+        HTTPException: If the email already exists as a client or talent.
+    """
+
+    # Check if a previous invitation has been sent that has not expired yet
+    invitation_expiry_timestamp = date_utils.get_n_previous_day_timestamp(constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
+    previous_invitation = await core_service.read_one(Collections.EMAIL_NOTIFICATIONS, data_filter={'notification_type': 'DELEGATE_INVITATION', 'to_entity.user_id': invitation_request.email})
+
+    if previous_invitation and previous_invitation['created_at'] > invitation_expiry_timestamp:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVITATION_ALREADY_SENT)
+
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email})
+    if existing_user:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
+
+    existing_client = await check_client(token['user_id'])
+    invitation_token, expiration_time = token_util.create_jwt_token({'invitation_by_user_id': token['user_id']}, expires_delta=timedelta(days=constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS))
+
+    invitee = Invitee(entity=enums.Entity.CLIENT, user_id=invitation_request.email)
+    invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
+    invitation_data = DelegateInvitationDB(invitee=invitee, invited_by=invited_by)
+    await core_service.create_one(Collections.DELEGATE_INVITATIONS, invitation_data.dict())
+
+    notification = Notification(
+        'DELEGATE_INVITATION',
+        to_entity_emails=[invitation_request.email],
+        metadata={'first_name': existing_client['first_name'], 'company_name': existing_client['company_name'], 'invitation_token': invitation_token},
+    )
+    notification.send_background_notifications()
+
+    return {'message': 'Invitation has been successfully sent.'}
+
+
+async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_size: int = 5) -> dict[str, Any]:
+    """
+    List all delegate invitations sent by the client.
+
+    Args:
+        token: JWT token for authentication.
+
+    Returns:
+        A dictionary containing the data of delegate invitations and their status
+    """
+
+    expired_date_timestamp = date_utils.get_n_previous_day_timestamp(constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
+    delegate_invitations_aggregate: list[dict[str, Any]] = [
+        {'$match': {'invited_by.user_id': token['user_id']}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'invitee.user_id', 'foreignField': 'user_id', 'as': 'client_details'}},
+        {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.user_id', 'foreignField': '_id', 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$addFields': {
+                'delegate_name': {
+                    '$cond': {
+                        'if': {'$or': [{'$eq': ['$client_details', {}]}, {'$not': ['$client_details']}]},
+                        'then': {'$ifNull': ['$user_details.email', '$invitee.user_id']},
+                        'else': {'$concat': ['$client_details.first_name', ' ', '$client_details.last_name']},
+                    }
+                },
+                'status': {
+                    '$cond': {
+                        'if': {'$eq': ['$user_status', enums.UserStatus.REGISTERED.value]},
+                        'then': enums.DelegateInvitationStatus.ACCEPTED.value,
+                        'else': {
+                            '$cond': {
+                                'if': {'$lt': ['$created_at', expired_date_timestamp]},
+                                'then': enums.DelegateInvitationStatus.EXPIRED.value,
+                                'else': enums.DelegateInvitationStatus.INVITED.value,
+                            }
+                        },
+                    }
+                },
+            }
+        },
+        {'$project': {'client_details': 0}},
+        {'$sort': {'created_at': -1}},
+    ]
+    delegate_invitations = await core_service.query_read(Collections.DELEGATE_INVITATIONS, delegate_invitations_aggregate, page=page, page_size=page_size, paging_data=True)
+    return delegate_invitations

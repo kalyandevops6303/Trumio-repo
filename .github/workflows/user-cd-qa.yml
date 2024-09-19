@@ -3,12 +3,13 @@ on:
   workflow_dispatch:
   workflow_run:
     workflows: ["user-ci-qa"]
+
     # branches: [dev-test]
     types: 
       - completed
 env:
-  RGNAME: '${{ vars.QA_RG }}'
-  AKSNAME: '${{ vars.QA_AKS }}'
+  RGNAME: ${{ vars.QA_RG }}
+  AKSNAME: ${{ vars.QA_AKS }}
 
 jobs:
   user-cd-qa:
@@ -18,7 +19,7 @@ jobs:
    # Checkout the branch
     - uses: actions/checkout@v2
       with:
-        ref: dev-test
+        ref: qa
         submodules: true
 
    # Set the target AKS cluster.
@@ -56,8 +57,11 @@ jobs:
       run: |
             docker logout ${{ secrets.REGISTRY_URL }}
 
-    ##Azure logout
-    - name: az logout
+    - name: Sleep for secret-update
+      run: sleep 15s
+      shell: bash
+
+    # K8s Rollout
+    - name: K8s services-rollout
       run: |
-            az logout
-      if: always()
+        kubectl rollout restart deployment user-management -n qa

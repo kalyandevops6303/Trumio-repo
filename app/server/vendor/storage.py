@@ -1,3 +1,4 @@
+# pylint: skip-file
 import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse, urlunparse
@@ -311,7 +312,8 @@ async def remove_file(file_path: str, is_private: bool = True):
 
         # Delete the blob
         blob_client.delete_blob()
+        return file_path
+    except Exception as exc:
+        storage_logger.exception(exc)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
-    except Exception as error:
-        storage_logger.exception(error)
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
