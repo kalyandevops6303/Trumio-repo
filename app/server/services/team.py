@@ -193,7 +193,7 @@ async def save_draft_team(request: team_models.TeamInfoDraftCreateRequest, _toke
 
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
-        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png'], False)
+        await storage.verify_blob(logo_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
         team_logo = await storage.generate_download_url(logo_uri, False)
         params_dict['team_logo'] = team_logo
 
