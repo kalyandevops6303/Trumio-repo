@@ -1,13 +1,14 @@
 import asyncio
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
-from starlette.requests import Request
-import re
+
 from fastapi import HTTPException, status
 from fastapi.param_functions import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBasic, HTTPBasicCredentials, HTTPBearer
 from jose import jwt
+from starlette.requests import Request
 
 import app.server.database.core_data as core_service
 from app.server.config import config
@@ -149,7 +150,6 @@ class JWTAuthUser:
         if not existing_user:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
 
-
         url_path = request.url.path
         # Remove any path parameters from the url_path
         for param_value in request.path_params.values():
@@ -157,7 +157,6 @@ class JWTAuthUser:
             url_path = re.sub(f'/{param_value_escaped}', '', url_path)
 
         await check_permissions(url_path, request.method, existing_user)
-
 
         if token_data['token_type'] == TokenType.SIGN_UP:
 
@@ -187,7 +186,7 @@ class JWTAuthUser:
 
 async def check_permissions(endpoint: str, method: str, user: dict[str, Any]) -> None:
 
-    if not user.get('user_roles'):
+    if not user.get('app_roles'):
         return
 
     pipeline = [
@@ -196,8 +195,8 @@ async def check_permissions(endpoint: str, method: str, user: dict[str, Any]) ->
         # Perform lookup to get permissions for the user's roles
         {
             '$lookup': {
-                'from': Collections.USER_ROLES_PERMISSIONS,
-                'pipeline': [{'$match': {'user_role_id': {'$in': user.get('user_roles')}}}, {'$project': {'permission_id': 1, '_id': 0}}],
+                'from': Collections.APP_ROLES_PERMISSIONS,
+                'pipeline': [{'$match': {'app_role_id': {'$in': user.get('app_roles')}}}, {'$project': {'permission_id': 1, '_id': 0}}],
                 'as': 'user_permissions',
             }
         },

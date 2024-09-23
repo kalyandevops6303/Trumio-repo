@@ -58,5 +58,5 @@ class Collections:
     DELEGATE_INVITATIONS = 'delegate_invitations'
     APP_ROLES = 'app_roles'
     PERMISSIONS = 'permissions'
-    USER_ROLES_PERMISSIONS = 'user_roles_permissions'
+    APP_ROLES_PERMISSIONS = 'app_roles_permissions'
     API_PERMISSIONS = 'api_permissions'

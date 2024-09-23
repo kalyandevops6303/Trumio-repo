@@ -17,6 +17,7 @@ sign_in_router = APIRouter()
 forgot_password_router = APIRouter()
 permissions_router = APIRouter()
 
+
 @sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification')
 async def create_email_otp(request: Annotated[EmailCreateRequest, Body()], _rate_limiting=Depends(RateLimiting())) -> dict[str, Any]:
     """

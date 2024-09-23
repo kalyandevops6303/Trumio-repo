@@ -63,7 +63,7 @@ class UserCreateDB(BaseModel):
     oauth_type: OAuthType = OAuthType.NONE
     account_status: AccountStatus = AccountStatus.ACTIVE
     retry_count: int = 0
-    user_roles: list[str] = []
+    app_roles: list[str] = []
 
 
 class UserUpdateDB(BaseModel):
