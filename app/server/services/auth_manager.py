@@ -366,7 +366,7 @@ async def create_user(
     user_data = UserCreateDB(**user_data)
     user_data.checkpoint = checkpoint
     if user_access_role:
-        user_access_role = await core_service.read_one(Collections.USER_ROLES, data_filter={'name': user_access_role})
+        user_access_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': user_access_role})
         user_data.user_roles = [user_access_role['_id']] if user_access_role else []
     return_data = await core_service.create_one(Collections.USERS, user_data.dict(), session=session)
     return_data['checkpoint'] = user_data.checkpoint
@@ -809,9 +809,9 @@ async def send_signup_event_message(existing_user: dict[str, Any]):
     await servicebus.sendEventToBus(signup_data)
 
 
-async def get_user_permissions(user_id: str):
+async def get_app_component_permissions(user_id: str):
     """
-    Returns user permissions as a dictionary
+    Returns app component permissions as a dictionary
     """
     permissions_dict = {}
 

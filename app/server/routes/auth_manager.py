@@ -219,10 +219,10 @@ async def reset_password(request: Annotated[ResetPasswordRequest, Body()], token
     return {'status': 'SUCCESS', 'data': data}
 
 
-@permissions_router.get('/user-permissions', summary='Get user permissions for user role')
-async def get_user_permissions(token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+@permissions_router.get('/app-component-permissions', summary='Get app component permissions for app role')
+async def get_app_component_permissions(token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
-    Get user permissions for user role
+    Get app component permissions for app role
 
     ### Args:
     - **token**: The JWT token used for authentication and authorization.
@@ -230,6 +230,6 @@ async def get_user_permissions(token_data=Depends(JWTAuthUser([enums.Role.TALENT
     - A dictionary containing the user permissions
     """
 
-    data = await auth_manager.get_user_permissions(token_data['user_id'])
+    data = await auth_manager.get_app_component_permissions(token_data['user_id'])
 
     return {'status': 'SUCCESS', 'data': data}

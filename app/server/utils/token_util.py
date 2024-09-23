@@ -197,7 +197,6 @@ async def check_permissions(endpoint: str, method: str, user: dict[str, Any]) ->
         {
             '$lookup': {
                 'from': Collections.USER_ROLES_PERMISSIONS,
-                'let': {'required_permission_id': '$permission_id'},
                 'pipeline': [{'$match': {'user_role_id': {'$in': user.get('user_roles')}}}, {'$project': {'permission_id': 1, '_id': 0}}],
                 'as': 'user_permissions',
             }

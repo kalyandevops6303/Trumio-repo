@@ -56,7 +56,7 @@ class Collections:
     SUPPORT_REQUESTS = 'support_requests'
     DROPDOWN_CONFIG = 'dropdown_config'
     DELEGATE_INVITATIONS = 'delegate_invitations'
-    USER_ROLES = 'user_roles'
+    APP_ROLES = 'app_roles'
     PERMISSIONS = 'permissions'
     USER_ROLES_PERMISSIONS = 'user_roles_permissions'
     API_PERMISSIONS = 'api_permissions'
