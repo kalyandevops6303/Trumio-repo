@@ -64,7 +64,7 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
             'token': token,
         }
 
-        await core_service.create_one(Collections.REQUEST_TRACKER, data)
+        await core_service.create_one_time_series(Collections.REQUEST_TRACKER_TIME_SERIES, meta_data=data)
 
     @staticmethod
     async def set_body(request: Request, body: bytes):
