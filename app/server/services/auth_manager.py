@@ -26,6 +26,13 @@ from app.server.vendor.notification.master import Notification
 from app.server.vendor.sms import send_sms
 
 
+async def verify_email(request: EmailCreateRequest) -> bool:
+    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': request.email})
+    if flextern_invited:
+        return True
+    return False
+
+
 async def create_email_otp_handler(request: EmailCreateRequest):
     """
     Asynchronously creates and sends an OTP to the

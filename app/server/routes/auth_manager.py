@@ -18,6 +18,22 @@ forgot_password_router = APIRouter()
 permissions_router = APIRouter()
 
 
+@sign_up_router.post('/talent/email/check', summary='Email verification for flextern invited talent')
+async def verify_email(request: Annotated[EmailCreateRequest, Body()], _rate_limiting=Depends(RateLimiting())) -> dict[str, Any]:
+    """
+    Email verification for flextern invited talent
+
+    ### Args:
+    - **request**: The request object which contains the data required to verify.
+    ### Returns:
+    - A dictionary with the status and data of the response.
+    """
+
+    data = await auth_manager.verify_email(request)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
 @sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification')
 async def create_email_otp(request: Annotated[EmailCreateRequest, Body()], _rate_limiting=Depends(RateLimiting())) -> dict[str, Any]:
     """
