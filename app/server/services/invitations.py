@@ -720,12 +720,12 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         HTTPException: If the email already exists as a client or talent.
     """
 
-    # Check if a previous invitation has been sent that has not expired yet
-    invitation_expiry_timestamp = date_utils.get_n_previous_day_timestamp(constants.FLEXTERN_INVITATION_EXPIRY_IN_DAYS)
-    previous_invitation = await core_service.read_one(Collections.EMAIL_NOTIFICATIONS, data_filter={'notification_type': 'FLEXTERN_INVITATION', 'to_entity.user_id': invitation_request.email})
+    # # Check if a previous invitation has been sent that has not expired yet
+    # invitation_expiry_timestamp = date_utils.get_n_previous_day_timestamp(constants.FLEXTERN_INVITATION_EXPIRY_IN_DAYS)
+    # previous_invitation = await core_service.read_one(Collections.EMAIL_NOTIFICATIONS, data_filter={'notification_type': 'FLEXTERN_INVITATION', 'to_entity.user_id': invitation_request.email})
 
-    if previous_invitation and previous_invitation['created_at'] > invitation_expiry_timestamp:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVITATION_ALREADY_SENT)
+    # if previous_invitation and previous_invitation['created_at'] > invitation_expiry_timestamp:
+    #     raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVITATION_ALREADY_SENT)
 
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email})
     if existing_user:
