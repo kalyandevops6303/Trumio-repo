@@ -1,5 +1,6 @@
 class Collections:
     ASSESSED_CANDIDATES = 'assessed_candidates'
+    FLEXTERN_INVITATION = 'flextern_invitation'
     USERS = 'users'
     TALENT_INFO = 'talent_info'
     CLIENT_INFO = 'client_info'

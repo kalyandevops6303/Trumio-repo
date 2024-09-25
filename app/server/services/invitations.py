@@ -14,6 +14,8 @@ from app.server.models.invitations import (
     CreateRequestDB,
     DelegateInvitationDB,
     DelegateInvitationRequest,
+    FlexternInvitationDB,
+    FlexternInvitationRequest,
     InvitationCreateDB,
     InvitationCreateRequest,
     InvitedBy,
@@ -699,6 +701,46 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
 
     notification = Notification(
         'DELEGATE_INVITATION',
+        to_entity_emails=[invitation_request.email],
+        metadata={'first_name': existing_client['first_name'], 'company_name': existing_client['company_name'], 'invitation_token': invitation_token},
+    )
+    notification.send_background_notifications()
+
+    return {'message': 'Invitation has been successfully sent.'}
+
+
+async def send_flextern_invitation(invitation_request: FlexternInvitationRequest, token: dict[str, Any]):
+    """
+    Sends invitation email to the flexterns
+    Args:
+        invitation_request: FlexternInvitationRequest instance having the email to send the invitation to.
+        token: Dictionary having user_id and user_type from auth token
+
+    Raises:
+        HTTPException: If the email already exists as a client or talent.
+    """
+
+    # Check if a previous invitation has been sent that has not expired yet
+    invitation_expiry_timestamp = date_utils.get_n_previous_day_timestamp(constants.FLEXTERN_INVITATION_EXPIRY_IN_DAYS)
+    previous_invitation = await core_service.read_one(Collections.EMAIL_NOTIFICATIONS, data_filter={'notification_type': 'FLEXTERN_INVITATION', 'to_entity.user_id': invitation_request.email})
+
+    if previous_invitation and previous_invitation['created_at'] > invitation_expiry_timestamp:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVITATION_ALREADY_SENT)
+
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email})
+    if existing_user:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
+
+    existing_client = await check_client(token['user_id'])
+    invitation_token, expiration_time = token_util.create_jwt_token({'invitation_by_user_id': token['user_id']}, expires_delta=timedelta(days=constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS))
+
+    invitee = Invitee(entity=enums.Entity.TALENT, user_id=invitation_request.email)
+    invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
+    invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type)
+    await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.dict())
+
+    notification = Notification(
+        'FLEXTERN_INVITATION',
         to_entity_emails=[invitation_request.email],
         metadata={'first_name': existing_client['first_name'], 'company_name': existing_client['company_name'], 'invitation_token': invitation_token},
     )

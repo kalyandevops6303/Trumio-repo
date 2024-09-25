@@ -2,7 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Query
 
-from app.server.models.invitations import CreateRequest, DelegateInvitationRequest
+from app.server.models.invitations import CreateRequest, DelegateInvitationRequest, FlexternInvitationRequest
 from app.server.services import invitations
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
@@ -53,6 +53,12 @@ async def get_invitations(
 @router.post('/invitation/delegate', summary='Send an invitation to a delegate.')
 async def send_delegate_invitation(invitation_request: DelegateInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
     data = await invitations.send_delegate_invitation(invitation_request, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/invitation/flextern', summary='Send an invitation to a flextern.')
+async def send_flextern_invitation(invitation_request: FlexternInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
+    data = await invitations.send_flextern_invitation(invitation_request, _token)
     return {'data': data, 'status': 'SUCCESS'}
 
 

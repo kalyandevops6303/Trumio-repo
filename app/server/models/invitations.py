@@ -112,6 +112,11 @@ class CreateRequestDB(BaseModel):
     has_visited: bool = False
 
 
+class FlexternInvitationRequest(BaseModel):
+    email: EmailStr
+    invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_TALENT
+
+
 class DelegateInvitationRequest(BaseModel):
     email: EmailStr
     invitation_type: enums.DelegateInvitationType = enums.DelegateInvitationType.FULL_ACCESS
@@ -122,3 +127,10 @@ class DelegateInvitationDB(BaseModel):
     invited_by: InvitedBy
     invitee: Invitee
     invitation_type: enums.DelegateInvitationType = enums.DelegateInvitationType.FULL_ACCESS
+
+
+class FlexternInvitationDB(BaseModel):
+    user_status: enums.UserStatus = enums.UserStatus.UNREGISTERED
+    invited_by: InvitedBy
+    invitee: Invitee
+    invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_TALENT

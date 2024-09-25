@@ -360,6 +360,11 @@ class DelegateInvitationType(str, Enum):
     LEGAL_DELEGATE = 'LEGAL_DELEGATE'
 
 
+class FlexternInvitationType(str, Enum):
+    FLEXTERN_TALENT = 'FLEXTERN_TALENT'
+    FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
+
+
 class PermissionType(str, Enum):
     API = 'API'
     UI = 'UI'
