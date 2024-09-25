@@ -312,6 +312,7 @@ class DelegateInvitationStatus(str, Enum):
     ACCEPTED = 'ACCEPTED'
     EXPIRED = 'EXPIRED'
 
+
 class SecondaryStatus(str, Enum):
     BID_SUBMITTED = 'BID_SUBMITTED'
     BID_IN_REVIEW = 'BID_IN_REVIEW'
@@ -329,6 +330,7 @@ class ReportedEntityTypes(str, Enum):
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
 
+
 class BidAction(str, Enum):
     BID_SUBMITTED = 'BID_SUBMITTED'
     BID_UPDATED = 'BID_UPDATED'
@@ -338,6 +340,7 @@ class BidAction(str, Enum):
     BID_CHANGE_REQUEST = 'BID_CHANGE_REQUEST'
     BID_CHANGE_ACCEPTED = 'BID_CHANGE_ACCEPTED'
     BID_CHANGE_REJECTED = 'BID_CHANGE_REJECTED'
+
 
 class SupportIssueTypesChoices(str, Enum):
     MISSING_TOOL = 'missing_tool'
@@ -349,3 +352,14 @@ class SupportIssueTypesChoices(str, Enum):
     CLUB_UNIVERSITY_NOT_APPROVED = 'club_no_university_approval'
     REPORT = 'report'
     OTHERS = 'others'
+
+
+class DelegateInvitationType(str, Enum):
+    FULL_ACCESS = 'FULL_ACCESS'
+    PAYMENT_DELEGATE = 'PAYMENT_DELEGATE'
+    LEGAL_DELEGATE = 'LEGAL_DELEGATE'
+
+
+class PermissionType(str, Enum):
+    API = 'API'
+    UI = 'UI'

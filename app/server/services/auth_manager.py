@@ -1,5 +1,6 @@
 import asyncio
 import uuid
+from collections import defaultdict
 from datetime import timedelta
 from typing import Any
 
@@ -15,6 +16,7 @@ from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, Pho
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserUpdateDB
+from app.server.services.validations import check_user
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import AccountStatus, Checkpoint, TokenType
@@ -307,7 +309,9 @@ async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_toke
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            user_created = await create_user(request.email, enums.Role.CLIENT, True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, session=session)
+            user_created = await create_user(
+                request.email, enums.Role.CLIENT, True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, session=session, app_access_role=delegate_invitation.get('invitation_type')
+            )
             token_data_response = await create_tokens(user_created['_id'], enums.Role.CLIENT, enums.TokenType.SIGN_UP, user_agent, session=session)
 
             # Create the new password data with hashing.
@@ -338,7 +342,9 @@ async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_toke
     return token_data_response
 
 
-async def create_user(email: str, user_type: enums.Role, email_verified: bool = False, session: Any = None, checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD) -> dict[str, Any]:
+async def create_user(
+    email: str, user_type: enums.Role, email_verified: bool = False, session: Any = None, checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD, app_access_role: str = None
+) -> dict[str, Any]:
     """
     Asynchronously creates a new user in the database with the given email, user type, and email verification status.
 
@@ -359,6 +365,9 @@ async def create_user(email: str, user_type: enums.Role, email_verified: bool = 
     user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP}
     user_data = UserCreateDB(**user_data)
     user_data.checkpoint = checkpoint
+    if app_access_role:
+        access_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': app_access_role})
+        user_data.app_roles = [access_role['_id']] if access_role else []
     return_data = await core_service.create_one(Collections.USERS, user_data.dict(), session=session)
     return_data['checkpoint'] = user_data.checkpoint
     return return_data
@@ -515,6 +524,8 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     if existing_user['user_type'] == enums.Role.CLIENT.value:
         is_delegate = await core_service.read_one(Collections.DELEGATE_INVITATIONS, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id']})
         token_data_response['is_delegate'] = bool(is_delegate)
+        if is_delegate:
+            token_data_response['delegate_type'] = is_delegate.get('invitation_type') if is_delegate.get('invitation_type') else enums.DelegateInvitationType.FULL_ACCESS
 
     return token_data_response
 
@@ -796,3 +807,55 @@ async def send_signup_event_message(existing_user: dict[str, Any]):
         'event_data': [{'email_id': existing_user['email'], 'phone': existing_user['phone'], 'user_type': existing_user['user_type'], 'created_at': existing_user['created_at']}],
     }
     await servicebus.sendEventToBus(signup_data)
+
+
+async def get_app_component_permissions(user_id: str):
+    """
+    Returns app component permissions as a dictionary
+    """
+    permissions_dict = {}
+
+    # Check if the user exists and retrieve their roles
+    user = await check_user(user_id)
+    app_role_ids = user.get('app_roles', [])
+    if not app_role_ids:
+        return permissions_dict
+
+    # Aggregation pipeline to match roles and fetch permissions
+    aggregation_pipeline = [
+        {'$match': {'app_role_id': {'$in': app_role_ids}}},
+        {
+            '$lookup': {
+                'from': Collections.PERMISSIONS,
+                'let': {'type': enums.PermissionType.UI.value, 'permission_id': '$permission_id'},
+                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$type', '$$type']}, {'$eq': ['$_id', '$$permission_id']}]}}}],
+                'as': 'permissions',
+            }
+        },
+        {'$unwind': {'path': '$permissions', 'preserveNullAndEmptyArrays': False}},
+        {'$replaceRoot': {'newRoot': '$permissions'}},
+        {'$project': {'permission': 1, 'resource': 1, 'section': 1}},
+    ]
+
+    # Query user role permissions
+    user_permissions = await core_service.query_read_all(Collections.APP_ROLES_PERMISSIONS, aggregate=aggregation_pipeline)
+
+    # Function to set values in a nested dictionary
+    def nest_permissions(nested_dict, keys):
+        for key in keys[:-1]:
+            nested_dict = nested_dict.setdefault(key, {})
+        nested_dict[keys[-1]] = True
+
+    # Build nested dictionary structure
+    nested_permissions = defaultdict(dict)
+    for perm in user_permissions:
+        resource = perm['resource']
+        section = perm.get('section')
+        permission = perm['permission']
+
+        if section:
+            nest_permissions(nested_permissions, [resource, section, permission])
+        else:
+            nest_permissions(nested_permissions, [resource, permission])
+
+    return dict(nested_permissions)
