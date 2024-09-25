@@ -725,7 +725,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
     existing_client = await check_client(token['user_id'])
-    invitation_token, expiration_time = token_util.create_jwt_token({'invitation_by_user_id': token['user_id']}, expires_delta=timedelta(days=constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS))
+    invitation_token = token_util.create_jwt_token({'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email})
 
     invitee = Invitee(entity=enums.Entity.TALENT, user_id=invitation_request.email)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
