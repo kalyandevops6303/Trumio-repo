@@ -719,13 +719,20 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     Raises:
         HTTPException: If the email already exists as a client or talent.
     """
+    invitation_exists = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitation_type': enums.FlexternInvitationType.FLEXTERN_TALENT, 'invitee.user_id': invitation_request.email}
+    )
+    if invitation_exists:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVITATION_ALREADY_SENT)
 
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email})
     if existing_user:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
     existing_client = await check_client(token['user_id'])
-    invitation_token = token_util.create_jwt_token({'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email})
+    invitation_token, expiration_time = token_util.create_jwt_token(
+        {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email}, expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS)
+    )
 
     invitee = Invitee(entity=enums.Entity.TALENT, user_id=invitation_request.email)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
