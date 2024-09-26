@@ -29,7 +29,7 @@ async def verify_email(request: Annotated[EmailCreateRequest, Body()], user_agen
     - A dictionary with the status and data of the response.
     """
 
-    data = await auth_manager.verify_email(request, user_agent)
+    data = await auth_manager.verify_email_handler(request, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 

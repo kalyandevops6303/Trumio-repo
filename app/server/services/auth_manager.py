@@ -26,7 +26,7 @@ from app.server.vendor.notification.master import Notification
 from app.server.vendor.sms import send_sms
 
 
-async def verify_email(request: EmailCreateRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
+async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
     flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': request.email})
     if flextern_invited:
         if len(request.email) == 0:
