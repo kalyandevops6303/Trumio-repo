@@ -114,9 +114,11 @@ class CreateRequestDB(BaseModel):
 
 class DelegateInvitationRequest(BaseModel):
     email: EmailStr
+    invitation_type: enums.DelegateInvitationType = enums.DelegateInvitationType.FULL_ACCESS
 
 
 class DelegateInvitationDB(BaseModel):
     user_status: enums.UserStatus = enums.UserStatus.UNREGISTERED
     invited_by: InvitedBy
     invitee: Invitee
+    invitation_type: enums.DelegateInvitationType = enums.DelegateInvitationType.FULL_ACCESS

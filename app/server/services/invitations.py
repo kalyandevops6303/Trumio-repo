@@ -694,7 +694,7 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
 
     invitee = Invitee(entity=enums.Entity.CLIENT, user_id=invitation_request.email)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
-    invitation_data = DelegateInvitationDB(invitee=invitee, invited_by=invited_by)
+    invitation_data = DelegateInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type)
     await core_service.create_one(Collections.DELEGATE_INVITATIONS, invitation_data.dict())
 
     notification = Notification(
