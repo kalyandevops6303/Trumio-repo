@@ -2,7 +2,7 @@ import asyncio
 import uuid
 from collections import defaultdict
 from datetime import timedelta
-from typing import Any, Optional
+from typing import Any
 
 import bcrypt
 from fastapi import HTTPException, status
@@ -26,11 +26,34 @@ from app.server.vendor.notification.master import Notification
 from app.server.vendor.sms import send_sms
 
 
-async def verify_email(request: EmailCreateRequest) -> bool:
+async def verify_email(request: EmailCreateRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
     flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': request.email})
     if flextern_invited:
-        return True
-    return False
+        if len(request.email) == 0:
+            return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ID_OR_EMAIL)
+        async with await core_service.get_session() as session:
+            async with session.start_transaction():
+                user_created = await create_user(request.email, request.user_type, True, session=session)
+                token_data_response = await create_tokens(user_created['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
+
+                # This will update all the flextern invitations in the database from email to user_id.
+                await core_service.update_many(
+                    collection_name=Collections.FLEXTERN_INVITATION,
+                    data_filter={'invitee.user_id': request.email},
+                    update={'$set': {'invitee.user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
+                    session=session,
+                )
+
+        # Masking additional data.
+        # token_data_response = await core_service.read_one(Collections.ACCESS_TOKENS, {'user_id': user_created['_id']})
+        keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
+
+        token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
+
+        token_data_response['checkpoint'] = user_created['checkpoint']
+
+        return token_data_response
+    return {'status': 'Not a flextern'}
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
@@ -237,7 +260,7 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     return {'message': f'OTP sent to ({request.country_code}) {request.phone}', 'checkpoint': existing_user['checkpoint']}
 
 
-async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, user_agent: dict[str, Any], email: Optional[str], token: dict[str, Any]):
+async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[str, Any]):
     """
     Verify the mobile phone number using OTP (One Time Password).
 
@@ -288,35 +311,6 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, user_agent: d
     user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'], update={'$set': user_data_updated})
     # SIGN UP Event published to Event Bus
     asyncio.create_task(send_signup_event_message(user_data_updated))
-
-    # checking if invited flexterns or not
-    invited_flexterns = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': email})
-    if email == '':
-        return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ID_OR_EMAIL)
-    if invited_flexterns:
-        async with await core_service.get_session() as session:
-            async with session.start_transaction():
-                user_created = await create_user(email, existing_otp['user_type'], True, session=session)
-                token_data_response = await create_tokens(user_created['_id'], existing_otp['user_type'], enums.TokenType.SIGN_UP, user_agent, session=session)
-
-                # This will update all the flextern invitations in the database from email to user_id.
-                await core_service.update_many(
-                    collection_name=Collections.FLEXTERN_INVITATION,
-                    data_filter={'invitee.user_id': email},
-                    update={'$set': {'invitee.user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
-                    session=session,
-                )
-
-        # Masking additional data.
-        # token_data_response = await core_service.read_one(Collections.ACCESS_TOKENS, {'user_id': user_created['_id']})
-        keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
-
-        token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
-
-        token_data_response['checkpoint'] = user_created['checkpoint']
-
-        return token_data_response
-
     return {'message': 'Phone number verified.', 'checkpoint': user_data_updated['checkpoint']}
 
 

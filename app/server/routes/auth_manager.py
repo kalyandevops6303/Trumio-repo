@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Optional
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends
 
@@ -19,9 +19,9 @@ permissions_router = APIRouter()
 
 
 @sign_up_router.post('/talent/email/check', summary='Email verification for flextern invited talent')
-async def verify_email(request: Annotated[EmailCreateRequest, Body()], _rate_limiting=Depends(RateLimiting())) -> dict[str, Any]:
+async def verify_email(request: Annotated[EmailCreateRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], _rate_limiting=Depends(RateLimiting())) -> dict[str, Any]:
     """
-    Email verification for flextern invited talent
+    Email verification for flextern invited talent and creates an user if email exists
 
     ### Args:
     - **request**: The request object which contains the data required to verify.
@@ -29,7 +29,7 @@ async def verify_email(request: Annotated[EmailCreateRequest, Body()], _rate_lim
     - A dictionary with the status and data of the response.
     """
 
-    data = await auth_manager.verify_email(request)
+    data = await auth_manager.verify_email(request, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -110,8 +110,6 @@ async def create_phone_otp(
 @sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification')
 async def verify_phone_otp(
     request: Annotated[PhoneOtpVerifyRequest, Body()],
-    user_agent: Annotated[dict[str, Any], Depends(get_user_agent)],
-    email: Optional[str] = '',
     _rate_limiting=Depends(RateLimiting()),
     token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP)),
 ) -> dict[str, Any]:
@@ -125,7 +123,7 @@ async def verify_phone_otp(
     - A dictionary containing the status and data for the phone OTP verification.
     """
 
-    data = await auth_manager.verify_phone_otp_handler(request, user_agent, email, token)
+    data = await auth_manager.verify_phone_otp_handler(request, token)
 
     return {'status': 'SUCCESS', 'data': data}
 
