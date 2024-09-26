@@ -291,6 +291,8 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, user_agent: d
 
     # checking if invited flexterns or not
     invited_flexterns = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': email})
+    if email == '':
+        return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ID_OR_EMAIL)
     if invited_flexterns:
         async with await core_service.get_session() as session:
             async with session.start_transaction():
