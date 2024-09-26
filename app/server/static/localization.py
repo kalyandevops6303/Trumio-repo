@@ -133,3 +133,5 @@ EXCEPTION_TEAM_WITH_SAME_NAME_ALREADY_EXISTS = 'A team with the same name alread
 EXCEPTION_USER_ALREADY_EXISTS = 'User already exists on the platform with the provided email.'
 EXCEPTION_INVITATION_ALREADY_SENT = 'The invitation has already been sent to the email.'
 EXCEPTION_INVITATION_NOT_FOUND = 'The invitation does not exist for the email.'
+EXCEPTION_PERMISSION_DOESNT_EXIST = 'You dont have access permission'
+EXCEPTION_RATE_LIMIT_EXCEEDED = 'Rate limit exceeded'

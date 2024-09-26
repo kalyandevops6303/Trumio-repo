@@ -9,15 +9,17 @@ from app.server.models.passport import PassportCreateRequest
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest
 from app.server.services import auth_manager
 from app.server.static import enums
+from app.server.utils.rate_limiting_util import RateLimiting
 from app.server.utils.token_util import JWTAuthUser
 
 sign_up_router = APIRouter()
 sign_in_router = APIRouter()
 forgot_password_router = APIRouter()
+permissions_router = APIRouter()
 
 
 @sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification')
-async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> dict[str, Any]:
+async def create_email_otp(request: Annotated[EmailCreateRequest, Body()], _rate_limiting=Depends(RateLimiting())) -> dict[str, Any]:
     """
     Creates a new OTP for email verification.
 
@@ -33,7 +35,7 @@ async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> di
 
 
 @sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database')
-async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], _rate_limiting=Depends(RateLimiting())) -> dict[str, Any]:
     """
     Verifies an OTP for email verification and creates a user in database.
 
@@ -70,7 +72,9 @@ async def create_new_password(
 
 @sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification')
 async def create_phone_otp(
-    request: Annotated[PhoneOtpCreateRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
+    request: Annotated[PhoneOtpCreateRequest, Body()],
+    _rate_limiting=Depends(RateLimiting()),
+    token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP)),
 ) -> dict[str, Any]:
     """
     Creates a new OTP for phone verification.
@@ -89,7 +93,9 @@ async def create_phone_otp(
 
 @sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification')
 async def verify_phone_otp(
-    request: Annotated[PhoneOtpVerifyRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
+    request: Annotated[PhoneOtpVerifyRequest, Body()],
+    _rate_limiting=Depends(RateLimiting()),
+    token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP)),
 ) -> dict[str, Any]:
     """
     Verifies an OTP for phone verification.
@@ -210,5 +216,21 @@ async def reset_password(request: Annotated[ResetPasswordRequest, Body()], token
     """
 
     data = await auth_manager.reset_password(request, token_data)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@permissions_router.get('/app-component-permissions', summary='Get app component permissions for app role')
+async def get_app_component_permissions(token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get app component permissions for app role
+
+    ### Args:
+    - **token**: The JWT token used for authentication and authorization.
+    ### Returns:
+    - A dictionary containing the user permissions
+    """
+
+    data = await auth_manager.get_app_component_permissions(token_data['user_id'])
 
     return {'status': 'SUCCESS', 'data': data}

@@ -63,7 +63,7 @@ class UserCreateDB(BaseModel):
     oauth_type: OAuthType = OAuthType.NONE
     account_status: AccountStatus = AccountStatus.ACTIVE
     retry_count: int = 0
-
+    app_roles: list[str] = []
 
 
 class UserUpdateDB(BaseModel):
@@ -79,7 +79,7 @@ class UserUpdateDB(BaseModel):
     phone_verified: Optional[bool]
     checkpoint: Optional[Checkpoint]
     is_deleted: Optional[bool]
-    account_status:Optional[AccountStatus]
+    account_status: Optional[AccountStatus]
 
 
 class ResetPasswordRequest(BaseModel):
