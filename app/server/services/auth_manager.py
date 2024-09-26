@@ -388,6 +388,7 @@ async def create_user(
     Returns:
         UserCreateDB: The newly created user as a UserCreateDB object.
     """
+    # change checkpoint to mobile verif for flexterns
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': email})
     if user_exists:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_EMAIL_IN_USE)
