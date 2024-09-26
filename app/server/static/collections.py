@@ -10,7 +10,7 @@ class Collections:
     REQUEST_TOKENS = 'request_tokens'
     RATE_LIMITS = 'rate_limits'
     REQUEST_TRACKER = 'request_tracker'
-    REQUEST_TRACKER_TIME_SERIES = 'request_tracker_time_series'
+    REQUEST_TRACKER_V2 = 'request_tracker_v2'
     NOTIFICATIONS = 'notifications'
     DEVICE_TOKENS = 'device_tokens'
     EMAIL_OTP_COLLECTION = 'email_otp_collection'

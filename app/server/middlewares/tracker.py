@@ -53,18 +53,9 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
         body = await request.json() if request.method in ['POST', 'PUT', 'PATCH'] else {}
         masked_body = self.mask_sensitive_data(body)
 
-        data = {
-            'user_id': user_id,
-            'service': constants.LOGGER_SERVICE_NAME,
-            'ip': host,
-            'method': request.method,
-            'path': f'{request.url.path}',
-            'query_params': query_params,
-            'body': masked_body,
-            'token': token,
-        }
+        data = {'user_id': user_id, 'service': constants.LOGGER_SERVICE_NAME, 'ip': host, 'method': request.method, 'path': f'{request.url.path}', 'query_params': query_params}
 
-        await core_service.create_one_time_series(Collections.REQUEST_TRACKER_TIME_SERIES, meta_data=data)
+        await core_service.create_one_time_series(Collections.REQUEST_TRACKER_V2, meta_data=data, token=token, body=masked_body)
 
     @staticmethod
     async def set_body(request: Request, body: bytes):

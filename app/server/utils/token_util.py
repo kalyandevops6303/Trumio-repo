@@ -189,7 +189,7 @@ async def check_permissions(endpoint: str, method: str, user: dict[str, Any]) ->
     if not user.get('app_roles'):
         return
 
-    pipeline = [
+    pipeline: list[dict[str, Any]] = [
         # Match the api_permissions based on endpoint and method
         {'$match': {'endpoint': endpoint, 'method': method}},
         # Perform lookup to get permissions for the user's roles
@@ -204,7 +204,7 @@ async def check_permissions(endpoint: str, method: str, user: dict[str, Any]) ->
         {'$addFields': {'permission_exists': {'$in': ['$permission_id', '$user_permissions.permission_id']}}},
     ]
 
-    permissions_available = await core_service.query_read(Collections.API_PERMISSIONS, pipeline)
+    permissions_available = await core_service.query_read(Collections.API_PERMISSIONS, aggregate=pipeline)
 
     if not all(permission.get('permission_exists') for permission in permissions_available):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_PERMISSION_DOESNT_EXIST)
