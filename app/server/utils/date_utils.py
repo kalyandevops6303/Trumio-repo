@@ -15,6 +15,11 @@ def has_expired(expiry: int) -> bool:
     return expiry <= get_current_timestamp()
 
 
+def get_current_date():
+
+    return datetime.datetime.now(datetime.timezone.utc)
+
+
 def get_current_timestamp() -> int:
     """
     Returns the current Unix timestamp in milliseconds.
