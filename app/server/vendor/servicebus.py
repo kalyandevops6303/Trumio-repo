@@ -32,6 +32,7 @@ async def send_event_to_bus(event_data: dict[str, Any], topic_name: str = config
         message.session_id = str(uuid.uuid4())
         # Send the message Sign up
         sender.send_messages(message)
+        logger.debug(f'Event sent to Service Bus Topic: {topic_name} with data: {event_data}')
         # Close the sender and client
 
     except Exception as error:
