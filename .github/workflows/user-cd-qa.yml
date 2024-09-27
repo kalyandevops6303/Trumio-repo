@@ -5,7 +5,7 @@ on:
     workflows: ["user-ci-qa"]
     # branches: [qa]
     types: 
-      - completed
+      - success
       
 env:
   RGNAME: ${{ vars.QA_RG }}
