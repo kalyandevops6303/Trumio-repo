@@ -44,7 +44,7 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
             return
 
         host = self.get_client_ip(request)
-        user_id, token = self.extract_user_id(request)
+        user_id = self.extract_user_id(request)
 
         query_params = dict(request.query_params)
         await self.set_body(request, await request.body())
@@ -55,7 +55,7 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
 
         data = {'user_id': user_id, 'service': constants.LOGGER_SERVICE_NAME, 'ip': host, 'method': request.method, 'path': f'{request.url.path}', 'query_params': query_params}
 
-        await core_service.create_one_time_series(Collections.REQUEST_TRACKER_V2, meta_data=data, token=token, body=masked_body)
+        await core_service.create_one_time_series(Collections.REQUEST_TRACKER_V2, meta_data=data, body=masked_body)
 
     @staticmethod
     async def set_body(request: Request, body: bytes):

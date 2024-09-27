@@ -105,7 +105,7 @@ async def create_one(collection_name: str, data: dict[str, Any], options: dict[s
     return model
 
 
-async def create_one_time_series(collection_name: str, meta_data: dict[str, Any], token: str, body: dict[str, Any], session: AsyncIOMotorClientSession = None) -> dict[str, Any]:
+async def create_one_time_series(collection_name: str, meta_data: dict[str, Any], body: dict[str, Any], session: AsyncIOMotorClientSession = None) -> dict[str, Any]:
     """
     Insert one operation on the database.
 
@@ -124,7 +124,6 @@ async def create_one_time_series(collection_name: str, meta_data: dict[str, Any]
     # Get the collection
     collection = mongo.get_collection(collection_name)
     data = {'metadata': meta_data}
-    data['token'] = token
     data['body'] = body
     # Parse and encode the data
     data = CreateData.parse_obj(data)
