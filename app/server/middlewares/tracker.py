@@ -66,15 +66,13 @@ class RequestsTrackerMiddleware(BaseHTTPMiddleware):
 
     def extract_user_id(self, request: Request):
         user_id = ''
-        bearer_token = ''
         if 'authorization' in request.headers:
             token = request.headers.get('authorization').split()
             if len(token) == 2 and token[0].lower() == 'bearer' and token[1] not in ['', ' ', 'null']:
                 with contextlib.suppress(Exception):
-                    bearer_token = token[1]
                     if user := token_util.verify_jwt_token(token[1]):
                         user_id = user['user_id']
-        return user_id, bearer_token
+        return user_id
 
     @staticmethod
     def get_client_ip(request: Request):
