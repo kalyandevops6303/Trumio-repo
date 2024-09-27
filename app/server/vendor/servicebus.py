@@ -22,7 +22,6 @@ async def send_event_to_bus(event_data: dict[str, Any], topic_name: str = config
     Returns:
         str: The generated SAS token for the blob.
     """
-    topic_name = config.AZURE_SERVICE_TOPIC
     try:
 
         # Create a sender for the topic
