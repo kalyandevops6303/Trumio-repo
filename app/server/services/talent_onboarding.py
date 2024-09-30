@@ -15,51 +15,7 @@ from app.server.services import validators_helper
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
-from app.server.models.custom_types import EmailStr
-from app.server.utils import otp_utils
-from app.server.vendor.notification.master import Notification
-from app.server.services.validations import check_talent
 
-
-async def create_email_otp(email: EmailStr, token: dict[str, Any]):
-    """
-    Creates a new OTP for email verification.
-
-    Args:
-        email (str): The email address to create an OTP for.
-
-    Returns:
-        None
-    """
-    # Email should not already exist.
-    existing_email_user = await core_service.read_one(Collections.USERS, data_filter={'email': email})
-    if existing_email_user:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_EMAIL_EXISTS)
-
-    existing_talent = await check_talent(token['user_id'])
-    sender_name = existing_talent['first_name'] + ' ' + existing_talent['last_name']
-    sender_image = existing_talent['image_uri']
-    sender_type = token['user_type']
-
-    # Invalidate previously generated OTP, if found.
-    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
-    if existing_otp:
-        existing_otp['is_used'] = True
-        await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
-
-    # Generate the new OTP.
-    (otp, otp_expiry) = otp_utils.generate_otp(timedelta(minutes=5))
-    otp_data = {'email': email, 'code': otp, 'is_used': False, 'expiry': otp_expiry, 'user_type': enums.TeamType.CLUB}
-
-    # Save the new OTP to the database.
-    await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
-
-    notification = Notification(
-        notification_type='EMAIL_OTP_VERIFICATION', to_entity_emails=[email], metadata={'otp': otp, 'sender_name': sender_name, 'sender_image': sender_image, 'sender_type': sender_type}
-    )
-    notification.send_background_notifications()
-
-    return f'OTP sent to {email}.'
 
 async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str, Any]) -> dict[str, Any]:
     """
