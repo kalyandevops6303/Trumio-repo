@@ -52,7 +52,7 @@ async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str
         token_data_response['checkpoint'] = user_created['checkpoint']
 
         return token_data_response
-    return {'status': 'Not a flextern'}
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.FLEXTERN_INVITATE_NOT_FOUND)
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
@@ -536,6 +536,13 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         'refresh_token_expires': token_data_response['refresh_token_expires'],
         'access_token_expires': token_data_response['access_token_expires'],
     }
+    if existing_user['user_type'] == enums.Role.TALENT:
+        #flextern key to be added
+        flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': existing_user['_id']})
+        if flextern_invited:
+                user_data['is_flextern'] = True
+        else:
+                user_data['is_flextern'] = False
     if not existing_passport or enums.Checkpoint.MOBILE_VERIFICATION.value == existing_user['checkpoint'] or enums.Checkpoint.CREATE_PASSWORD.value == existing_user['checkpoint']:
         return user_data
         # raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)

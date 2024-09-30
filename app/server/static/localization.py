@@ -1,4 +1,5 @@
 EXCEPTION_ADMIN_NOT_FOUND = 'Admin does not exist'
+FLEXTERN_INVITE_NOT_FOUND = 'Flextern invitation not found for this email'
 EXCEPTION_DEVICE_TOKEN_INVALID = 'Invalid device token'
 EXCEPTION_EMAIL_EXISTS = 'Email already exists'
 EXCEPTION_USER_EMAIL_NOT_REGISTERED = 'There is no email not registered for this user'
