@@ -184,8 +184,13 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
     passport_data = {'user_id': existing_user['_id'], 'password': hashed_password, 'user_type': existing_user['user_type']}
     passport_data = PassportCreateDB(**passport_data)
 
-    # Update the checkpoint to MOBILE_VERIFICATION.
-    user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.MOBILE_VERIFICATION.value).dict(exclude_none=True)
+    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id']})
+    if flextern_invited:
+        # Update the checkpoint to MOBILE_VERIFICATION.
+        user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value).dict(exclude_none=True)
+    else:
+        # Update the checkpoint to MOBILE_VERIFICATION.
+        user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.MOBILE_VERIFICATION.value).dict(exclude_none=True)
 
     # Create the new password instance in the database for the user.
     async with await core_service.get_session() as session:
