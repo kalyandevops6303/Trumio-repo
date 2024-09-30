@@ -189,8 +189,9 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
 
     flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id']})
     if flextern_invited:
-        # Update the checkpoint to MOBILE_VERIFICATION.
-        user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value).dict(exclude_none=True)
+        # Update the checkpoint to ACCOUNT_DETAILS.
+        user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value, account_status=AccountStatus.ACTIVE
+        ).dict(exclude_none=True)
     else:
         # Update the checkpoint to MOBILE_VERIFICATION.
         user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.MOBILE_VERIFICATION.value).dict(exclude_none=True)
@@ -311,7 +312,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
     flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id']})
     if flextern_invited:
         user_data_updated = UserUpdateDB(
-            country_code=request.country_code, country_id=request.country_id, phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.CREATE_PASSWORD, account_status=AccountStatus.ACTIVE
+            country_code=request.country_code, country_id=request.country_id, phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.CREATE_PASSWORD, account_status=AccountStatus.SIGN_UP
         ).dict(exclude_none=True)
     else:
 
