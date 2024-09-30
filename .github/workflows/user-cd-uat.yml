@@ -5,7 +5,7 @@ on:
     workflows: ["user-ci-uat"]
     # branches: [uat]
     types: 
-      - completed
+      - success
 env:
   RGNAME: '${{ vars.UAT_RG }}'
   AKSNAME: '${{ vars.UAT_AKS }}'

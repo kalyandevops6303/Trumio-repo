@@ -52,6 +52,8 @@ AZURE_PUBLIC_BLOB_CONTAINER_NAME = get_secret('AzurePublicBlobContainerName', ''
 AZURE_PRIVATE_BLOB_CONTAINER_NAME = get_secret('AzurePrivateBlobContainerName', '')
 AZURE_SERVICE_BUS_CONNECTION = get_secret('AzureServiceBusConnectionString', '')
 AZURE_SERVICE_TOPIC = get_secret('AzureServiceTopicName', '')
+AZURE_NOTIFICATION_TOPIC = get_secret('AzureNotificationTopicName', '')
+
 # Twilio
 SENDGRID_API_KEY = get_secret('SendgridApiKey', '')
 EMAIL_SENDER = get_secret('EmailSender', 'test@gmail.com')
