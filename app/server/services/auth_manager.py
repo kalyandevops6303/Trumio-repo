@@ -52,7 +52,7 @@ async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str
         token_data_response['checkpoint'] = user_created['checkpoint']
 
         return token_data_response
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.FLEXTERN_INVITATE_NOT_FOUND)
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.FLEXTERN_INVITE_NOT_FOUND)
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
