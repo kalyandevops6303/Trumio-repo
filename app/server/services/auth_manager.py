@@ -300,7 +300,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
 
     # for flexterns the checkpoint will be CREATE_PASSWORD after mobile verification
-    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': existing_user['email']})
+    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id']})
     if flextern_invited:
         user_data_updated = UserUpdateDB(
             country_code=request.country_code, country_id=request.country_id, phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.CREATE_PASSWORD, account_status=AccountStatus.ACTIVE
