@@ -1,7 +1,7 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends
-
+from fastapi import APIRouter, Depends, Body
+from app.server.models.custom_types import EmailStr
 from app.server.models.talent_info import TalentInfoCreateRequest, TalentInfoUpdateRequest
 from app.server.services import talent_onboarding
 from app.server.static import enums
@@ -38,6 +38,43 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, _token=
     """
     data = await talent_onboarding.update_talent_profile_details(params, _token)
     return {'data': data, 'status': 'SUCCESS'}
+
+@router.post('/flexterns/email/create-otp', summary='Creates a new OTP for email verification')
+async def create_email_otp(email: EmailStr = Body(), token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Creates a new OTP for email verification.
+
+    Args:
+        request (EmailCreateRequest): The email information for the new OTP.
+        _token: The JWT token for authentication.
+
+    Returns:
+        dict[str, Any]: The response containing the created OTP data and status.
+    """
+    # Create the OTP using the provided parameters and token
+    data = await talent_onboarding.create_email_otp(email, token)
+
+    # Return the response
+    return {'message': data, 'status': 'SUCCESS'}
+
+@router.post('/flexterns/email/verify-otp', summary='Verifies a new OTP for email verification')
+async def create_email_otp(email: EmailStr = Body(), token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Creates a new OTP for email verification.
+
+    Args:
+        request (EmailCreateRequest): The email information for the new OTP.
+        _token: The JWT token for authentication.
+
+    Returns:
+        dict[str, Any]: The response containing the created OTP data and status.
+    """
+    # Create the OTP using the provided parameters and token
+    data = await talent_onboarding.create_email_otp(email, token)
+
+    # Return the response
+    return {'message': data, 'status': 'SUCCESS'}
+
 
 
 # @router.get('/user/details', summary='Get user details')
