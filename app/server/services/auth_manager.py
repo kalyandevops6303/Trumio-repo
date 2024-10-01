@@ -595,13 +595,27 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     if existing_user['user_type'] == enums.Role.TALENT:
         talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']})
-        if 'flextern' in talent_exists and 'trumio_talent' in talent_exists:
-            if await verify_flextern(existing_user['_id']):
-                token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else True
-                token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else False
+        if talent_exists:
+            # if talent exists and keys exist then update with key values
+            if 'flextern' in talent_exists and 'trumio_talent' in talent_exists:
+                if await verify_flextern(existing_user['_id']):
+                    token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else True
+                    token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else False
+                else:
+                    token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else False
+                    token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else True
+            # if talent exists and keys don't exist then update with check values
             else:
-                token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else False
-                token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else True
+                if await verify_flextern(existing_user['_id']):
+                    token_data_response['is_flextern'] = True
+                else:
+                    token_data_response['is_flextern'] = False
+        # if talent doesn't exists then keys don't exist, update with check values
+        else:
+            if await verify_flextern(existing_user['_id']):
+                token_data_response['is_flextern'] = True
+            else:
+                token_data_response['is_flextern'] = False
     return token_data_response
 
 
