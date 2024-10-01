@@ -292,15 +292,50 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     collection_name = Collections.TALENT_INFO if user_type == enums.Role.TALENT else Collections.CLIENT_INFO
     if user_type == enums.Role.CLIENT:
         projection['payment_account'] = 0
+    if await auth_manager.verify_flextern(user_id=user_id):
+        projection['payment_account'] = 0
+        projection['availability'] = 0
     aggregate_query: list[dict[str, Any]] = [
         {'$match': {'user_id': user_id}},
         {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'availability'}},
         {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
+        {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.PAYMENT_ACCOUNTS, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'payment_account'}},
         {'$unwind': {'path': '$payment_account', 'preserveNullAndEmptyArrays': True}},
         {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}, 'payment_account': {'$ifNull': ['$payment_account', {}]}}},
         {'$project': projection},
     ]
+    user_details = await core_service.query_read(collection_name, aggregate_query)
+    user_details = user_details[0] if user_details else {}
+    total_values, empty_keys = count_empty_fields(user_details)
+    filled_values = total_values - len(empty_keys)
+    percentage = round((filled_values / total_values) * 100)
+    return {'profile_completed': percentage, 'values_missing': empty_keys}
+
+
+async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
+    """
+    Asynchronously gets the user profile percentage.
+
+    Args:
+        user_id (str): A string representing the user ID.
+        user_type (enums.Role): A string representing the user type.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the user profile percentage.
+    """
+    projection: dict[str, Any] = {'_id': 0, 'user_id': 0, 'created_at': 0, 'updated_at': 0, 'is_deleted': 0, 'rating': 0, 'projects_worked_on_count': 0}
+    collection_name = Collections.TALENT_INFO
+    if await auth_manager.verify_flextern(user_id=user_id):
+
+        aggregate_query: list[dict[str, Any]] = [
+            {'$match': {'user_id': user_id}},
+            {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
+            {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'additional_info': {'$ifNull': ['$additional_info', {}]}}},
+            {'$project': projection},
+        ]
     user_details = await core_service.query_read(collection_name, aggregate_query)
     user_details = user_details[0] if user_details else {}
     total_values, empty_keys = count_empty_fields(user_details)

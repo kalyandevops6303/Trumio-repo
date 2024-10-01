@@ -68,6 +68,25 @@ async def get_user_profile_percentage(_token=Depends(JWTAuthUser([enums.Role.TAL
     return {'data': data, 'status': 'SUCCESS'}
 
 
+@router.get('/flextern/profile-percentage', summary='Get flextern profile percentage')
+async def get_flextern_profile_percentage(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get flextern profile percentage.
+
+    Args:
+        _token (Depends): The JWT token containing user information. Defaults to JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]).
+
+    Returns:
+        dict[str, Any]: A dictionary containing the user profile percentage data and status.
+    """
+    user_id = _token['user_id']
+    user_type = _token['user_type']
+
+    data = await talent_onboarding.get_flextern_profile_percentage(user_id, user_type)
+
+    return {'data': data, 'status': 'SUCCESS'}
+
+
 @router.post('/user/checkpoint/complete', summary='Set user checkpoint to complete')
 async def set_checkpoint_to_complete(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
