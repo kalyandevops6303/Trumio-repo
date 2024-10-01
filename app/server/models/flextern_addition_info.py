@@ -28,12 +28,12 @@ class UpdateEducationalInstitueDB(BaseModel):
 class TalentsAdditionInfoCreateDB(BaseModel):
     user_id: str
     gender: Gender
-    country: str
+    country: constr(min_length=24, max_length=24)
     educational_institute: EducationalInstitueDB = {}
 
 
 class TalentsUpdateAdditionInfoDB(BaseModel):
     user_id: Optional[str]
     gender: Optional[Gender]
-    country: Optional[str]
+    country: Optional[constr(min_length=24, max_length=24)]
     educational_institute: Optional[EducationalInstitueDB]
