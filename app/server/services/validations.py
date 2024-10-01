@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
+from app.server.services import auth_manager
 from app.server.services.talent_onboarding import get_user_profile_percentage
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
@@ -176,7 +177,11 @@ async def check_user_profile(user_id: str, user_type: enums.Role):
     user_profile_percentage = await get_user_profile_percentage(user_id, user_type)
     if user_profile_percentage['profile_completed'] < 70:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PROFILE_NOT_COMPLETE)
-    if user_type == enums.Role.TALENT:
+    if user_type == enums.Role.TALENT and await auth_manager.verify_flextern(user_id=user_id) is True:
+        addition_info = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
+        if not addition_info:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_ADDITION_DATA_NOT_FOUND)
+    if user_type == enums.Role.TALENT and await auth_manager.verify_flextern(user_id=user_id) is False:
         user_payment_account = await core_service.read_one(Collections.PAYMENT_ACCOUNTS, {'user_id': user_id, 'is_deleted': False})
         if not user_payment_account:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE)

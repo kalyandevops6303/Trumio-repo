@@ -1,4 +1,5 @@
 EXCEPTION_ADMIN_NOT_FOUND = 'Admin does not exist'
+EXCEPTION_ADDITION_DATA_NOT_FOUND = 'Addition data is not present'
 FLEXTERN_INVITE_NOT_FOUND = 'Flextern invitation not found for this email'
 EXCEPTION_DEVICE_TOKEN_INVALID = 'Invalid device token'
 EXCEPTION_EMAIL_EXISTS = 'Email already exists'
