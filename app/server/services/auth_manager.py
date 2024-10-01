@@ -442,17 +442,33 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, user_
 
 
 async def check_account_status_validation(existing_user):
-    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_INACTIVE)
+    inactive_duration_ms = 60 * 60 * 1000  # 1 hour in milliseconds
 
-    if existing_user['account_status'] == enums.AccountStatus.INACTIVE and existing_user['retry_count'] >= config.LOGIN_RETRY_COUNT:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
-    if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED)
+    current_time_ms = date_utils.get_current_timestamp()
+
+    # Check if the account is inactive
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+
+        # Check if more than one hour has passed since the account was last updated
+        if 'updated_at' in existing_user:
+            updated_at = existing_user['updated_at']
+            # If more than an hour has passed since 'updated_at', reactivate the account
+            if current_time_ms - updated_at >= inactive_duration_ms:
+                await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.ACTIVE, 'retry_count': 0}})
+                return
+
+            raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_INACTIVE)
+
+    # If the retry count exceeds the allowed limit, restrict the account
     if existing_user['retry_count'] >= config.LOGIN_RETRY_COUNT:
         await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.INACTIVE}})
 
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
+
+    # Check if the account is restricted (e.g. manually restricted for another reason)
+    if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED)
+
     # Check if the user is signed up via google / facebook auth.
     if existing_user['oauth_type'] != 'none':
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f'This email address uses {existing_user["oauth_type"].capitalize()} Sign in')
@@ -475,7 +491,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
-    check_account_status_validation(existing_user)
+    await check_account_status_validation(existing_user)
 
     # Search for the user's passport from the "passport" collection
     existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
@@ -813,7 +829,6 @@ async def send_signup_event_message(existing_user: dict[str, Any]):
         'event_data': [{'email_id': existing_user['email'], 'phone': existing_user['phone'], 'user_type': existing_user['user_type'], 'created_at': existing_user['created_at']}],
     }
     await servicebus.send_event_to_bus(signup_data)
-
 
 
 async def get_app_component_permissions(user_id: str):
