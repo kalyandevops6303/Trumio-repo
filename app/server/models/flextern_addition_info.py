@@ -1,4 +1,9 @@
+from typing import Optional
+
+from pydantic import constr
+
 from app.server.models.generic import BaseModel
+from app.server.static.enums import Gender
 
 
 class EducationalInstitueDB(BaseModel):
@@ -11,8 +16,24 @@ class EducationalInstitueDB(BaseModel):
     grad_year: int
 
 
+class UpdateEducationalInstitueDB(BaseModel):
+    institute_email: Optional[str]
+    institute_email_verify: Optional[bool]
+    institution: Optional[constr(min_length=24, max_length=24)]
+    degree: Optional[constr(min_length=24, max_length=24)]
+    start_year: Optional[int]
+    grad_year: Optional[int]
+
+
 class TalentsAdditionInfoCreateDB(BaseModel):
     user_id: str
-    gender: constr(min_length=24, max_length=24)
-    country: constr(min_length=24, max_length=24)
+    gender: Gender
+    country: str
     educational_institute: EducationalInstitueDB
+
+
+class TalentsUpdateAdditionInfoDB(BaseModel):
+    user_id: Optional[str]
+    gender: Optional[Gender]
+    country: Optional[str]
+    educational_institute: Optional[EducationalInstitueDB]
