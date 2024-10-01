@@ -23,6 +23,12 @@ ACCESS_TOKEN_FIELDS = {'_id': 0, 'user_id': 1, 'user_type': 1, 'access_token': 1
 
 AVAILABILITY = {'weekends_avl': 1, 'timezone': {'_id': 1, 'name': 1, 'abbreviation': 1, 'offset': 1, 'offset_name': 1}, 'weekdays_avl': 1}
 
+ADDITIONAL_INFO = {
+    'gender': 1,
+    'country': 1,
+    'educational_institute': {'institute_email': 1, 'institute_email_verify': 1, 'start_year': 1, 'grad_year': 1, 'institution': EDUCATION_DATA_FIELDS, 'degree': EDUCATION_DATA_FIELDS},
+}
+
 TALENT_INFO_FIELDS = {
     'languages_speak': LANGUAGES_DATA_FIELDS,
     'languages_read': LANGUAGES_DATA_FIELDS,

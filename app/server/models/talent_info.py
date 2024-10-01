@@ -4,6 +4,7 @@ from pydantic import conint, constr, validator
 
 from app.server.models import model_validators
 from app.server.models.file_upload import Document
+from app.server.models.flextern_addition_info import TalentsUpdateAdditionInfoDB
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdate
 
@@ -84,6 +85,7 @@ class TalentInfoUpdateRequest(BaseModel):
     work_experience: Optional[conint(ge=0, le=1188)]
     social_links: Optional[list[SocialLinks]]
     availability: Optional[UsersAvailabilityUpdate]
+    additional_info: Optional[TalentsUpdateAdditionInfoDB]
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document]

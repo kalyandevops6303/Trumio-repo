@@ -7,11 +7,13 @@ import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
 from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
+from app.server.models.flextern_addition_info import TalentsAdditionInfoCreateDB, TalentsUpdateAdditionInfoDB
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import file_upload as file_service
 from app.server.services import validators_helper
+from app.server.services.auth_manager import verify_flextern
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
@@ -118,6 +120,17 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         image_uri = await storage.generate_download_url(params.image_uri, False)
         input_data['image_uri'] = image_uri
         # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
+    # Adding additional info for flexterns
+    change_additional_info = False
+    if verify_flextern(user_id=user_id):
+        if params.additional_info:
+            change_additional_info = True
+            additional_info_exists = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
+            if additional_info_exists:
+                additional_info_data = TalentsUpdateAdditionInfoDB(**input_data['additional_info']).dict(exclude_none=True)
+            else:
+                additional_info_data = TalentsAdditionInfoCreateDB(user_id=user_id, **input_data['additional_info']).dict(exclude_none=True)
+            del input_data['additional_info']
 
     # Process the availability data, if present
     change_availability = False
@@ -160,6 +173,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
             updated_talent = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
             if change_availability:
                 await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
+            if change_additional_info:
+                await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, update={'$set': additional_info_data}, session=session, upsert=True)
 
     # Update the talent in the external chat service, if necessary
     if params.first_name or params.last_name or params.image_uri or params.availability or params.role or params.tagline:
@@ -208,6 +223,8 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
             {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': '_id', 'foreignField': 'user_id', 'as': 'availability'}},
             {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
+            {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
             {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
             {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},

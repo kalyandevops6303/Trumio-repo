@@ -25,6 +25,13 @@ from app.server.vendor import servicebus
 from app.server.vendor.sms import send_sms
 
 
+async def verify_flextern(user_id: str) -> bool:
+    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
+    if flextern_invited:
+        return True
+    return False
+
+
 async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
     flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': request.email})
     if flextern_invited:
@@ -190,8 +197,7 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
     flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id']})
     if flextern_invited:
         # Update the checkpoint to ACCOUNT_DETAILS.
-        user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value, account_status=AccountStatus.ACTIVE
-        ).dict(exclude_none=True)
+        user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value, account_status=AccountStatus.ACTIVE).dict(exclude_none=True)
     else:
         # Update the checkpoint to MOBILE_VERIFICATION.
         user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.MOBILE_VERIFICATION.value).dict(exclude_none=True)
@@ -312,7 +318,12 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
     flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id']})
     if flextern_invited:
         user_data_updated = UserUpdateDB(
-            country_code=request.country_code, country_id=request.country_id, phone=request.phone, phone_verified=True, checkpoint=enums.Checkpoint.CREATE_PASSWORD, account_status=AccountStatus.SIGN_UP
+            country_code=request.country_code,
+            country_id=request.country_id,
+            phone=request.phone,
+            phone_verified=True,
+            checkpoint=enums.Checkpoint.CREATE_PASSWORD,
+            account_status=AccountStatus.SIGN_UP,
         ).dict(exclude_none=True)
     else:
 
@@ -537,12 +548,12 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         'access_token_expires': token_data_response['access_token_expires'],
     }
     if existing_user['user_type'] == enums.Role.TALENT:
-        #flextern key to be added
+        # flextern key to be added
         flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': existing_user['_id']})
         if flextern_invited:
-                user_data['is_flextern'] = True
+            user_data['is_flextern'] = True
         else:
-                user_data['is_flextern'] = False
+            user_data['is_flextern'] = False
     if not existing_passport or enums.Checkpoint.MOBILE_VERIFICATION.value == existing_user['checkpoint'] or enums.Checkpoint.CREATE_PASSWORD.value == existing_user['checkpoint']:
         return user_data
         # raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
@@ -867,7 +878,6 @@ async def send_signup_event_message(existing_user: dict[str, Any]):
         'event_data': [{'email_id': existing_user['email'], 'phone': existing_user['phone'], 'user_type': existing_user['user_type'], 'created_at': existing_user['created_at']}],
     }
     await servicebus.send_event_to_bus(signup_data)
-
 
 
 async def get_app_component_permissions(user_id: str):
