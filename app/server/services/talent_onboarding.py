@@ -42,8 +42,9 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     # Check if talent info already exists for the user
     talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
 
+    if params.first_name and params.last_name:
     # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
-    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
+        user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
 
     # Flag to determine if talent info is being updated or created
     is_update = False
