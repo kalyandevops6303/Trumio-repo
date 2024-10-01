@@ -548,7 +548,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         'access_token_expires': token_data_response['access_token_expires'],
     }
     if existing_user['user_type'] == enums.Role.TALENT:
-        if verify_flextern(existing_user['_id']):
+        if await verify_flextern(existing_user['_id']):
             user_data['is_flextern'] = True
         else:
             user_data['is_flextern'] = False
@@ -595,8 +595,8 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     if existing_user['user_type'] == enums.Role.TALENT:
         talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']})
-        if 'flextern' or 'trumio_talent' in talent_exists:
-            if verify_flextern(existing_user['_id']):
+        if 'flextern' in talent_exists is True and 'trumio_talent' in talent_exists is True:
+            if await verify_flextern(existing_user['_id']):
                 token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else True
                 token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else False
             else:
