@@ -9,13 +9,14 @@ from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsAdditionInfoCreateDB, TalentsUpdateAdditionInfoDB
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
-from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
+from app.server.models.users import EmailVerifyRequest, UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import auth_manager
 from app.server.services import file_upload as file_service
 from app.server.services import validators_helper
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
+from app.server.utils import date_utils
 from app.server.vendor import storage
 
 
@@ -83,6 +84,45 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
 
     # If error in creating user, return success message without Comet Chat token
     return {'message': 'Talent account created successfully'}
+
+
+async def verify_institute_email_otp_handler(request: EmailVerifyRequest, user_id: str):
+    """
+    Verifies the email OTP and creates a new user in the database.
+
+    Args:
+        request: An instance of EmailVerifyRequest containing email and code.
+        user_agent: A dictionary containing user agent information.
+    Returns:
+        A dictionary containing tokens and checkpoint.
+    Raises:
+        HTTPException: If email already exists, OTP does not exist, OTP is invalid, or OTP is expired.
+    """
+
+    # Email should not already exist.
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False, 'checkpoint': {'$ne': 'COMPLETE'}})
+
+    if existing_user:
+        raise HTTPException(status.HTTP_409_CONFLICT, localization.EXCEPTION_EMAIL_EXISTS)
+
+    # Check if the OTP is valid.
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': request.email, 'user_type': request.user_type, 'is_used': False})
+    if not existing_otp:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
+    if existing_otp['is_used']:
+        return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+    if request.code != existing_otp['code']:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+
+    # Invalidate the current OTP.
+    existing_otp['is_used'] = True
+    await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+    if date_utils.has_expired(existing_otp['expiry']):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
+
+    await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, update={'$set': {'educational_institute.institute_email_verify': True}})
+
+    return {'status': 'Successfully validated the OTP'}
 
 
 async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
