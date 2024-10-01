@@ -43,7 +43,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
 
     if params.first_name and params.last_name:
-    # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
+        # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
         user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
 
     # Flag to determine if talent info is being updated or created
@@ -266,6 +266,34 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
             {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'additional_info': {'$ifNull': ['$additional_info', {}]}}},
+            {
+                '$lookup': {
+                    'from': Collections.COUNTRIES,
+                    'let': {'country_id': '$additional_info.country'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': [{'$type': '$$country_id'}, 'missing']}, {'$eq': ['$_id', '$$country_id']}]}}}, {'$project': {'name': 1}}],
+                    'as': 'additional_info.country_info',
+                }
+            },
+            {'$unwind': {'path': '$additional_info.country_info', 'preserveNullAndEmptyArrays': True}},
+            {
+                '$lookup': {
+                    'from': Collections.EDUCATION_INSTITUTES,
+                    'let': {'institution_id': '$additional_info.educational_institute.institution'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': [{'$type': '$$institution_id'}, 'missing']}, {'$eq': ['$_id', '$$institution_id']}]}}}, {'$project': {'name': 1}}],
+                    'as': 'additional_info.educational_institute.institution_info',
+                }
+            },
+            {'$unwind': {'path': '$additional_info.educational_institute.institution_info', 'preserveNullAndEmptyArrays': True}},
+            {
+                '$lookup': {
+                    'from': Collections.EDUCATION,
+                    'let': {'degree_id': '$additional_info.educational_institute.degree'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': [{'$type': '$$degree_id'}, 'missing']}, {'$eq': ['$_id', '$$degree_id']}]}}}, {'$project': {'name': 1}}],
+                    'as': 'additional_info.educational_institute.degree_info',
+                }
+            },
+            {'$unwind': {'path': '$additional_info.educational_institute.degree_info', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
             {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
             {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
