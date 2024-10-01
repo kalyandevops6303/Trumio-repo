@@ -97,8 +97,8 @@ class TalentInfoUpdateRequest(BaseModel):
 
 class TalentInfoCreateDB(BaseModel):
     user_id: str
-    first_name: str
-    last_name: str
+    first_name: str = ''
+    last_name: str = ''
     image_uri: str = ''
     tagline: str = ''
     professional_intro: str = ''
