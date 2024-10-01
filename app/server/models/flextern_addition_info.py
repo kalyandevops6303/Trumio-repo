@@ -9,7 +9,7 @@ from app.server.static.enums import Gender
 class EducationalInstitueDB(BaseModel):
 
     institute_email: str
-    institute_email_verify: bool
+    institute_email_verify: bool = False
     institution: constr(min_length=24, max_length=24)
     degree: constr(min_length=24, max_length=24)
     start_year: int
@@ -29,7 +29,7 @@ class TalentsAdditionInfoCreateDB(BaseModel):
     user_id: str
     gender: Gender
     country: str
-    educational_institute: EducationalInstitueDB
+    educational_institute: EducationalInstitueDB = {}
 
 
 class TalentsUpdateAdditionInfoDB(BaseModel):

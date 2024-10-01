@@ -49,6 +49,8 @@ TALENT_INFO_FIELDS = {
     'current_residency': LOCATION_DATA_FIELDS,
     'expertise': {'skills': EXPERTISE_DATA_FIELDS, 'tools': EXPERTISE_DATA_FIELDS, 'certificates': EXPERTISE_DATA_FIELDS},
     'resume': 1,
+    'flextern': 1,
+    'trumio_talent': 1,
 }
 
 CLIENT_INFO_FIELDS = {
@@ -87,6 +89,7 @@ TALENT_FIELDS = {
     'talent_info': TALENT_INFO_FIELDS,
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
+    'additional_info': ADDITIONAL_INFO,
 }
 
 CLIENT_FIELDS = {

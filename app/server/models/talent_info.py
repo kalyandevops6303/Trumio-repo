@@ -61,8 +61,8 @@ class TalentInfoCreateRequest(BaseModel):
     first_name: Optional[constr(min_length=3, max_length=25)]
     last_name: Optional[constr(min_length=3, max_length=25)]
     image_uri: Optional[str]
-    flextern: bool
-    trumio_talent: bool
+    flextern: bool = False
+    trumio_talent: bool = False
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 

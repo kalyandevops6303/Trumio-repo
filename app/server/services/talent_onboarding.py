@@ -11,9 +11,9 @@ from app.server.models.flextern_addition_info import TalentsAdditionInfoCreateDB
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
+from app.server.services import auth_manager
 from app.server.services import file_upload as file_service
 from app.server.services import validators_helper
-from app.server.services.auth_manager import verify_flextern
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
@@ -122,14 +122,14 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
     # Adding additional info for flexterns
     change_additional_info = False
-    if verify_flextern(user_id=user_id):
+    if await auth_manager.verify_flextern(user_id=user_id):
         if params.additional_info:
             change_additional_info = True
             additional_info_exists = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
             if additional_info_exists:
                 additional_info_data = TalentsUpdateAdditionInfoDB(**input_data['additional_info']).dict(exclude_none=True)
             else:
-                additional_info_data = TalentsAdditionInfoCreateDB(user_id=user_id, **input_data['additional_info']).dict(exclude_none=True)
+                additional_info_data = TalentsAdditionInfoCreateDB(user_id=token['user_id'], **input_data['additional_info']).dict(exclude_none=True)
             del input_data['additional_info']
 
     # Process the availability data, if present
