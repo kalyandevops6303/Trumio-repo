@@ -72,7 +72,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_to_create}, upsert=True, session=session)
-            if is_update and params.first_name and params.last_name:
+            if is_update or params.first_name and params.last_name:
                 await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
 
     # Create a user in Comet Chat and get the auth token
