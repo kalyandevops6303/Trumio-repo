@@ -189,6 +189,11 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     if input_data.get('resume'):
         resume = await file_service.verify_project_files([Document(**input_data['resume'])])
         input_data['resume'] = resume[-1]
+
+    if input_data.get('identity_verification'):
+        identity_verification = await file_service.verify_project_files([Document(**input_data['identity_verification'])])
+        input_data['identity_verification'] = identity_verification[-1]
+
     # Update the expertise data for recommendation
     if params.expertise:
         expertises = params.expertise.skills
@@ -329,6 +334,12 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         if user_details.get('resume'):
             user_details['resume']['download_url'] = await storage.get_presigned_download_url(user_details['resume']['file_key'], is_private=True, expires_delta=timedelta(minutes=10))
 
+    if user_type == enums.Role.TALENT and await auth_manager.verify_flextern(user_id=user_id):
+        if user_details.get('identity_verification'):
+            user_details['identity_verification']['download_url'] = await storage.get_presigned_download_url(
+                user_details['identity_verification']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
+            )
+
     return user_details
 
 
@@ -394,7 +405,7 @@ async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -
     Returns:
         dict[str, Any]: A dictionary containing the user profile percentage.
     """
-    projection: dict[str, Any] = {'_id': 0, 'user_id': 0, 'created_at': 0, 'updated_at': 0, 'is_deleted': 0, 'rating': 0, 'projects_worked_on_count': 0}
+    projection: dict[str, Any] = {'_id': 0, 'user_id': 0, 'created_at': 0, 'updated_at': 0, 'is_deleted': 0, 'rating': 0, 'projects_worked_on_count': 0, 'currency_preference': 0, 'hourly_rate': 0}
     collection_name = Collections.TALENT_INFO
     if await auth_manager.verify_flextern(user_id=user_id):
 

@@ -2,6 +2,7 @@ from typing import Optional
 
 from pydantic import constr
 
+from app.server.models.file_upload import Document
 from app.server.models.generic import BaseModel
 from app.server.static.enums import Gender
 
@@ -30,6 +31,7 @@ class TalentsAdditionInfoCreateDB(BaseModel):
     gender: Gender
     country: constr(min_length=24, max_length=24)
     educational_institute: EducationalInstitueDB = {}
+    identity_verification: Optional[Document] = {}
 
 
 class TalentsUpdateAdditionInfoDB(BaseModel):
@@ -37,3 +39,4 @@ class TalentsUpdateAdditionInfoDB(BaseModel):
     gender: Optional[Gender]
     country: Optional[constr(min_length=24, max_length=24)]
     educational_institute: Optional[EducationalInstitueDB]
+    identity_verification: Optional[Document]
