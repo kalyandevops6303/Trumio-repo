@@ -31,8 +31,9 @@ async def verify_flextern(user_id: str) -> bool:
     if flextern_invited:
         return True
     if talent_info:
-        if talent_info['flextern'] is True:
-            return True
+        if 'flextern' in talent_info:
+            if talent_info['flextern'] is True:
+                return True
     return False
 
 
@@ -533,7 +534,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
-    check_account_status_validation(existing_user)
+    await check_account_status_validation(existing_user)
 
     # Search for the user's passport from the "passport" collection
     existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
@@ -597,19 +598,17 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']})
         if talent_exists:
             # if talent exists and keys exist then update with key values
-            if 'flextern' in talent_exists and 'trumio_talent' in talent_exists:
                 if await verify_flextern(existing_user['_id']):
                     token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else True
                     token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else False
-                else:
+                elif 'trumio_talent' in talent_exists:
                     token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else False
                     token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else True
-            # if talent exists and keys don't exist then update with check values
-            else:
-                if await verify_flextern(existing_user['_id']):
-                    token_data_response['is_flextern'] = True
                 else:
-                    token_data_response['is_flextern'] = False
+                     if await verify_flextern(existing_user['_id']):
+                        token_data_response['is_flextern'] = True
+                     else:
+                        token_data_response['is_flextern'] = False
         # if talent doesn't exists then keys don't exist, update with check values
         else:
             if await verify_flextern(existing_user['_id']):
