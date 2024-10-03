@@ -442,26 +442,28 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, user_
 
 
 async def check_account_status_validation(existing_user):
-    inactive_duration_ms = 60 * 60 * 1000  # 1 hour in milliseconds
+    Blocked_duration_ms = 60 * 60 * 1000  # 1 hour in milliseconds
 
     current_time_ms = date_utils.get_current_timestamp()
 
-    # Check if the account is inactive
-    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+    # Check if the account is Blocked
+    if existing_user['account_status'] == enums.AccountStatus.BLOCKED:
 
         # Check if more than one hour has passed since the account was last updated
         if 'updated_at' in existing_user:
             updated_at = existing_user['updated_at']
             # If more than an hour has passed since 'updated_at', reactivate the account
-            if current_time_ms - updated_at >= inactive_duration_ms:
+            if current_time_ms - updated_at >= Blocked_duration_ms:
                 await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.ACTIVE, 'retry_count': 0}})
                 return
 
-            raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_INACTIVE)
+            raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_BLOCKED)
 
-    # If the retry count exceeds the allowed limit, restrict the account
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+       raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
+    
     if existing_user['retry_count'] >= config.LOGIN_RETRY_COUNT:
-        await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.INACTIVE}})
+        await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.BLOCKED}})
 
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
 
@@ -609,8 +611,12 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
     if not existing_user:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
-    # if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
-    #    raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
+    if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
+       raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
+    
+    if existing_user['account_status'] == enums.AccountStatus.BLOCKED:
+       raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_BLOCKED)
+    
     if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_RESTRICTED)
 
