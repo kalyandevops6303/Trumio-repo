@@ -27,14 +27,17 @@ from app.server.vendor.sms import send_sms
 
 async def verify_flextern(user_id: str) -> bool:
     flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
+    talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
     if flextern_invited:
         return True
+    if talent_info:
+        if talent_info['flextern'] is True:
+            return True
     return False
 
 
 async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
-    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': request.email})
-    if flextern_invited:
+    if await verify_flextern(user_id=request.email):
         if len(request.email) == 0:
             return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ID_OR_EMAIL)
         async with await core_service.get_session() as session:
@@ -194,8 +197,7 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
     passport_data = {'user_id': existing_user['_id'], 'password': hashed_password, 'user_type': existing_user['user_type']}
     passport_data = PassportCreateDB(**passport_data)
 
-    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id']})
-    if flextern_invited:
+    if await verify_flextern(user_id=token['user_id']):
         # Update the checkpoint to ACCOUNT_DETAILS.
         user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value, account_status=AccountStatus.ACTIVE).dict(exclude_none=True)
     else:
@@ -315,8 +317,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
 
     # for flexterns the checkpoint will be CREATE_PASSWORD after mobile verification
-    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id']})
-    if flextern_invited:
+    if await verify_flextern(user_id=token['user_id']):
         user_data_updated = UserUpdateDB(
             country_code=request.country_code,
             country_id=request.country_id,
@@ -417,8 +418,7 @@ async def create_user(
         UserCreateDB: The newly created user as a UserCreateDB object.
     """
     # change checkpoint to mobile verification for flexterns
-    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': email})
-    if flextern_invited:
+    if await verify_flextern(user_id=email):
         checkpoint: Checkpoint = Checkpoint.MOBILE_VERIFICATION
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': email})
     if user_exists:
