@@ -366,6 +366,8 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
         'availability.updated_at': 0,
         'availability.is_deleted': 0,
         'projects_listed_count': 0,
+        'flextern': 0,
+        'trumio_talent': 0,
         'rating': 0,
         'projects_worked_on_count': 0,
     }
@@ -405,7 +407,8 @@ async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -
     Returns:
         dict[str, Any]: A dictionary containing the user profile percentage.
     """
-    projection: dict[str, Any] = {'_id': 0, 'user_id': 0, 'created_at': 0, 'updated_at': 0, 'is_deleted': 0, 'rating': 0, 'projects_worked_on_count': 0, 'currency_preference': 0, 'hourly_rate': 0}
+    projection: dict[str, Any] = {'_id': 0, 'user_id': 0, 'created_at': 0, 'updated_at': 0, 'is_deleted': 0, 'rating': 0, 'projects_worked_on_count': 0, 'currency_preference': 0, 'hourly_rate': 0, 'flextern': 0,
+        'trumio_talent': 0}
     collection_name = Collections.TALENT_INFO
     if await auth_manager.verify_flextern(user_id=user_id):
 
