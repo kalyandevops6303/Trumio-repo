@@ -27,6 +27,7 @@ ADDITIONAL_INFO = {
     'gender': 1,
     'educational_institute': {'institute_email': 1, 'institute_email_verify': 1, 'start_year': 1, 'grad_year': 1, 'degree_info': 1, 'institution_info': 1},
     'country_info': 1,
+    'identity_verification':1
 }
 
 TALENT_INFO_FIELDS = {

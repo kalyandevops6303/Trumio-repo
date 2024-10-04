@@ -335,9 +335,9 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             user_details['resume']['download_url'] = await storage.get_presigned_download_url(user_details['resume']['file_key'], is_private=True, expires_delta=timedelta(minutes=10))
 
     if user_type == enums.Role.TALENT and await auth_manager.verify_flextern(user_id=user_id):
-        if user_details.get('identity_verification'):
-            user_details['identity_verification']['download_url'] = await storage.get_presigned_download_url(
-                user_details['identity_verification']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
+        if user_details['additional_info'].get('identity_verification'):
+            user_details['additional_info']['identity_verification']['download_url'] = await storage.get_presigned_download_url(
+                user_details['additional_info']['identity_verification']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
             )
 
     return user_details
