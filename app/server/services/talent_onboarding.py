@@ -374,15 +374,10 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     collection_name = Collections.TALENT_INFO if user_type == enums.Role.TALENT else Collections.CLIENT_INFO
     if user_type == enums.Role.CLIENT:
         projection['payment_account'] = 0
-    if await auth_manager.verify_flextern(user_id=user_id):
-        projection['payment_account'] = 0
-        projection['availability'] = 0
     aggregate_query: list[dict[str, Any]] = [
         {'$match': {'user_id': user_id}},
         {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'availability'}},
         {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
-        {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
-        {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.PAYMENT_ACCOUNTS, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'payment_account'}},
         {'$unwind': {'path': '$payment_account', 'preserveNullAndEmptyArrays': True}},
         {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}, 'payment_account': {'$ifNull': ['$payment_account', {}]}}},
