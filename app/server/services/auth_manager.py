@@ -723,9 +723,16 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                     Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': passport_data.dict(exclude_none=True)}, session=session
                 )
 
-                await core_service.update_one(
-                    Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.ACTIVE.value, 'retry_count': 0}}, session=session
-                )
+                if existing_user['account_status'] == enums.AccountStatus.SIGN_UP :
+                    await core_service.update_one(
+                        Collections.USERS, data_filter={'_id': existing_user['_id']},
+                        update={'$set': {'retry_count': 0}}, session=session
+                    )
+                else:
+                    await core_service.update_one(
+                        Collections.USERS, data_filter={'_id': existing_user['_id']},
+                        update={'$set': {'account_status': enums.AccountStatus.ACTIVE.value, 'retry_count': 0}}, session=session
+                    )
 
                 await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': existing_user['_id']}, session=session)
                 action = 'updated'

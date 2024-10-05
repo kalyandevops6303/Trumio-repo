@@ -16,9 +16,8 @@ async def rate_limiter(key, limit):
     req = await redis_client.incr(key)
     if req == 1:
         await redis_client.expire(key, config.WINDOW_SIZE_OF_MAX_REQUEST)
-    else:
-        await redis_client.ttl(key)
-    if req > limit:
+    elif req > limit:
+        #await redis_client.ttl(key)
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=localization.EXCEPTION_RATE_LIMIT_EXCEEDED)
 
 
