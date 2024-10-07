@@ -402,8 +402,19 @@ async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -
     Returns:
         dict[str, Any]: A dictionary containing the user profile percentage.
     """
-    projection: dict[str, Any] = {'_id': 0, 'user_id': 0, 'created_at': 0, 'updated_at': 0, 'is_deleted': 0, 'rating': 0, 'projects_worked_on_count': 0, 'currency_preference': 0, 'hourly_rate': 0, 'flextern': 0,
-        'trumio_talent': 0}
+    projection: dict[str, Any] = {
+        '_id': 0,
+        'user_id': 0,
+        'created_at': 0,
+        'updated_at': 0,
+        'is_deleted': 0,
+        'rating': 0,
+        'projects_worked_on_count': 0,
+        'currency_preference': 0,
+        'hourly_rate': 0,
+        'flextern': 0,
+        'trumio_talent': 0,
+    }
     collection_name = Collections.TALENT_INFO
     if await auth_manager.verify_flextern(user_id=user_id):
 
@@ -420,6 +431,24 @@ async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -
     filled_values = total_values - len(empty_keys)
     percentage = round((filled_values / total_values) * 100)
     return {'profile_completed': percentage, 'values_missing': empty_keys}
+
+
+async def get_flextern_status(user_id: str) -> dict[str, Any]:
+
+    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+    token_data_response = {}
+    if talent_exists:
+        # if talent exists and keys exist then returns talent_info
+        return talent_exists
+    # if talent doesn't exists then keys don't exist, update with check values
+    else:
+        if await auth_manager.verify_flextern(user_id=user_id):
+            token_data_response['flextern'] = True
+            token_data_response['trumio_talent'] = False
+        else:
+            token_data_response['flextern'] = False
+            token_data_response['trumio_talent'] = True
+        return token_data_response
 
 
 async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[str, Any]:
