@@ -18,7 +18,7 @@ forgot_password_router = APIRouter()
 permissions_router = APIRouter()
 
 
-@sign_up_router.post('/talent/email/check', summary='Email verification for flextern invited talent')
+@sign_up_router.post('/flextern/email/check', summary='Email verification for flextern invited talent/client')
 async def verify_email(request: Annotated[EmailCreateRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Email verification for flextern invited talent and creates an user if email exists
