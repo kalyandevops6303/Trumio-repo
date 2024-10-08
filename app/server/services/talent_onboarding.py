@@ -429,6 +429,9 @@ async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -
             {'$project': projection},
         ]
     user_details = await core_service.query_read(collection_name, aggregate_query)
+    if not user_details:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
+
     user_details = user_details[0] if user_details else {}
     total_values, empty_keys = count_empty_fields(user_details)
     filled_values = total_values - len(empty_keys)
