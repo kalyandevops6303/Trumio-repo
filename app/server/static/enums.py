@@ -24,6 +24,8 @@ class AccountStatus(str, Enum):
     INACTIVE = 'INACTIVE'
     RESTRICTED = 'RESTRICTED'
     SIGN_UP = 'SIGN_UP'
+    BLOCKED='BLOCKED'
+    
 
 
 class Gender(str, Enum):
