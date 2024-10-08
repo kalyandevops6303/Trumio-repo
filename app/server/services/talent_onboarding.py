@@ -412,6 +412,7 @@ async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -
         'projects_worked_on_count': 0,
         'currency_preference': 0,
         'hourly_rate': 0,
+        'work_experience': 0,
         'flextern': 0,
         'trumio_talent': 0,
     }
