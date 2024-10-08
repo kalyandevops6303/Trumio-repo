@@ -96,6 +96,23 @@ async def check_client(client_id: str):
     return existing_client
 
 
+async def check_admin(admin_id: str):
+    """
+    Check if a client exists for a given client ID.
+
+    Args:
+        client_id: The ID of the client.
+    Returns:
+        The existing client information if found.
+    """
+
+    existing_admin = await core_service.read_one(Collections.ADMINS, data_filter={'_id': admin_id, 'is_deleted': False})
+    if not existing_admin:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ADMIN_NOT_FOUND)
+
+    return existing_admin
+
+
 async def check_client_org_admin(org_slug_id: str):
     """
     Returns the org client admin for the org slug id

@@ -24,8 +24,7 @@ class AccountStatus(str, Enum):
     INACTIVE = 'INACTIVE'
     RESTRICTED = 'RESTRICTED'
     SIGN_UP = 'SIGN_UP'
-    BLOCKED='BLOCKED'
-    
+    BLOCKED = 'BLOCKED'
 
 
 class Gender(str, Enum):
@@ -98,6 +97,7 @@ class Entity(str, Enum):
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
     CLUB = 'CLUB'
+    SUPER_ADMIN = 'SUPER_ADMIN'
 
 
 class TeamMemberStatusChange(str, Enum):

@@ -93,6 +93,30 @@ async def get_current_user(user_data: dict[str, Any], token: str) -> dict[str, A
     return users[0] if users else {}
 
 
+async def get_current_admin(user_data: dict[str, Any], token: str) -> dict[str, Any]:
+    pipelines: list[dict[str, Any]] = [
+        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], '$or': [{'access_token': token}, {'token': token}]}},
+        {
+            '$lookup': {
+                'from': Collections.ADMINS,
+                'let': {'user_id': '$user_id', 'user_type': '$user_type'},
+                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$_id', '$$user_id']}, {'$eq': ['$user_type', '$$user_type']}, {'$eq': ['$is_deleted', False]}]}}}],
+                'as': 'user',
+            }
+        },
+        {'$unwind': '$user'},
+        {'$replaceRoot': {'newRoot': '$user'}},
+    ]
+    if user_data['token_type'] == TokenType.RESET_PASSWORD.value:
+        collection = Collections.REQUEST_TOKENS
+    else:
+        collection = Collections.ACCESS_TOKENS
+
+    users = await core_service.query_read(collection, pipelines)
+
+    return users[0] if users else {}
+
+
 class JWTAuthUser:
     """
     A class used to manage JWT Authentication for a User.
@@ -146,9 +170,31 @@ class JWTAuthUser:
         # Verify the user
         existing_user = await get_current_user(token_data, token)
 
+        if token_data['user_type'] == enums.Role.SUPER_ADMIN:
+            existing_user = await get_current_admin(token_data, token)
+
         # Check if the user exists
         if not existing_user:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
+
+        if token_data['user_type'] == enums.Role.SUPER_ADMIN:
+            # Check if the user's account is active
+            if existing_user['account_status'] != AccountStatus.ACTIVE:
+                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
+
+            # Check if the user has the required access levels
+            if token_data['user_type'] not in self.access_levels:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
+
+            user_collection = Collections.ADMINS if token_data['user_type'] == enums.Role.SUPER_ADMIN else Collections.USERS
+            user = await core_service.read_many(user_collection, data_filter={'_id': token_data['user_id']})
+            if len(user) == 0:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
+
+            # Update the last active time for the user
+            asyncio.create_task(update_last_active(token_data['user_id']))
+
+            return token_data
 
         url_path = request.url.path
         # Remove any path parameters from the url_path
