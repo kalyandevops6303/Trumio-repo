@@ -37,3 +37,12 @@ async def add_feature_mapping(email: str, feature_name: str, _token=Depends(JWTA
     """
     created_mapping = await features.add_feature_mapping(email, feature_name)
     return {'status': 'SUCCESS', 'data': created_mapping}
+
+
+@router.get('/user/permitted-features', summary='Returns a list of features the user can access')
+async def get_permitted_features(user_id: str, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+    """
+    Fetch all permitted features for a given user.
+    """
+    permitted_features = await features.get_permitted_features(user_id)
+    return {'status': 'SUCCESS', 'data': permitted_features}

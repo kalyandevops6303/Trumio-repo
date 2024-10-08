@@ -65,3 +65,39 @@ async def add_feature_mapping(email: str, feature_name: str):
     created_mapping = await core_service.create_one(Collections.FEATURE_MAPPING, new_mapping.dict())
 
     return created_mapping
+
+
+async def get_permitted_features(user_id: str):
+    """
+    Get Permitted features for a particular user.
+
+    Args:
+        user_id (str): ID of the user to whom the feature is assigned.
+
+    Returns:
+        list: features and their names.
+    """
+
+    permitted_features = []
+
+    # Retrieve the permission toggles for the user
+    permission_toggles = await core_service.read_many(Collections.FEATURE_MAPPING, {'user_id': user_id})
+
+    # Extract feature_ids where permission is 'True'
+    feature_ids = [toggle['feature_id'] for toggle in permission_toggles if toggle['is_deleted'] is False]
+
+    if not feature_ids:
+        return permitted_features
+
+    # Fetch the matching features from the FEATURES collection based on the feature_ids
+    features = await core_service.read_many(Collections.FEATURES, {'_id': {'$in': feature_ids}})
+
+    # Construct the permitted features list
+    for feature in features:
+        feature_id = feature.get('_id')
+        feature_name = feature.get('feature_name')
+
+        if feature_id and feature_name:  # Ensure both are present
+            permitted_features.append({'feature_id': feature_id, 'feature_name': feature_name})
+
+    return permitted_features
