@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
@@ -124,3 +126,31 @@ async def get_all_features():
             all_features.append({'feature_id': feature_id, 'feature_name': feature_name, 'is_deleted': is_deleted})
 
     return all_features
+
+
+async def update_feature_by_name(feature_name: str, update_data: dict[str, Any]):
+    """
+    Updates a feature in the FEATURES collection by its name.
+
+    Args:
+        feature_name (str): The name of the feature to update.
+        update_data (dict): The data to update, e.g., 'is_deleted' or other fields.
+
+    Returns:
+        dict: A success message or an error if the feature was not found.
+    """
+    if not update_data:
+        raise HTTPException(status_code=400, detail='Empty request body')
+    # Find the feature by name
+    feature = await core_service.read_one(Collections.FEATURES, {'feature_name': feature_name})
+
+    if not feature:
+        raise HTTPException(status_code=404, detail='Feature not found')
+
+    # Update the feature with the provided data
+    updated_feature = await core_service.update_one(collection_name=Collections.FEATURES, record_id=feature['_id'], update={'$set': update_data})  # Use the feature's ID to perform the update
+
+    if not updated_feature:
+        raise HTTPException(status_code=400, detail='Failed to update the feature')
+
+    return {'message': 'Feature updated successfully!'}

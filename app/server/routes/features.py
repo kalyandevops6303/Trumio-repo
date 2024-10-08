@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import APIRouter, Depends
 
 from app.server.services import features
@@ -55,3 +57,19 @@ async def get_all_features(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.
     """
     all_features = await features.get_all_features()
     return {'status': 'SUCCESS', 'data': all_features}
+
+
+@router.put('/features/update/{feature_name}', summary='Update a feature by name')
+async def update_feature_route(feature_name: str, update_data: dict[str, Any], _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+    """
+    Updates a feature by its name.
+
+    Args:
+        feature_name (str): The name of the feature to update.
+        update_data (dict): The update data (e.g., is_deleted).
+
+    Returns:
+        dict: A success message or an error.
+    """
+    result = await features.update_feature_by_name(feature_name, update_data)
+    return {'status': 'SUCCESS', 'data': result}
