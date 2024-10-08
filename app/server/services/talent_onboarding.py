@@ -415,6 +415,8 @@ async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -
         'work_experience': 0,
         'flextern': 0,
         'trumio_talent': 0,
+        'languages_read': 0,
+        'current_residency': 0
     }
     collection_name = Collections.TALENT_INFO
     if await auth_manager.verify_flextern(user_id=user_id):
