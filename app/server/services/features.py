@@ -101,3 +101,26 @@ async def get_permitted_features(user_id: str):
             permitted_features.append({'feature_id': feature_id, 'feature_name': feature_name})
 
     return permitted_features
+
+
+async def get_all_features():
+    """
+    Retrieves all the features from the FEATURES collection.
+
+    Returns:
+        List of all features with their feature_id and feature_name.
+    """
+    # Fetch all the features from the FEATURES collection
+    features = await core_service.read_many(Collections.FEATURES, {})
+
+    # Construct the feature list
+    all_features = []
+    for feature in features:
+        feature_id = feature.get('_id')
+        feature_name = feature.get('feature_name')
+        is_deleted = feature.get('is_deleted')
+
+        if feature_id and feature_name is not None:  # Ensure both are present
+            all_features.append({'feature_id': feature_id, 'feature_name': feature_name, 'is_deleted': is_deleted})
+
+    return all_features
