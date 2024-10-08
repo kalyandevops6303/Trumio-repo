@@ -615,25 +615,24 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     if existing_user['user_type'] == enums.Role.TALENT:
         talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']})
+        flextern_exists = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': existing_user['_id'], 'is_deleted': False})
         if talent_exists:
+            token_data_response['is_flextern'] = True if flextern_exists else False
             # if talent exists and keys exist then update with key values
+            if await verify_flextern(existing_user['_id']):
+                token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else True
+                token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else False
+            elif 'trumio_talent' in talent_exists:
+                token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else False
+                token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else True
+            else:
                 if await verify_flextern(existing_user['_id']):
-                    token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else True
-                    token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else False
-                elif 'trumio_talent' in talent_exists:
-                    token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else False
-                    token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else True
+                    token_data_response['is_flextern'] = True
                 else:
-                     if await verify_flextern(existing_user['_id']):
-                        token_data_response['is_flextern'] = True
-                     else:
-                        token_data_response['is_flextern'] = False
+                    token_data_response['is_flextern'] = False
         # if talent doesn't exists then keys don't exist, update with check values
         else:
-            if await verify_flextern(existing_user['_id']):
-                token_data_response['is_flextern'] = True
-            else:
-                token_data_response['is_flextern'] = False
+            token_data_response['is_flextern'] = True if verify_flextern(existing_user['_id']) else False
     return token_data_response
 
 
@@ -831,15 +830,11 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                     Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': passport_data.dict(exclude_none=True)}, session=session
                 )
 
-                if existing_user['account_status'] == enums.AccountStatus.SIGN_UP :
-                    await core_service.update_one(
-                        Collections.USERS, data_filter={'_id': existing_user['_id']},
-                        update={'$set': {'retry_count': 0}}, session=session
-                    )
+                if existing_user['account_status'] == enums.AccountStatus.SIGN_UP:
+                    await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'retry_count': 0}}, session=session)
                 else:
                     await core_service.update_one(
-                        Collections.USERS, data_filter={'_id': existing_user['_id']},
-                        update={'$set': {'account_status': enums.AccountStatus.ACTIVE.value, 'retry_count': 0}}, session=session
+                        Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.ACTIVE.value, 'retry_count': 0}}, session=session
                     )
 
                 await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': existing_user['_id']}, session=session)
