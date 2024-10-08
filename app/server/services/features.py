@@ -154,3 +154,32 @@ async def update_feature_by_name(feature_name: str, update_data: dict[str, Any])
         raise HTTPException(status_code=400, detail='Failed to update the feature')
 
     return {'message': 'Feature updated successfully!'}
+
+
+async def update_feature_mapping(mapping_id: str, update_data: dict[str, Any]):
+    """
+    Updates a feature mapping in the FEATURE_MAPPING collection by its _id.
+
+    Args:
+        mapping_id (str): The ID of the feature mapping to update.
+        update_data (Dict[str, Any]): The data to update (e.g., is_deleted, user_id, feature_id).
+
+    Returns:
+        dict: A success message or an error if the mapping was not found.
+    """
+    if not update_data:
+        raise HTTPException(status_code=400, detail='Empty request body')
+
+    # Find the feature mapping by _id
+    mapping = await core_service.read_one(Collections.FEATURE_MAPPING, {'_id': mapping_id})
+
+    if not mapping:
+        raise HTTPException(status_code=404, detail='Feature mapping not found')
+
+    # Update the feature mapping with the provided data
+    updated_mapping = await core_service.update_one(collection_name=Collections.FEATURE_MAPPING, record_id=mapping_id, update={'$set': update_data})
+
+    if not updated_mapping:
+        raise HTTPException(status_code=400, detail='Failed to update the feature mapping')
+
+    return {'message': 'Feature mapping updated successfully!'}

@@ -73,3 +73,19 @@ async def update_feature_route(feature_name: str, update_data: dict[str, Any], _
     """
     result = await features.update_feature_by_name(feature_name, update_data)
     return {'status': 'SUCCESS', 'data': result}
+
+
+@router.put('/feature-mapping/update/{mapping_id}', summary='Update a feature mapping by _id')
+async def update_feature_mapping_route(mapping_id: str, update_data: dict[str, Any], _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+    """
+    Updates a feature mapping by its _id.
+
+    Args:
+        mapping_id (str): The ID of the feature mapping to update.
+        update_data (Dict[str, Any]): The update data (e.g., is_deleted, user_id, feature_id).
+
+    Returns:
+        dict: A success message or an error.
+    """
+    result = await features.update_feature_mapping(mapping_id, update_data)
+    return {'status': 'SUCCESS', 'data': result}
