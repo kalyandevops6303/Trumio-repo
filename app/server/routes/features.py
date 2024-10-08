@@ -14,7 +14,6 @@ async def add_feature(feature_name: str, _token=Depends(JWTAuthUser([enums.Role.
 
     Args:
         feature_name (str): Name of the feature.
-        is_enabled (bool): Boolean indicating if the feature is enabled.
 
     Returns:
         dict: Inserted feature data.
@@ -22,3 +21,19 @@ async def add_feature(feature_name: str, _token=Depends(JWTAuthUser([enums.Role.
 
     created_feature = await features.add_feature(feature_name)
     return {'status': 'SUCCESS', 'data': created_feature}
+
+
+@router.post('/features/assign', summary='Add a new feature mapping for a user')
+async def add_feature_mapping(email: str, feature_name: str, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+    """
+    Add a new feature mapping for a user.
+
+    Args:
+        email (str): email of the user.
+        feature_name (str): email of the feature.
+
+    Returns:
+        dict: Inserted feature mapping data.
+    """
+    created_mapping = await features.add_feature_mapping(email, feature_name)
+    return {'status': 'SUCCESS', 'data': created_mapping}
