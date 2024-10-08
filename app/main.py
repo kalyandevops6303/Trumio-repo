@@ -15,6 +15,7 @@ from app.server.middlewares.request_gzip import GzipRoute
 from app.server.middlewares.tracker import RequestsTrackerMiddleware
 from app.server.routes.admin import router as ADMIN_ROUTER
 from app.server.routes.auth_manager import forgot_password_router as FORGOT_PASSWORD_ROUTER
+from app.server.routes.auth_manager import permissions_router as PERMISSIONS_ROUTER
 from app.server.routes.auth_manager import sign_in_router as SIGN_IN_ROUTER
 from app.server.routes.auth_manager import sign_up_router as SIGN_UP_ROUTER
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
@@ -24,6 +25,7 @@ from app.server.routes.dispute_type import router as DISPUTE_TYPE_ROUTER
 from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE_ROUTER
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
 from app.server.routes.fcm import fcm_router as FCM_ROUTER
+from app.server.routes.features import router as FEATURES
 from app.server.routes.file_upload import router as FILE_UPLOAD_ROUTER
 from app.server.routes.invitations import router as INVITATION_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
@@ -43,7 +45,6 @@ from app.server.routes.team import router as TEAM_ROUTER
 from app.server.routes.team_member import router as TEAM_MEMBER_ROUTER
 from app.server.routes.timezone import router as TIMEZONE_ROUTER
 from app.server.routes.user import router as USER_ROUTER
-from app.server.routes.auth_manager import permissions_router as PERMISSIONS_ROUTER
 from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
 
@@ -92,6 +93,7 @@ app.include_router(RATINGS_TAGS_ROUTER, tags=['Rating Tags'], prefix='/api/v1/st
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 app.include_router(NOTIFICATIONS_ROUTER, tags=['Notification APIs'], prefix='/api/v1')
 app.include_router(PERMISSIONS_ROUTER, tags=['Permissions APIs'], prefix='/api/v1')
+app.include_router(FEATURES, tags=['Features'], prefix='/api/v1')
 
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)

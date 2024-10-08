@@ -61,3 +61,5 @@ class Collections:
     PERMISSIONS = 'permissions'
     APP_ROLES_PERMISSIONS = 'app_roles_permissions'
     API_PERMISSIONS = 'api_permissions'
+    FEATURES = 'features'
+    FEATURE_MAPPING = 'feature_mapping'
