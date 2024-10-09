@@ -32,7 +32,7 @@ async def add_feature(feature_name: str):
     return created_feature
 
 
-async def add_feature_mapping(email: str, feature_name: str):
+async def add_feature_user_mapping(email: str, feature_name: str):
     """
     Add a new feature permission mapping for a user.
 
@@ -69,7 +69,7 @@ async def add_feature_mapping(email: str, feature_name: str):
     return created_mapping
 
 
-async def get_permitted_features(user_id: str):
+async def get_permitted_features_for_user(user_id: str):
     """
     Get Permitted features for a particular user.
 
@@ -156,7 +156,7 @@ async def update_feature_by_name(feature_name: str, update_data: dict[str, Any])
     return {'message': 'Feature updated successfully!'}
 
 
-async def update_feature_mapping(mapping_id: str, update_data: dict[str, Any]):
+async def update_feature_mapping_for_user(mapping_id: str, update_data: dict[str, Any]):
     """
     Updates a feature mapping in the FEATURE_MAPPING collection by its _id.
 

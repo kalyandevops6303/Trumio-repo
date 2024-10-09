@@ -10,7 +10,7 @@ router = APIRouter()
 
 
 @router.post('/features/add', summary='Add a new feature')
-async def add_feature(feature_name: str, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+async def add_feature(feature_name: str, _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
     """
     Add a new feature to the system.
 
@@ -26,7 +26,7 @@ async def add_feature(feature_name: str, _token=Depends(JWTAuthUser([enums.Role.
 
 
 @router.post('/features/assign', summary='Add a new feature mapping for a user')
-async def add_feature_mapping(email: str, feature_name: str, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+async def add_feature_user_mapping(email: str, feature_name: str, _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
     """
     Add a new feature mapping for a user.
 
@@ -37,21 +37,22 @@ async def add_feature_mapping(email: str, feature_name: str, _token=Depends(JWTA
     Returns:
         dict: Inserted feature mapping data.
     """
-    created_mapping = await features.add_feature_mapping(email, feature_name)
+    created_mapping = await features.add_feature_user_mapping(email, feature_name)
     return {'status': 'SUCCESS', 'data': created_mapping}
 
 
 @router.get('/features/permitted-features', summary='Returns a list of features the user can access')
-async def get_permitted_features(user_id: str, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+async def get_permitted_features_for_user(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
     """
     Fetch all permitted features for a given user.
     """
-    permitted_features = await features.get_permitted_features(user_id)
+    user_id = _token['user_id']
+    permitted_features = await features.get_permitted_features_for_user(user_id)
     return {'status': 'SUCCESS', 'data': permitted_features}
 
 
 @router.get('/features/all-features', summary='Returns a list of all features')
-async def get_all_features(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+async def get_all_features(_token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
     """
     Fetch all features.
     """
@@ -60,7 +61,7 @@ async def get_all_features(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.
 
 
 @router.put('/features/update/{feature_name}', summary='Update a feature by name')
-async def update_feature_route(feature_name: str, update_data: dict[str, Any], _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+async def update_feature(feature_name: str, update_data: dict[str, Any], _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
     """
     Updates a feature by its name.
 
@@ -76,7 +77,7 @@ async def update_feature_route(feature_name: str, update_data: dict[str, Any], _
 
 
 @router.put('/feature-mapping/update/{mapping_id}', summary='Update a feature mapping by _id')
-async def update_feature_mapping_route(mapping_id: str, update_data: dict[str, Any], _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+async def update_feature_mapping_for_user(mapping_id: str, update_data: dict[str, Any], _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
     """
     Updates a feature mapping by its _id.
 

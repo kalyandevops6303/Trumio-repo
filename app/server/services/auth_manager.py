@@ -16,6 +16,7 @@ from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, Pho
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserUpdateDB
+from app.server.services.features import get_permitted_features_for_user
 from app.server.services.validations import check_user
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
@@ -529,6 +530,9 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         token_data_response['is_delegate'] = bool(is_delegate)
         if is_delegate:
             token_data_response['delegate_type'] = is_delegate.get('invitation_type') if is_delegate.get('invitation_type') else enums.DelegateInvitationType.FULL_ACCESS
+    # todo:add try catch
+    user_id = existing_user['_id']
+    token_data_response['Allowed-features'] = await get_permitted_features_for_user(user_id=user_id)
 
     return token_data_response
 
@@ -723,15 +727,11 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                     Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': passport_data.dict(exclude_none=True)}, session=session
                 )
 
-                if existing_user['account_status'] == enums.AccountStatus.SIGN_UP :
-                    await core_service.update_one(
-                        Collections.USERS, data_filter={'_id': existing_user['_id']},
-                        update={'$set': {'retry_count': 0}}, session=session
-                    )
+                if existing_user['account_status'] == enums.AccountStatus.SIGN_UP:
+                    await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'retry_count': 0}}, session=session)
                 else:
                     await core_service.update_one(
-                        Collections.USERS, data_filter={'_id': existing_user['_id']},
-                        update={'$set': {'account_status': enums.AccountStatus.ACTIVE.value, 'retry_count': 0}}, session=session
+                        Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.ACTIVE.value, 'retry_count': 0}}, session=session
                     )
 
                 await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': existing_user['_id']}, session=session)
@@ -820,7 +820,6 @@ async def send_signup_event_message(existing_user: dict[str, Any]):
         'event_data': [{'email_id': existing_user['email'], 'phone': existing_user['phone'], 'user_type': existing_user['user_type'], 'created_at': existing_user['created_at']}],
     }
     await servicebus.send_event_to_bus(signup_data)
-
 
 
 async def get_app_component_permissions(user_id: str):
