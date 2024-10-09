@@ -27,13 +27,13 @@ from app.server.vendor.sms import send_sms
 
 async def verify_flextern(user_id: str) -> bool:
     flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
-    talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
+    # talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
     if flextern_invited:
         return True
-    if talent_info:
-        if 'flextern' in talent_info:
-            if talent_info['flextern'] is True:
-                return True
+    # if talent_info:
+    #     if 'flextern' in talent_info:
+    #         if talent_info['flextern'] is True:
+    #             return True
     return False
 
 
@@ -568,10 +568,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         'access_token_expires': token_data_response['access_token_expires'],
     }
     if existing_user['user_type'] == enums.Role.TALENT:
-        if await verify_flextern(existing_user['_id']):
-            user_data['is_flextern'] = True
-        else:
-            user_data['is_flextern'] = False
+        user_data['is_flextern'] = True if await verify_flextern(existing_user['_id']) is True else False
     if not existing_passport or enums.Checkpoint.MOBILE_VERIFICATION.value == existing_user['checkpoint'] or enums.Checkpoint.CREATE_PASSWORD.value == existing_user['checkpoint']:
         return user_data
         # raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
@@ -626,13 +623,10 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
                 token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else False
                 token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else True
             else:
-                if await verify_flextern(existing_user['_id']):
-                    token_data_response['is_flextern'] = True
-                else:
-                    token_data_response['is_flextern'] = False
+                token_data_response['is_flextern'] = True if await verify_flextern(existing_user['_id']) is True else False
         # if talent doesn't exists then keys don't exist, update with check values
         else:
-            token_data_response['is_flextern'] = True if verify_flextern(existing_user['_id']) else False
+            token_data_response['is_flextern'] = True if await verify_flextern(existing_user['_id']) is True else False
     return token_data_response
 
 
