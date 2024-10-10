@@ -1,4 +1,4 @@
-name: Tag Dispatch & Release
+name: Test Release
 
 on:
   workflow_dispatch:
