@@ -16,8 +16,8 @@ jobs:
   user-cd-qa:
     if: |
       github.event.workflow_run.conclusion == 'success' &&
-      (startsWith(github.event.workflow_run.head_branch, 'qa_*') ||
-       startsWith(github.event.workflow_run.head_branch, 'tru-qa_*'))
+      (startsWith(github.event.workflow_run.head_branch, 'qa_') ||
+       startsWith(github.event.workflow_run.head_branch, 'tru-qa_'))
     runs-on: [self-hosted, linux, X64, trumio-qa-orgrunner]
     
     steps:
