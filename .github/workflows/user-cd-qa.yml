@@ -1,11 +1,11 @@
 name: user-cd-qa
-on:
-  workflow_dispatch:
-  workflow_run:
-    workflows: ["user-ci-qa"]
-    # branches: [qa]
-    types: 
-      - completed
+# on:
+#   workflow_dispatch:
+#   workflow_run:
+#     workflows: ["user-ci-qa"]
+#     # branches: [qa]
+#     types: 
+#       - completed
       
 env:
   RGNAME: ${{ vars.QA_RG }}
