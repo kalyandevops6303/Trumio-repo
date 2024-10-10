@@ -1,26 +1,123 @@
 name: user-cd-qa
-# on:
-#   workflow_dispatch:
-#   workflow_run:
-#     workflows: ["user-ci-qa"]
-#     # branches: [qa]
-#     types: 
-#       - completed
-      
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["user-ci-qa"]
+    # branches: [qa]
+    types: 
+      - completed    
 env:
-  RGNAME: ${{ vars.QA_RG }}
-  AKSNAME: ${{ vars.QA_AKS }}
+  RGNAME: '${{ vars.QA_RG }}'
+  AKSNAME: '${{ vars.QA_AKS }}'
+  KEY_VAULT_NAME: '${{ vars.QA_AKV }}'
+  SECRET_NAME: '${{ vars.QA_AKV_SEC }}'
 
 jobs:
   user-cd-qa:
+    if: |
+      github.event.workflow_run.conclusion == 'success' &&
+      (startsWith(github.event.workflow_run.head_branch, 'qa_*') ||
+       startsWith(github.event.workflow_run.head_branch, 'tru-qa_*'))
     runs-on: [self-hosted, linux, X64, trumio-qa-orgrunner]
+    
     steps:
+    # - name: Determine Tag
+    #   run: |
+    #     if [[ ${{ github.event.workflow_run.head_branch }} == qa_* ]]; then
+    #       echo "TAG=qa" >> $GITHUB_ENV
+    #     elif [[ ${{ github.event.workflow_run.head_branch }} == tru-qa_* ]]; then
+    #       echo "TAG=tru-qa" >> $GITHUB_ENV
+    #     fi
+
+    - name: Access Repository QA Tag Variable
+      run: |
+        TAG=${{ vars.QA_TAG }}
+        echo "Using tag from repository variable: $TAG"
+        echo "TAG=$TAG" >> "$GITHUB_ENV"
   
    # Checkout the branch
     - uses: actions/checkout@v2
       with:
         ref: qa
         submodules: true
+
+    - name: Get SharePoint Access Token
+      id: get_token
+      env:
+        CLIENT_ID: ${{ secrets.ENV_CLIENT_ID }}
+        CLIENT_SECRET: ${{ secrets.ENV_CLIENT_SECRET }}
+        TENANT_ID: ${{ secrets.ENV_TENANT_ID }}
+        SITENAME: Trumio-env
+      run: |
+          response=$(curl -X POST -H "Content-Type: application/x-www-form-urlencoded" -d "client_id=${{ env.CLIENT_ID }}&client_secret=${{ env.CLIENT_SECRET }}&grant_type=client_credentials&resource=https://graph.microsoft.com" "https://login.microsoftonline.com/${{ env.TENANT_ID }}/oauth2/token")
+          echo "token=$(echo $response | jq -r '.access_token')" >> $GITHUB_ENV
+      
+    - name: Retrieve Site ID
+      id: get_site_id
+      run: |
+          site_response=$(curl -H "Authorization: Bearer ${{ env.token }}" \
+          "https://graph.microsoft.com/v1.0/sites?search=${{ env.SITENAME }}")
+          echo "site_id=trumio.sharepoint.com,0702a39f-d261-4be5-b3d4-76525995bc85,b3578a0e-9132-47da-bf61-cc572bf23ced" >> $GITHUB_ENV
+
+    - name: Set SharePoint File Name Based on Tag
+      run: |
+        if [[ "${{ env.TAG }}" == "qa_*" ]]; then
+          echo "FILENAME=env-qa.txt" >> $GITHUB_ENV
+        elif [[ "${{ env.TAG }}" == "tru-qa_*" ]]; then
+          echo "FILENAME=env-tru-qa.txt" >> $GITHUB_ENV
+        fi
+
+    - name: Fetch Download URL from SharePoint
+      id: get_download_url
+      run: |
+          file_response=$(curl -H "Authorization: Bearer ${{ env.token }}" \
+          "https://graph.microsoft.com/v1.0/sites/${{ env.site_id }}/drive/root:/${{ env.FILENAME }}")
+          echo "File response: $file_response"
+          download_url=$(echo $file_response | jq -r '."@microsoft.graph.downloadUrl"')
+          echo "Download URL: $download_url"
+          echo "download_url=$download_url" >> $GITHUB_ENV
+          
+    - name: Display Download URL
+      run: |
+          echo "Download URL:"
+          echo "${{ env.download_url }}"
+
+    - name: Download File from SharePoint
+      run: |
+          if [ -z "${{ env.download_url }}" ]; then
+            echo "Error: Download URL is empty"
+            exit 1
+          fi
+          curl -L "${{ env.download_url }}" --output secrets.txt
+          echo "File downloaded successfully."
+    
+    - name: Upload Fetched File as Artifact
+      uses: actions/upload-artifact@v3
+      with:
+          name: secrets.txt
+          path: secrets.txt
+
+    ########################## Keyvault-update ####################################
+
+    - name: Install Azure cli        
+      run: |
+            sudo apt-get install ca-certificates curl apt-transport-https lsb-release gnupg
+            curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
+            AZ_REPO=$(lsb_release -cs)
+            echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
+            sudo apt-get update
+            sudo apt-get install azure-cli
+
+    - name: Login to Azure
+      uses: azure/login@v1
+      with:
+          creds: '${{ secrets.AZURE_CREDENTIALS_UAT }}'
+
+    - name: Update Key Vault Secret
+      run: |
+            az keyvault secret set --vault-name ${{ env.KEY_VAULT_NAME }} --name ${{ env.SECRET_NAME }} --value '${{ github.workspace }}/secrets.txt' 
+
+  ########################## Cluster Deployment ####################################
 
    # Set the target AKS cluster.
     - uses: Azure/aks-set-context@v1
@@ -56,12 +153,3 @@ jobs:
     - name: docker logout
       run: |
             docker logout ${{ secrets.REGISTRY_URL }}
-
-    - name: Sleep for secret-update
-      run: sleep 15s
-      shell: bash
-
-    # K8s Rollout
-    - name: K8s services-rollout
-      run: |
-        kubectl rollout restart deployment user-management -n qa
