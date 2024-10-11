@@ -71,12 +71,12 @@ jobs:
       run: |
         if [[ "${{ env.TAG }}" == qa_* ]]; then
           echo "FILENAME=env-qa.txt" >> $GITHUB_ENV
-          echo "qa" > namespace.txt
-          cat namespace.txt
+          echo "NAMESPACE=qa" >> "$GITHUB_ENV"
+          echo ${{ env.NAMESPACE }}
         elif [[ "${{ env.TAG }}" == tr-qa_* ]]; then
           echo "FILENAME=env-tru-qa.txt" >> $GITHUB_ENV
-          echo "tru-qa" > namespace.txt
-          cat namespace.txt
+          echo "NAMESPACE=tru-qa" >> "$GITHUB_ENV"
+          echo ${{ env.NAMESPACE }}
         fi
 
     - name: Fetch Download URL from SharePoint
@@ -155,7 +155,7 @@ jobs:
     # K8s secret
     - name: K8s secret
       run: |
-          kubectl create secret generic trumio-vault --from-env-file=secrets.txt --dry-run=client -o yaml | kubectl apply -f - -n uat   
+          kubectl create secret generic trumio-vault --from-env-file=secrets.txt --dry-run=client -o yaml | kubectl apply -f - -n ${{ env.NAMESPACE }}
       # echo "${{ secrets.ENV_UAT }}" > secrets.txt 
 
     - name: Secret time-lapse
@@ -166,7 +166,7 @@ jobs:
     - uses: Azure/k8s-deploy@v4
       with:
         action: deploy
-        namespace: 'qa'
+        namespace: '${{ env.NAMESPACE }}'
         manifests: |
           manifests/qa/deployment_user_be.yml
           manifests/qa/service_user_be.yml
