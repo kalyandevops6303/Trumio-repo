@@ -24,6 +24,7 @@ jobs:
     permissions:
       id-token: write
       contents: write
+      actions: write
 ################################## TAGGING ##################################################
     steps:
 
@@ -53,6 +54,25 @@ jobs:
       run: |
         TAG=${{ steps.previoustag.outputs.tag }}
         echo "TAG=$TAG" >> "$GITHUB_ENV"
+        echo "qa" > tag.txt
+        cat tag.txt
+
+    - name: Install GitHub CLI
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y curl
+        curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
+        sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
+        sudo apt-get update
+        sudo apt-get install -y gh
+
+    - name: Set Tag in Repository Variable
+      run: |
+        echo "Setting repository variable with tag value: $TAG"
+        gh variable set QA_TAG --body "$TAG"
+      env:
+        GH_TOKEN: ${{ secrets.TAG_TOKEN }}
 
 #####################################  CI  #####################################################
     # Add support for more platforms with QEMU (optional)
@@ -130,22 +150,62 @@ jobs:
     - run: |           
            docker push ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
 
-    # # to update deployment yaml file with proper tag
-    # - name: Update deployment yml
-    #   uses: fjogeleit/yaml-update-action@main
-    #   with:
-    #     valueFile: 'manifests/qa/deployment_user_be.yml'
-    #     propertyPath: 'spec.template.spec.containers[0].image'
-    #     value: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-    #     branch: qa
-    #     targetBranch: qa
+    # To update deployment yaml file with proper tag using yaml-update-action
+    - name: Update deployment yml with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+         valueFile: 'manifests/qa/deployment_user_be.yml'
+         propertyPath: 'spec.template.spec.containers[0].image'
+         value: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+         branch: qa
+         targetBranch: qa
 
-    - name: Update deployment yml with sed
-      run: |
-        sed -i "s|image:.*|image: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}|g" manifests/qa/deployment_user_be.yml
-        sed -i "s|namespace:.*|namespace: qa|g" manifests/qa/deployment_user_be.yml
-        sed -i "s|workload:.*|workload: qa|g" manifests/qa/deployment_user_be.yml
+      # Update namespace and nodeSelector.workload using yaml-update-action
+    - name: Update namespace and nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/qa/deployment_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'qa'  # Change to your desired namespace
+          branch: qa
+          targetBranch: qa
 
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/qa/deployment_user_be.yml'
+          propertyPath: 'spec.template.spec.nodeSelector.workload'
+          value: 'qa'
+          branch: qa
+          targetBranch: qa
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/qa/service_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'qa'  # Change to your desired namespace
+          branch: qa
+          targetBranch: qa
+
+    # - name: Update deployment yml with sed
+    #   run: |
+    #     sed -i "s|image:.*|image: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}|g" manifests/qa/deployment_user_be.yml
+    #     sed -i "s|namespace:.*|namespace: qa|g" manifests/qa/deployment_user_be.yml
+    #     sed -i "s|workload:.*|workload: qa|g" manifests/qa/deployment_user_be.yml
+    
+    # - name: Install yq
+    #   run: |
+    #       sudo wget https://github.com/mikefarah/yq/releases/download/v4.16.1/yq_linux_amd64 -O /usr/bin/yq
+    #       sudo chmod +x /usr/bin/yq
+
+    #   # Use yq to update YAML file
+    # - name: Update deployment YAML
+    #   run: |
+    #       yq e '.metadata.namespace = "qa"' -i manifests/qa/deployment_user_be.yml
+    #       yq e '.spec.template.spec.containers[0].image = "${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}"' -i manifests/qa/deployment_user_be.yml
+    #       yq e '.spec.template.spec.nodeSelector.workload = "qa"' -i manifests/qa/deployment_user_be.yml
+    
     - run: |
           cat manifests/qa/deployment_user_be.yml
 
@@ -268,21 +328,61 @@ jobs:
     - run: |           
            docker push ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
 
-    # # to update deployment yaml file with proper tag
-    # - name: Update deployment yml
-    #   uses: fjogeleit/yaml-update-action@main
-    #   with:
-    #     valueFile: 'manifests/qa/deployment_user_be.yml'
-    #     propertyPath: 'spec.template.spec.containers[0].image'
-    #     value: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-    #     branch: qa
-    #     targetBranch: qa
+    # To update deployment yaml file with proper tag using yaml-update-action
+    - name: Update deployment yml with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+         valueFile: 'manifests/qa/deployment_user_be.yml'
+         propertyPath: 'spec.template.spec.containers[0].image'
+         value: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+         branch: qa
+         targetBranch: qa
 
-    - name: Update deployment yml with sed
-      run: |
-        sed -i "s|image:.*|image: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}|g" manifests/qa/deployment_user_be.yml
-        sed -i "s|namespace:.*|namespace: tru-qa|g" manifests/qa/deployment_user_be.yml
-        sed -i "s|workload:.*|workload: tru-qa|g" manifests/qa/deployment_user_be.yml
+      # Update namespace and nodeSelector.workload using yaml-update-action
+    - name: Update namespace and nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/qa/deployment_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'tru-qa'
+          branch: qa
+          targetBranch: qa
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/qa/deployment_user_be.yml'
+          propertyPath: 'spec.template.spec.nodeSelector.workload'
+          value: 'tru-qa'
+          branch: qa
+          targetBranch: qa
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/qa/service_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'tru-qa'  # Change to your desired namespace
+          branch: qa
+          targetBranch: qa
+
+    # - name: Install yq
+    #   run: |
+    #       sudo wget https://github.com/mikefarah/yq/releases/download/v4.16.1/yq_linux_amd64 -O /usr/bin/yq
+    #       sudo chmod +x /usr/bin/yq
+
+    #   # Use yq to update YAML file
+    # - name: Update deployment YAML
+    #   run: |
+    #       yq e '.metadata.namespace = "qa"' -i manifests/qa/deployment_user_be.yml
+    #       yq e '.spec.template.spec.containers[0].image = "${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}"' -i manifests/qa/deployment_user_be.yml
+    #       yq e '.spec.template.spec.nodeSelector.workload = "qa"' -i manifests/qa/deployment_user_be.yml
+    
+    # - name: Update deployment yml with sed
+    #   run: |
+    #     sed -i "s|image:.*|image: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}|g" manifests/qa/deployment_user_be.yml
+    #     sed -i "s|namespace:.*|namespace: tru-qa|g" manifests/qa/deployment_user_be.yml
+    #     sed -i "s|workload:.*|workload: tru-qa|g" manifests/qa/deployment_user_be.yml
 
     - run: |
           cat manifests/qa/deployment_user_be.yml
