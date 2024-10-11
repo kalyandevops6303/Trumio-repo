@@ -14,10 +14,10 @@ env:
 
 jobs:
   user-cd-qa:
-    # if: |
-    #   github.event.workflow_run.conclusion == 'success' &&
-    #   (startsWith(github.event.workflow_run.head_branch, 'qa_') ||
-    #    startsWith(github.event.workflow_run.head_branch, 'tru-qa_'))
+    if: |
+      github.event.workflow_run.conclusion == 'success' &&
+      (startsWith(github.event.workflow_run.head_branch, 'qa_') ||
+       startsWith(github.event.workflow_run.head_branch, 'tru-qa_'))
     runs-on: [self-hosted, linux, X64, trumio-qa-orgrunner]
     
     steps:
@@ -59,12 +59,24 @@ jobs:
           "https://graph.microsoft.com/v1.0/sites?search=${{ env.SITENAME }}")
           echo "site_id=trumio.sharepoint.com,0702a39f-d261-4be5-b3d4-76525995bc85,b3578a0e-9132-47da-bf61-cc572bf23ced" >> $GITHUB_ENV
 
+    # - name: Set SharePoint File Name Based on Tag
+    #   run: |
+    #     if [[ "${{ env.TAG }}" == "qa_*" ]]; then
+    #       echo "FILENAME=env-qa.txt" >> $GITHUB_ENV
+    #     elif [[ "${{ env.TAG }}" == "tru-qa_*" ]]; then
+    #       echo "FILENAME=env-tru-qa.txt" >> $GITHUB_ENV
+    #     fi
+
     - name: Set SharePoint File Name Based on Tag
       run: |
         if [[ "${{ env.TAG }}" == qa_* ]]; then
           echo "FILENAME=env-qa.txt" >> $GITHUB_ENV
+          echo "qa" > namespace.txt
+          cat namespace.txt
         elif [[ "${{ env.TAG }}" == tr-qa_* ]]; then
           echo "FILENAME=env-tru-qa.txt" >> $GITHUB_ENV
+          echo "tru-qa" > namespace.txt
+          cat namespace.txt
         fi
 
     - name: Fetch Download URL from SharePoint
@@ -139,6 +151,16 @@ jobs:
         container-registry-username: ${{ secrets.REGISTRY_USERNAME }}
         container-registry-password: ${{ secrets.REGISTRY_PASSWORD }}
         secret-name: k8s-secret
+
+    # K8s secret
+    - name: K8s secret
+      run: |
+          kubectl create secret generic trumio-vault --from-env-file=secrets.txt --dry-run=client -o yaml | kubectl apply -f - -n uat   
+      # echo "${{ secrets.ENV_UAT }}" > secrets.txt 
+
+    - name: Secret time-lapse
+      run: sleep 30s
+      shell: bash
         
     ##to deploy on AKS
     - uses: Azure/k8s-deploy@v4
