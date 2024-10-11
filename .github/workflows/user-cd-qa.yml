@@ -61,9 +61,9 @@ jobs:
 
     - name: Set SharePoint File Name Based on Tag
       run: |
-        if [[ "${{ env.TAG }}" == "qa_*" ]]; then
+        if [[ "${{ env.TAG }}" == qa_* ]]; then
           echo "FILENAME=env-qa.txt" >> $GITHUB_ENV
-        elif [[ "${{ env.TAG }}" == "tru-qa_*" ]]; then
+        elif [[ "${{ env.TAG }}" == tr-qa_* ]]; then
           echo "FILENAME=env-tru-qa.txt" >> $GITHUB_ENV
         fi
 
