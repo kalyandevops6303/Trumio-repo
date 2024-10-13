@@ -391,7 +391,7 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     return {'profile_completed': percentage, 'values_missing': empty_keys}
 
 
-async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
+async def get_flextern_profile_percentage(user_id: str) -> dict[str, Any]:
     """
     Asynchronously gets the user profile percentage.
 
@@ -419,19 +419,15 @@ async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -
         'current_residency': 0
     }
     collection_name = Collections.TALENT_INFO
-    if await auth_manager.verify_flextern(user_id=user_id):
 
-        aggregate_query: list[dict[str, Any]] = [
-            {'$match': {'user_id': user_id}},
-            {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
-            {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
-            {'$addFields': {'additional_info': {'$ifNull': ['$additional_info', {}]}}},
-            {'$project': projection},
-        ]
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'user_id': user_id}},
+        {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
+        {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'additional_info': {'$ifNull': ['$additional_info', {}]}}},
+        {'$project': projection},
+    ]
     user_details = await core_service.query_read(collection_name, aggregate_query)
-    if not user_details:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
-
     user_details = user_details[0] if user_details else {}
     total_values, empty_keys = count_empty_fields(user_details)
     filled_values = total_values - len(empty_keys)

@@ -3,9 +3,10 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from app.server.models.users import UserReportRequest
-from app.server.services import comet_chat, talent_onboarding
-from app.server.static import enums
+from app.server.services import comet_chat, talent_onboarding, auth_manager
+from app.server.static import enums, localization
 from app.server.utils.token_util import JWTAuthUser
+from fastapi import HTTPException, status
 
 router = APIRouter()
 
@@ -80,10 +81,10 @@ async def get_flextern_profile_percentage(_token=Depends(JWTAuthUser([enums.Role
         dict[str, Any]: A dictionary containing the user profile percentage data and status.
     """
     user_id = _token['user_id']
-    user_type = _token['user_type']
-
-    data = await talent_onboarding.get_flextern_profile_percentage(user_id, user_type)
-
+    if await auth_manager.verify_flextern(user_id=user_id):
+        data = await talent_onboarding.get_flextern_profile_percentage(user_id)
+    else:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.FLEXTERN_NOT_FOUND)
     return {'data': data, 'status': 'SUCCESS'}
 
 
