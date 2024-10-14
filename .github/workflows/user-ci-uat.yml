@@ -298,15 +298,6 @@ jobs:
         severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL 
         format: 'table'
         output: 'trivy-results.sarif'
-    - name: Upload Trivy scan results to GitHub Security tab
-      uses: github/codeql-action/upload-sarif@v2
-      with:
-        sarif_file: 'trivy-results.sarif'
-    - name: Upload Trivy report
-      uses: actions/upload-artifact@v2
-      with:
-          name: trivy-admin-be-uat
-          path: 'trivy-results.sarif'
 
     - name: Install Azure cli        
       run: |
