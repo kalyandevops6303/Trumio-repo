@@ -416,7 +416,8 @@ async def get_flextern_profile_percentage(user_id: str) -> dict[str, Any]:
         'flextern': 0,
         'trumio_talent': 0,
         'languages_read': 0,
-        'current_residency': 0
+        'current_residency': 0,
+        'image_uri': 0
     }
     collection_name = Collections.TALENT_INFO
 
