@@ -428,7 +428,10 @@ async def get_flextern_profile_percentage(user_id: str) -> dict[str, Any]:
         {'$project': projection},
     ]
     user_details = await core_service.query_read(collection_name, aggregate_query)
-    user_details = user_details[0] if user_details else {}
+    if user_details:
+        user_details = user_details[0] 
+    else:
+        return {'profile_completed': 0, 'values_missing': 0}
     total_values, empty_keys = count_empty_fields(user_details)
     filled_values = total_values - len(empty_keys)
     percentage = round((filled_values / total_values) * 100)
