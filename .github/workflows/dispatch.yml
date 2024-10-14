@@ -1,4 +1,5 @@
 name: Tag Dispatch & Release
+
 on:
   workflow_dispatch:
     inputs:
@@ -8,7 +9,7 @@ on:
         type: choice
         options:
           - uat
-          - prod
+          - production
       version_type:
         description: 'Release version'
         required: true
@@ -18,12 +19,14 @@ on:
           - minor
           - patch
       tag_pattern:
-        description: 'Tag pattern (uat_* or tru-uat_*)'
+        description: 'Tag pattern for the selected branch'
         required: true
         type: choice
         options:
           - uat_*
           - tru-uat_*
+          - v*
+          - tru-prod_v*
 
 jobs:
   tag-dispatch:
@@ -41,39 +44,32 @@ jobs:
 
     - name: Fetch tags
       run: git fetch --tags
-          
+
     - name: Current branch
       run: git branch
-
-    # - name: Get Latest Tag
-    #   id: get_latest_tag
-    #   run: |
-    #     TAG=$(git tag -l "uat_*" | sort -V --reverse | sed -n 1p)
-    #     echo "::set-output name=latest_tag::${TAG}"
-    #     [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"
-
-    # - name: Get Latest Tag
-    #   id: get_latest_tag
-    #   run: |
-    #     branch=${{ github.event.inputs.branch }}
-    #     TAG=$(git tag -l "${branch}_*" | sort -V --reverse | sed -n 1p)
-    #     echo "::set-output name=latest_tag::${TAG}"
-    #     [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"
 
     - name: Get Latest Tag
       id: get_latest_tag
       run: |
         branch=${{ github.event.inputs.branch }}
-        if [ "$branch" = "uat" ]; then
-          tag_pattern=${{ github.event.inputs.tag_pattern }}
-        else
-          tag_pattern="${branch}_*"
+        tag_pattern=${{ github.event.inputs.tag_pattern }}
+
+        if [ "$branch" = "production" ]; then
+          if [[ "$tag_pattern" != "v*" && "$tag_pattern" != "tru-prod_v*" ]]; then
+            echo "Invalid tag pattern for production branch. Use 'v*' or 'tru-prod_v*'."
+            exit 1
+          fi
+        elif [ "$branch" = "uat" ]; then
+          if [[ "$tag_pattern" != "uat_*" && "$tag_pattern" != "tru-uat_*" ]]; then
+            echo "Invalid tag pattern for uat branch. Use 'uat_*' or 'tru-uat_*'."
+            exit 1
+          fi
         fi
 
         TAG=$(git tag -l "$tag_pattern" | sort -V --reverse | sed -n 1p)
         echo "latest_tag=$TAG" >> $GITHUB_ENV
         [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"
-    
+
     - name: Increment Tag
       id: increment_tag
       run: |
@@ -115,7 +111,6 @@ jobs:
         echo "next_tag=$new_tag" >> $GITHUB_ENV
         echo "Next tag: $new_tag"
 
-        
     - name: Push new tag
       env:
         GITHUB_TOKEN: ${{ secrets.TAG_TOKEN }}
@@ -130,8 +125,8 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.TAG_TOKEN }}
       with:
-          tag_name: ${{ env.next_tag }}
-          release_name: ${{ env.next_tag }}
-          body: 'Description of the release'
-          draft: false
-          prerelease: false
+        tag_name: ${{ env.next_tag }}
+        release_name: ${{ env.next_tag }}
+        body: 'Description of the release'
+        draft: false
+        prerelease: false
