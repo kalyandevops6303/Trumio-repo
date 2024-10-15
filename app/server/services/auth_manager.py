@@ -45,12 +45,15 @@ async def verify_flextern_client(user_id: str) -> bool:
 
 
 async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
-    if await verify_flextern(user_id=request.email) or verify_flextern_client(user_id=request.email):
+    if await verify_flextern(user_id=request.email) or await verify_flextern_client(user_id=request.email):
         if len(request.email) == 0:
             return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ID_OR_EMAIL)
         async with await core_service.get_session() as session:
             async with session.start_transaction():
-                user_created = await create_user(request.email, request.user_type, True, session=session)
+                if await verify_flextern(user_id=request.email):
+                    user_created = await create_user(request.email, request.user_type, True, session=session, app_access_role=FlexternInvitationType.FLEXTERN_TALENT)
+                elif await verify_flextern_client(user_id=request.email):
+                    user_created = await create_user(request.email, request.user_type, True, session=session, app_access_role=FlexternInvitationType.FLEXTERN_CLIENT)
                 token_data_response = await create_tokens(user_created['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
 
                 # This will update all the flextern invitations in the database from email to user_id.

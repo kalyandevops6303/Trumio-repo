@@ -46,6 +46,7 @@ class UserUpdateRequest(BaseModel):
     email_verified: Optional[bool]
     phone_verified: Optional[bool]
     checkpoint: Optional[Checkpoint]
+    app_roles: Optional[list[str]]
 
 
 class UserCreateDB(BaseModel):
@@ -80,6 +81,7 @@ class UserUpdateDB(BaseModel):
     checkpoint: Optional[Checkpoint]
     is_deleted: Optional[bool]
     account_status: Optional[AccountStatus]
+    app_roles: Optional[list[str]]
 
 
 class ResetPasswordRequest(BaseModel):
