@@ -10,7 +10,7 @@ pipeline {
     }
 
     parameters {
-        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'qa-auto'], description: 'Select deployment environment')
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'qa-auto', 'tru-dev'], description: 'Select deployment environment')
     }
 
     stages {
@@ -28,6 +28,10 @@ pipeline {
                         case 'qa-auto':
                             filename = 'env-qa-auto.txt'
                             break
+                        case 'tru-dev':
+                            filename = 'env-tru-dev.txt'
+                            break
+			
                         default:
                             error("Unknown environment: ${params.ENVIRONMENT}")
                     }
@@ -103,6 +107,12 @@ pipeline {
                             serviceName = 'qa-auto'
                             servicePort = '7001'
                             targetPort = '7001'
+                            break
+                        case 'tru-dev':
+                            composeFile = 'docker-compose.yml'
+                            serviceName = 'tru-dev'
+                            servicePort = '4101'
+                            targetPort = '4101'
                             break
                         default:
                             composeFile = 'docker-compose.yml'
