@@ -134,3 +134,4 @@ class FlexternInvitationDB(BaseModel):
     invited_by: InvitedBy
     invitee: Invitee
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_TALENT
+    org_slug_id: Optional[str] = ''

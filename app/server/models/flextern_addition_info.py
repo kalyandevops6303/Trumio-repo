@@ -32,6 +32,7 @@ class TalentsAdditionInfoCreateDB(BaseModel):
     country: constr(min_length=24, max_length=24)
     educational_institute: EducationalInstitueDB = {}
     identity_verification: Optional[Document] = {}
+    org_slug_id: Optional[str] = ''
 
 
 class TalentsUpdateAdditionInfoDB(BaseModel):
@@ -40,3 +41,4 @@ class TalentsUpdateAdditionInfoDB(BaseModel):
     country: Optional[constr(min_length=24, max_length=24)]
     educational_institute: Optional[EducationalInstitueDB]
     identity_verification: Optional[Document]
+    org_slug_id: Optional[str]
