@@ -361,5 +361,7 @@ class DelegateInvitationType(str, Enum):
 
 
 class PermissionType(str, Enum):
+    # TODO: Remove UI2 permission type once the response format is fixed
     API = 'API'
     UI = 'UI'
+    UI2 = 'UI2'
