@@ -1,11 +1,12 @@
 from typing import Optional
 
 from pydantic import conint, constr, validator
+from pydantic.fields import Field
 
 from app.server.models import model_validators
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsUpdateAdditionInfoDB
-from app.server.models.generic import BaseModel
+from app.server.models.generic import BaseModel, PyObjectId
 from app.server.models.users_availability import UsersAvailabilityUpdate
 
 
@@ -63,6 +64,7 @@ class TalentInfoCreateRequest(BaseModel):
     image_uri: Optional[str]
     flextern: Optional[bool] = False
     trumio_talent: Optional[bool] = False
+    org_slug_id: str = Field(default_factory=PyObjectId)
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -91,6 +93,7 @@ class TalentInfoUpdateRequest(BaseModel):
     resume: Optional[Document]
     flextern: Optional[bool]
     trumio_talent: Optional[bool]
+    org_slug_id: Optional[str]
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -118,6 +121,7 @@ class TalentInfoCreateDB(BaseModel):
     resume: Optional[Document] = {}
     flextern: bool = False
     trumio_talent: bool = False
+    org_slug_id: str = Field(default_factory=PyObjectId)
 
 
 class TalentInfoUpdateDB(BaseModel):
@@ -142,3 +146,4 @@ class TalentInfoUpdateDB(BaseModel):
     resume: Optional[Document]
     flextern: Optional[bool]
     trumio_talent: Optional[bool]
+    org_slug_id: Optional[str]

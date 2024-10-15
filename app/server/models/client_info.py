@@ -106,3 +106,4 @@ class ClientInfoUpdateDB(BaseModel):
     social_links: Optional[list[SocialLinks]]
     project_area_of_interest: Optional[Interest]
     currency_preference: Optional[str]
+    org_slug_id: Optional[str]

@@ -739,12 +739,17 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
     if token['user_type'] == enums.Role.SUPER_ADMIN:
         existing_admin = await check_admin(token['user_id'])
+        invitation_token, expiration_time = token_util.create_jwt_token(
+            {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': enums.FlexternInvitationType.FLEXTERN_TALENT},
+            expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
+        )
     else:
         existing_client = await check_client(token['user_id'])
+        invitation_token, expiration_time = token_util.create_jwt_token(
+            {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': enums.FlexternInvitationType.FLEXTERN_CLIENT},
+            expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
+        )
 
-    invitation_token, expiration_time = token_util.create_jwt_token(
-        {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email}, expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS)
-    )
     # for flextern client invitation
     if token['user_type'] == enums.Role.SUPER_ADMIN and existing_admin:
         invitee = Invitee(entity=enums.Entity.CLIENT, user_id=invitation_request.email)
