@@ -1,25 +1,37 @@
+from datetime import timedelta
+
 from fastapi import HTTPException, Request, status
 
 from app.server.config import config
+from app.server.logger.custom_logger import logger
 from app.server.static import localization
 from app.server.vendor.client import redis_client
 
+# def get_client_ip(request: Request):
+#     forwarded = request.headers.get('X-Forwarded-For')
+#     ip_address = forwarded.split(',')[0] if forwarded else request.client.host
+#     identifier = f"{ip_address}:{request.scope['method']}:{request.scope['path']}"
+#     return identifier
 
-def get_client_ip(request: Request):
-    forwarded = request.headers.get('X-Forwarded-For')
-    ip_address = forwarded.split(',')[0] if forwarded else request.client.host
-    identifier = f"{ip_address}:{request.scope['method']}:{request.scope['path']}"
+
+def get_identifier(user_id: str, request: Request):
+    identifier = f"{user_id}:{request.scope['method']}:{request.scope['path']}"
     return identifier
 
 
 async def rate_limiter(key, limit):
-    req = await redis_client.incr(key)
-    if req == 1:
-        await redis_client.expire(key, config.WINDOW_SIZE_OF_MAX_REQUEST)
-    else:
-        await redis_client.ttl(key)
-    if req > limit:
-        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=localization.EXCEPTION_RATE_LIMIT_EXCEEDED)
+    try:
+        req = redis_client.incrby(key, 1)
+        redis_client.get(key)
+        if req == 1:
+            redis_client.expire(key, time=timedelta(seconds=config.WINDOW_SIZE_OF_MAX_REQUEST))
+        elif req > limit:
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=localization.EXCEPTION_RATE_LIMIT_EXCEEDED)
+    except Exception as error:  # pylint: disable=broad-except
+        logger.error(f'Error >>>>>>>>>>: {error}')
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=localization.EXCEPTION_RATE_LIMIT_EXCEEDED) from error
+    finally:
+        redis_client.close()
 
 
 class RateLimiting:
@@ -27,7 +39,7 @@ class RateLimiting:
     A class used to manage Rate Limit the Api.
     """
 
-    def __init__(self):
+    def __init__(self, user_id: str, request: Request = None):
         """
         The JWTAuthUser constructor.
 
@@ -35,8 +47,10 @@ class RateLimiting:
             access_levels (list): List of access levels required by the user.
             token_type (TokenType): Expected token type (defaults to TokenType.BEARER).
         """
+        self.user_id = user_id
+        self.request = request
 
-    async def __call__(self, request: Request = None):
+    async def verify_rate_limit(self):
         """
         Callable method to verify the authorization token and check the
         user's access levels.
@@ -53,7 +67,8 @@ class RateLimiting:
             dict: The verified token data.
         """
         # Extract the token from the credentials
-        host = get_client_ip(request)
+        host = get_identifier(self.user_id, self.request)
+        logger.debug(f'Host: {host}')
         await rate_limiter(host, config.MAX_REQUEST_ALLOWED)
 
         return None

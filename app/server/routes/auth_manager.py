@@ -1,10 +1,10 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends
+from fastapi import APIRouter, Body, Depends, Request
 
 from app.server.middlewares.headers import get_user_agent
 from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
-from app.server.models.otp_models import PhoneOtpCreateRequest, PhoneOtpVerifyRequest
+from app.server.models.otp_models import PhoneOtpCreateRequest
 from app.server.models.passport import PassportCreateRequest
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest
 from app.server.services import auth_manager
@@ -18,7 +18,7 @@ forgot_password_router = APIRouter()
 
 
 @sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification')
-async def create_email_otp(request: Annotated[EmailCreateRequest, Body()], _rate_limiting=Depends(RateLimiting())) -> dict[str, Any]:
+async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> dict[str, Any]:
     """
     Creates a new OTP for email verification.
 
@@ -34,7 +34,7 @@ async def create_email_otp(request: Annotated[EmailCreateRequest, Body()], _rate
 
 
 @sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database')
-async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], _rate_limiting=Depends(RateLimiting())) -> dict[str, Any]:
+async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Verifies an OTP for email verification and creates a user in database.
 
@@ -71,9 +71,7 @@ async def create_new_password(
 
 @sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification')
 async def create_phone_otp(
-    request: Annotated[PhoneOtpCreateRequest, Body()],
-    _rate_limiting=Depends(RateLimiting()),
-    token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP)),
+    request_data: Annotated[PhoneOtpCreateRequest, Body()], request: Request, token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
 ) -> dict[str, Any]:
     """
     Creates a new OTP for phone verification.
@@ -84,17 +82,16 @@ async def create_phone_otp(
     ### Returns:
     - A dictionary containing the status and data.
     """
-
-    data = await auth_manager.create_phone_otp_handler(request, token)
+    rate_limiting = RateLimiting(user_id=token['user_id'], request=request)
+    await rate_limiting.verify_rate_limit()
+    data = await auth_manager.create_phone_otp_handler(request_data, token)
 
     return {'status': 'SUCCESS', 'data': data}
 
 
 @sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification')
 async def verify_phone_otp(
-    request: Annotated[PhoneOtpVerifyRequest, Body()],
-    _rate_limiting=Depends(RateLimiting()),
-    token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP)),
+    request_data: Annotated[PhoneOtpCreateRequest, Body()], request: Request, token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
 ) -> dict[str, Any]:
     """
     Verifies an OTP for phone verification.
@@ -105,8 +102,9 @@ async def verify_phone_otp(
     ### Returns:
     - A dictionary containing the status and data for the phone OTP verification.
     """
-
-    data = await auth_manager.verify_phone_otp_handler(request, token)
+    rate_limiting = RateLimiting(user_id=token['user_id'], request=request)
+    await rate_limiting.verify_rate_limit()
+    data = await auth_manager.verify_phone_otp_handler(request_data, token)
 
     return {'status': 'SUCCESS', 'data': data}
 

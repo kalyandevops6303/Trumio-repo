@@ -104,6 +104,7 @@ WINDOW_SIZE_OF_MAX_REQUEST = int(get_secret('WindowSizeOfMaxRequest', 60))
 REDIS_HOST = get_secret('RedisHost', '')
 REDIS_PORT = int(get_secret('RedisPort', 12480))
 REDIS_PASSWORD = get_secret('RedisPassword', '')
+REDIS_DB = int(get_secret('RedisDb', 0))
 
 ASSESMENT_RECIPIENTS = [
     'frankshivam07@gmail.com',
@@ -840,4 +841,3 @@ ASSESMENT_RECIPIENTS = [
     'nishanttiwari02192@gmail.com',
     'sikarwalayush147@kgpian.iitkgp.ac.in',
 ]
-
