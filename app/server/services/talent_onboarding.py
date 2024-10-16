@@ -7,13 +7,16 @@ import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
 from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
+from app.server.models.flextern_addition_info import TalentsAdditionInfoCreateDB, TalentsUpdateAdditionInfoDB
 from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
-from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
+from app.server.models.users import EmailVerifyRequest, UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
+from app.server.services import auth_manager
 from app.server.services import file_upload as file_service
 from app.server.services import validators_helper
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
+from app.server.utils import date_utils
 from app.server.vendor import storage
 
 
@@ -39,8 +42,9 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     # Check if talent info already exists for the user
     talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
 
-    # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
-    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
+    if params.first_name and params.last_name:
+        # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
+        user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
 
     # Flag to determine if talent info is being updated or created
     is_update = False
@@ -68,7 +72,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_to_create}, upsert=True, session=session)
-            if is_update:
+            if params.first_name and params.last_name:
                 await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
 
     # Create a user in Comet Chat and get the auth token
@@ -81,6 +85,45 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
 
     # If error in creating user, return success message without Comet Chat token
     return {'message': 'Talent account created successfully'}
+
+
+async def verify_institute_email_otp_handler(request: EmailVerifyRequest, user_id: str):
+    """
+    Verifies the email OTP and creates a new user in the database.
+
+    Args:
+        request: An instance of EmailVerifyRequest containing email and code.
+        user_agent: A dictionary containing user agent information.
+    Returns:
+        A dictionary containing tokens and checkpoint.
+    Raises:
+        HTTPException: If email already exists, OTP does not exist, OTP is invalid, or OTP is expired.
+    """
+
+    # Email should not already exist.
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False, 'checkpoint': {'$ne': 'COMPLETE'}})
+
+    if existing_user:
+        raise HTTPException(status.HTTP_409_CONFLICT, localization.EXCEPTION_EMAIL_EXISTS)
+
+    # Check if the OTP is valid.
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': request.email, 'user_type': request.user_type, 'is_used': False})
+    if not existing_otp:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
+    if existing_otp['is_used']:
+        return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+    if request.code != existing_otp['code']:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+
+    # Invalidate the current OTP.
+    existing_otp['is_used'] = True
+    await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+    if date_utils.has_expired(existing_otp['expiry']):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
+
+    await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, update={'$set': {'educational_institute.institute_email_verify': True}})
+
+    return {'status': 'Successfully validated the OTP'}
 
 
 async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
@@ -118,6 +161,17 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         image_uri = await storage.generate_download_url(params.image_uri, False)
         input_data['image_uri'] = image_uri
         # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
+    # Adding additional info for flexterns
+    change_additional_info = False
+    if await auth_manager.verify_flextern(user_id=user_id):
+        if params.additional_info:
+            change_additional_info = True
+            additional_info_exists = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
+            if additional_info_exists:
+                additional_info_data = TalentsUpdateAdditionInfoDB(**input_data['additional_info']).dict(exclude_none=True)
+            else:
+                additional_info_data = TalentsAdditionInfoCreateDB(user_id=token['user_id'], **input_data['additional_info']).dict(exclude_none=True)
+            del input_data['additional_info']
 
     # Process the availability data, if present
     change_availability = False
@@ -135,6 +189,11 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     if input_data.get('resume'):
         resume = await file_service.verify_project_files([Document(**input_data['resume'])])
         input_data['resume'] = resume[-1]
+
+    if input_data.get('identity_verification'):
+        identity_verification = await file_service.verify_project_files([Document(**input_data['identity_verification'])])
+        input_data['identity_verification'] = identity_verification[-1]
+
     # Update the expertise data for recommendation
     if params.expertise:
         expertises = params.expertise.skills
@@ -160,6 +219,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
             updated_talent = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
             if change_availability:
                 await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
+            if change_additional_info:
+                await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, update={'$set': additional_info_data}, session=session, upsert=True)
 
     # Update the talent in the external chat service, if necessary
     if params.first_name or params.last_name or params.image_uri or params.availability or params.role or params.tagline:
@@ -208,6 +269,36 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
             {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': '_id', 'foreignField': 'user_id', 'as': 'availability'}},
             {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
+            {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'additional_info': {'$ifNull': ['$additional_info', {}]}}},
+            {
+                '$lookup': {
+                    'from': Collections.COUNTRIES,
+                    'let': {'country_id': '$additional_info.country'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': [{'$type': '$$country_id'}, 'missing']}, {'$eq': ['$_id', '$$country_id']}]}}}, {'$project': {'name': 1}}],
+                    'as': 'additional_info.country_info',
+                }
+            },
+            {'$unwind': {'path': '$additional_info.country_info', 'preserveNullAndEmptyArrays': True}},
+            {
+                '$lookup': {
+                    'from': Collections.EDUCATION_INSTITUTES,
+                    'let': {'institution_id': '$additional_info.educational_institute.institution'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': [{'$type': '$$institution_id'}, 'missing']}, {'$eq': ['$_id', '$$institution_id']}]}}}, {'$project': {'name': 1}}],
+                    'as': 'additional_info.educational_institute.institution_info',
+                }
+            },
+            {'$unwind': {'path': '$additional_info.educational_institute.institution_info', 'preserveNullAndEmptyArrays': True}},
+            {
+                '$lookup': {
+                    'from': Collections.EDUCATION,
+                    'let': {'degree_id': '$additional_info.educational_institute.degree'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': [{'$type': '$$degree_id'}, 'missing']}, {'$eq': ['$_id', '$$degree_id']}]}}}, {'$project': {'name': 1}}],
+                    'as': 'additional_info.educational_institute.degree_info',
+                }
+            },
+            {'$unwind': {'path': '$additional_info.educational_institute.degree_info', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
             {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
             {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
@@ -243,6 +334,12 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         if user_details.get('resume'):
             user_details['resume']['download_url'] = await storage.get_presigned_download_url(user_details['resume']['file_key'], is_private=True, expires_delta=timedelta(minutes=10))
 
+    if user_type == enums.Role.TALENT and await auth_manager.verify_flextern(user_id=user_id):
+        if user_details['additional_info'].get('identity_verification'):
+            user_details['additional_info']['identity_verification']['download_url'] = await storage.get_presigned_download_url(
+                user_details['additional_info']['identity_verification']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
+            )
+
     return user_details
 
 
@@ -269,6 +366,8 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
         'availability.updated_at': 0,
         'availability.is_deleted': 0,
         'projects_listed_count': 0,
+        'flextern': 0,
+        'trumio_talent': 0,
         'rating': 0,
         'projects_worked_on_count': 0,
     }
@@ -290,6 +389,72 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     filled_values = total_values - len(empty_keys)
     percentage = round((filled_values / total_values) * 100)
     return {'profile_completed': percentage, 'values_missing': empty_keys}
+
+
+async def get_flextern_profile_percentage(user_id: str) -> dict[str, Any]:
+    """
+    Asynchronously gets the user profile percentage.
+
+    Args:
+        user_id (str): A string representing the user ID.
+        user_type (enums.Role): A string representing the user type.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the user profile percentage.
+    """
+    projection: dict[str, Any] = {
+        '_id': 0,
+        'user_id': 0,
+        'created_at': 0,
+        'updated_at': 0,
+        'is_deleted': 0,
+        'rating': 0,
+        'projects_worked_on_count': 0,
+        'currency_preference': 0,
+        'hourly_rate': 0,
+        'work_experience': 0,
+        'flextern': 0,
+        'trumio_talent': 0,
+        'languages_read': 0,
+        'current_residency': 0,
+        'image_uri': 0
+    }
+    collection_name = Collections.TALENT_INFO
+
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'user_id': user_id}},
+        {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
+        {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'additional_info': {'$ifNull': ['$additional_info', {}]}}},
+        {'$project': projection},
+    ]
+    user_details = await core_service.query_read(collection_name, aggregate_query)
+    if user_details:
+        user_details = user_details[0] 
+    else:
+        return {'profile_completed': 0, 'values_missing': 0}
+    total_values, empty_keys = count_empty_fields(user_details)
+    filled_values = total_values - len(empty_keys)
+    percentage = round((filled_values / total_values) * 100)
+    return {'profile_completed': percentage, 'values_missing': empty_keys}
+
+
+async def get_flextern_status(user_id: str) -> dict[str, Any]:
+
+    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+    token_data_response = {}
+    if talent_exists:
+        # if talent exists and keys exist then returns talent_info
+        return talent_exists
+    # if talent doesn't exists then keys don't exist, update with check values
+    else:
+        if await auth_manager.verify_flextern(user_id=user_id):
+            token_data_response['flextern'] = True
+            token_data_response['trumio_talent'] = False
+        else:
+            token_data_response['flextern'] = False
+            token_data_response['trumio_talent'] = True
+        return token_data_response
 
 
 async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[str, Any]:

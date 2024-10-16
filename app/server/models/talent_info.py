@@ -4,6 +4,7 @@ from pydantic import conint, constr, validator
 
 from app.server.models import model_validators
 from app.server.models.file_upload import Document
+from app.server.models.flextern_addition_info import TalentsUpdateAdditionInfoDB
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdate
 
@@ -57,9 +58,11 @@ class SocialLinks(BaseModel):
 
 
 class TalentInfoCreateRequest(BaseModel):
-    first_name: constr(min_length=3, max_length=25)
-    last_name: constr(min_length=3, max_length=25)
+    first_name: Optional[constr(min_length=3, max_length=25)]
+    last_name: Optional[constr(min_length=3, max_length=25)]
     image_uri: Optional[str]
+    flextern: Optional[bool] = False
+    trumio_talent: Optional[bool] = False
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -82,17 +85,20 @@ class TalentInfoUpdateRequest(BaseModel):
     work_experience: Optional[conint(ge=0, le=1188)]
     social_links: Optional[list[SocialLinks]]
     availability: Optional[UsersAvailabilityUpdate]
+    additional_info: Optional[TalentsUpdateAdditionInfoDB]
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document]
+    flextern: Optional[bool]
+    trumio_talent: Optional[bool]
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class TalentInfoCreateDB(BaseModel):
     user_id: str
-    first_name: str
-    last_name: str
+    first_name: str = ''
+    last_name: str = ''
     image_uri: str = ''
     tagline: str = ''
     professional_intro: str = ''
@@ -110,6 +116,8 @@ class TalentInfoCreateDB(BaseModel):
     rating: float = 0.0
     projects_worked_on_count: int = 0
     resume: Optional[Document] = {}
+    flextern: bool = False
+    trumio_talent: bool = False
 
 
 class TalentInfoUpdateDB(BaseModel):
@@ -132,3 +140,5 @@ class TalentInfoUpdateDB(BaseModel):
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document]
+    flextern: Optional[bool]
+    trumio_talent: Optional[bool]

@@ -24,6 +24,8 @@ class AccountStatus(str, Enum):
     INACTIVE = 'INACTIVE'
     RESTRICTED = 'RESTRICTED'
     SIGN_UP = 'SIGN_UP'
+    BLOCKED='BLOCKED'
+    
 
 
 class Gender(str, Enum):
@@ -358,6 +360,11 @@ class DelegateInvitationType(str, Enum):
     FULL_ACCESS = 'FULL_ACCESS'
     PAYMENT_DELEGATE = 'PAYMENT_DELEGATE'
     LEGAL_DELEGATE = 'LEGAL_DELEGATE'
+
+
+class FlexternInvitationType(str, Enum):
+    FLEXTERN_TALENT = 'FLEXTERN_TALENT'
+    FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
 
 
 class PermissionType(str, Enum):

@@ -5,6 +5,8 @@ from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
 from app.server.models.file_upload import Document
+from app.server.services import auth_manager
+from app.server.static import localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, file_utils
 from app.server.vendor import storage
@@ -102,6 +104,28 @@ async def get_file_upload_url(filename: str, folder: str, unique_id: str, is_pri
     return {'upload_url': upload_url, 'file_key': filepath}
 
 
+async def get_flextern_file_upload_url(filename: str, folder: str, unique_id: str, is_private: bool = True, expires_delta_in_min: int = 5) -> dict[str, Any]:
+    """
+    Generates a presigned upload URL for a file.
+
+    Args:
+        filename (str): The name of the file.
+        folder (str): The folder where the file will be uploaded.
+        unique_id (str): A unique identifier for the file.
+        is_private (bool, optional): A flag indicating whether the uploaded file should be private. Defaults to True.
+        expires_delta_in_min (int, optional): The expiration time for the presigned URL in minutes. Defaults to 5.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the generated upload URL and the file key.
+    """
+    filepath = file_utils.get_temp_file_path(folder=f'{folder}/{unique_id}/', filename=filename)
+
+    expires_delta = timedelta(minutes=expires_delta_in_min)
+    upload_url = await storage.generate_presigned_upload_url(file_key=filepath, is_private=is_private, expires_delta=expires_delta)
+
+    return {'upload_url': upload_url, 'file_key': filepath}
+
+
 async def verify_project_files(documents: list[Document]) -> list[Document]:
     for document in documents:
         file_properties = await storage.verify_blob(
@@ -142,6 +166,35 @@ async def remove_talent_resume(user_id: str, is_private: bool = True) -> dict[st
 
         await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$unset': {'resume': ''}}, upsert=False)
         await storage.remove_file(talent_info['resume']['file_key'], is_private)
+
+    except Exception as error:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+
+    return {'message': 'Resume deleted successfully'}
+
+
+async def remove_flextern_identity_verification(user_id: str, is_private: bool = True) -> dict[str, Any]:
+    """
+    Removes flextern talent's identity verification from the profile and cleans it up on the blob storage.
+
+    Args:
+        - user_id: A unique identifier of the user.
+        - is_private (bool, optional): A flag indicating whether the resume file is private. Defaults to True.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the status message of the request.
+    """
+
+    try:
+        if await auth_manager.verify_flextern(user_id=user_id):
+            talent_info = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, options={'identity_verification': 1})
+            if 'identity_verification' not in talent_info:
+                return {'message': 'Identity verification document doesn\'t exist'}
+
+            await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, update={'$unset': {'identity_verification': ''}}, upsert=False)
+            await storage.remove_file(talent_info['identity_verification']['file_key'], is_private)
+        else:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_ADDITION_DATA_NOT_FOUND)
 
     except Exception as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
