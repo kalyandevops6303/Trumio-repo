@@ -75,7 +75,7 @@ async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str
 
         token_data_response['checkpoint'] = user_exists['checkpoint']
 
-        if token_data_response['checkpoint'] == enums.Checkpoint.ACCOUNT_DETAILS:
+        if token_data_response['checkpoint'] in {enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE}:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_FLEXTERN_INVITE_EXPIRED)
         return token_data_response
     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_FLEXTERN_INVITE_EXPIRED)
