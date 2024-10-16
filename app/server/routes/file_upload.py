@@ -62,7 +62,7 @@ async def remove_talent_resume_handler(token=Depends(JWTAuthUser([enums.Role.TAL
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/flextern/identity/verification')
+@router.get('/flextern/identity/verification', summary='Get flextern identity verification document')
 async def get_flextern_resume_handler(filename: str, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts Flextern Talent token.
@@ -80,7 +80,7 @@ async def get_flextern_resume_handler(filename: str, token=Depends(JWTAuthUser([
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.delete('/flextern/identity/verification')
+@router.delete('/flextern/identity/verification', summary='Removes flextern identity verification document')
 async def remove_flextern_resume_handler(token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts Talent token. Removes the talent's resume from profile and cleans up from the blob storage.

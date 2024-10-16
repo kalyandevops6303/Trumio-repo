@@ -391,7 +391,7 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     return {'profile_completed': percentage, 'values_missing': empty_keys}
 
 
-async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
+async def get_flextern_profile_percentage(user_id: str) -> dict[str, Any]:
     """
     Asynchronously gets the user profile percentage.
 
@@ -416,20 +416,23 @@ async def get_flextern_profile_percentage(user_id: str, user_type: enums.Role) -
         'flextern': 0,
         'trumio_talent': 0,
         'languages_read': 0,
-        'current_residency': 0
+        'current_residency': 0,
+        'image_uri': 0
     }
     collection_name = Collections.TALENT_INFO
-    if await auth_manager.verify_flextern(user_id=user_id):
 
-        aggregate_query: list[dict[str, Any]] = [
-            {'$match': {'user_id': user_id}},
-            {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
-            {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
-            {'$addFields': {'additional_info': {'$ifNull': ['$additional_info', {}]}}},
-            {'$project': projection},
-        ]
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'user_id': user_id}},
+        {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
+        {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'additional_info': {'$ifNull': ['$additional_info', {}]}}},
+        {'$project': projection},
+    ]
     user_details = await core_service.query_read(collection_name, aggregate_query)
-    user_details = user_details[0] if user_details else {}
+    if user_details:
+        user_details = user_details[0] 
+    else:
+        return {'profile_completed': 0, 'values_missing': 0}
     total_values, empty_keys = count_empty_fields(user_details)
     filled_values = total_values - len(empty_keys)
     percentage = round((filled_values / total_values) * 100)
