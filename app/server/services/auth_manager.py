@@ -63,7 +63,22 @@ async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str
         token_data_response['checkpoint'] = user_created['checkpoint']
 
         return token_data_response
-    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.FLEXTERN_INVITE_NOT_FOUND)
+
+    user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': request.email})
+    if await verify_flextern(user_id=user_exists['_id']):
+        async with await core_service.get_session() as session:
+            async with session.start_transaction():
+                token_data_response = await create_tokens(user_exists['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
+        keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
+
+        token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
+
+        token_data_response['checkpoint'] = user_exists['checkpoint']
+
+        if token_data_response['checkpoint'] in {enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE}:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_FLEXTERN_INVITE_EXPIRED)
+        return token_data_response
+    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_FLEXTERN_INVITE_EXPIRED)
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
