@@ -2,7 +2,7 @@ import asyncio
 import uuid
 from collections import defaultdict
 from datetime import timedelta
-from typing import Any
+from typing import Any, Optional
 
 import bcrypt
 from fastapi import HTTPException, status
@@ -401,8 +401,9 @@ async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_toke
     return token_data_response
 
 
+# pylint: disable=too-many-arguments
 async def create_user(
-    email: str, user_type: enums.Role, email_verified: bool = False, session: Any = None, checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD, app_access_role: str = None
+    email: str, user_type: enums.Role, email_verified: bool = False, session: Any = None, checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD, app_access_role: Optional[str] = None
 ) -> dict[str, Any]:
     """
     Asynchronously creates a new user in the database with the given email, user type, and email verification status.
@@ -932,7 +933,7 @@ async def get_app_component_permissions(user_id: str):
         return permissions_dict
 
     # Aggregation pipeline to match roles and fetch permissions
-    aggregation_pipeline = [
+    aggregation_pipeline: list[dict[str, Any]] = [
         {'$match': {'app_role_id': {'$in': app_role_ids}}},
         {
             '$lookup': {
