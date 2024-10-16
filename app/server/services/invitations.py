@@ -740,13 +740,13 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     if token['user_type'] == enums.Role.SUPER_ADMIN:
         existing_admin = await check_admin(token['user_id'])
         invitation_token, expiration_time = token_util.create_jwt_token(
-            {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': enums.FlexternInvitationType.FLEXTERN_TALENT},
+            {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': invitation_request.invitation_type},
             expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
         )
     else:
         existing_client = await check_client(token['user_id'])
         invitation_token, expiration_time = token_util.create_jwt_token(
-            {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': enums.FlexternInvitationType.FLEXTERN_CLIENT},
+            {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': invitation_request.invitation_type},
             expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
         )
     org = await core_service.read_one(Collections.ORGANIZATION, data_filter={'company_name': invitation_request.org_name})
