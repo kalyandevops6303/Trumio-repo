@@ -739,16 +739,13 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
     if token['user_type'] == enums.Role.SUPER_ADMIN:
         existing_admin = await check_admin(token['user_id'])
-        invitation_token, expiration_time = token_util.create_jwt_token(
-            {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': invitation_request.invitation_type},
-            expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
-        )
     else:
         existing_client = await check_client(token['user_id'])
-        invitation_token, expiration_time = token_util.create_jwt_token(
-            {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': invitation_request.invitation_type},
-            expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
-        )
+
+    invitation_token, expiration_time = token_util.create_jwt_token(
+    {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': invitation_request.invitation_type},
+    expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
+)
     org = await core_service.read_one(Collections.ORGANIZATION, data_filter={'company_name': invitation_request.org_name})
     org_slug_id = org['org_slug_id'] if org else ''
 
@@ -759,7 +756,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
         await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.dict())
 
-        notification = Notification('FLEXTERN_INVITATION_CLIENT', to_entity_emails=[invitation_request.email], metadata={'name': existing_admin['name'], 'invitation_token': invitation_token})
+        notification = Notification('FLEXTERN_INVITATION_CLIENT', to_entity_emails=[invitation_request.email], metadata={'name': existing_admin['name'], 'invitation_token': invitation_token, 'org_name': org['company_name']})
         notification.send_background_notifications()
 
         return {'message': 'Invitation has been successfully sent.'}
@@ -772,7 +769,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     notification = Notification(
         'FLEXTERN_INVITATION',
         to_entity_emails=[invitation_request.email],
-        metadata={'first_name': existing_client['first_name'], 'company_name': existing_client['company_name'], 'invitation_token': invitation_token},
+        metadata={'first_name': existing_client['first_name'], 'company_name': existing_client['company_name'], 'invitation_token': invitation_token, 'org_name': org['company_name']},
     )
     notification.send_background_notifications()
 
