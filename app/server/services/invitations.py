@@ -749,12 +749,14 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
             {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': enums.FlexternInvitationType.FLEXTERN_CLIENT},
             expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
         )
+    org = await core_service.read_one(Collections.ORGANIZATION, data_filter={'company_name': invitation_request.org_name})
+    org_slug_id = org['org_slug_id'] if org else ''
 
     # for flextern client invitation
     if token['user_type'] == enums.Role.SUPER_ADMIN and existing_admin:
         invitee = Invitee(entity=enums.Entity.CLIENT, user_id=invitation_request.email)
         invited_by = InvitedBy(entity=enums.Entity.SUPER_ADMIN, user_id=existing_admin['_id'])
-        invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type)
+        invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
         await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.dict())
 
         notification = Notification('FLEXTERN_INVITATION_CLIENT', to_entity_emails=[invitation_request.email], metadata={'name': existing_admin['name'], 'invitation_token': invitation_token})
@@ -764,7 +766,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
     invitee = Invitee(entity=enums.Entity.TALENT, user_id=invitation_request.email)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
-    invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type)
+    invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
     await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.dict())
 
     notification = Notification(

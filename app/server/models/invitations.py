@@ -116,6 +116,7 @@ class CreateRequestDB(BaseModel):
 class FlexternInvitationRequest(BaseModel):
     email: EmailStr
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_TALENT
+    org_name: str
 
 
 class DelegateInvitationRequest(BaseModel):

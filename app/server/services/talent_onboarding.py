@@ -65,8 +65,11 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         talent_to_create = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
     else:
         input_data['user_id'] = user_id
-        talent_to_create = TalentInfoCreateDB(**input_data).dict()
-        is_update = True
+    if await auth_manager.verify_flextern(user_id=user_id):
+        flexterns = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
+        input_data['org_slug_id'] = flexterns['org_slug_id']
+    talent_to_create = TalentInfoCreateDB(**input_data).dict()
+    is_update = True
 
     # Start a transaction and update talent info in the database
     async with await core_service.get_session() as session:
@@ -417,7 +420,7 @@ async def get_flextern_profile_percentage(user_id: str) -> dict[str, Any]:
         'trumio_talent': 0,
         'languages_read': 0,
         'current_residency': 0,
-        'image_uri': 0
+        'image_uri': 0,
     }
     collection_name = Collections.TALENT_INFO
 
@@ -430,7 +433,7 @@ async def get_flextern_profile_percentage(user_id: str) -> dict[str, Any]:
     ]
     user_details = await core_service.query_read(collection_name, aggregate_query)
     if user_details:
-        user_details = user_details[0] 
+        user_details = user_details[0]
     else:
         return {'profile_completed': 0, 'values_missing': 0}
     total_values, empty_keys = count_empty_fields(user_details)

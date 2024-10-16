@@ -1,4 +1,5 @@
 class Collections:
+    ORGANIZATION = 'organization'
     ADMINS = 'admins'
     ADDITIONAL_INFO = 'additional_info'
     ASSESSED_CANDIDATES = 'assessed_candidates'

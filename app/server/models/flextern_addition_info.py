@@ -1,10 +1,9 @@
 from typing import Optional
 
 from pydantic import constr
-from pydantic.fields import Field
 
 from app.server.models.file_upload import Document
-from app.server.models.generic import BaseModel, PyObjectId
+from app.server.models.generic import BaseModel
 from app.server.static.enums import Gender
 
 
@@ -33,7 +32,7 @@ class TalentsAdditionInfoCreateDB(BaseModel):
     country: constr(min_length=24, max_length=24)
     educational_institute: EducationalInstitueDB = {}
     identity_verification: Optional[Document] = {}
-    org_slug_id: Optional[str] = Field(default_factory=PyObjectId)
+    org_slug_id: Optional[str] = ''
 
 
 class TalentsUpdateAdditionInfoDB(BaseModel):
