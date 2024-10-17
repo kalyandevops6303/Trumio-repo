@@ -523,7 +523,6 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, user_
 
 
 async def check_account_status_validation(existing_user):
-    blocked_duration_ms = 60 * 60 * 1000  # 1 hour in milliseconds
 
     current_time_ms = date_utils.get_current_timestamp()
 
@@ -533,12 +532,13 @@ async def check_account_status_validation(existing_user):
         # Check if more than one hour has passed since the account was last updated
         if 'updated_at' in existing_user:
             updated_at = existing_user['updated_at']
+            future_time_to_unblock = await date_utils.get_timestamp_from_given_time(updated_at, expires_delta=timedelta(minutes=30))
             # If more than an hour has passed since 'updated_at', reactivate the account
-            if current_time_ms - updated_at >= blocked_duration_ms:
+            if current_time_ms - updated_at >= enums.BlockedAccount.ACCOUNT_BLOCKED_DURATION_MS:
                 await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.ACTIVE, 'retry_count': 0}})
-                return
+                return existing_user
 
-            raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_BLOCKED)
+            raise HTTPException(status.HTTP_403_FORBIDDEN, {future_time_to_unblock, localization.EXCEPTION_ACCOUNT_BLOCKED})
 
     # Check if the account is inactive
     if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
@@ -616,7 +616,8 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
             has_pwd_matched = False
             await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
         if not has_pwd_matched:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
+            user = await core_service.read_one(Collections.USERS, data_filter={'_id': existing_user['_id']})
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={user['retry_count'], localization.EXCEPTION_PASSWORD_INVALID})
 
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.BEARER, user_agent=user_agent)
 
