@@ -953,35 +953,38 @@ async def get_app_component_permissions(user_id: str):
         {
             '$lookup': {
                 'from': Collections.PERMISSIONS,
-                'let': {'type': enums.PermissionType.UI.value, 'permission_id': '$permission_id'},
+                'let': {'type': enums.PermissionType.UI2.value, 'permission_id': '$permission_id'},
                 'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$type', '$$type']}, {'$eq': ['$_id', '$$permission_id']}]}}}],
                 'as': 'permissions',
             }
         },
         {'$unwind': {'path': '$permissions', 'preserveNullAndEmptyArrays': False}},
         {'$replaceRoot': {'newRoot': '$permissions'}},
-        {'$project': {'permission': 1, 'resource': 1, 'section': 1}},
+        {'$project': {'permission': 1, 'resource': 1, 'section': 1, 'parent_permission_path': 1}},
     ]
 
     # Query user role permissions
     user_permissions = await core_service.query_read_all(Collections.APP_ROLES_PERMISSIONS, aggregate=aggregation_pipeline)
 
     # Function to set values in a nested dictionary
-    def nest_permissions(nested_dict, keys):
-        for key in keys[:-1]:
-            nested_dict = nested_dict.setdefault(key, {})
-        nested_dict[keys[-1]] = True
+    def add_permission(node, permission_name, parent_path):
+        if parent_path is None:
+            node[permission_name] = True
+            return
+        parent_keys = parent_path.split('.')
+
+        for key in parent_keys:
+            if key not in node:
+                node[key] = {}
+            node = node[key]
+
+        node[permission_name] = True
 
     # Build nested dictionary structure
     nested_permissions = defaultdict(dict)
     for perm in user_permissions:
-        resource = perm['resource']
-        section = perm.get('section')
         permission = perm['permission']
-
-        if section:
-            nest_permissions(nested_permissions, [resource, section, permission])
-        else:
-            nest_permissions(nested_permissions, [resource, permission])
+        parent_permission_path = perm['parent_permission_path']
+        add_permission(nested_permissions, permission, parent_permission_path)
 
     return dict(nested_permissions)
