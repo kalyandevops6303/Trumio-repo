@@ -532,7 +532,7 @@ async def check_account_status_validation(existing_user):
         # Check if more than one hour has passed since the account was last updated
         if 'updated_at' in existing_user:
             updated_at = existing_user['updated_at']
-            future_time_to_unblock = await date_utils.get_timestamp_from_given_time(updated_at, expires_delta=timedelta(minutes=enums.BlockedAccount.ACCOUNT_BLOCKED_DURATION_MS))
+            future_time_to_unblock = date_utils.get_timestamp_from_given_time(updated_at, expires_delta=timedelta(milliseconds=enums.BlockedAccount.ACCOUNT_BLOCKED_DURATION_MS))
             # If more than an hour has passed since 'updated_at', reactivate the account
             if current_time_ms - updated_at >= enums.BlockedAccount.ACCOUNT_BLOCKED_DURATION_MS:
                 await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.ACTIVE, 'retry_count': 0}})
@@ -548,7 +548,7 @@ async def check_account_status_validation(existing_user):
         await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.BLOCKED}})
         user = await core_service.read_one(Collections.USERS, data_filter={'_id': existing_user['_id']})
         updated_at = user['updated_at']
-        future_time_to_unblock = await date_utils.get_timestamp_from_given_time(updated_at, expires_delta=timedelta(minutes=enums.BlockedAccount.ACCOUNT_BLOCKED_DURATION_MS))
+        future_time_to_unblock = date_utils.get_timestamp_from_given_time(updated_at, expires_delta=timedelta(milliseconds=enums.BlockedAccount.ACCOUNT_BLOCKED_DURATION_MS))
         raise HTTPException(status.HTTP_403_FORBIDDEN, {future_time_to_unblock, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD})
 
     # Check if the account is restricted (e.g. manually restricted for another reason)

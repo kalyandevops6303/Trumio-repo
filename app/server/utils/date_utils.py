@@ -66,16 +66,17 @@ def get_timestamp_from_given_time(time_to_be_updated: int, expires_delta: timede
     Returns:
         An integer representing the Unix epoch timestamp in milliseconds.
     """
-    timestamp_seconds = time_to_be_updated / 1000
+    timestamp = time_to_be_updated / 1000  # Convert from milliseconds to seconds
 
-    # Convert timestamp to datetime object
-    date = datetime.datetime.fromtimestamp(timestamp_seconds)
-    time_to_be_updated = date + expires_delta
+    # Convert timestamp to datetime
+    initial_datetime = datetime.datetime.utcfromtimestamp(timestamp)
 
-    # Get the Unix epoch timestamp in seconds
-    timestamp_seconds = time_to_be_updated.timestamp()
+    # Add 30 minutes
+    final_datetime = initial_datetime + expires_delta
+    # Convert back to timestamp in milliseconds
+    final_timestamp = int(final_datetime.timestamp() * 1000)
 
-    return int(timestamp_seconds * 1000)
+    return (final_timestamp)
 
 
 def get_current_date_time() -> datetime.datetime:
