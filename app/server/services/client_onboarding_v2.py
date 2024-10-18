@@ -7,7 +7,7 @@ import app.server.services.comet_chat as comet_chat_service
 from app.server.models.client_info import ClientInfoCreateDBV2, ClientInfoCreateRequest, ClientInfoUpdateDBV2, ClientInfoUpdateRequestV2, OrganisationUpdateDB
 from app.server.models.users import UserUpdateDB
 from app.server.services import validators_helper
-from app.server.static import enums, localization
+from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
 
@@ -59,6 +59,14 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     return {'message': 'Client account created successfully'}
 
 
+async def check_mandatory_client_onboarding_details(client_id: str, org_id: str) -> bool:
+    client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'_id': client_id})
+    org = await core_service.read_one(Collections.ORGANIZATION, data_filter={'_id': org_id})
+    client_check = all(client.get(key) for key in constants.CLIENT_MANDATORY_DETAILS)
+    org_check = all(org.get(key) for key in constants.ORGANISATION_MANDATORY_DETAILS)
+    return client_check and org_check
+
+
 async def update_client_profile_details(params: ClientInfoUpdateRequestV2, token: dict[str, Any]) -> dict[str, Any]:
     """
     Updates a client profile details.
@@ -108,13 +116,17 @@ async def update_client_profile_details(params: ClientInfoUpdateRequestV2, token
     if 'office_address' in organisation_input_data:
         organisation_input_data['office_address'] = [organisation_input_data['office_address']]
 
-    client_update = ClientInfoUpdateDBV2(**client_input_data).dict(exclude_none=True)
-    organisation_update = OrganisationUpdateDB(**organisation_input_data).dict(exclude_none=True)
+    client_update = ClientInfoUpdateDBV2(**client_input_data).dict(exclude_none=True, exclude_unset=True)
+    organisation_update = OrganisationUpdateDB(**organisation_input_data).dict(exclude_none=True, exclude_unset=True)
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             updated_client = await core_service.update_one(Collections.CLIENT_INFO, client_exists['_id'], update={'$set': client_update}, session=session)
-            await core_service.update_one(Collections.ORGANIZATION, organisation_exists['_id'], update={'$set': organisation_update}, session=session)
+            updated_org = await core_service.update_one(Collections.ORGANIZATION, organisation_exists['_id'], update={'$set': organisation_update}, session=session)
+
+    if await check_mandatory_client_onboarding_details(updated_client['_id'], updated_org['_id']):
+        user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
+        await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
 
     if params.first_name or params.last_name or params.image_uri or params.company_tagline or params.title:
         await comet_chat_service.update_user(updated_client, token)
