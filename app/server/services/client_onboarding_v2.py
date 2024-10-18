@@ -33,7 +33,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     flextern_invitation = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id'], 'user_status': enums.UserStatus.REGISTERED.value})
     if not flextern_invitation and not client:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Invitation for the client doesn\'t exist')
-    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
+    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.COMPLETE).dict(exclude_none=True)
 
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
@@ -122,11 +122,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequestV2, token
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             updated_client = await core_service.update_one(Collections.CLIENT_INFO, client_exists['_id'], update={'$set': client_update}, session=session)
-            updated_org = await core_service.update_one(Collections.ORGANIZATION, organisation_exists['_id'], update={'$set': organisation_update}, session=session)
-
-    if await check_mandatory_client_onboarding_details(updated_client['_id'], updated_org['_id']):
-        user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
-        await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
+            await core_service.update_one(Collections.ORGANIZATION, organisation_exists['_id'], update={'$set': organisation_update}, session=session)
 
     if params.first_name or params.last_name or params.image_uri or params.company_tagline or params.title:
         await comet_chat_service.update_user(updated_client, token)
