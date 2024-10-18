@@ -619,6 +619,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
             await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
         if not has_pwd_matched:
             user = await core_service.read_one(Collections.USERS, data_filter={'_id': existing_user['_id']})
+            await check_account_status_validation(user)
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={user['retry_count'], localization.EXCEPTION_PASSWORD_INVALID})
 
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.BEARER, user_agent=user_agent)
