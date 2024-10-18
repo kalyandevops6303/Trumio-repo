@@ -91,6 +91,7 @@ TALENT_FIELDS = {
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
     'additional_info': ADDITIONAL_INFO,
+    'app_roles': 1,
 }
 
 CLIENT_FIELDS = {
@@ -107,6 +108,7 @@ CLIENT_FIELDS = {
     'admin_client_info': CLIENT_INFO_FIELDS,
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
+    'app_roles': 1,
 }
 
 TALENT_SUGGESTION_FIELDS = {

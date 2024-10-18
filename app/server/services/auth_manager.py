@@ -653,6 +653,9 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         # if talent doesn't exists then keys don't exist, update with check values
         else:
             token_data_response['is_flextern'] = True if await verify_flextern(existing_user['_id']) is True else False
+    app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user.get('app_roles', [])}})
+    token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]
+
     return token_data_response
 
 
