@@ -26,7 +26,7 @@ from app.server.vendor.sms import send_sms
 
 
 async def verify_flextern(user_id: str) -> bool:
-    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
+    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': FlexternInvitationType.FLEXTERN_TALENT})
     if flextern_invited:
         return True
     return False
