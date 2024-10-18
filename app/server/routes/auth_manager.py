@@ -100,7 +100,7 @@ async def create_phone_otp(
     - A dictionary containing the status and data.
     """
     rate_limiting = RateLimiting(user_id=token['user_id'], request=request)
-    # await rate_limiting.verify_rate_limit()
+    await rate_limiting.verify_rate_limit()
     data = await auth_manager.create_phone_otp_handler(request_data, token)
 
     return {'status': 'SUCCESS', 'data': data}
