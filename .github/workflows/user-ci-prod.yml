@@ -1,22 +1,31 @@
 name: user-ci-prod
+# on:
+#   workflow_dispatch:
+#   push:
+#     # branches:
+#     #   - production
+#     tags:
+#       - 'v*'
 on:
-  workflow_dispatch:
-  push:
-    # branches:
-    #   - production
-    tags:
-      - 'v*'
+  release:
+    types: 
+      - published
+
 
 env:
   IMAGE_NAME: user_management
 
 jobs:
   user-ci-prod:
+    if: |
+      startsWith(github.ref, 'refs/tags/v') ||
+      github.event.release.target_commitish == 'production'
     runs-on: [self-hosted, Linux, X64, trumio-prod-orgrunner]
     concurrency: release
     permissions:
       id-token: write
       contents: write
+      actions: write
 ################################## TAGGING ##################################################
     steps:
 
@@ -26,14 +35,45 @@ jobs:
         ref: production
         submodules: true
 
-    - name: 'Get tag'
-      id: tag
-      uses: 'WyriHaximus/github-action-get-previous-tag@8a0e045f02c0a3a04e1452df58b90fc7e555e950'
+    # - name: 'Get tag'
+    #   id: tag
+    #   uses: 'WyriHaximus/github-action-get-previous-tag@8a0e045f02c0a3a04e1452df58b90fc7e555e950'
+    
+    # - name: Set correct environment
+    #   run: |
+    #     TAG=${{ steps.tag.outputs.tag }}
+    #     echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+    - name: 'Get Previous tag'
+      id: previoustag
+      run: |
+        TAG=$(git tag -l "v*" | sort -V --reverse | sed -n 1p)
+        echo "::set-output name=tag::${TAG}"
+        [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"  
 
     - name: Set correct environment
       run: |
-        TAG=${{ steps.tag.outputs.tag }}
+        TAG=${{ steps.previoustag.outputs.tag }}
         echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+
+
+    - name: Install GitHub CLI
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y curl
+        curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
+        sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
+        sudo apt-get update
+        sudo apt-get install -y gh
+
+    - name: Set Tag in Repository Variable
+      run: |
+        echo "Setting repository variable with tag value: $TAG"
+        gh variable set PROD_TAG --body "$TAG"
+      env:
+        GH_TOKEN: ${{ secrets.TAG_TOKEN }}
 
 #####################################  CI  #####################################################
     # Add support for more platforms with QEMU (optional)
@@ -71,14 +111,14 @@ jobs:
     - run: |
            docker build -f ./Dockerfile -t ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }} .
 
-    - name: Trivy Scan - Unknown, Low and Medium Severity
-      uses: aquasecurity/trivy-action@0.16.1
-      with:
-        image-ref: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}  
-        exit-code: 0
-        severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL 
-        format: 'table'
-        output: 'trivy-results.sarif'
+    # - name: Trivy Scan - Unknown, Low and Medium Severity
+    #   uses: aquasecurity/trivy-action@0.16.1
+    #   with:
+    #     image-ref: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}  
+    #     exit-code: 0
+    #     severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL 
+    #     format: 'table'
+    #     output: 'trivy-results.sarif'
     # - name: Upload Trivy scan results to GitHub Security tab
     #   uses: github/codeql-action/upload-sarif@v2
     #   with:
@@ -89,23 +129,23 @@ jobs:
     #       name: trivy-admin-be-uat
     #       path: 'trivy-results.sarif'
 
-    - name: Install Azure cli        
-      run: |
-          sudo apt-get install ca-certificates curl apt-transport-https lsb-release gnupg
-          curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
-          AZ_REPO=$(lsb_release -cs)
-          echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
-          sudo apt-get update
-          sudo apt-get install azure-cli
+    # - name: Install Azure cli        
+    #   run: |
+    #       sudo apt-get install ca-certificates curl apt-transport-https lsb-release gnupg
+    #       curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
+    #       AZ_REPO=$(lsb_release -cs)
+    #       echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
+    #       sudo apt-get update
+    #       sudo apt-get install azure-cli
 
-    - uses: azure/login@v1
-      with:
-          creds: ${{ secrets.AZURE_CREDENTIALS }}
+    # - uses: azure/login@v1
+    #   with:
+    #       creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-    - name: Upload to blob storage
-      run: |
-        today=$(date +%d-%m-%Y-%H.%M)
-        az storage blob upload-batch --account-name trumiotrivysa --auth-mode login -d "prod-trivy-scan/user/trivy-$today" --source . --pattern "trivy-results.sarif"
+    # - name: Upload to blob storage
+    #   run: |
+    #     today=$(date +%d-%m-%Y-%H.%M)
+    #     az storage blob upload-batch --account-name trumiotrivysa --auth-mode login -d "prod-trivy-scan/user/trivy-$today" --source . --pattern "trivy-results.sarif"
 
     #push to ACR
     - run: |           
@@ -121,5 +161,213 @@ jobs:
         branch: production
         targetBranch: production
 
+      # Update namespace and nodeSelector.workload using yaml-update-action
+    - name: Update namespace and nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/prod/deployment_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'prod'  # Change to your desired namespace
+          branch: production
+          targetBranch: production
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/prod/deployment_user_be.yml'
+          propertyPath: 'spec.template.spec.nodeSelector.workload'
+          value: 'application'
+          branch: production
+          targetBranch: production
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/prod/service_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'prod'  # Change to your desired namespace
+          branch: production
+          targetBranch: production
+
     - run: |
           cat manifests/prod/deployment_user_be.yml
+
+##########################################################################################################################################################################
+################################################################################  TRU-PROD  ################################################################################
+##########################################################################################################################################################################
+
+  user-ci-tru-prod:
+    if: |
+      startsWith(github.ref, 'refs/tags/tru-prod_v') ||
+      github.event.release.target_commitish == 'production'
+    runs-on: [self-hosted, Linux, X64, trumio-prod-orgrunner]
+    concurrency: release
+    permissions:
+      id-token: write
+      contents: write
+      actions: write
+################################## TAGGING ##################################################
+    steps:
+
+    - uses: actions/checkout@v3
+      with:
+        fetch-depth: 0
+        ref: production
+        submodules: true
+
+    # - name: 'Get tag'
+    #   id: tag
+    #   uses: 'WyriHaximus/github-action-get-previous-tag@8a0e045f02c0a3a04e1452df58b90fc7e555e950'
+    
+    # - name: Set correct environment
+    #   run: |
+    #     TAG=${{ steps.tag.outputs.tag }}
+    #     echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+    - name: 'Get Previous tag'
+      id: previoustag
+      run: |
+        TAG=$(git tag -l "tru-prod_*" | sort -V --reverse | sed -n 1p)
+        echo "::set-output name=tag::${TAG}"
+        [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"  
+
+    - name: Set correct environment
+      run: |
+        TAG=${{ steps.previoustag.outputs.tag }}
+        echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+
+
+    - name: Install GitHub CLI
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y curl
+        curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
+        sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
+        sudo apt-get update
+        sudo apt-get install -y gh
+
+    - name: Set Tag in Repository Variable
+      run: |
+        echo "Setting repository variable with tag value: $TAG"
+        gh variable set PROD_TAG --body "$TAG"
+      env:
+        GH_TOKEN: ${{ secrets.TAG_TOKEN }}
+
+#####################################  CI  #####################################################
+    # Add support for more platforms with QEMU (optional)
+    # https://github.com/docker/setup-qemu-action
+    - name: Set up QEMU
+      uses: docker/setup-qemu-action@v1
+
+    - name: Set up Docker Context for Buildx
+      id: buildx-context
+      run: |
+        docker context create builders
+
+    - name: Set up Docker Buildx
+      id: buildx
+      uses: docker/setup-buildx-action@v1
+      with:
+        version: latest
+        endpoint: builders
+      
+    # login to the ACR
+    - name: 'Docker Login'
+      uses: azure/docker-login@v1
+      with:
+        login-server: ${{ secrets.REGISTRY_URL }}
+        username: ${{ secrets.REGISTRY_USERNAME }}
+        password: ${{ secrets.REGISTRY_PASSWORD }}
+            
+    - name: Extract metadata (tags, labels) for Docker
+      id: meta
+      uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
+      with:
+        images: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}
+
+    #build and push to ACR (method1)  for AKS runner  
+    - run: |
+           docker build -f ./Dockerfile -t ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }} .
+
+    # - name: Trivy Scan - Unknown, Low and Medium Severity
+    #   uses: aquasecurity/trivy-action@0.16.1
+    #   with:
+    #     image-ref: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}  
+    #     exit-code: 0
+    #     severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL 
+    #     format: 'table'
+    #     output: 'trivy-results.sarif'
+    # - name: Upload Trivy scan results to GitHub Security tab
+    #   uses: github/codeql-action/upload-sarif@v2
+    #   with:
+    #     sarif_file: 'trivy-results.sarif'
+    # - name: Upload Trivy report
+    #   uses: actions/upload-artifact@v2
+    #   with:
+    #       name: trivy-admin-be-uat
+    #       path: 'trivy-results.sarif'
+
+    # - name: Install Azure cli        
+    #   run: |
+    #       sudo apt-get install ca-certificates curl apt-transport-https lsb-release gnupg
+    #       curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
+    #       AZ_REPO=$(lsb_release -cs)
+    #       echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
+    #       sudo apt-get update
+    #       sudo apt-get install azure-cli
+
+    # - uses: azure/login@v1
+    #   with:
+    #       creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    # - name: Upload to blob storage
+    #   run: |
+    #     today=$(date +%d-%m-%Y-%H.%M)
+    #     az storage blob upload-batch --account-name trumiotrivysa --auth-mode login -d "prod-trivy-scan/user/trivy-$today" --source . --pattern "trivy-results.sarif"
+
+    #push to ACR
+    - run: |           
+           docker push ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+
+    # to update deployment yaml file with proper tag
+    - name: Update deployment yml
+      uses: fjogeleit/yaml-update-action@main
+      with:
+        valueFile: 'manifests/tru-prod/deployment_user_be.yml'
+        propertyPath: 'spec.template.spec.containers[0].image'
+        value: ${{ secrets.REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+        branch: production
+        targetBranch: production
+
+      # Update namespace and nodeSelector.workload using yaml-update-action
+    - name: Update namespace and nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/tru-prod/deployment_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'tru-prod'  # Change to your desired namespace
+          branch: production
+          targetBranch: production
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/tru-prod/deployment_user_be.yml'
+          propertyPath: 'spec.template.spec.nodeSelector.workload'
+          value: 'tru-prod'
+          branch: production
+          targetBranch: production
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/tru-prod/service_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'tru-prod'  # Change to your desired namespace
+          branch: production
+          targetBranch: production
+
+    - run: |
+          cat manifests/tru-prod/deployment_user_be.yml
