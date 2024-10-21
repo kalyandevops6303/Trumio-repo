@@ -20,7 +20,7 @@ jobs:
           # Fetch all tags
           git fetch --tags
           # List all tags that match the pattern uat_v*
-          TAGS=$(git tag -l "qa_*")
+          TAGS=$(git tag -l "v1.2.1")
           # Loop through the tags and delete each one
           for TAG in $TAGS; do
             # Delete the tag locally
