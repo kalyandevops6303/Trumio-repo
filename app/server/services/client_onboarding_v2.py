@@ -170,6 +170,5 @@ async def get_organisation_details(token: dict[str, Any]) -> dict[str, Any]:
     organisation_exists = await core_service.query_read(Collections.ORGANIZATION, aggregate=aggregation)
     if not organisation_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ORGANISATION_NOT_FOUND)
-    if 'office_address' in organisation_exists:
-        organisation_exists['office_address'] = organisation_exists['office_address'][0]
-    return organisation_exists
+
+    return organisation_exists[0]
