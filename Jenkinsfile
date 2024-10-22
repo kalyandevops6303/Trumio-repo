@@ -135,7 +135,7 @@ pipeline {
 
                     // Consuming downloaded environment file for Docker Compose
                     sh """
-                            cp ${env.FILENAME} .env
+                            cp env-${params.ENVIRONMENT}.txt .env
                             ls -lrt .env
 			    sed -i "s/{SERVICE_NAME}/${serviceName}/g" docker-compose.yml
 			    sed -i "s/{SERVICE_PORT}/${servicePort}/g" docker-compose.yml
