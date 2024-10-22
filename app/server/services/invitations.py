@@ -760,8 +760,8 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
             {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': invitation_request.invitation_type},
             expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
         )
-        invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email)
-        await core_service.update_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': invitation_request.email}, update={'invitee': invitee})
+        invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
+        await core_service.update_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': invitation_request.email}, update={'$set':{'invitee.token': invitation_token}})
         notification = Notification(
             'FLEXTERN_INVITATION',
             to_entity_emails=[invitation_request.email],
@@ -778,7 +778,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
     # for flextern client invitation
     if token['user_type'] == enums.Role.SUPER_ADMIN and existing_admin:
-        invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email)
+        invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
         invited_by = InvitedBy(entity=enums.Entity.SUPER_ADMIN, user_id=existing_admin['_id'])
         invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
         await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.dict())
