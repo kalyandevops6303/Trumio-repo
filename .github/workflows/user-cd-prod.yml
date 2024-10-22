@@ -9,17 +9,105 @@ on:
 env:
   RGNAME: '${{ vars.PROD_RG }}'
   AKSNAME: '${{ vars.PROD_AKS }}'
+  KEY_VAULT_NAME: '${{ vars.PROD_AKV }}'
+  SECRET_NAME: '${{ vars.PROD_AKV_SEC }}'
 
 jobs:
   user-cd-prod:
+    if: |
+      github.event.workflow_run.conclusion == 'success' &&
+      (startsWith(github.event.workflow_run.head_branch, 'v') ||
+       startsWith(github.event.workflow_run.head_branch, 'tru-prod_'))
     runs-on: [self-hosted, linux, X64, trumio-prod-orgrunner]
+
     steps:
-  
+    - name: Access Repository Prod Tag Variable
+      run: |
+        TAG=${{ vars.PROD_TAG }}
+        echo "Using tag from repository variable: $TAG"
+        echo "TAG=$TAG" >> "$GITHUB_ENV"
+
    # Checkout the branch
     - uses: actions/checkout@v2
       with:
         ref: production
         submodules: true
+        
+    - name: Get SharePoint Access Token
+      id: get_token
+      env:
+        CLIENT_ID: ${{ secrets.ENV_CLIENT_ID }}
+        CLIENT_SECRET: ${{ secrets.ENV_CLIENT_SECRET }}
+        TENANT_ID: ${{ secrets.ENV_TENANT_ID }}
+        SITENAME: Trumio-env
+      run: |
+          response=$(curl -X POST -H "Content-Type: application/x-www-form-urlencoded" -d "client_id=${{ env.CLIENT_ID }}&client_secret=${{ env.CLIENT_SECRET }}&grant_type=client_credentials&resource=https://graph.microsoft.com" "https://login.microsoftonline.com/${{ env.TENANT_ID }}/oauth2/token")
+          echo "token=$(echo $response | jq -r '.access_token')" >> $GITHUB_ENV
+      
+    - name: Retrieve Site ID
+      id: get_site_id
+      run: |
+          site_response=$(curl -H "Authorization: Bearer ${{ env.token }}" \
+          "https://graph.microsoft.com/v1.0/sites?search=${{ env.SITENAME }}")
+          echo "site_id=trumio.sharepoint.com,0702a39f-d261-4be5-b3d4-76525995bc85,b3578a0e-9132-47da-bf61-cc572bf23ced" >> $GITHUB_ENV
+
+    - name: Set SharePoint File Name Based on Tag
+      run: |
+        if [[ "${{ env.TAG }}" == v* ]]; then
+          echo "FILENAME=env-prod.txt" >> $GITHUB_ENV
+          echo "NAMESPACE=prod" >> "$GITHUB_ENV"
+          echo ${{ env.NAMESPACE }}
+        elif [[ "${{ env.TAG }}" == tru-prod_* ]]; then
+          echo "FILENAME=env-tru-prod.txt" >> $GITHUB_ENV
+          echo "NAMESPACE=tru-prod" >> "$GITHUB_ENV"
+          echo ${{ env.NAMESPACE }}
+        fi
+                     
+    - name: Fetch Download URL from SharePoint
+      id: get_download_url
+      run: |
+          file_response=$(curl -H "Authorization: Bearer ${{ env.token }}" \
+          "https://graph.microsoft.com/v1.0/sites/${{ env.site_id }}/drive/root:/Prod/${{ env.FILENAME }}")
+          echo "File response: $file_response"
+          download_url=$(echo $file_response | jq -r '."@microsoft.graph.downloadUrl"')
+          echo "Download URL: $download_url"
+          echo "download_url=$download_url" >> $GITHUB_ENV
+          
+    - name: Display Download URL
+      run: |
+          echo "Download URL:"
+          echo "${{ env.download_url }}"
+
+    - name: Download File from SharePoint
+      run: |
+          if [ -z "${{ env.download_url }}" ]; then
+            echo "Error: Download URL is empty"
+            exit 1
+          fi
+          curl -L "${{ env.download_url }}" --output secrets.txt
+          echo "File downloaded successfully."
+
+    ########################## Keyvault-update ####################################
+
+    - name: Install Azure cli        
+      run: |
+            sudo apt-get install ca-certificates curl apt-transport-https lsb-release gnupg
+            curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
+            AZ_REPO=$(lsb_release -cs)
+            echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
+            sudo apt-get update
+            sudo apt-get install azure-cli
+
+    - name: Login to Azure
+      uses: azure/login@v1
+      with:
+          creds: '${{ secrets.AZURE_CREDENTIALS }}'
+
+    - name: Update Key Vault Secret
+      run: |
+            az keyvault secret set --vault-name ${{ env.KEY_VAULT_NAME }} --name ${{ env.SECRET_NAME }} --value '${{ github.workspace }}/secrets.txt' 
+
+  ########################## Cluster Deployment ####################################
 
    # Set the target AKS cluster.
     - uses: Azure/aks-set-context@v1
@@ -41,15 +129,37 @@ jobs:
         container-registry-username: ${{ secrets.REGISTRY_USERNAME }}
         container-registry-password: ${{ secrets.REGISTRY_PASSWORD }}
         secret-name: k8s-secret
-        
+
+    # K8s secret
+    - name: K8s secret
+      run: |
+          kubectl create secret generic trumio-vault-prod --from-env-file=secrets.txt --dry-run=client -o yaml | kubectl apply -f - -n ${{ env.NAMESPACE }}
+      # echo "${{ secrets.ENV_UAT }}" > secrets.txt 
+
+    - name: Secret time-lapse
+      run: sleep 30s
+      shell: bash
+
     ##to deploy on AKS
-    - uses: Azure/k8s-deploy@v4
+    - name: Deploy on AKS (prod)
+      if: ${{ env.NAMESPACE == 'prod' }}
+      uses: Azure/k8s-deploy@v4
       with:
         action: deploy
-        namespace: 'prod'
+        namespace: '${{ env.NAMESPACE }}'
         manifests: |
           manifests/prod/deployment_user_be.yml
           manifests/prod/service_user_be.yml
+    
+    - name: Deploy on AKS (tru-prod)
+      if: ${{ env.NAMESPACE == 'tru-prod' }}
+      uses: Azure/k8s-deploy@v4
+      with:
+        action: deploy
+        namespace: '${{ env.NAMESPACE }}'
+        manifests: |
+          manifests/tru-prod/deployment_user_be.yml
+          manifests/tru-prod/service_user_be.yml
 
     ##Docker Logout
     - name: docker logout
@@ -57,10 +167,12 @@ jobs:
             docker logout ${{ secrets.REGISTRY_URL }}
 
     - name: Sleep
+      if: ${{ env.NAMESPACE == 'prod' }}
       run: sleep 15s
       shell: bash
 
     # K8s Rollout
-    - name: K8s services-rollout
+    - name: APM data exporter rollout
+      if: ${{ env.NAMESPACE == 'prod' }}
       run: |
-        kubectl rollout restart deployment apminsight-dataexporter-deployment -n prod
+        kubectl rollout restart deployment apminsight-dataexporter-deployment -n '${{ env.NAMESPACE }}'

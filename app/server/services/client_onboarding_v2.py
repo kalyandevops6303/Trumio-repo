@@ -135,10 +135,40 @@ async def get_organisation_details(token: dict[str, Any]) -> dict[str, Any]:
     client_exists = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
     if not client_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
-
-    organisation_exists = await core_service.read_one(Collections.ORGANIZATION, data_filter={'org_slug_id': client_exists['org_slug_id']})
+    aggregation: list[dict[str, Any]] = [
+        {'$match': {'org_slug_id': client_exists['org_slug_id']}},
+        {'$unwind': '$office_address'},  # Unwind the office_address array
+        {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'office_address.country', 'foreignField': '_id', 'as': 'country_details'}},
+        {'$unwind': '$country_details'},
+        {'$lookup': {'from': Collections.STATES, 'localField': 'office_address.state', 'foreignField': '_id', 'as': 'state_details'}},
+        {'$unwind': '$state_details'},
+        {'$lookup': {'from': Collections.CITIES, 'localField': 'office_address.city', 'foreignField': '_id', 'as': 'city_details'}},
+        {'$unwind': '$city_details'},
+        {'$lookup': {'from': Collections.COMPANY_INDUSTRIES, 'localField': 'company_industry', 'foreignField': '_id', 'as': 'industry_details'}},
+        {'$unwind': '$industry_details'},
+        {
+            '$project': {
+                '_id': 1,
+                'org_slug_id': 1,
+                'sub-domain': 1,
+                'company_name': 1,
+                'company_tagline': 1,
+                'company_strength': 1,
+                'company_logo': 1,
+                'social_links': 1,
+                'updated_at': 1,
+                'office_address.street_address': 1,
+                'office_address.zip_code': 1,
+                'office_address.building_number': 1,
+                'office_address.country': {'_id': '$country_details._id', 'name': '$country_details.name'},
+                'office_address.state': {'_id': '$state_details._id', 'name': '$state_details.name'},
+                'office_address.city': {'_id': '$city_details._id', 'name': '$city_details.name'},
+                'company_industry': {'_id': '$industry_details._id', 'name': '$industry_details.name'},
+            }
+        },
+    ]
+    organisation_exists = await core_service.query_read(Collections.ORGANIZATION, aggregate=aggregation)
     if not organisation_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ORGANISATION_NOT_FOUND)
-    if 'office_address' in organisation_exists:
-        organisation_exists['office_address'] = organisation_exists['office_address'][0]
-    return organisation_exists
+
+    return organisation_exists[0]
