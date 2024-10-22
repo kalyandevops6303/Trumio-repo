@@ -39,15 +39,16 @@ async def verify_flextern_client(user_id: str) -> bool:
     return False
 
 
-async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
+async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, user_agent: dict[str, Any]) -> dict[str, Any]:
     # for invitation token to redirect to the appropriate screen
+    token = token_util.verify_jwt_token(invitation_token)
     if await verify_flextern(user_id=request.email) or await verify_flextern_client(user_id=request.email):
         async with await core_service.get_session() as session:
             async with session.start_transaction():
                 if await verify_flextern(user_id=request.email):
-                    user_created = await create_user(request.email, request.user_type, True, session=session, app_access_role=FlexternInvitationType.FLEXTERN_TALENT)
+                    user_created = await create_user(request.email, request.user_type, True, is_flextern=True, session=session, app_access_role=FlexternInvitationType.FLEXTERN_TALENT)
                 elif await verify_flextern_client(user_id=request.email):
-                    user_created = await create_user(request.email, request.user_type, True, session=session, app_access_role=FlexternInvitationType.FLEXTERN_CLIENT)
+                    user_created = await create_user(request.email, request.user_type, True, session=session, is_flextern=True, app_access_role=FlexternInvitationType.FLEXTERN_CLIENT)
                 token_data_response = await create_tokens(user_created['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
 
                 # This will update all the flextern invitations in the database from email to user_id.
@@ -424,7 +425,13 @@ async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_toke
 
 # pylint: disable=too-many-arguments
 async def create_user(
-    email: str, user_type: enums.Role, email_verified: bool = False, session: Any = None, checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD, app_access_role: Optional[str] = None
+    email: str,
+    user_type: enums.Role,
+    email_verified: bool = False,
+    is_flextern: bool = False,
+    session: Any = None,
+    checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD,
+    app_access_role: Optional[str] = None,
 ) -> dict[str, Any]:
     """
     Asynchronously creates a new user in the database with the given email, user type, and email verification status.
@@ -446,7 +453,7 @@ async def create_user(
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': email})
     if user_exists:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_EMAIL_IN_USE)
-    user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP}
+    user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP, 'is_flextern': is_flextern}
     user_data = UserCreateDB(**user_data)
     user_data.checkpoint = checkpoint
     if app_access_role:

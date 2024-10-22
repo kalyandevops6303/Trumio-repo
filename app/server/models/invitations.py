@@ -25,6 +25,7 @@ class Invitee(BaseModel):
     team_id: Optional[str] = ''
     user_id: Optional[str] = ''
     entity: enums.Entity
+    token: str
 
 
 class InvitationCreateDB(BaseModel):

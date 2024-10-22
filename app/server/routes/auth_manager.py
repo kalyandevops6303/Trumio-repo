@@ -19,7 +19,7 @@ permissions_router = APIRouter()
 
 
 @sign_up_router.post('/flextern/email/check', summary='Email verification for flextern invited talent/client')
-async def verify_email(request: Annotated[EmailCreateRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def verify_email(request: Annotated[EmailCreateRequest, Body()], invitation_token: str, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Email verification for flextern invited talent and creates an user if email exists
 
@@ -29,7 +29,7 @@ async def verify_email(request: Annotated[EmailCreateRequest, Body()], user_agen
     - A dictionary with the status and data of the response.
     """
 
-    data = await auth_manager.verify_email_handler(request, user_agent)
+    data = await auth_manager.verify_email_handler(request, invitation_token, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 
