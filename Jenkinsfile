@@ -10,7 +10,7 @@ pipeline {
     }
 
     parameters {
-        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'qa-auto', 'tru-dev'], description: 'Select deployment environment')
+        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'qa-auto', 'tru-dev', 'tru-qa'], description: 'Select deployment environment')
     }
 
     stages {
@@ -20,16 +20,19 @@ pipeline {
                     def filename
                     switch (params.ENVIRONMENT) {
                         case 'dev':
-                            filename = 'env-dev.txt'
+                            filename = '/Dev/env-dev.txt'
                             break
                         case 'qa':
-                            filename = 'env-qa.txt'
+                            filename = '/QA/env-qa.txt'
                             break
                         case 'qa-auto':
-                            filename = 'env-qa-auto.txt'
+                            filename = '/QA-auto/env-qa-auto.txt'
                             break
                         case 'tru-dev':
-                            filename = 'env-tru-dev.txt'
+                            filename = '/Dev/env-tru-dev.txt'
+                            break
+			case 'tru-qa':
+                            filename = '/QA/env-tru-qa.txt'
                             break
 			
                         default:
@@ -51,7 +54,7 @@ pipeline {
                 script {
                     def fileResponse = sh(script: """
                         curl -H "Authorization: Bearer ${env.TOKEN}" \
-                        "https://graph.microsoft.com/v1.0/sites/${env.SITE_ID}/drive/root:/dev/${{ env.FILENAME }}"
+                        "https://graph.microsoft.com/v1.0/sites/${env.SITE_ID}/drive/root:${{ env.FILENAME }}"
                     """, returnStdout: true).trim()
                     env.DOWNLOAD_URL = sh(script: "echo '${fileResponse}' | jq -r '.\"@microsoft.graph.downloadUrl\"'", returnStdout: true).trim()
                 }
@@ -113,6 +116,12 @@ pipeline {
                             serviceName = 'tru-dev'
                             servicePort = '4101'
                             targetPort = '4101'
+                            break
+                        case 'tru-qa':
+                            composeFile = 'docker-compose.tru-qa.yml'
+                            serviceName = 'tru-qa'
+                            servicePort = '9101'
+                            targetPort = '9101'
                             break
                         default:
                             composeFile = 'docker-compose.yml'
