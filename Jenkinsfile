@@ -51,7 +51,7 @@ pipeline {
                 script {
                     def fileResponse = sh(script: """
                         curl -H "Authorization: Bearer ${env.TOKEN}" \
-                        "https://graph.microsoft.com/v1.0/sites/${env.SITE_ID}/drive/root:/${env.FILENAME}"
+                        "https://graph.microsoft.com/v1.0/sites/${env.SITE_ID}/drive/root:/dev/${{ env.FILENAME }}"
                     """, returnStdout: true).trim()
                     env.DOWNLOAD_URL = sh(script: "echo '${fileResponse}' | jq -r '.\"@microsoft.graph.downloadUrl\"'", returnStdout: true).trim()
                 }
