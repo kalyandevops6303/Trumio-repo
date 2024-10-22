@@ -47,7 +47,6 @@ class UserUpdateRequest(BaseModel):
     phone_verified: Optional[bool]
     checkpoint: Optional[Checkpoint]
     app_roles: Optional[list[str]]
-    is_flextern = Optional[bool]
 
 
 class UserCreateDB(BaseModel):
@@ -66,7 +65,6 @@ class UserCreateDB(BaseModel):
     account_status: AccountStatus = AccountStatus.ACTIVE
     retry_count: int = 0
     app_roles: list[str] = []
-    is_flextern = False
 
 
 class UserUpdateDB(BaseModel):
@@ -84,7 +82,6 @@ class UserUpdateDB(BaseModel):
     is_deleted: Optional[bool]
     account_status: Optional[AccountStatus]
     app_roles: Optional[list[str]]
-    is_flextern = Optional[bool]
 
 
 class ResetPasswordRequest(BaseModel):
