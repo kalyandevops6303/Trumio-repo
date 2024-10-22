@@ -20,7 +20,7 @@ pipeline {
                     def filename
                     switch (params.ENVIRONMENT) {
                         case 'dev':
-                            filename = 'Dev/env-dev.txt'
+                            filename = '/Dev/env-dev.txt'
                             break
                         case 'qa':
                             filename = '/QA/env-qa.txt'
@@ -54,7 +54,7 @@ pipeline {
                 script {
                     def fileResponse = sh(script: """
                         curl -H "Authorization: Bearer ${env.TOKEN}" \
-                        "https://graph.microsoft.com/v1.0/sites/${env.SITE_ID}/drive/root:/${{ env.FILENAME }}"
+                        "https://graph.microsoft.com/v1.0/sites/${env.SITE_ID}/drive/root:${env.FILENAME}"
                     """, returnStdout: true).trim()
                     env.DOWNLOAD_URL = sh(script: "echo '${fileResponse}' | jq -r '.\"@microsoft.graph.downloadUrl\"'", returnStdout: true).trim()
                 }
