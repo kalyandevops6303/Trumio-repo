@@ -73,14 +73,14 @@ pipeline {
                     if (!env.DOWNLOAD_URL) {
                         error("Error: Download URL is empty")
                     }
-                    sh "curl -L '${env.DOWNLOAD_URL}' --output ${env.FILENAME}"
+                    sh "curl -L '${env.DOWNLOAD_URL}' --output env-${params.ENVIRONMENT}.txt"
                 }
             }
         }
 
         stage('Archive the File') {
             steps {
-                archiveArtifacts artifacts: "${env.FILENAME}", allowEmptyArchive: false
+                archiveArtifacts artifacts: "env-${params.ENVIRONMENT}.txt", allowEmptyArchive: false
             }
         }
 
