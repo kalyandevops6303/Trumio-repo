@@ -1,9 +1,10 @@
 from typing import Optional
 
 from pydantic import constr
+from pydantic.fields import Field
 
 from app.server.models.custom_types import EmailStr
-from app.server.models.generic import BaseModel
+from app.server.models.generic import BaseModel, PyObjectId
 from app.server.static import enums
 
 
@@ -24,6 +25,7 @@ class Invitee(BaseModel):
     team_id: Optional[str] = ''
     user_id: Optional[str] = ''
     entity: enums.Entity
+    token: str
 
 
 class InvitationCreateDB(BaseModel):
@@ -115,6 +117,8 @@ class CreateRequestDB(BaseModel):
 class FlexternInvitationRequest(BaseModel):
     email: EmailStr
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_TALENT
+    org_name: str
+    invitee_type: str = enums.Role.TALENT
 
 
 class DelegateInvitationRequest(BaseModel):
@@ -134,3 +138,4 @@ class FlexternInvitationDB(BaseModel):
     invited_by: InvitedBy
     invitee: Invitee
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_TALENT
+    org_slug_id: Optional[str] = Field(default_factory=PyObjectId)

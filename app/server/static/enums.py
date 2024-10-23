@@ -5,6 +5,10 @@ from fastapi import HTTPException, status
 from app.server.static import localization
 
 
+class BlockedAccount(int, Enum):
+    ACCOUNT_BLOCKED_DURATION_MS = 30 * 60 * 1000  # 1 hour in milliseconds
+
+
 class TokenType(str, Enum):
     BEARER = 'bearer'
     RESET_PASSWORD = 'reset_password'
@@ -24,8 +28,7 @@ class AccountStatus(str, Enum):
     INACTIVE = 'INACTIVE'
     RESTRICTED = 'RESTRICTED'
     SIGN_UP = 'SIGN_UP'
-    BLOCKED='BLOCKED'
-    
+    BLOCKED = 'BLOCKED'
 
 
 class Gender(str, Enum):
@@ -98,6 +101,7 @@ class Entity(str, Enum):
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
     CLUB = 'CLUB'
+    SUPER_ADMIN = 'SUPER_ADMIN'
 
 
 class TeamMemberStatusChange(str, Enum):

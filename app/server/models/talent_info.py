@@ -61,8 +61,7 @@ class TalentInfoCreateRequest(BaseModel):
     first_name: Optional[constr(min_length=3, max_length=25)]
     last_name: Optional[constr(min_length=3, max_length=25)]
     image_uri: Optional[str]
-    flextern: Optional[bool] = False
-    trumio_talent: Optional[bool] = False
+    org_slug_id: str = ''
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -89,8 +88,7 @@ class TalentInfoUpdateRequest(BaseModel):
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document]
-    flextern: Optional[bool]
-    trumio_talent: Optional[bool]
+    org_slug_id: Optional[str]
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -116,8 +114,7 @@ class TalentInfoCreateDB(BaseModel):
     rating: float = 0.0
     projects_worked_on_count: int = 0
     resume: Optional[Document] = {}
-    flextern: bool = False
-    trumio_talent: bool = False
+    org_slug_id: str = ''
 
 
 class TalentInfoUpdateDB(BaseModel):
@@ -140,5 +137,4 @@ class TalentInfoUpdateDB(BaseModel):
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document]
-    flextern: Optional[bool]
-    trumio_talent: Optional[bool]
+    org_slug_id: Optional[str]

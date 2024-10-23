@@ -57,7 +57,7 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
 
 
 @router.post('/invitation/flextern', summary='Send an invitation to a flextern.')
-async def send_flextern_invitation(invitation_request: FlexternInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
+async def send_flextern_invitation(invitation_request: FlexternInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.SUPER_ADMIN]))):
     data = await invitations.send_flextern_invitation(invitation_request, _token)
     return {'data': data, 'status': 'SUCCESS'}
 

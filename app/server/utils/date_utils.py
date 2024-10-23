@@ -57,6 +57,28 @@ def get_timestamp(expires_delta: timedelta = timedelta(hours=1)) -> int:
     return int(timestamp_seconds * 1000)
 
 
+def get_timestamp_from_given_time(time_to_be_updated: int, expires_delta: timedelta = timedelta(hours=1)) -> int:
+    """
+    Generates a Unix epoch timestamp in milliseconds, given an optional time delta.
+
+    Args:
+        expires_delta: A timedelta object representing the time delta to add to the current time. Defaults to 1 hour.
+    Returns:
+        An integer representing the Unix epoch timestamp in milliseconds.
+    """
+    timestamp = time_to_be_updated / 1000  # Convert from milliseconds to seconds
+
+    # Convert timestamp to datetime
+    initial_datetime = datetime.datetime.utcfromtimestamp(timestamp)
+
+    # Add 30 minutes
+    final_datetime = initial_datetime + expires_delta
+    # Convert back to timestamp in milliseconds
+    final_timestamp = int(final_datetime.timestamp() * 1000)
+
+    return (final_timestamp)
+
+
 def get_current_date_time() -> datetime.datetime:
     """
     Returns the current date and time in UTC timezone.

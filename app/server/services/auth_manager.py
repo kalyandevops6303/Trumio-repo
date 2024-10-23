@@ -19,31 +19,36 @@ from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, Rese
 from app.server.services.validations import check_user
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
-from app.server.static.enums import AccountStatus, Checkpoint, TokenType
+from app.server.static.enums import AccountStatus, Checkpoint, FlexternInvitationType, TokenType
 from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
 from app.server.vendor import servicebus
 from app.server.vendor.sms import send_sms
 
 
 async def verify_flextern(user_id: str) -> bool:
-    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
-    # talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
+    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': FlexternInvitationType.FLEXTERN_TALENT})
     if flextern_invited:
         return True
-    # if talent_info:
-    #     if 'flextern' in talent_info:
-    #         if talent_info['flextern'] is True:
-    #             return True
     return False
 
 
-async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
-    if await verify_flextern(user_id=request.email):
-        if len(request.email) == 0:
-            return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ID_OR_EMAIL)
+async def verify_flextern_client(user_id: str) -> bool:
+    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': FlexternInvitationType.FLEXTERN_CLIENT})
+    if flextern_invited:
+        return True
+    return False
+
+
+async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, user_agent: dict[str, Any]) -> dict[str, Any]:
+    # for invitation token to redirect to the appropriate screen
+    token = token_util.verify_jwt_token(invitation_token)
+    if await verify_flextern(user_id=request.email) or await verify_flextern_client(user_id=request.email):
         async with await core_service.get_session() as session:
             async with session.start_transaction():
-                user_created = await create_user(request.email, request.user_type, True, session=session)
+                if await verify_flextern(user_id=request.email):
+                    user_created = await create_user(request.email, request.user_type, True, is_flextern=True, session=session, app_access_role=FlexternInvitationType.FLEXTERN_TALENT)
+                elif await verify_flextern_client(user_id=request.email):
+                    user_created = await create_user(request.email, request.user_type, True, session=session, is_flextern=True, app_access_role=FlexternInvitationType.FLEXTERN_CLIENT)
                 token_data_response = await create_tokens(user_created['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
 
                 # This will update all the flextern invitations in the database from email to user_id.
@@ -64,21 +69,23 @@ async def verify_email_handler(request: EmailCreateRequest, user_agent: dict[str
 
         return token_data_response
 
+    # for invitation token to redirect to the appropriate screen
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': request.email})
-    if await verify_flextern(user_id=user_exists['_id']):
-        async with await core_service.get_session() as session:
-            async with session.start_transaction():
-                token_data_response = await create_tokens(user_exists['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
-        keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
+    if user_exists:
+        if await verify_flextern(user_id=user_exists['_id']):
+            async with await core_service.get_session() as session:
+                async with session.start_transaction():
+                    token_data_response = await create_tokens(user_exists['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
+            keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
 
-        token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
+            token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
 
-        token_data_response['checkpoint'] = user_exists['checkpoint']
+            token_data_response['checkpoint'] = user_exists['checkpoint']
 
-        if token_data_response['checkpoint'] in {enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE}:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_FLEXTERN_INVITE_EXPIRED)
-        return token_data_response
-    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_FLEXTERN_INVITE_EXPIRED)
+            if token_data_response['checkpoint'] in {enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE}:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_FLEXTERN_INVITE_EXPIRED)
+            return token_data_response
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.FLEXTERN_NOT_FOUND)
 
 
 async def create_email_otp_handler(request: EmailCreateRequest):
@@ -213,7 +220,7 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
     passport_data = {'user_id': existing_user['_id'], 'password': hashed_password, 'user_type': existing_user['user_type']}
     passport_data = PassportCreateDB(**passport_data)
 
-    if await verify_flextern(user_id=token['user_id']):
+    if await verify_flextern(user_id=token['user_id']) or await verify_flextern_client(user_id=token['user_id']):
         # Update the checkpoint to ACCOUNT_DETAILS.
         user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value, account_status=AccountStatus.ACTIVE).dict(exclude_none=True)
     else:
@@ -333,7 +340,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
 
     # for flexterns the checkpoint will be CREATE_PASSWORD after mobile verification
-    if await verify_flextern(user_id=token['user_id']):
+    if await verify_flextern(user_id=token['user_id']) or await verify_flextern_client(user_id=token['user_id']):
         user_data_updated = UserUpdateDB(
             country_code=request.country_code,
             country_id=request.country_id,
@@ -418,7 +425,13 @@ async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_toke
 
 # pylint: disable=too-many-arguments
 async def create_user(
-    email: str, user_type: enums.Role, email_verified: bool = False, session: Any = None, checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD, app_access_role: Optional[str] = None
+    email: str,
+    user_type: enums.Role,
+    email_verified: bool = False,
+    is_flextern: bool = False,
+    session: Any = None,
+    checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD,
+    app_access_role: Optional[str] = None,
 ) -> dict[str, Any]:
     """
     Asynchronously creates a new user in the database with the given email, user type, and email verification status.
@@ -435,12 +448,12 @@ async def create_user(
         UserCreateDB: The newly created user as a UserCreateDB object.
     """
     # change checkpoint to mobile verification for flexterns
-    if await verify_flextern(user_id=email):
+    if await verify_flextern(user_id=email) or await verify_flextern_client(user_id=email):
         checkpoint: Checkpoint = Checkpoint.MOBILE_VERIFICATION
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': email})
     if user_exists:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_EMAIL_IN_USE)
-    user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP}
+    user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP, 'is_flextern': is_flextern}
     user_data = UserCreateDB(**user_data)
     user_data.checkpoint = checkpoint
     if app_access_role:
@@ -517,7 +530,6 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, user_
 
 
 async def check_account_status_validation(existing_user):
-    blocked_duration_ms = 60 * 60 * 1000  # 1 hour in milliseconds
 
     current_time_ms = date_utils.get_current_timestamp()
 
@@ -527,12 +539,13 @@ async def check_account_status_validation(existing_user):
         # Check if more than one hour has passed since the account was last updated
         if 'updated_at' in existing_user:
             updated_at = existing_user['updated_at']
+            future_time_to_unblock = date_utils.get_timestamp_from_given_time(updated_at, expires_delta=timedelta(milliseconds=enums.BlockedAccount.ACCOUNT_BLOCKED_DURATION_MS))
             # If more than an hour has passed since 'updated_at', reactivate the account
-            if current_time_ms - updated_at >= blocked_duration_ms:
+            if current_time_ms - updated_at >= enums.BlockedAccount.ACCOUNT_BLOCKED_DURATION_MS:
                 await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.ACTIVE, 'retry_count': 0}})
-                return
+                return existing_user
 
-            raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_BLOCKED)
+            raise HTTPException(status.HTTP_403_FORBIDDEN, {future_time_to_unblock, localization.EXCEPTION_ACCOUNT_BLOCKED})
 
     # Check if the account is inactive
     if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
@@ -540,8 +553,10 @@ async def check_account_status_validation(existing_user):
 
     if existing_user['retry_count'] >= config.LOGIN_RETRY_COUNT:
         await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'account_status': enums.AccountStatus.BLOCKED}})
-
-        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD)
+        user = await core_service.read_one(Collections.USERS, data_filter={'_id': existing_user['_id']})
+        updated_at = user['updated_at']
+        future_time_to_unblock = date_utils.get_timestamp_from_given_time(updated_at, expires_delta=timedelta(milliseconds=enums.BlockedAccount.ACCOUNT_BLOCKED_DURATION_MS))
+        raise HTTPException(status.HTTP_403_FORBIDDEN, {future_time_to_unblock, localization.EXCEPTION_ACCOUNT_RESTRICTED_INCORRECT_PASSWORD})
 
     # Check if the account is restricted (e.g. manually restricted for another reason)
     if existing_user['account_status'] == enums.AccountStatus.RESTRICTED:
@@ -583,8 +598,11 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         'refresh_token_expires': token_data_response['refresh_token_expires'],
         'access_token_expires': token_data_response['access_token_expires'],
     }
-    if existing_user['user_type'] == enums.Role.TALENT:
-        user_data['is_flextern'] = True if await verify_flextern(existing_user['_id']) is True else False
+    if existing_user['user_type'] == enums.Role.TALENT or existing_user['user_type'] == enums.Role.CLIENT:
+        if await verify_flextern(existing_user['_id']) or await verify_flextern_client(existing_user['_id']):
+            user_data['is_flextern'] = True
+        else:
+            user_data['is_flextern'] = False
     if not existing_passport or enums.Checkpoint.MOBILE_VERIFICATION.value == existing_user['checkpoint'] or enums.Checkpoint.CREATE_PASSWORD.value == existing_user['checkpoint']:
         return user_data
         # raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
@@ -607,7 +625,9 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
             has_pwd_matched = False
             await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
         if not has_pwd_matched:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
+            user = await core_service.read_one(Collections.USERS, data_filter={'_id': existing_user['_id']})
+            await check_account_status_validation(user)
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={user['retry_count'], localization.EXCEPTION_PASSWORD_INVALID})
 
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.BEARER, user_agent=user_agent)
 
@@ -643,6 +663,9 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         # if talent doesn't exists then keys don't exist, update with check values
         else:
             token_data_response['is_flextern'] = True if await verify_flextern(existing_user['_id']) is True else False
+    app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user.get('app_roles', [])}})
+    token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]
+
     return token_data_response
 
 
