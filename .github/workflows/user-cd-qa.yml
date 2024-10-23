@@ -73,7 +73,7 @@ jobs:
           echo "FILENAME=env-qa.txt" >> $GITHUB_ENV
           echo "NAMESPACE=qa" >> "$GITHUB_ENV"
           echo ${{ env.NAMESPACE }}
-        elif [[ "${{ env.TAG }}" == tr-qa_* ]]; then
+        elif [[ "${{ env.TAG }}" == tru-qa_* ]]; then
           echo "FILENAME=env-tru-qa.txt" >> $GITHUB_ENV
           echo "NAMESPACE=tru-qa" >> "$GITHUB_ENV"
           echo ${{ env.NAMESPACE }}
@@ -83,7 +83,7 @@ jobs:
       id: get_download_url
       run: |
           file_response=$(curl -H "Authorization: Bearer ${{ env.token }}" \
-          "https://graph.microsoft.com/v1.0/sites/${{ env.site_id }}/drive/root:/${{ env.FILENAME }}")
+          "https://graph.microsoft.com/v1.0/sites/${{ env.site_id }}/drive/root:/QA/${{ env.FILENAME }}")
           echo "File response: $file_response"
           download_url=$(echo $file_response | jq -r '."@microsoft.graph.downloadUrl"')
           echo "Download URL: $download_url"
