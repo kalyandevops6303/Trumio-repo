@@ -653,11 +653,11 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
             token_data_response['is_flextern'] = True if flextern_exists else False
             # if talent exists and keys exist then update with key values
             if await verify_flextern(existing_user['_id']):
-                token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else True
-                token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else False
+                token_data_response['flextern'] = talent_exists.get('flextern', True)
+                token_data_response['trumio_talent'] = talent_exists.get('trumio_talent')
             elif 'trumio_talent' in talent_exists:
-                token_data_response['flextern'] = talent_exists['flextern'] if talent_exists else False
-                token_data_response['trumio_talent'] = talent_exists['trumio_talent'] if talent_exists else True
+                token_data_response['flextern'] = talent_exists.get('flextern', False)
+                token_data_response['trumio_talent'] = talent_exists.get('trumio_talent')
             else:
                 token_data_response['is_flextern'] = True if await verify_flextern(existing_user['_id']) is True else False
         # if talent doesn't exists then keys don't exist, update with check values
