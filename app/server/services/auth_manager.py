@@ -25,29 +25,43 @@ from app.server.vendor import servicebus
 from app.server.vendor.sms import send_sms
 
 
-async def verify_flextern(user_id: str) -> bool:
-    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': FlexternInvitationType.FLEXTERN_TALENT})
-    if flextern_invited:
-        return True
-    return False
+async def verify_flextern_talent(user_data: dict[str, Any]) -> bool:
+    return user_data['is_flextern'] and user_data['user_type'] == enums.Role.TALENT
 
 
-async def verify_flextern_client(user_id: str) -> bool:
-    flextern_invited = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': FlexternInvitationType.FLEXTERN_CLIENT})
-    if flextern_invited:
+async def verify_flextern_talent_by_email(user_email: str) -> bool:
+    flextern = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_email, 'is_deleted': False, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_TALENT}
+    )
+    if flextern:
         return True
-    return False
+    else:
+        return False
+
+
+async def verify_flextern_client_by_email(user_email: str) -> bool:
+    flextern = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_email, 'is_deleted': False, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT}
+    )
+    if flextern:
+        return True
+    else:
+        return False
+
+
+async def verify_flextern_client(user_data: dict[str, Any]) -> bool:
+    return user_data['is_flextern'] and user_data['user_type'] == enums.Role.CLIENT
 
 
 async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, user_agent: dict[str, Any]) -> dict[str, Any]:
     # for invitation token to redirect to the appropriate screen
     token = token_util.verify_jwt_token(invitation_token)
-    if await verify_flextern(user_id=request.email) or await verify_flextern_client(user_id=request.email):
+    if await verify_flextern_talent_by_email(user_email=request.email) or await verify_flextern_client_by_email(user_email=request.email):
         async with await core_service.get_session() as session:
             async with session.start_transaction():
-                if await verify_flextern(user_id=request.email):
+                if await verify_flextern_talent_by_email(user_email=request.email):
                     user_created = await create_user(request.email, request.user_type, True, is_flextern=True, session=session, app_access_role=FlexternInvitationType.FLEXTERN_TALENT)
-                elif await verify_flextern_client(user_id=request.email):
+                elif await verify_flextern_client_by_email(user_email=request.email):
                     user_created = await create_user(request.email, request.user_type, True, session=session, is_flextern=True, app_access_role=FlexternInvitationType.FLEXTERN_CLIENT)
                 token_data_response = await create_tokens(user_created['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
 
@@ -72,7 +86,7 @@ async def verify_email_handler(request: EmailCreateRequest, invitation_token: st
     # for invitation token to redirect to the appropriate screen
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': request.email})
     if user_exists:
-        if await verify_flextern(user_id=user_exists['_id']):
+        if await verify_flextern_talent(user_data=user_exists):
             async with await core_service.get_session() as session:
                 async with session.start_transaction():
                     token_data_response = await create_tokens(user_exists['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
@@ -220,7 +234,7 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
     passport_data = {'user_id': existing_user['_id'], 'password': hashed_password, 'user_type': existing_user['user_type']}
     passport_data = PassportCreateDB(**passport_data)
 
-    if await verify_flextern(user_id=token['user_id']) or await verify_flextern_client(user_id=token['user_id']):
+    if await verify_flextern_talent(user_data=existing_user) or await verify_flextern_client(user_data=existing_user):
         # Update the checkpoint to ACCOUNT_DETAILS.
         user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value, account_status=AccountStatus.ACTIVE).dict(exclude_none=True)
     else:
@@ -340,7 +354,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
 
     # for flexterns the checkpoint will be CREATE_PASSWORD after mobile verification
-    if await verify_flextern(user_id=token['user_id']) or await verify_flextern_client(user_id=token['user_id']):
+    if await verify_flextern_talent(user_data=existing_user) or await verify_flextern_client(user_data=existing_user):
         user_data_updated = UserUpdateDB(
             country_code=request.country_code,
             country_id=request.country_id,
@@ -448,7 +462,7 @@ async def create_user(
         UserCreateDB: The newly created user as a UserCreateDB object.
     """
     # change checkpoint to mobile verification for flexterns
-    if await verify_flextern(user_id=email) or await verify_flextern_client(user_id=email):
+    if await verify_flextern_talent_by_email(user_email=email) or await verify_flextern_client_by_email(user_email=email):
         checkpoint: Checkpoint = Checkpoint.MOBILE_VERIFICATION
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': email})
     if user_exists:
@@ -599,7 +613,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         'access_token_expires': token_data_response['access_token_expires'],
     }
     if existing_user['user_type'] == enums.Role.TALENT or existing_user['user_type'] == enums.Role.CLIENT:
-        if await verify_flextern(existing_user['_id']) or await verify_flextern_client(existing_user['_id']):
+        if await verify_flextern_talent(user_data=existing_user) or await verify_flextern_client(user_data=existing_user):
             user_data['is_flextern'] = True
         else:
             user_data['is_flextern'] = False
@@ -652,17 +666,17 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         if talent_exists:
             token_data_response['is_flextern'] = True if flextern_exists else False
             # if talent exists and keys exist then update with key values
-            if await verify_flextern(existing_user['_id']):
+            if await verify_flextern_talent(user_data=existing_user):
                 token_data_response['flextern'] = talent_exists.get('flextern', True)
                 token_data_response['trumio_talent'] = talent_exists.get('trumio_talent')
             elif 'trumio_talent' in talent_exists:
                 token_data_response['flextern'] = talent_exists.get('flextern', False)
                 token_data_response['trumio_talent'] = talent_exists.get('trumio_talent')
             else:
-                token_data_response['is_flextern'] = True if await verify_flextern(existing_user['_id']) is True else False
+                token_data_response['is_flextern'] = True if await verify_flextern_talent(existing_user) is True else False
         # if talent doesn't exists then keys don't exist, update with check values
         else:
-            token_data_response['is_flextern'] = True if await verify_flextern(existing_user['_id']) is True else False
+            token_data_response['is_flextern'] = True if await verify_flextern_talent(existing_user) is True else False
     app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user.get('app_roles', [])}})
     token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]
 
