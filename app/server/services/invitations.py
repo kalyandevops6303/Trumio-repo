@@ -765,7 +765,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         notification = Notification(
             'FLEXTERN_INVITATION',
             to_entity_emails=[invitation_request.email],
-            metadata={'first_name': existing_client['first_name'], 'company_name': existing_client['company_name'], 'invitation_token': invitation_token, 'org_name': org['company_name']},
+            metadata={'first_name': existing_client['first_name'], 'company_name': org.get('company_name'), 'invitation_token': invitation_token, 'org_name': org.get('company_name')},
         )
         notification.send_background_notifications()
 
@@ -798,7 +798,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     notification = Notification(
         'FLEXTERN_INVITATION',
         to_entity_emails=[invitation_request.email],
-        metadata={'first_name': existing_client['first_name'], 'company_name': existing_client['company_name'], 'invitation_token': invitation_token, 'org_name': org['company_name']},
+        metadata={'first_name': existing_client['first_name'], 'company_name': org.get('company_name'), 'invitation_token': invitation_token, 'org_name': org.get('company_name')},
     )
     notification.send_background_notifications()
 
