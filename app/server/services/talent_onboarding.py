@@ -66,6 +66,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     else:
         input_data['user_id'] = user_id
     if await auth_manager.verify_flextern(user_id=user_id):
+        input_data['user_id'] = user_id
         flexterns = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
         input_data['org_slug_id'] = flexterns['org_slug_id']
     talent_to_create = TalentInfoCreateDB(**input_data).dict()

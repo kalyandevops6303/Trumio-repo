@@ -97,7 +97,7 @@ class TalentInfoCreateDB(BaseModel):
     user_id: str
     first_name: str = ''
     last_name: str = ''
-    image_uri: str = ''
+    image_uri: Optional[str] = ''
     tagline: str = ''
     professional_intro: str = ''
     role: str = ''
@@ -114,7 +114,7 @@ class TalentInfoCreateDB(BaseModel):
     rating: float = 0.0
     projects_worked_on_count: int = 0
     resume: Optional[Document] = {}
-    org_slug_id: str = ''
+    org_slug_id: Optional[str] = ''
 
 
 class TalentInfoUpdateDB(BaseModel):
