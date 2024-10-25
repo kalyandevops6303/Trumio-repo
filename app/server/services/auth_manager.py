@@ -86,7 +86,7 @@ async def verify_email_handler(request: EmailCreateRequest, invitation_token: st
     # for invitation token to redirect to the appropriate screen
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': request.email})
     if user_exists:
-        if await verify_flextern_talent(user_data=user_exists):
+        if await verify_flextern_talent(user_data=user_exists) or verify_flextern_client(user_data=user_exists):
             async with await core_service.get_session() as session:
                 async with session.start_transaction():
                     token_data_response = await create_tokens(user_exists['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
