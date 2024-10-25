@@ -82,7 +82,6 @@ async def verify_email_handler(request: EmailCreateRequest, invitation_token: st
         token_data_response['checkpoint'] = user_created['checkpoint']
 
         token_data_response['is_flextern'] = True
-
         return token_data_response
 
     # for invitation token to redirect to the appropriate screen
