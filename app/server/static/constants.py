@@ -175,3 +175,4 @@ FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS = 7
 SECONDARY_STATUS_TRACKER_DICT = {'BIDS': [], 'SIGN': [], 'PAYMENT': [], 'DISPUTE': [], 'MILESTONE': [], 'next': ''}
 CLIENT_MANDATORY_DETAILS = ['department', 'title']
 ORGANISATION_MANDATORY_DETAILS = ['office_address', 'company_strength', 'company_industry', 'company_tagline']
+FLEXTERN_CLIENT_MANDATORY_DETAILS = ['first_name', 'last_name', 'department', 'title']

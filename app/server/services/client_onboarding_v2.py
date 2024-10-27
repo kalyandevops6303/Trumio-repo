@@ -172,3 +172,25 @@ async def get_organisation_details(token: dict[str, Any]) -> dict[str, Any]:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ORGANISATION_NOT_FOUND)
 
     return organisation_exists[0]
+
+
+async def get_flextern_profile_percentage(user_id: str) -> dict[str, Any]:
+    """
+    Calculates profile percentage for the client based on the mandatory fields
+
+    Args:
+        user_id (str): A string representing the user ID.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the user profile percentage.
+    """
+    existing_client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
+    if not existing_client:
+        return {'profile_completed': 0, 'values_missing': len(constants.FLEXTERN_CLIENT_MANDATORY_DETAILS)}
+
+    filled_values = sum(1 for field in constants.FLEXTERN_CLIENT_MANDATORY_DETAILS if existing_client.get(field))
+
+    percentage = round((filled_values / len(constants.FLEXTERN_CLIENT_MANDATORY_DETAILS)) * 100)
+    empty_keys = [field for field in constants.FLEXTERN_CLIENT_MANDATORY_DETAILS if not existing_client.get(field)]
+
+    return {'profile_completed': percentage, 'values_missing': empty_keys}

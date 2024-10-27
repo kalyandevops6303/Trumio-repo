@@ -1,12 +1,13 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 
+import app.server.database.core_data as core_service
 from app.server.models.users import UserReportRequest
-from app.server.services import comet_chat, talent_onboarding, auth_manager
+from app.server.services import client_onboarding_v2, comet_chat, talent_onboarding
 from app.server.static import enums, localization
+from app.server.static.collections import Collections
 from app.server.utils.token_util import JWTAuthUser
-from fastapi import HTTPException, status
 
 router = APIRouter()
 
@@ -81,10 +82,13 @@ async def get_flextern_profile_percentage(_token=Depends(JWTAuthUser([enums.Role
         dict[str, Any]: A dictionary containing the user profile percentage data and status.
     """
     user_id = _token['user_id']
-    if await auth_manager.verify_flextern(user_id=user_id):
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
+    if not existing_user['is_flextern']:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.FLEXTERN_NOT_FOUND)
+    if existing_user['user_type'] == enums.Role.TALENT:
         data = await talent_onboarding.get_flextern_profile_percentage(user_id)
     else:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.FLEXTERN_NOT_FOUND)
+        data = await client_onboarding_v2.get_flextern_profile_percentage(user_id)
     return {'data': data, 'status': 'SUCCESS'}
 
 
