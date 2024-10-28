@@ -11,7 +11,7 @@ pipeline {
 
     parameters {
         choice(name: 'ENVIRONMENT', choices: ['dev','tru-dev', 'tru-qa'], description: 'Select deployment environment')
-	gitParameter(name: 'BRANCH', type: 'PT_BRANCH', description: 'Select Git branch for deployment')
+	//gitParameter(name: 'BRANCH', type: 'PT_BRANCH', description: 'Select Git branch for deployment')
     }
 
     stages {
@@ -25,7 +25,7 @@ pipeline {
                     }
                     echo "Checking out branch: ${branchToCheckout} for environment: ${params.ENVIRONMENT}"
                     checkout([$class: 'GitSCM', 
-                        branches: [[name: "*/${branchToCheckout}"]],
+                        branches: [[name: "${branchToCheckout}"]],
                         // userRemoteConfigs: [[url: repoUrl, credentialsId: 'github_access']]
                     ])
                 }
