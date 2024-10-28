@@ -61,7 +61,7 @@ class TalentInfoCreateRequest(BaseModel):
     first_name: Optional[constr(min_length=3, max_length=25)]
     last_name: Optional[constr(min_length=3, max_length=25)]
     image_uri: Optional[str]
-    org_slug_id: str = ''
+    org_slug_id: Optional[str] = ''
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -97,7 +97,7 @@ class TalentInfoCreateDB(BaseModel):
     user_id: str
     first_name: str = ''
     last_name: str = ''
-    image_uri: str = ''
+    image_uri: Optional[str] = ''
     tagline: str = ''
     professional_intro: str = ''
     role: str = ''
@@ -114,7 +114,7 @@ class TalentInfoCreateDB(BaseModel):
     rating: float = 0.0
     projects_worked_on_count: int = 0
     resume: Optional[Document] = {}
-    org_slug_id: str = ''
+    org_slug_id: Optional[str] = ''
 
 
 class TalentInfoUpdateDB(BaseModel):

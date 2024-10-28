@@ -186,7 +186,7 @@ async def remove_flextern_identity_verification(user_id: str, is_private: bool =
     """
 
     try:
-        if await auth_manager.verify_flextern(user_id=user_id):
+        if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
             talent_info = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, options={'identity_verification': 1})
             if 'identity_verification' not in talent_info:
                 return {'message': 'Identity verification document doesn\'t exist'}

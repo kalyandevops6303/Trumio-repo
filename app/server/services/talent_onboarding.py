@@ -65,7 +65,8 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         talent_to_create = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
     else:
         input_data['user_id'] = user_id
-    if await auth_manager.verify_flextern(user_id=user_id):
+    if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
+        input_data['user_id'] = user_id
         flexterns = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
         input_data['org_slug_id'] = flexterns['org_slug_id']
     talent_to_create = TalentInfoCreateDB(**input_data).dict()
@@ -166,7 +167,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
     # Adding additional info for flexterns
     change_additional_info = False
-    if await auth_manager.verify_flextern(user_id=user_id):
+    if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
         if params.additional_info:
             change_additional_info = True
             additional_info_exists = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
@@ -341,7 +342,7 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         if user_details.get('resume'):
             user_details['resume']['download_url'] = await storage.get_presigned_download_url(user_details['resume']['file_key'], is_private=True, expires_delta=timedelta(minutes=10))
 
-    if user_type == enums.Role.TALENT and await auth_manager.verify_flextern(user_id=user_id):
+    if await auth_manager.verify_flextern_talent(user_data=user_details):
         if user_details['additional_info'].get('identity_verification'):
             user_details['additional_info']['identity_verification']['download_url'] = await storage.get_presigned_download_url(
                 user_details['additional_info']['identity_verification']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
@@ -455,7 +456,7 @@ async def get_flextern_status(user_id: str) -> dict[str, Any]:
         return talent_exists
     # if talent doesn't exists then keys don't exist, update with check values
     else:
-        if await auth_manager.verify_flextern(user_id=user_id):
+        if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
             token_data_response['flextern'] = True
             token_data_response['trumio_talent'] = False
         else:

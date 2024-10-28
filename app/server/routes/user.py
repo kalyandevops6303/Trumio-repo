@@ -4,7 +4,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models.users import UserReportRequest
-from app.server.services import client_onboarding_v2, comet_chat, talent_onboarding
+
+from app.server.services import client_onboarding_v2, comet_chat, talent_onboarding, auth_manager
+
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils.token_util import JWTAuthUser
