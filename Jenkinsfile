@@ -10,7 +10,7 @@ pipeline {
     }
 
     parameters {
-        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'qa-auto', 'tru-dev', 'tru-qa'], description: 'Select deployment environment')
+        choice(name: 'ENVIRONMENT', choices: ['dev','tru-dev', 'tru-qa'], description: 'Select deployment environment')
     }
 
     stages {
