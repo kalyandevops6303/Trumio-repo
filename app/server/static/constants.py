@@ -73,6 +73,7 @@ CLIENT_INFO_FIELDS = {
     'projects_listed_count': 1,
     'is_org_admin': 1,
     'org_slug_id': 1,
+    'department': 1,
 }
 
 PHONE_COUNTRY_FIELDS = {'code': 1, 'dial_code': 1, 'name': 1}
