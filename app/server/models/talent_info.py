@@ -58,8 +58,8 @@ class SocialLinks(BaseModel):
 
 
 class TalentInfoCreateRequest(BaseModel):
-    first_name: Optional[constr(min_length=3, max_length=25)]
-    last_name: Optional[constr(min_length=3, max_length=25)]
+    first_name: Optional[constr(min_length=1, max_length=25)]
+    last_name: Optional[constr(min_length=1, max_length=25)]
     image_uri: Optional[str]
     org_slug_id: Optional[str] = ''
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
@@ -67,8 +67,8 @@ class TalentInfoCreateRequest(BaseModel):
 
 
 class TalentInfoUpdateRequest(BaseModel):
-    first_name: Optional[constr(min_length=3, max_length=25)]
-    last_name: Optional[constr(min_length=3, max_length=25)]
+    first_name: Optional[constr(min_length=1, max_length=25)]
+    last_name: Optional[constr(min_length=1, max_length=25)]
     image_uri: Optional[str]
     tagline: Optional[str]
     role: Optional[constr(min_length=24, max_length=24)]
