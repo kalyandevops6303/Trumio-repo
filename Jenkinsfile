@@ -21,7 +21,7 @@ pipeline {
                     // Determine which branch to check out based on the environment
                     def branchToCheckout = params.BRANCH // Default to user-selected branch
                     if (params.ENVIRONMENT == 'tru-qa') {
-                        branchToCheckout = 'dev-test' // Override for tru-qa environment
+                        branchToCheckout = 'origin/dev-test' // Override for tru-qa environment
                     }
                     echo "Checking out branch: ${branchToCheckout} for environment: ${params.ENVIRONMENT}"
                     checkout([$class: 'GitSCM', 
