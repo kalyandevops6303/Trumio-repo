@@ -37,16 +37,16 @@ class EducationInstitute(BaseModel):
 
 
 class ClientInfoCreateRequest(BaseModel):
-    first_name: constr(min_length=3, max_length=25)
-    last_name: constr(min_length=3, max_length=25)
+    first_name: constr(min_length=1, max_length=25)
+    last_name: constr(min_length=1, max_length=25)
     image_uri: Optional[str]
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class ClientInfoUpdateRequest(BaseModel):
-    first_name: Optional[constr(min_length=3, max_length=25)]
-    last_name: Optional[constr(min_length=3, max_length=25)]
+    first_name: Optional[constr(min_length=1, max_length=25)]
+    last_name: Optional[constr(min_length=1, max_length=25)]
     image_uri: Optional[str]
     company_name: Optional[str]
     company_logo: Optional[str]
@@ -152,8 +152,8 @@ class OrganisationUpdateDB(BaseModel):
 
 
 class ClientInfoUpdateRequestV2(BaseModel):
-    first_name: Optional[constr(min_length=3, max_length=25)]
-    last_name: Optional[constr(min_length=3, max_length=25)]
+    first_name: Optional[constr(min_length=1, max_length=25)]
+    last_name: Optional[constr(min_length=1, max_length=25)]
     department: Optional[str]
     image_uri: Optional[str]
     company_name: Optional[str]
