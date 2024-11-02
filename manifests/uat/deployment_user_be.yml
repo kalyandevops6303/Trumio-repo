@@ -34,4 +34,4 @@ spec:
               memory: 350Mi
               cpu: 300m
       nodeSelector:
-        workload: tru-uat
+        workload: uat
