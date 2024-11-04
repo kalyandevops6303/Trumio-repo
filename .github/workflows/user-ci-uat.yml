@@ -260,7 +260,7 @@ jobs:
 
     - name: Pick Tag from Repository Variable 
       run: |
-        echo ${{ vars.TRU-UAT_TAG }} >> $TAG
+        echo ${{ vars.TAG }} >> $TAG
         echo $TAG
 
 #####################################  CI  #####################################################
