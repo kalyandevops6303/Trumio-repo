@@ -248,8 +248,8 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.TAG_TOKEN }}
       with:
-        tag_name: "${{ env.next_tag }}-${{ env.TIMESTAMP }}"
-        release_name: "${{ env.next_tag }}-${{ env.TIMESTAMP }}"
+        tag_name: "${{ env.next_tag }}-run-${{ github.run_number }}"
+        release_name: "${{ env.next_tag }}-run-${{ github.run_number }}" 
         body: 'Roll-back release'
         draft: false
         prerelease: false
