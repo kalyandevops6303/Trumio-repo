@@ -224,7 +224,7 @@ jobs:
     #     echo "TAG=$TAG" >> "$GITHUB_ENV"
 
     - name: 'Get Previous tag'
-      if: ${{ var.RELEASE_TYPE == 'roll-out' }}
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
       id: previoustag
       run: |
         TAG=$(git tag -l "tru-uat_*" | sort -V --reverse | sed -n 1p)
