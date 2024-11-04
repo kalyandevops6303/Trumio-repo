@@ -239,7 +239,7 @@ jobs:
     - name: Setting up time-stamp
       if: ${{ github.event.inputs.release_type == 'roll-back' }}
       run: |
-         echo "TIMESTAMP=$(date +%Y%m%d%H%M%S)" >> $GITHUB_ENV
+         echo "TIMESTAMP=$(date '+%Y-%m-%d_%H:%M')" >> $GITHUB_ENV
         
     - name: Create GitHub Release
       if: ${{ github.event.inputs.release_type == 'roll-back' }}
