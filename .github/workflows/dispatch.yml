@@ -149,6 +149,7 @@ jobs:
         echo "Next tag: $new_tag"
         echo "::set-output name=new_tag::$new_tag"
         echo "::set-output name=branch::$branch"
+        echo "::set-output name=release_type::$release_type"
 
     # - name: Increment Tag
     #   id: increment_tag
@@ -236,6 +237,7 @@ jobs:
         echo "Setting repository variable with tag value: $new_tag"
         gh variable set ROLLBACK_TAG --body "$new_tag"
         gh variable set BRANCH --body "$branch"
+        gh variable set RELEASE_TYPE --body "$release_type"
       env:
         GH_TOKEN: ${{ secrets.TAG_TOKEN }}
              
