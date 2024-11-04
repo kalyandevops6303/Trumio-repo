@@ -146,6 +146,7 @@ jobs:
         
         echo "next_tag=$new_tag" >> $GITHUB_ENV
         echo "Next tag: $new_tag"
+        echo "::set-output name=new_tag::$new_tag" 
 
     # - name: Increment Tag
     #   id: increment_tag
@@ -225,12 +226,16 @@ jobs:
     - name: Set Tag in Repository Variable
       if: ${{ github.event.inputs.release_type == 'roll-back' }}
       run: |
+        new_tag=${{ steps.update_tag.outputs.new_tag }}  # Retrieves output from update_tag step
+        if [ -z "$new_tag" ]; then
+          echo "Error: new_tag is empty. Cannot set ROLLBACK_TAG."
+          exit 1
+        fi
         echo "Setting repository variable with tag value: $new_tag"
-        echo $new_tag
-        gh variable set ROLLBACK_TAG --body "$new_tag" 
+        gh variable set ROLLBACK_TAG --body "$new_tag"
       env:
         GH_TOKEN: ${{ secrets.TAG_TOKEN }}
-
+        
     - name: Setting up time-stamp
       if: ${{ github.event.inputs.release_type == 'roll-back' }}
       run: |
