@@ -226,6 +226,7 @@ jobs:
       if: ${{ github.event.inputs.release_type == 'roll-back' }}
       run: |
         echo "Setting repository variable with tag value: $new_tag"
+        echo $new_tag
         gh variable set ROLLBACK_TAG --body "$new_tag" 
       env:
         GH_TOKEN: ${{ secrets.TAG_TOKEN }}
