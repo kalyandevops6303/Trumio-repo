@@ -56,10 +56,10 @@ jobs:
       id: set_branch_and_tag
       run: |
         case "${{ github.event.inputs.environment }}" in
-          uat) branch="uat"; tag="uat_v*" ;;
-          prod) branch="production"; tag="v*" ;;
-          tru-uat) branch="dev-test"; tag="tru-uat_v*" ;;
-          tru-prod) branch="production"; tag="tru-prod_v*" ;;
+          uat) branch="${{ github.event.inputs.branch }}"; tag="uat_v*" ;;
+          prod) branch="${{ github.event.inputs.branch }}"; tag="v*" ;;
+          tru-uat) branch="${{ github.event.inputs.branch }}"; tag="tru-uat_v*" ;;
+          tru-prod) branch="${{ github.event.inputs.branch }}"; tag="tru-prod_v*" ;;
           *) echo "Invalid environment specified"; exit 1 ;;
         esac
         echo "branch=$branch" >> $GITHUB_ENV
@@ -100,7 +100,7 @@ jobs:
     #     echo "latest_tag=$TAG" >> $GITHUB_ENV
     #     [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"
 
-    - name: Get Latest Tags for Rollback
+    - name: Getting Latest Tags
       id: get_tags
       run: |
         tag_pattern=${{ github.event.inputs.tag_pattern }}
@@ -122,6 +122,7 @@ jobs:
       run: |
         release_type=${{ github.event.inputs.release_type }}
         version_type=${{ github.event.inputs.version_type }}
+        branch=${{ github.event.inputs.branch }}
 
         if [ "$release_type" = "roll-out" ]; then
           # Increment version based on version_type
@@ -146,7 +147,8 @@ jobs:
         
         echo "next_tag=$new_tag" >> $GITHUB_ENV
         echo "Next tag: $new_tag"
-        echo "::set-output name=new_tag::$new_tag" 
+        echo "::set-output name=new_tag::$new_tag"
+        echo "::set-output name=branch::$branch"
 
     # - name: Increment Tag
     #   id: increment_tag
@@ -223,7 +225,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gh
 
-    - name: Set Tag in Repository Variable
+    - name: Set Branch & Tag in Repository Variable
       if: ${{ github.event.inputs.release_type == 'roll-back' }}
       run: |
         new_tag=${{ steps.update_tag.outputs.new_tag }}  # Retrieves output from update_tag step
@@ -233,14 +235,10 @@ jobs:
         fi
         echo "Setting repository variable with tag value: $new_tag"
         gh variable set ROLLBACK_TAG --body "$new_tag"
+        gh variable set BRANCH --body "$branch"
       env:
         GH_TOKEN: ${{ secrets.TAG_TOKEN }}
-        
-    - name: Setting up time-stamp
-      if: ${{ github.event.inputs.release_type == 'roll-back' }}
-      run: |
-         echo "TIMESTAMP=$(date '+%Y-%m-%d_%H:%M')" >> $GITHUB_ENV
-        
+             
     - name: Create GitHub Release
       if: ${{ github.event.inputs.release_type == 'roll-back' }}
       id: create_rollback_release
