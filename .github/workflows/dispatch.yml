@@ -249,7 +249,7 @@ jobs:
         GITHUB_TOKEN: ${{ secrets.TAG_TOKEN }}
       with:
         tag_name: ${{ env.next_tag }}
-        release_name: "${{ env.next_tag }}-${TIMESTAMP}"
+        release_name: "${{ env.next_tag }}-${{ env.TIMESTAMP }}"
         body: 'Description of the release'
         draft: false
         prerelease: false
