@@ -125,8 +125,8 @@ jobs:
 
         if [ "$release_type" = "roll-out" ]; then
           # Increment version based on version_type
-          prefix="${{ env.latest_tag%%v* }}"
-          version="${{ env.latest_tag#${prefix}v }}"
+          prefix="${latest_tag%%v*}"  # Extract everything before 'v'
+          version="${latest_tag#${prefix}v}"  # Extract everything after 'prefixv'
           IFS='.' read -r -a version_parts <<< "$version"
           major=${version_parts[0]}
           minor=${version_parts[1]}
@@ -141,7 +141,7 @@ jobs:
           new_tag="${prefix}v${major}.${minor}.${patch}"
         else
           # Use second-most recent tag for rollback
-          new_tag="${{ env.second_latest_tag }}"
+          new_tag="${second_latest_tag}"
         fi
         
         echo "next_tag=$new_tag" >> $GITHUB_ENV
