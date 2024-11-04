@@ -236,14 +236,14 @@ jobs:
          echo "TIMESTAMP=$(date +%Y%m%d%H%M%S)" >> $GITHUB_ENV
         
     - name: Create GitHub Release
-      if: ${{ github.event.inputs.release_type == 'roll-out' }}
+      if: ${{ github.event.inputs.release_type == 'roll-back' }}
       id: create_rollback_release
       uses: actions/create-release@v1
       env:
         GITHUB_TOKEN: ${{ secrets.TAG_TOKEN }}
       with:
         tag_name: ${{ env.next_tag }}
-        release_name: "${{ env.next_tag }}-${{ env.TIMESTAMP }}"
+        release_name: "${{ env.next_tag }}-${TIMESTAMP }"
         body: 'Description of the release'
         draft: false
         prerelease: false
