@@ -258,10 +258,11 @@ jobs:
     #   env:
     #     GH_TOKEN: ${{ secrets.TAG_TOKEN }}
 
-    - name: Pick Tag from Repository Variable 
+    - name: Pick Tag from Repository Variable
       run: |
-        echo ${{ vars.TAG }} >> $TAG
-        echo $TAG
+        echo "TAG=${{ vars.TAG }}" >> $GITHUB_ENV
+        echo "The TAG value is ${{ vars.TAG }}"
+
 
 #####################################  CI  #####################################################
     # Add support for more platforms with QEMU (optional)
