@@ -151,6 +151,26 @@ jobs:
         echo "::set-output name=branch::$branch"
         echo "::set-output name=release_type::$release_type"
 
+    - name: Install GitHub CLI
+      run: |
+          sudo apt-get update
+          sudo apt-get install -y curl
+          curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
+          sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
+          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
+          sudo apt-get update
+          sudo apt-get install -y gh
+
+    - name: Set  in Repository Variable
+      run: |
+        branch=${{ steps.update_tag.outputs.branch }}  
+        release_type=${{ steps.update_tag.outputs.release_type }}
+        
+        gh variable set BRANCH --body "$branch"
+        gh variable set RELEASE_TYPE --body "$release_type"
+      env:
+        GH_TOKEN: ${{ secrets.TAG_TOKEN }}
+
     # - name: Increment Tag
     #   id: increment_tag
     #   run: |
@@ -215,18 +235,7 @@ jobs:
         prerelease: false
 
 ## Roll-back conditions
-    - name: Install GitHub CLI
-      if: ${{ github.event.inputs.release_type == 'roll-back' }}
-      run: |
-          sudo apt-get update
-          sudo apt-get install -y curl
-          curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
-          sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
-          echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
-          sudo apt-get update
-          sudo apt-get install -y gh
-
-    - name: Set Branch & Tag in Repository Variable
+    - name: Set Tag in Repository Variable
       if: ${{ github.event.inputs.release_type == 'roll-back' }}
       run: |
         new_tag=${{ steps.update_tag.outputs.new_tag }}  # Retrieves output from update_tag step
@@ -236,8 +245,6 @@ jobs:
         fi
         echo "Setting repository variable with tag value: $new_tag"
         gh variable set ROLLBACK_TAG --body "$new_tag"
-        gh variable set BRANCH --body "$branch"
-        gh variable set RELEASE_TYPE --body "$release_type"
       env:
         GH_TOKEN: ${{ secrets.TAG_TOKEN }}
              
