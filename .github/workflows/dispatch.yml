@@ -250,6 +250,6 @@ jobs:
       with:
         tag_name: "${{ env.next_tag }}-${{ env.TIMESTAMP }}"
         release_name: "${{ env.next_tag }}-${{ env.TIMESTAMP }}"
-        body: 'Description of the release'
+        body: 'Roll-back release'
         draft: false
         prerelease: false
