@@ -165,11 +165,14 @@ jobs:
       run: |
         branch=${{ steps.update_tag.outputs.branch }}  
         release_type=${{ steps.update_tag.outputs.release_type }}
-        
+        new_tag=${{ steps.update_tag.outputs.new_tag }}
+                
         gh variable set BRANCH --body "$branch"
         gh variable set RELEASE_TYPE --body "$release_type"
+        gh variable set TRU-UAT_TAG --body "$new_tag"
       env:
         GH_TOKEN: ${{ secrets.TAG_TOKEN }}
+
 
     # - name: Increment Tag
     #   id: increment_tag
@@ -235,18 +238,6 @@ jobs:
         prerelease: false
 
 ## Roll-back conditions
-    - name: Set Tag in Repository Variable
-      if: ${{ github.event.inputs.release_type == 'roll-back' }}
-      run: |
-        new_tag=${{ steps.update_tag.outputs.new_tag }}  # Retrieves output from update_tag step
-        if [ -z "$new_tag" ]; then
-          echo "Error: new_tag is empty. Cannot set ROLLBACK_TAG."
-          exit 1
-        fi
-        echo "Setting repository variable with tag value: $new_tag"
-        gh variable set ROLLBACK_TAG --body "$new_tag"
-      env:
-        GH_TOKEN: ${{ secrets.TAG_TOKEN }}
              
     - name: Create GitHub Release
       if: ${{ github.event.inputs.release_type == 'roll-back' }}
