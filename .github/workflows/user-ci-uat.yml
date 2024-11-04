@@ -223,142 +223,160 @@ jobs:
     #     TAG=${{ steps.tag.outputs.tag }}
     #     echo "TAG=$TAG" >> "$GITHUB_ENV"
 
-    - name: 'Get Previous tag'
-      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
-      id: previoustag
+    # - name: 'Get Previous tag'
+    #   if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+    #   id: previoustag
+    #   run: |
+    #     TAG=$(git tag -l "tru-uat_*" | sort -V --reverse | sed -n 1p)
+    #     echo "::set-output name=tag::${TAG}"
+    #     [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"  
+
+    # - name: Set correct environment
+    #   if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+    #   run: |
+    #     TAG=${{ steps.previoustag.outputs.tag }}
+    #     echo "TAG=$TAG" >> "$GITHUB_ENV"
+    #     echo "tru-uat" > tag.txt
+    #     cat tag.txt
+
+    # - name: Install GitHub CLI
+    #   if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+    #   run: |
+    #     sudo apt-get update
+    #     sudo apt-get install -y curl
+    #     curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
+    #     sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
+    #     echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
+    #     sudo apt-get update
+    #     sudo apt-get install -y gh
+
+    # - name: Set Tag in Repository Variable
+    #   if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+    #   run: |
+    #     echo "Setting repository variable with tag value: $TAG"
+    #     gh variable set UAT_TAG --body "$TAG"
+    #   env:
+    #     GH_TOKEN: ${{ secrets.TAG_TOKEN }}
+
+    - name: Pick Tag from Repository Variable 
       run: |
-        TAG=$(git tag -l "tru-uat_*" | sort -V --reverse | sed -n 1p)
-        echo "::set-output name=tag::${TAG}"
-        [[ -z "${TAG}" ]] && echo "No tag found..." || echo "Tag found: ${TAG}"  
+        echo ${{ vars.TRU-UAT_TAG }} >> $TAG
+        echo $TAG
 
-#     - name: Set correct environment
-#       run: |
-#         TAG=${{ steps.previoustag.outputs.tag }}
-#         echo "TAG=$TAG" >> "$GITHUB_ENV"
-#         echo "tru-uat" > tag.txt
-#         cat tag.txt
+#####################################  CI  #####################################################
+    # Add support for more platforms with QEMU (optional)
+    # https://github.com/docker/setup-qemu-action
+    - name: Set up QEMU
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+      uses: docker/setup-qemu-action@v1
 
-#     - name: Install GitHub CLI
-#       run: |
-#         sudo apt-get update
-#         sudo apt-get install -y curl
-#         curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg
-#         sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg
-#         echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null
-#         sudo apt-get update
-#         sudo apt-get install -y gh
+    - name: Set up Docker Context for Buildx
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+      id: buildx-context
+      run: |
+        docker context create builders
 
-#     - name: Set Tag in Repository Variable
-#       run: |
-#         echo "Setting repository variable with tag value: $TAG"
-#         gh variable set UAT_TAG --body "$TAG"
-#       env:
-#         GH_TOKEN: ${{ secrets.TAG_TOKEN }}
-
-# #####################################  CI  #####################################################
-#     # Add support for more platforms with QEMU (optional)
-#     # https://github.com/docker/setup-qemu-action
-#     - name: Set up QEMU
-#       uses: docker/setup-qemu-action@v1
-
-#     - name: Set up Docker Context for Buildx
-#       id: buildx-context
-#       run: |
-#         docker context create builders
-
-#     - name: Set up Docker Buildx
-#       id: buildx
-#       uses: docker/setup-buildx-action@v1
-#       with:
-#         version: latest
-#         endpoint: builders
+    - name: Set up Docker Buildx
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+      id: buildx
+      uses: docker/setup-buildx-action@v1
+      with:
+        version: latest
+        endpoint: builders
       
-#     # login to the ACR
-#     - name: 'Docker Login'
-#       uses: azure/docker-login@v1
-#       with:
-#         login-server: ${{ secrets.UAT_REGISTRY_URL }}
-#         username: ${{ secrets.UAT_REGISTRY_USERNAME }}
-#         password: ${{ secrets.UAT_REGISTRY_PASSWORD }}
+    # login to the ACR
+    - name: 'Docker Login'
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+      uses: azure/docker-login@v1
+      with:
+        login-server: ${{ secrets.UAT_REGISTRY_URL }}
+        username: ${{ secrets.UAT_REGISTRY_USERNAME }}
+        password: ${{ secrets.UAT_REGISTRY_PASSWORD }}
             
-#     - name: Extract metadata (tags, labels) for Docker
-#       id: meta
-#       uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
-#       with:
-#         images: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}
+    - name: Extract metadata (tags, labels) for Docker
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+      id: meta
+      uses: docker/metadata-action@9ec57ed1fcdbf14dcef7dfbe97b2010124a938b7
+      with:
+        images: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}
 
-#     #build and push to ACR (method1)  for AKS runner  
-#     - run: |
-#            docker build -f ./Dockerfile -t ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }} .
+    #build and push to ACR (method1)  for AKS runner  
+    - name: Docker build
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+      run: |
+           docker build -f ./Dockerfile -t ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }} .
            
-#     - name: Trivy Scan - Unknown, Low and Medium Severity
-#       uses: aquasecurity/trivy-action@0.16.1
-#       with:
-#         image-ref: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}  
-#         exit-code: 0
-#         severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL 
-#         format: 'table'
-#         output: 'trivy-results.sarif'
+    # - name: Trivy Scan - Unknown, Low and Medium Severity
+    #   uses: aquasecurity/trivy-action@0.16.1
+    #   with:
+    #     image-ref: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}  
+    #     exit-code: 0
+    #     severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL 
+    #     format: 'table'
+    #     output: 'trivy-results.sarif'
 
-#     - name: Install Azure cli        
-#       run: |
-#           sudo apt-get install ca-certificates curl apt-transport-https lsb-release gnupg
-#           curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
-#           AZ_REPO=$(lsb_release -cs)
-#           echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
-#           sudo apt-get update
-#           sudo apt-get install azure-cli
+    # - name: Install Azure cli
+    #   if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+    #   run: |
+    #       sudo apt-get install ca-certificates curl apt-transport-https lsb-release gnupg
+    #       curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
+    #       AZ_REPO=$(lsb_release -cs)
+    #       echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
+    #       sudo apt-get update
+    #       sudo apt-get install azure-cli
 
-#     - uses: azure/login@v1
-#       with:
-#           creds: ${{ secrets.AZURE_CREDENTIALS_UAT }}
+    # - uses: azure/login@v1
+    #   with:
+    #       creds: ${{ secrets.AZURE_CREDENTIALS_UAT }}
 
-#     - name: Upload to blob storage
-#       run: |
-#         today=$(date +%d-%m-%Y-%H.%M)
-#         az storage blob upload-batch --account-name trumiotrivysa --auth-mode login -d "uat-trivy-scan/user/trivy-$today" --source . --pattern "trivy-results.sarif"
+    # - name: Upload to blob storage
+    #   run: |
+    #     today=$(date +%d-%m-%Y-%H.%M)
+    #     az storage blob upload-batch --account-name trumiotrivysa --auth-mode login -d "uat-trivy-scan/user/trivy-$today" --source . --pattern "trivy-results.sarif"
 
-#     #push to ACR
-#     - run: |           
-#            docker push ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+    #push to ACR
+    - name: Docker push
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
+      run: |           
+           docker push ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
 
-#     # To update deployment yaml file with proper tag using yaml-update-action
-#     - name: Update deployment yml with yaml-update-action
-#       uses: fjogeleit/yaml-update-action@main
-#       with:
-#          valueFile: 'manifests/uat/deployment_user_be.yml'
-#          propertyPath: 'spec.template.spec.containers[0].image'
-#          value: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-#          branch: uat
-#          targetBranch: uat
+    # To update deployment yaml file with proper tag using yaml-update-action
+    - name: Update deployment yml with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+         valueFile: 'manifests/uat/deployment_user_be.yml'
+         propertyPath: 'spec.template.spec.containers[0].image'
+         value: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+         branch: uat
+         targetBranch: uat
 
-#       # Update namespace and nodeSelector.workload using yaml-update-action
-#     - name: Update namespace and nodeSelector.workload with yaml-update-action
-#       uses: fjogeleit/yaml-update-action@main
-#       with:
-#           valueFile: 'manifests/uat/deployment_user_be.yml'
-#           propertyPath: 'metadata.namespace'
-#           value: 'tru-uat'
-#           branch: uat
-#           targetBranch: uat
+      # Update namespace and nodeSelector.workload using yaml-update-action
+    - name: Update namespace and nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/uat/deployment_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'tru-uat'
+          branch: uat
+          targetBranch: uat
 
-#     - name: Update nodeSelector.workload with yaml-update-action
-#       uses: fjogeleit/yaml-update-action@main
-#       with:
-#           valueFile: 'manifests/uat/deployment_user_be.yml'
-#           propertyPath: 'spec.template.spec.nodeSelector.workload'
-#           value: 'tru-uat'
-#           branch: uat
-#           targetBranch: uat
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/uat/deployment_user_be.yml'
+          propertyPath: 'spec.template.spec.nodeSelector.workload'
+          value: 'tru-uat'
+          branch: uat
+          targetBranch: uat
 
-#     - name: Update nodeSelector.workload with yaml-update-action
-#       uses: fjogeleit/yaml-update-action@main
-#       with:
-#           valueFile: 'manifests/uat/service_user_be.yml'
-#           propertyPath: 'metadata.namespace'
-#           value: 'tru-uat'  # Change to your desired namespace
-#           branch: uat
-#           targetBranch: uat
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/uat/service_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'tru-uat'  # Change to your desired namespace
+          branch: uat
+          targetBranch: uat
 
-#     - run: |
-#           cat manifests/uat/deployment_user_be.yml
+    - run: |
+          cat manifests/uat/deployment_user_be.yml
