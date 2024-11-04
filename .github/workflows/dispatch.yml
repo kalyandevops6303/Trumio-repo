@@ -169,7 +169,7 @@ jobs:
                 
         gh variable set BRANCH --body "$branch"
         gh variable set RELEASE_TYPE --body "$release_type"
-        gh variable set TRU-UAT_TAG --body "$new_tag"
+        gh variable set TAG --body "$new_tag"
       env:
         GH_TOKEN: ${{ secrets.TAG_TOKEN }}
 
