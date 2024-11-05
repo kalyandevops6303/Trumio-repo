@@ -341,43 +341,43 @@ jobs:
       run: |           
            docker push ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
 
-    # To update deployment yaml file with proper tag using yaml-update-action
-    - name: Update deployment yml with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-         valueFile: 'manifests/uat/deployment_user_be.yml'
-         propertyPath: 'spec.template.spec.containers[0].image'
-         value: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-         branch: uat
-         targetBranch: uat
+    # # To update deployment yaml file with proper tag using yaml-update-action
+    # - name: Update deployment yml with yaml-update-action
+    #   uses: fjogeleit/yaml-update-action@main
+    #   with:
+    #      valueFile: 'manifests/uat/deployment_user_be.yml'
+    #      propertyPath: 'spec.template.spec.containers[0].image'
+    #      value: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+    #      branch: uat
+    #      targetBranch: uat
 
-      # Update namespace and nodeSelector.workload using yaml-update-action
-    - name: Update namespace and nodeSelector.workload with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/uat/deployment_user_be.yml'
-          propertyPath: 'metadata.namespace'
-          value: 'tru-uat'
-          branch: uat
-          targetBranch: uat
+    #   # Update namespace and nodeSelector.workload using yaml-update-action
+    # - name: Update namespace and nodeSelector.workload with yaml-update-action
+    #   uses: fjogeleit/yaml-update-action@main
+    #   with:
+    #       valueFile: 'manifests/uat/deployment_user_be.yml'
+    #       propertyPath: 'metadata.namespace'
+    #       value: 'tru-uat'
+    #       branch: uat
+    #       targetBranch: uat
 
-    - name: Update nodeSelector.workload with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/uat/deployment_user_be.yml'
-          propertyPath: 'spec.template.spec.nodeSelector.workload'
-          value: 'tru-uat'
-          branch: uat
-          targetBranch: uat
+    # - name: Update nodeSelector.workload with yaml-update-action
+    #   uses: fjogeleit/yaml-update-action@main
+    #   with:
+    #       valueFile: 'manifests/uat/deployment_user_be.yml'
+    #       propertyPath: 'spec.template.spec.nodeSelector.workload'
+    #       value: 'tru-uat'
+    #       branch: uat
+    #       targetBranch: uat
 
-    - name: Update nodeSelector.workload with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/uat/service_user_be.yml'
-          propertyPath: 'metadata.namespace'
-          value: 'tru-uat'  # Change to your desired namespace
-          branch: uat
-          targetBranch: uat
+    # - name: Update nodeSelector.workload with yaml-update-action
+    #   uses: fjogeleit/yaml-update-action@main
+    #   with:
+    #       valueFile: 'manifests/uat/service_user_be.yml'
+    #       propertyPath: 'metadata.namespace'
+    #       value: 'tru-uat'  # Change to your desired namespace
+    #       branch: uat
+    #       targetBranch: uat
 
-    - run: |
-          cat manifests/uat/deployment_user_be.yml
+    # - run: |
+    #       cat manifests/uat/deployment_user_be.yml
