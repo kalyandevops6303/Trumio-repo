@@ -11,6 +11,7 @@ env:
   AKSNAME: '${{ vars.UAT_AKS }}'
   KEY_VAULT_NAME: '${{ vars.UAT_AKV }}'
   SECRET_NAME: '${{ vars.UAT_AKV_SEC }}'
+  IMAGE_NAME: user
 
 jobs:
   user-cd-uat:
