@@ -28,11 +28,44 @@ jobs:
         echo "TAG=$TAG" >> "$GITHUB_ENV"
 
    # Checkout the branch
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v3
       with:
-        ref: uat
+        fetch-depth: 0
+        ref: ${{ vars.BRANCH }}
         submodules: true
-        
+
+# Update namespace and nodeSelector.workload using yaml-update-action
+    - name: Update namespace and nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/uat/deployment_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'tru-uat'
+          branch: uat
+          targetBranch: uat
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/uat/deployment_user_be.yml'
+          propertyPath: 'spec.template.spec.nodeSelector.workload'
+          value: 'tru-uat'
+          branch: uat
+          targetBranch: uat
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/uat/service_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'tru-uat'  # Change to your desired namespace
+          branch: uat
+          targetBranch: uat
+
+    - run: |
+          cat manifests/uat/deployment_user_be.yml
+
+  ## Sharepoint tasks      
     - name: Get SharePoint Access Token
       id: get_token
       env:
