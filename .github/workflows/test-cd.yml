@@ -1,0 +1,202 @@
+name: test-cd
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["test-ci"]
+    # branches: [uat]
+    types: 
+      - completed
+env:
+  RGNAME: '${{ vars.UAT_RG }}'
+  AKSNAME: '${{ vars.UAT_AKS }}'
+  KEY_VAULT_NAME: '${{ vars.UAT_AKV }}'
+  SECRET_NAME: '${{ vars.UAT_AKV_SEC }}'
+  IMAGE_NAME: user
+
+jobs:
+  test-cd:
+    if: |
+      github.event.workflow_run.conclusion == 'success' 
+    runs-on: ${{ vars.RUNNER }}
+    
+    steps:
+    - name: Access Repository Tag Variable
+      run: |
+        TAG=${{ vars.TAG }}
+        echo "Using tag from repository variable: $TAG"
+        echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+   # Checkout the branch
+    - uses: actions/checkout@v3
+      with:
+        fetch-depth: 0
+        ref: ${{ vars.BRANCH }}
+        submodules: true
+
+# Update namespace and nodeSelector.workload using yaml-update-action
+    - name: Update deployment yml with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+         valueFile: 'manifests/${{ vars.BRANCH }}/deployment_user_be.yml'
+         propertyPath: 'spec.template.spec.containers[0].image'
+         value: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+         branch: ${{ vars.BRANCH }}
+         targetBranch: ${{ vars.BRANCH }}
+         
+    - name: Update namespace and nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/${{ vars.BRANCH }}/deployment_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: ${{ vars.ENVIRONMENT }}
+          branch: ${{ vars.BRANCH }}
+          targetBranch: ${{ vars.BRANCH }}
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/uat/deployment_user_be.yml'
+          propertyPath: 'spec.template.spec.nodeSelector.workload'
+          value: 'tru-uat'
+          branch: ${{ vars.BRANCH }}
+          targetBranch: ${{ vars.BRANCH }}
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/${{ vars.BRANCH }}/service_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: 'tru-uat'  # Change to your desired namespace
+          branch: ${{ vars.BRANCH }}
+          targetBranch: ${{ vars.BRANCH }}
+
+    - run: |
+          cat manifests/uat/deployment_user_be.yml
+
+  ## Sharepoint tasks      
+    - name: Get SharePoint Access Token
+      id: get_token
+      env:
+        CLIENT_ID: ${{ secrets.ENV_CLIENT_ID }}
+        CLIENT_SECRET: ${{ secrets.ENV_CLIENT_SECRET }}
+        TENANT_ID: ${{ secrets.ENV_TENANT_ID }}
+        SITENAME: Trumio-env
+      run: |
+          response=$(curl -X POST -H "Content-Type: application/x-www-form-urlencoded" -d "client_id=${{ env.CLIENT_ID }}&client_secret=${{ env.CLIENT_SECRET }}&grant_type=client_credentials&resource=https://graph.microsoft.com" "https://login.microsoftonline.com/${{ env.TENANT_ID }}/oauth2/token")
+          echo "token=$(echo $response | jq -r '.access_token')" >> $GITHUB_ENV
+      
+    - name: Retrieve Site ID
+      id: get_site_id
+      run: |
+          site_response=$(curl -H "Authorization: Bearer ${{ env.token }}" \
+          "https://graph.microsoft.com/v1.0/sites?search=${{ env.SITENAME }}")
+          echo "site_id=trumio.sharepoint.com,0702a39f-d261-4be5-b3d4-76525995bc85,b3578a0e-9132-47da-bf61-cc572bf23ced" >> $GITHUB_ENV
+
+    - name: Set SharePoint File Name Based on Tag
+      run: |
+        if [[ "${{ env.TAG }}" == uat_* ]]; then
+          echo "FILENAME=env-uat.txt" >> $GITHUB_ENV
+          echo "NAMESPACE=uat" >> "$GITHUB_ENV"
+          echo ${{ env.NAMESPACE }}
+        elif [[ "${{ env.TAG }}" == tru-uat_* ]]; then
+          echo "FILENAME=env-tru-uat.txt" >> $GITHUB_ENV
+          echo "NAMESPACE=tru-uat" >> "$GITHUB_ENV"
+          echo ${{ env.NAMESPACE }}
+        fi
+                     
+    - name: Fetch Download URL from SharePoint
+      id: get_download_url
+      run: |
+          file_response=$(curl -H "Authorization: Bearer ${{ env.token }}" \
+          "https://graph.microsoft.com/v1.0/sites/${{ env.site_id }}/drive/root:/UAT/${{ env.FILENAME }}")
+          echo "File response: $file_response"
+          download_url=$(echo $file_response | jq -r '."@microsoft.graph.downloadUrl"')
+          echo "Download URL: $download_url"
+          echo "download_url=$download_url" >> $GITHUB_ENV
+          
+    - name: Display Download URL
+      run: |
+          echo "Download URL:"
+          echo "${{ env.download_url }}"
+
+    - name: Download File from SharePoint
+      run: |
+          if [ -z "${{ env.download_url }}" ]; then
+            echo "Error: Download URL is empty"
+            exit 1
+          fi
+          curl -L "${{ env.download_url }}" --output secrets.txt
+          echo "File downloaded successfully."
+    
+    - name: Upload Fetched File as Artifact
+      uses: actions/upload-artifact@v3
+      with:
+          name: secrets.txt
+          path: secrets.txt
+
+    ########################## Keyvault-update ####################################
+
+    - name: Install Azure cli        
+      run: |
+            sudo apt-get install ca-certificates curl apt-transport-https lsb-release gnupg
+            curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
+            AZ_REPO=$(lsb_release -cs)
+            echo "deb [arch=amd64] https://packages.microsoft.com/repos/azure-cli/ $AZ_REPO main" | sudo tee /etc/apt/sources.list.d/azure-cli.list
+            sudo apt-get update
+            sudo apt-get install azure-cli
+
+    - name: Login to Azure
+      uses: azure/login@v1
+      with:
+          creds: '${{ secrets.AZURE_CREDENTIALS_UAT }}'
+
+    - name: Update Key Vault Secret
+      run: |
+            az keyvault secret set --vault-name ${{ env.KEY_VAULT_NAME }} --name ${{ env.SECRET_NAME }} --value '${{ github.workspace }}/secrets.txt' 
+
+  ########################## Cluster Deployment ####################################
+
+   # Set the target AKS cluster.
+    - uses: Azure/aks-set-context@v1
+      with:
+        creds: '${{ secrets.AZURE_CREDENTIALS_UAT }}'
+        cluster-name: ${{ env.AKSNAME }}
+        resource-group: ${{ env.RGNAME }}
+
+    #install kubectl on container (runner)
+    - uses: azure/setup-kubectl@v3
+      with:
+        version: 'v1.28.2' # default is latest stable
+      id: install
+    
+    # to access ACR from runner
+    - uses: Azure/k8s-create-secret@v1
+      with:
+        container-registry-url: ${{ secrets.UAT_REGISTRY_URL }}
+        container-registry-username: ${{ secrets.UAT_REGISTRY_USERNAME }}
+        container-registry-password: ${{ secrets.UAT_REGISTRY_PASSWORD }}
+        secret-name: k8s-secret
+
+    # K8s secret
+    - name: K8s secret
+      run: |
+          kubectl create secret generic trumio-vault --from-env-file=secrets.txt --dry-run=client -o yaml | kubectl apply -f - -n ${{ env.NAMESPACE }}
+      # echo "${{ secrets.ENV_UAT }}" > secrets.txt 
+
+    - name: Secret time-lapse
+      run: sleep 30s
+      shell: bash
+      
+    ##to deploy on AKS
+    - uses: Azure/k8s-deploy@v4
+      with:
+        action: deploy
+        namespace: '${{ env.NAMESPACE }}'
+        manifests: |
+          manifests/uat/deployment_user_be.yml
+          manifests/uat/service_user_be.yml
+
+    ##Docker Logout
+    - name: docker logout
+      run: |
+            docker logout ${{ secrets.UAT_REGISTRY_URL }}
