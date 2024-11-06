@@ -10,8 +10,8 @@ env:
 
 jobs:
   test-ci:
-    runs-on: [ "${{ vars.RUNNER }}" ]
-    # runs-on: [self-hosted, Linux, X64, trumio-uat-orgrunner]
+    # runs-on: [ "${{ vars.RUNNER }}" ]
+    runs-on: [self-hosted, Linux, X64, trumio-uat-orgrunner]
     concurrency: release
     permissions:
       id-token: write
