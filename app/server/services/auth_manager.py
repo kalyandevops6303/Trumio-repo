@@ -15,7 +15,7 @@ from app.server.models.custom_types import EmailStr
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
-from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserCreateDBV2, UserUpdateDB
+from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserCreateDBV2, UserUpdateDB, UserUpdateDBV2
 from app.server.services.validations import check_user
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
@@ -357,7 +357,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
 
     # for flexterns the checkpoint will be CREATE_PASSWORD after mobile verification
     if await verify_flextern_talent(user_data=existing_user) or await verify_flextern_client(user_data=existing_user):
-        user_data_updated = UserUpdateDB(
+        user_data_updated = UserUpdateDBV2(
             country_code=request.country_code,
             country_id=request.country_id,
             phone=request.phone,
