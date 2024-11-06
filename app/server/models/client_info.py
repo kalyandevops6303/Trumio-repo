@@ -40,6 +40,7 @@ class ClientInfoCreateRequest(BaseModel):
     first_name: constr(min_length=1, max_length=25)
     last_name: constr(min_length=1, max_length=25)
     image_uri: Optional[str]
+    timezone: str
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -178,6 +179,7 @@ class ClientInfoCreateDBV2(BaseModel):
     is_org_admin: bool = True
     org_slug_id: str
     is_flextern: bool = True
+    social_links: Optional[list[SocialLinks]] = []
 
 
 class ClientInfoUpdateDBV2(BaseModel):
@@ -187,3 +189,4 @@ class ClientInfoUpdateDBV2(BaseModel):
     title: Optional[str]
     department: Optional[str]
     org_slug_id: Optional[str]
+    social_links: Optional[list[SocialLinks]] = []

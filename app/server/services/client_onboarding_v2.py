@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
 from app.server.models.client_info import ClientInfoCreateDBV2, ClientInfoCreateRequest, ClientInfoUpdateDBV2, ClientInfoUpdateRequestV2, OrganisationUpdateDB
-from app.server.models.users import UserUpdateDB
+from app.server.models.users import UserUpdateDBV2
 from app.server.services import validators_helper
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
@@ -33,7 +33,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     flextern_invitation = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id'], 'user_status': enums.UserStatus.REGISTERED.value})
     if not flextern_invitation and not client:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Invitation for the client doesn\'t exist')
-    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.COMPLETE).dict(exclude_none=True)
+    user_update = UserUpdateDBV2(checkpoint=enums.Checkpoint.COMPLETE, timezone=input_data['timezone']).dict(exclude_none=True)
 
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
@@ -49,8 +49,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             await core_service.update_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id}, update={'$set': client_to_create}, upsert=True, session=session)
-            if not client:
-                await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
+            await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
 
     chat_response = await comet_chat_service.create_user(token)
     if not chat_response.get('error'):
@@ -110,7 +109,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequestV2, token
         image_uri = await storage.generate_download_url(params.image_uri, False)
         input_data['image_uri'] = image_uri
 
-    client_fields = ['title', 'first_name', 'last_name', 'image_uri', 'department']
+    client_fields = ['title', 'first_name', 'last_name', 'image_uri', 'department', 'social_links']
     client_input_data = {key: value for key, value in input_data.items() if key in client_fields}
     organisation_input_data = {key: value for key, value in input_data.items() if key not in client_fields}
     if 'office_address' in organisation_input_data:

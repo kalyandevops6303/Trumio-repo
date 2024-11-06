@@ -15,7 +15,7 @@ from app.server.models.custom_types import EmailStr
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
-from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserUpdateDB
+from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserCreateDBV2, UserUpdateDB
 from app.server.services.validations import check_user
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
@@ -464,13 +464,16 @@ async def create_user(
         UserCreateDB: The newly created user as a UserCreateDB object.
     """
     # change checkpoint to mobile verification for flexterns
+
+    user_create_class = UserCreateDB
     if await verify_flextern_talent_by_email(user_email=email) or await verify_flextern_client_by_email(user_email=email):
         checkpoint: Checkpoint = Checkpoint.MOBILE_VERIFICATION
+        user_create_class = UserCreateDBV2
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': email})
     if user_exists:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_EMAIL_IN_USE)
     user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP, 'is_flextern': is_flextern}
-    user_data = UserCreateDB(**user_data)
+    user_data = user_create_class(**user_data)
     user_data.checkpoint = checkpoint
     if app_access_role:
         access_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': app_access_role})

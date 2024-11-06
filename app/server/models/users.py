@@ -69,6 +69,10 @@ class UserCreateDB(BaseModel):
     is_flextern: bool = False
 
 
+class UserCreateDBV2(UserCreateDB):
+    timezone: Optional[str] = None
+
+
 class UserUpdateDB(BaseModel):
     country_code: Optional[str]
     phone: Optional[str]
@@ -85,6 +89,10 @@ class UserUpdateDB(BaseModel):
     account_status: Optional[AccountStatus]
     app_roles: Optional[list[str]]
     is_flextern: Optional[bool]
+
+
+class UserUpdateDBV2(UserUpdateDB):
+    timezone: Optional[str] = None
 
 
 class ResetPasswordRequest(BaseModel):
