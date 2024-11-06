@@ -1,9 +1,9 @@
 name: test-ci
 
-on:
-  release:
-    types: 
-      - published
+on: [workflow_dispatch]
+  # release:
+  #   types: 
+  #     - published
 
 env:
   IMAGE_NAME: user_management  
