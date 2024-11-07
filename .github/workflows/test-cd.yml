@@ -6,6 +6,11 @@ on:
     # branches: [uat]
     types: 
       - completed
+
+permissions:
+  id-token: write
+  contents: read
+
 env:
   IMAGE_NAME: user_management_test
 
