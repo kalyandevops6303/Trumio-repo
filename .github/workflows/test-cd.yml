@@ -7,7 +7,7 @@ on:
     types: 
       - completed
 env:
-  IMAGE_NAME: user_management
+  IMAGE_NAME: user_management_test
 
 jobs:
   test-cd:
@@ -37,46 +37,6 @@ jobs:
             echo "FOLDER=prod" >> $GITHUB_ENV
          fi
 
-# Update namespace and nodeSelector.workload using yaml-update-action
-    - name: Update deployment yml with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-         propertyPath: 'spec.template.spec.containers[0].image'
-         value: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-         branch: ${{ vars.BRANCH }}
-         targetBranch: ${{ vars.BRANCH }}
-         
-    - name: Update namespace and nodeSelector.workload with yaml-update-action 
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-          propertyPath: 'metadata.namespace'
-          value: ${{ vars.ENVIRONMENT }}
-          branch: ${{ vars.BRANCH }}
-          targetBranch: ${{ vars.BRANCH }}
-
-    - name: Update nodeSelector.workload with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-          propertyPath: 'spec.template.spec.nodeSelector.workload'
-          value: ${{ vars.ENVIRONMENT }}
-          branch: ${{ vars.BRANCH }}
-          targetBranch: ${{ vars.BRANCH }}
-
-    - name: Update nodeSelector.workload with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/${{ env.FOLDER }}/service_user_be.yml'
-          propertyPath: 'metadata.namespace'
-          value: ${{ vars.ENVIRONMENT }}  # Change to your desired namespace
-          branch: ${{ vars.BRANCH }}
-          targetBranch: ${{ vars.BRANCH }}
-
-    - run: |
-          cat manifests/${{ env.FOLDER }}/deployment_user_be.yml
-
   ## Sharepoint tasks      
     - name: Get SharePoint Access Token
       id: get_token
@@ -100,7 +60,7 @@ jobs:
       run: |
         if [[ "${{ env.TAG }}" == uat_* ]]; then
           echo "FILENAME=env-uat.txt" >> $GITHUB_ENV
-          echo "NAMESPACE=uat" >> $GITHUB_ENV
+          echo "NAMESPACE=uat-test" >> $GITHUB_ENV
           echo "Namespace set to: ${{ env.NAMESPACE }}"
         elif [[ "${{ env.TAG }}" == tru-uat_* ]]; then
           echo "FILENAME=env-tru-uat.txt" >> $GITHUB_ENV
@@ -190,6 +150,46 @@ jobs:
 
   ########################## Cluster Deployment ####################################
 
+
+# Update namespace and nodeSelector.workload using yaml-update-action
+    - name: Update deployment yml with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
+         propertyPath: 'spec.template.spec.containers[0].image'
+         value: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+         branch: ${{ vars.BRANCH }}
+         targetBranch: ${{ vars.BRANCH }}
+         
+    - name: Update namespace and nodeSelector.workload with yaml-update-action 
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: ${{ env.NAMESPACE }}
+          branch: ${{ vars.BRANCH }}
+          targetBranch: ${{ vars.BRANCH }}
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
+          propertyPath: 'spec.template.spec.nodeSelector.workload'
+          value: ${{ vars.ENVIRONMENT }}
+          branch: ${{ vars.BRANCH }}
+          targetBranch: ${{ vars.BRANCH }}
+
+    - name: Update nodeSelector.workload with yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/${{ env.FOLDER }}/service_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: ${{ vars.ENVIRONMENT }}  # Change to your desired namespace
+          branch: ${{ vars.BRANCH }}
+          targetBranch: ${{ vars.BRANCH }}
+
+    - run: |
+          cat manifests/${{ env.FOLDER }}/deployment_user_be.yml
    # Set the target AKS cluster.
     - uses: Azure/aks-set-context@v1
       with:
