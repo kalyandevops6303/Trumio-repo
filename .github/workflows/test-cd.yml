@@ -162,6 +162,18 @@ jobs:
 
   ########################## Cluster Deployment ####################################
 
+    - name: ACR Environment
+      id: acr
+      run: |
+          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+              echo "registry_url=${{ secrets.UAT_REGISTRY_URL }}" >> $GITHUB_ENV
+              echo "registry_username=${{ secrets.UAT_REGISTRY_USERNAME }}" >> $GITHUB_ENV
+              echo "registry_password=${{ secrets.UAT_REGISTRY_PASSWORD }}" >> $GITHUB_ENV
+          else
+              echo "registry_url=${{ secrets.REGISTRY_URL }}" >> $GITHUB_ENV
+              echo "registry_username=${{ secrets.REGISTRY_USERNAME }}" >> $GITHUB_ENV
+              echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
+          fi
 
 # Update namespace and nodeSelector.workload using yaml-update-action
     - name: Update deployment yml with yaml-update-action
@@ -169,7 +181,7 @@ jobs:
       with:
          valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
          propertyPath: 'spec.template.spec.containers[0].image'
-         value: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+         value: ${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
          branch: ${{ vars.BRANCH }}
          targetBranch: ${{ vars.BRANCH }}
          
@@ -213,19 +225,6 @@ jobs:
       with:
         version: 'v1.28.2' # default is latest stable
       id: install
-    
-    - name: ACR Environment
-      id: acr
-      run: |
-          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
-              echo "registry_url=${{ secrets.UAT_REGISTRY_URL }}" >> $GITHUB_ENV
-              echo "registry_username=${{ secrets.UAT_REGISTRY_USERNAME }}" >> $GITHUB_ENV
-              echo "registry_password=${{ secrets.UAT_REGISTRY_PASSWORD }}" >> $GITHUB_ENV
-          else
-              echo "registry_url=${{ secrets.REGISTRY_URL }}" >> $GITHUB_ENV
-              echo "registry_username=${{ secrets.REGISTRY_USERNAME }}" >> $GITHUB_ENV
-              echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
-          fi
     
     # to access ACR from runner
     - uses: Azure/k8s-create-secret@v1
