@@ -65,12 +65,12 @@ jobs:
       run: |
         if [[ "${{ env.TAG }}" == uat_* ]]; then
           echo "FILENAME=env-uat.txt" >> $GITHUB_ENV
-          echo "NAMESPACE=uat-test" >> $GITHUB_ENV
+          echo "NAMESPACE=uat" >> $GITHUB_ENV
           echo "Namespace set to: ${{ env.NAMESPACE }}"
 
         elif [[ "${{ env.TAG }}" == tru-uat_* ]]; then
           echo "FILENAME=env-tru-uat.txt" >> $GITHUB_ENV
-          echo "NAMESPACE=tru-uat-test" >> $GITHUB_ENV
+          echo "NAMESPACE=tru-uat" >> $GITHUB_ENV
           echo "Namespace set to: ${{ env.NAMESPACE }}"
 
         elif [[ "${{ env.TAG }}" == v* ]]; then
@@ -132,7 +132,10 @@ jobs:
               echo "azure_subscriptionid=${{ secrets.AZURE_SUBSCRIPTION_ID }}" >> $GITHUB_ENV
               echo "azure_clientsecret=${{ secrets.AZURE_CLIENT_SECRET_UAT }}" >> $GITHUB_ENV
           else
-              echo "azure_credentials=${{ secrets.AZURE_CREDENTIALS }}" >> $GITHUB_ENV
+              echo "azure_clientid=${{ secrets.AZURE_CLIENT_ID }}" >> $GITHUB_ENV
+              echo "azure_tenantid=${{ secrets.AZURE_TENANT_ID }}" >> $GITHUB_ENV
+              echo "azure_subscriptionid=${{ secrets.AZURE_SUBSCRIPTION_ID }}" >> $GITHUB_ENV
+              echo "azure_clientsecret=${{ secrets.AZURE_CLIENT_SECRET }}" >> $GITHUB_ENV
           fi
       shell: bash
 
@@ -182,8 +185,8 @@ jobs:
          valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
          propertyPath: 'spec.template.spec.containers[0].image'
          value: ${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-         branch: ${{ vars.BRANCH }}
-         targetBranch: ${{ vars.BRANCH }}
+         branch: ${{ vars.MANIFEST }}
+         targetBranch: ${{ vars.MANIFEST }}
          
     - name: Update namespace and nodeSelector.workload with yaml-update-action 
       uses: fjogeleit/yaml-update-action@main
@@ -191,8 +194,8 @@ jobs:
           valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
           propertyPath: 'metadata.namespace'
           value: ${{ env.NAMESPACE }}
-          branch: ${{ vars.BRANCH }}
-          targetBranch: ${{ vars.BRANCH }}
+          branch: ${{ vars.MANIFEST }}
+          targetBranch: ${{ vars.MANIFEST }}
 
     - name: Update nodeSelector.workload with yaml-update-action
       uses: fjogeleit/yaml-update-action@main
@@ -200,8 +203,8 @@ jobs:
           valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
           propertyPath: 'spec.template.spec.nodeSelector.workload'
           value: ${{ vars.ENVIRONMENT }}
-          branch: ${{ vars.BRANCH }}
-          targetBranch: ${{ vars.BRANCH }}
+          branch: ${{ vars.MANIFEST }}
+          targetBranch: ${{ vars.MANIFEST }}
 
     - name: Update nodeSelector.workload with yaml-update-action
       uses: fjogeleit/yaml-update-action@main
@@ -209,8 +212,8 @@ jobs:
           valueFile: 'manifests/${{ env.FOLDER }}/service_user_be.yml'
           propertyPath: 'metadata.namespace'
           value: ${{ env.NAMESPACE }}
-          branch: ${{ vars.BRANCH }}
-          targetBranch: ${{ vars.BRANCH }}
+          branch: ${{ vars.MANIFEST }}
+          targetBranch: ${{ vars.MANIFEST }}
 
     - run: |
           cat manifests/${{ env.FOLDER }}/deployment_user_be.yml
