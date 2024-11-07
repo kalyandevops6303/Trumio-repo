@@ -33,7 +33,12 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     flextern_invitation = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id'], 'user_status': enums.UserStatus.REGISTERED.value})
     if not flextern_invitation and not client:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Invitation for the client doesn\'t exist')
-    user_update = UserUpdateDBV2(checkpoint=enums.Checkpoint.COMPLETE, timezone=input_data['timezone']).dict(exclude_none=True)
+
+    existing_timezone = await core_service.read_one(Collections.TIMEZONES, data_filter={'name': input_data['timezone'], 'is_deleted': False})
+    if not existing_timezone:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_TIMEZONE_NOT_FOUND)
+
+    user_update = UserUpdateDBV2(checkpoint=enums.Checkpoint.COMPLETE, timezone=input_data.pop('timezone', None)).dict(exclude_none=True)
 
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)

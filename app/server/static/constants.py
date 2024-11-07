@@ -82,6 +82,7 @@ TALENT_FIELDS = {
     'user_type': 1,
     'checkpoint': 1,
     'email_verified': 1,
+    'timezone': 1,
     'phone': 1,
     'phone_verified': 1,
     'oauth_type': 1,
@@ -93,7 +94,7 @@ TALENT_FIELDS = {
     'phone_country': PHONE_COUNTRY_FIELDS,
     'additional_info': ADDITIONAL_INFO,
     'app_roles': 1,
-    'is_flextern': 1
+    'is_flextern': 1,
 }
 
 CLIENT_FIELDS = {
@@ -111,7 +112,7 @@ CLIENT_FIELDS = {
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
     'app_roles': 1,
-    'is_flextern': 1
+    'is_flextern': 1,
 }
 
 TALENT_SUGGESTION_FIELDS = {
