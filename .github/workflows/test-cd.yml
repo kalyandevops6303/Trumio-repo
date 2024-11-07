@@ -127,6 +127,7 @@ jobs:
               echo "azure_clientid=${{ secrets.AZURE_CLIENT_ID_UAT }}" >> $GITHUB_ENV
               echo "azure_tenantid=${{ secrets.AZURE_TENANT_ID }}" >> $GITHUB_ENV
               echo "azure_subscriptionid=${{ secrets.AZURE_SUBSCRIPTION_ID }}" >> $GITHUB_ENV
+              echo "azure_clientsecret=${{ secrets.AZURE_CLIENT_SECRET_UAT }}" >> $GITHUB_ENV
           else
               echo "azure_credentials=${{ secrets.AZURE_CREDENTIALS }}" >> $GITHUB_ENV
           fi
@@ -135,9 +136,7 @@ jobs:
     - name: Login to Azure
       uses: azure/login@v2
       with:
-          client-id: ${{ env.azure_clientid }}
-          tenant-id: ${{ env.azure_tenantid }}
-          subscription-id: ${{ env.azure_subscriptionid }}
+        creds: '{"clientId":"${{ env.azure_clientid }}","clientSecret":"${{ env.azure_clientsecret }}","subscriptionId":"${{ env.azure_subscriptionid }}","tenantId":"${{ env.azure_tenantid }}"}'
   
     - name: Azure Keyvault
       id: keyvault
