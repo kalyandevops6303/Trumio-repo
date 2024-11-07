@@ -113,6 +113,7 @@ CLIENT_FIELDS = {
     'phone_country': PHONE_COUNTRY_FIELDS,
     'app_roles': 1,
     'is_flextern': 1,
+    'timezone': 1,
 }
 
 TALENT_SUGGESTION_FIELDS = {
