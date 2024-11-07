@@ -1,12 +1,13 @@
 name: test-ci
 
-on: [workflow_dispatch]
-  # release:
-  #   types: 
-  #     - published
+on: 
+  workflow_dispatch:
+  release:
+    types: 
+      - published
 
 env:
-  IMAGE_NAME: user_management  
+  IMAGE_NAME: user_management_test
 
 jobs:
   test-ci:
