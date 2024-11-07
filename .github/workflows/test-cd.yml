@@ -193,7 +193,7 @@ jobs:
       with:
           valueFile: 'manifests/${{ env.FOLDER }}/service_user_be.yml'
           propertyPath: 'metadata.namespace'
-          value: ${{ vars.ENVIRONMENT }}  # Change to your desired namespace
+          value: ${{ env.NAMESPACE }}
           branch: ${{ vars.BRANCH }}
           targetBranch: ${{ vars.BRANCH }}
 
