@@ -1,16 +1,17 @@
-name: test-ci
+name: user-ci
 
-on:
+on: 
   release:
     types: 
       - published
 
 env:
-  IMAGE_NAME: user_management  
+  IMAGE_NAME: user_management
 
 jobs:
   test-ci:
     runs-on: ${{ vars.RUNNER }}
+    #runs-on: [trumio-uat-orgrunner]
     concurrency: release
     permissions:
       id-token: write
@@ -86,4 +87,3 @@ jobs:
     - name: Docker Push
       run: |
         docker push ${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-
