@@ -1,4 +1,4 @@
-name: test-cd
+name: user-cd
 on:
   workflow_dispatch:
   workflow_run:
