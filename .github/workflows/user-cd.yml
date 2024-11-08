@@ -15,7 +15,7 @@ env:
   IMAGE_NAME: user_management
 
 jobs:
-  test-cd:
+  user-cd:
     if: |
        github.event.workflow_run.conclusion == 'success'
     runs-on: ${{ vars.RUNNER }}
