@@ -212,7 +212,6 @@ jobs:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
         branch: ${{ vars.MANIFEST }}
         targetBranch: ${{ vars.MANIFEST }}
-        createPR: 'true'
         description: 'Update deployment properties'
         message: 'Update deployment configurations'
         title: 'Deployment Config Updates'
