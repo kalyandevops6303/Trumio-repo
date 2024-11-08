@@ -9,7 +9,7 @@ env:
   IMAGE_NAME: user_management
 
 jobs:
-  test-ci:
+  user-ci:
     runs-on: ${{ vars.RUNNER }}
     #runs-on: [trumio-uat-orgrunner]
     concurrency: release
