@@ -52,6 +52,15 @@ class EducationInstitute(BaseModel):
     education: str
 
 
+class FlexternEducationInstitute(BaseModel):
+    institute_email: Optional[str]
+    institute_email_verify: bool = False
+    institution: constr(min_length=24, max_length=24)
+    degree: constr(min_length=24, max_length=24)
+    start_year: int
+    grad_year: int
+
+
 class SocialLinks(BaseModel):
     platform: str
     url: str
@@ -117,6 +126,30 @@ class TalentInfoCreateDB(BaseModel):
     org_slug_id: Optional[str] = ''
 
 
+class FlexternTalentInfoCreateDB(BaseModel):
+    user_id: str
+    first_name: str = ''
+    last_name: str = ''
+    image_uri: Optional[str] = ''
+    tagline: str = ''
+    professional_intro: str = ''
+    role: str = ''
+    current_residency: CurrentResidency = CurrentResidency()
+    expertise: Expertise = Expertise()
+    languages_speak: list[str] = []
+    languages_write: list[str] = []
+    languages_read: list[str] = []
+    educational_institute: list[FlexternEducationInstitute] = []
+    currency_preference: str = ''
+    hourly_rate: float = 0.0
+    work_experience: int = 0
+    social_links: list[SocialLinks] = []
+    rating: float = 0.0
+    projects_worked_on_count: int = 0
+    resume: Document = {}
+    org_slug_id: Optional[str] = ''
+
+
 class TalentInfoUpdateDB(BaseModel):
     first_name: Optional[str]
     last_name: Optional[str]
@@ -136,5 +169,24 @@ class TalentInfoUpdateDB(BaseModel):
     social_links: Optional[list[SocialLinks]]
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
+    resume: Optional[Document]
+    org_slug_id: Optional[str]
+
+
+class FlexternTalentInfoUpdateDB(BaseModel):
+    first_name: Optional[str]
+    last_name: Optional[str]
+    image_uri: Optional[str]
+    tagline: Optional[str]
+    role: Optional[str]
+    professional_intro: Optional[str]
+    current_residency: Optional[CurrentResidency]
+    expertise: Optional[Expertise]
+    languages_speak: Optional[list[str]]
+    languages_write: Optional[list[str]]
+    languages_read: Optional[list[str]]
+    educational_institute: Optional[list[FlexternEducationInstitute]]
+    work_experience: Optional[int]
+    social_links: Optional[list[SocialLinks]]
     resume: Optional[Document]
     org_slug_id: Optional[str]
