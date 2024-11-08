@@ -1,4 +1,4 @@
-name: test-ci
+name: user-ci
 
 on: 
   workflow_dispatch:
