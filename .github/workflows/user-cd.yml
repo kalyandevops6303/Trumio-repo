@@ -2,7 +2,7 @@ name: user-cd
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["test-ci"]
+    workflows: ["user-ci"]
     # branches: [uat]
     types: 
       - completed
@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 env:
-  IMAGE_NAME: user_management_test
+  IMAGE_NAME: user_management
 
 jobs:
   test-cd:
@@ -179,32 +179,49 @@ jobs:
           fi
 
 # Update namespace and nodeSelector.workload using yaml-update-action
-    - name: Update deployment yml with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-         propertyPath: 'spec.template.spec.containers[0].image'
-         value: ${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-         branch: ${{ vars.MANIFEST }}
-         targetBranch: ${{ vars.MANIFEST }}
+    # - name: Update deployment yml with yaml-update-action
+    #   uses: fjogeleit/yaml-update-action@main
+    #   with:
+    #      valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
+    #      propertyPath: 'spec.template.spec.containers[0].image'
+    #      value: ${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
+    #      branch: ${{ vars.MANIFEST }}
+    #      targetBranch: ${{ vars.MANIFEST }}
          
-    - name: Update namespace and nodeSelector.workload with yaml-update-action 
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-          propertyPath: 'metadata.namespace'
-          value: ${{ env.NAMESPACE }}
-          branch: ${{ vars.MANIFEST }}
-          targetBranch: ${{ vars.MANIFEST }}
+    # - name: Update namespace and nodeSelector.workload with yaml-update-action 
+    #   uses: fjogeleit/yaml-update-action@main
+    #   with:
+    #       valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
+    #       propertyPath: 'metadata.namespace'
+    #       value: ${{ env.NAMESPACE }}
+    #       branch: ${{ vars.MANIFEST }}
+    #       targetBranch: ${{ vars.MANIFEST }}
 
-    - name: Update nodeSelector.workload with yaml-update-action
+    # - name: Update nodeSelector.workload with yaml-update-action
+    #   uses: fjogeleit/yaml-update-action@main
+    #   with:
+    #       valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
+    #       propertyPath: 'spec.template.spec.nodeSelector.workload'
+    #       value: ${{ vars.ENVIRONMENT }}
+    #       branch: ${{ vars.MANIFEST }}
+    #       targetBranch: ${{ vars.MANIFEST }}
+
+    - name: Update deployment yml with multiple fields
       uses: fjogeleit/yaml-update-action@main
       with:
-          valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-          propertyPath: 'spec.template.spec.nodeSelector.workload'
-          value: ${{ vars.ENVIRONMENT }}
-          branch: ${{ vars.MANIFEST }}
-          targetBranch: ${{ vars.MANIFEST }}
+        valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
+        branch: ${{ vars.MANIFEST }}
+        targetBranch: ${{ vars.MANIFEST }}
+        createPR: 'true'
+        description: 'Update deployment properties'
+        message: 'Update deployment configurations'
+        title: 'Deployment Config Updates'
+        changes: |
+          {
+            "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
+            "metadata.namespace": "${{ env.NAMESPACE }}",
+            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
+          }
 
     - name: Update nodeSelector.workload with yaml-update-action
       uses: fjogeleit/yaml-update-action@main
