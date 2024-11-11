@@ -184,7 +184,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     change_availability = False
     if params.availability:
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
+            if await auth_manager.verify_flextern_talent_by_email(user_email=user_id) == False or await auth_manager.verify_flextern_client_by_email(user_email=user_id) == False:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
         if availability_exists:
