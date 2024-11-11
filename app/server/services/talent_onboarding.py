@@ -334,10 +334,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
             await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Prepare the talent update data
-    if await auth_manager.verify_flextern_talent(user_data=user_exists):
-        talent_update = FlexternTalentInfoUpdateDB(**input_data).dict(exclude_none=True)
-    else:
-        talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
+    talent_update = FlexternTalentInfoUpdateDB(**input_data).dict(exclude_none=True)
 
     # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:
@@ -353,7 +350,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
         await comet_chat_service.update_user(updated_talent, token)
 
     # Return success message
-    return {'message': 'Talent Updated Successfully'}
+    return {'message': 'Flextern Updated Successfully'}
 
 
 async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
