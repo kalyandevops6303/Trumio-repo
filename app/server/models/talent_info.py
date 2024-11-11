@@ -6,7 +6,7 @@ from app.server.models import model_validators
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsUpdateAdditionInfoDB
 from app.server.models.generic import BaseModel
-from app.server.models.users_availability import UsersAvailabilityUpdate
+from app.server.models.users_availability import FlexternsAvailabilityUpdate, UsersAvailabilityUpdate
 
 
 class CurrentResidency(BaseModel):
@@ -93,6 +93,33 @@ class TalentInfoUpdateRequest(BaseModel):
     work_experience: Optional[conint(ge=0, le=1188)]
     social_links: Optional[list[SocialLinks]]
     availability: Optional[UsersAvailabilityUpdate]
+    additional_info: Optional[TalentsUpdateAdditionInfoDB]
+    # rating: Optional[float]
+    # projects_worked_on_count: Optional[int]
+    resume: Optional[Document]
+    org_slug_id: Optional[str]
+    # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
+    # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
+
+
+class FlexternInfoUpdateRequest(BaseModel):
+    first_name: Optional[constr(min_length=1, max_length=25)]
+    last_name: Optional[constr(min_length=1, max_length=25)]
+    image_uri: Optional[str]
+    tagline: Optional[str]
+    role: Optional[constr(min_length=24, max_length=24)]
+    professional_intro: Optional[constr(max_length=500)]
+    current_residency: Optional[CurrentResidencyUpdateRequest]
+    expertise: Optional[ExpertiseUpdateRequest]
+    languages_speak: Optional[list[constr(min_length=24, max_length=24)]]
+    languages_write: Optional[list[constr(min_length=24, max_length=24)]]
+    languages_read: Optional[list[constr(min_length=24, max_length=24)]]
+    educational_institute: Optional[list[EducationInstituteRequest]]
+    currency_preference: Optional[constr(min_length=24, max_length=24)]
+    hourly_rate: Optional[float]
+    work_experience: Optional[conint(ge=0, le=1188)]
+    social_links: Optional[list[SocialLinks]]
+    availability: Optional[FlexternsAvailabilityUpdate]
     additional_info: Optional[TalentsUpdateAdditionInfoDB]
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
