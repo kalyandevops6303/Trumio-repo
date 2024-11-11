@@ -57,8 +57,8 @@ class FlexternEducationInstitute(BaseModel):
     institute_email_verify: bool = False
     institution: constr(min_length=24, max_length=24)
     degree: constr(min_length=24, max_length=24)
-    start_year: int
-    grad_year: int
+    start_year: Optional[int] = 0
+    grad_year: Optional[int] = 0
 
 
 class SocialLinks(BaseModel):
@@ -114,7 +114,7 @@ class FlexternInfoUpdateRequest(BaseModel):
     languages_speak: Optional[list[constr(min_length=24, max_length=24)]]
     languages_write: Optional[list[constr(min_length=24, max_length=24)]]
     languages_read: Optional[list[constr(min_length=24, max_length=24)]]
-    educational_institute: Optional[list[EducationInstituteRequest]]
+    educational_institute: Optional[list[FlexternEducationInstitute]]
     currency_preference: Optional[constr(min_length=24, max_length=24)]
     hourly_rate: Optional[float]
     work_experience: Optional[conint(ge=0, le=1188)]
