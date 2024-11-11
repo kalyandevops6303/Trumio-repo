@@ -25,7 +25,7 @@ def get_secret(secret_name, default_value=None):
 
 
 # Defaults
-PROXY_API_PREFIX = ''
+PROXY_API_PREFIX = '/user'
 APP_TITLE = 'User Management Service-test'
 APP_VERSION = '1.0.0'
 
