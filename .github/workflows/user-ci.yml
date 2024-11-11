@@ -1,16 +1,15 @@
-name: test-ci
+name: user-ci
 
 on: 
-  workflow_dispatch:
   release:
     types: 
       - published
 
 env:
-  IMAGE_NAME: user_management_test
+  IMAGE_NAME: user_management
 
 jobs:
-  test-ci:
+  user-ci:
     runs-on: ${{ vars.RUNNER }}
     #runs-on: [trumio-uat-orgrunner]
     concurrency: release
