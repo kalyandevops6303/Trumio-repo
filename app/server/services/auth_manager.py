@@ -673,11 +673,6 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     if not chat_response.get('error'):
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
 
-    if existing_user['user_type'] == enums.Role.CLIENT.value:
-        is_delegate = await core_service.read_one(Collections.DELEGATE_INVITATIONS, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id']})
-        token_data_response['is_delegate'] = bool(is_delegate)
-        if is_delegate:
-            token_data_response['delegate_type'] = is_delegate.get('invitation_type') if is_delegate.get('invitation_type') else enums.DelegateInvitationType.FULL_ACCESS
 
     if existing_user['user_type'] == enums.Role.TALENT:
         talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']})
@@ -696,6 +691,14 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         # if talent doesn't exists then keys don't exist, update with check values
         else:
             token_data_response['is_flextern'] = True if await verify_flextern_talent(existing_user) is True else False
+
+    if existing_user['user_type'] == enums.Role.CLIENT.value:
+        collection = Collections.FLEXTERN_INVITATION if flextern_exists else Collections.DELEGATE_INVITATIONS
+        is_delegate = await core_service.read_one(collection, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id']})
+        token_data_response['is_delegate'] = bool(is_delegate)
+        if is_delegate:
+            token_data_response['delegate_type'] = is_delegate.get('invitation_type', enums.DelegateInvitationType.FULL_ACCESS)
+            
     app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user.get('app_roles', [])}})
     token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]
 
