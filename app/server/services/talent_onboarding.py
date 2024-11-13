@@ -335,11 +335,20 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {
                 '$addFields': {
                     'app_roles': {
-                        '$map': {'input': '$roles', 'as': 'role', 'in': {'$cond': {'if': {'$eq': ['$$role.name', 'FLEXTERN_CLIENT_DELEGATE']}, 'then': 'FLEXTERN_CLIENT', 'else': '$$role.name'}}}
+                        '$map': {
+                            'input': '$roles',
+                            'as': 'role',
+                            'in': {
+                                '$cond': {
+                                    'if': {'$eq': ['$$role.name', 'FLEXTERN_CLIENT_DELEGATE']},
+                                    'then': 'FLEXTERN_CLIENT',
+                                    'else': '$$role.name'
+                                }
+                            }
+                        }
                     }
                 }
             },
-            {'$addFields': {'app_roles': {'$map': {'input': '$roles', 'as': 'role', 'in': '$$role.name'}}}},
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
