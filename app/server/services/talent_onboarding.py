@@ -332,6 +332,13 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'org_slug_id': '$client_info.org_slug_id', 'user_id': '$_id'}, 'pipeline': delegate_pipeline_query, 'as': 'admin_client_info'}},
             {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
+            {
+                '$addFields': {
+                    'app_roles': {
+                        '$map': {'input': '$roles', 'as': 'role', 'in': {'$cond': {'if': {'$eq': ['$$role.name', 'FLEXTERN_CLIENT_DELEGATE']}, 'then': 'FLEXTERN_CLIENT', 'else': '$$role.name'}}}
+                    }
+                }
+            },
             {'$addFields': {'app_roles': {'$map': {'input': '$roles', 'as': 'role', 'in': '$$role.name'}}}},
             {'$project': constants.CLIENT_FIELDS},
         ]
