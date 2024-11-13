@@ -673,10 +673,9 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     if not chat_response.get('error'):
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
 
-
+    flextern_exists = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': existing_user['_id'], 'is_deleted': False})
     if existing_user['user_type'] == enums.Role.TALENT:
         talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']})
-        flextern_exists = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': existing_user['_id'], 'is_deleted': False})
         if talent_exists:
             token_data_response['is_flextern'] = True if flextern_exists else False
             # if talent exists and keys exist then update with key values
@@ -698,7 +697,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         token_data_response['is_delegate'] = bool(is_delegate)
         if is_delegate:
             token_data_response['delegate_type'] = is_delegate.get('invitation_type', enums.DelegateInvitationType.FULL_ACCESS)
-            
+
     app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user.get('app_roles', [])}})
     token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]
 
