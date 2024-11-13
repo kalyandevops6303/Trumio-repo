@@ -1,6 +1,6 @@
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, UploadFile, File
 
 from app.server.models.invitations import CreateRequest, DelegateInvitationRequest, FlexternInvitationRequest
 from app.server.services import invitations
@@ -75,4 +75,10 @@ async def get_delegate_invitations(page: int = 1, page_size: int = 5, _token=Dep
     """
 
     data = await invitations.get_delegate_invitations(_token, page=page, page_size=page_size)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/invitation/delegate/bulk', summary='Send delegate invitations from CSV file')
+async def send_bulk_delegate_invitations(file: UploadFile = File(...), _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    data = await invitations.send_bulk_delegate_invitations(file, _token)
     return {'data': data, 'status': 'SUCCESS'}

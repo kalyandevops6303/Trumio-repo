@@ -4,7 +4,9 @@
 import asyncio
 from datetime import timedelta
 from typing import Any, Optional
-
+from fastapi import UploadFile
+import csv
+import io
 from fastapi import HTTPException, status
 
 from app.server.config import config
@@ -854,3 +856,48 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
         Collections.FLEXTERN_INVITATION if is_flextern else Collections.DELEGATE_INVITATIONS, delegate_invitations_aggregate, page=page, page_size=page_size, paging_data=True
     )
     return delegate_invitations
+
+
+async def send_bulk_delegate_invitations(file: UploadFile, token: dict) -> dict:
+    """
+    Process a CSV file containing email addresses and send delegate invitations.
+    
+    Args:
+        file: CSV file with 'email' column
+        token: JWT token for authentication
+    
+    Returns:
+        dict: Summary of processed invitations
+    """
+    content = await file.read()
+    csv_data = content.decode('utf-8')
+    csv_reader = csv.DictReader(io.StringIO(csv_data))
+    
+    results = {
+        'successful': [],
+        'failed': []
+    }
+    
+    for row in csv_reader:
+        try:
+            email = row.get('email')
+            if not email:
+                continue
+                
+            invitation_request = DelegateInvitationRequest(email=email.strip())
+            
+            await send_delegate_invitation(invitation_request, token)
+            results['successful'].append(email)
+            
+        except Exception as e:
+            results['failed'].append({
+                'email': email,
+                'error': str(e)
+            })
+    
+    return {
+        'total_processed': len(results['successful']) + len(results['failed']),
+        'successful_count': len(results['successful']),
+        'failed_count': len(results['failed']),
+        'results': results
+    }
