@@ -55,8 +55,17 @@ class EducationInstitute(BaseModel):
 class FlexternEducationInstitute(BaseModel):
     institute_email: Optional[str]
     institute_email_verify: bool = False
+    institution: str = ''
+    education: str = ''
+    start_year: Optional[int] = 0
+    grad_year: Optional[int] = 0
+
+
+class FlexternEducationInstituteRequest(BaseModel):
+    institute_email: Optional[str]
+    institute_email_verify: bool = False
     institution: constr(min_length=24, max_length=24)
-    degree: constr(min_length=24, max_length=24)
+    education: constr(min_length=24, max_length=24)
     start_year: Optional[int] = 0
     grad_year: Optional[int] = 0
 
@@ -114,13 +123,14 @@ class FlexternInfoUpdateRequest(BaseModel):
     languages_speak: Optional[list[constr(min_length=24, max_length=24)]]
     languages_write: Optional[list[constr(min_length=24, max_length=24)]]
     languages_read: Optional[list[constr(min_length=24, max_length=24)]]
-    educational_institute: Optional[list[FlexternEducationInstitute]]
+    educational_institute: Optional[FlexternEducationInstituteRequest]
     currency_preference: Optional[constr(min_length=24, max_length=24)]
     hourly_rate: Optional[float]
     work_experience: Optional[conint(ge=0, le=1188)]
     social_links: Optional[list[SocialLinks]]
     availability: Optional[FlexternsAvailabilityUpdate]
     additional_info: Optional[TalentsUpdateAdditionInfoDB]
+    other_educational_institutes: Optional[list[EducationInstituteRequest]]
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document]
@@ -166,7 +176,7 @@ class FlexternTalentInfoCreateDB(BaseModel):
     languages_speak: list[str] = []
     languages_write: list[str] = []
     languages_read: list[str] = []
-    educational_institute: list[FlexternEducationInstitute] = []
+    educational_institute: FlexternEducationInstitute = FlexternEducationInstitute()
     currency_preference: str = ''
     hourly_rate: float = 0.0
     work_experience: int = 0
@@ -175,6 +185,7 @@ class FlexternTalentInfoCreateDB(BaseModel):
     projects_worked_on_count: int = 0
     resume: Document = {}
     org_slug_id: Optional[str] = ''
+    other_educational_institutes: list[EducationInstitute] = []
 
 
 class TalentInfoUpdateDB(BaseModel):
@@ -212,8 +223,9 @@ class FlexternTalentInfoUpdateDB(BaseModel):
     languages_speak: Optional[list[str]]
     languages_write: Optional[list[str]]
     languages_read: Optional[list[str]]
-    educational_institute: Optional[list[FlexternEducationInstitute]]
+    educational_institute: Optional[FlexternEducationInstitute]
     work_experience: Optional[int]
     social_links: Optional[list[SocialLinks]]
     resume: Optional[Document]
     org_slug_id: Optional[str]
+    other_educational_institutes: Optional[list[EducationInstitute]]

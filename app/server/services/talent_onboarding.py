@@ -274,7 +274,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
 
     # Validate the model metadata
-    await validators_helper.validate_model_metadata(params_dict=input_data)
+    await validators_helper.validate_model_metadata_flextern(params_dict=input_data)
     if 'image_uri' in params:
         input_data['image_uri'] = params.image_uri
 
@@ -384,7 +384,8 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
     aggregate_query: list[dict[str, Any]] = []
     pipeline_query: list[dict[str, Any]] = [{'$match': {'$expr': {'$and': [{'$eq': ['$user_id', '$$user_id']}]}}}]
     if user_type == enums.Role.TALENT:
-        pipeline_query.extend(aggregate.TALENT_INFO)
+        is_flextern = await auth_manager.verify_flextern_talent_by_email(user_email=user_id)
+        pipeline_query.extend(aggregate.TALENT_FLEXTERN_INFO if is_flextern else aggregate.TALENT_INFO)
         aggregate_query = [
             {'$match': {'_id': user_id}},
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'phone_country'}},
@@ -429,8 +430,8 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
             {'$addFields': {'app_roles': {'$map': {'input': '$roles', 'as': 'role', 'in': '$$role.name'}}}},
-            {'$project': constants.TALENT_FIELDS},
         ]
+        aggregate_query.append({'$project': constants.TALENT_FLEXTERN_FIELDS if is_flextern else constants.TALENT_FIELDS})
     else:
         pipeline_query.extend(aggregate.CLIENT_INFO)
         delegate_pipeline_query: list[dict[str, Any]] = [
