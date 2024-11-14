@@ -1,25 +1,24 @@
-name: user-cd-uat
+name: user-cd
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["user-ci-uat"]
+    workflows: ["user-ci"]
     # branches: [uat]
     types: 
       - completed
+
+permissions:
+  id-token: write
+  contents: write
+
 env:
-  RGNAME: '${{ vars.UAT_RG }}'
-  AKSNAME: '${{ vars.UAT_AKS }}'
-  KEY_VAULT_NAME: '${{ vars.UAT_AKV }}'
-  SECRET_NAME: '${{ vars.UAT_AKV_SEC }}'
-  IMAGE_NAME: user
+  IMAGE_NAME: user_management
 
 jobs:
-  user-cd-uat:
+  user-cd:
     if: |
-      github.event.workflow_run.conclusion == 'success' &&
-      (startsWith(github.event.workflow_run.head_branch, 'uat_') ||
-       startsWith(github.event.workflow_run.head_branch, 'tru-uat_'))
-    runs-on: [self-hosted, linux, X64, trumio-uat-orgrunner]
+       github.event.workflow_run.conclusion == 'success'
+    runs-on: ${{ vars.RUNNER }}
     
     steps:
     - name: Access Repository Tag Variable
@@ -29,42 +28,19 @@ jobs:
         echo "TAG=$TAG" >> "$GITHUB_ENV"
 
    # Checkout the branch
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
       with:
         fetch-depth: 0
         ref: ${{ vars.BRANCH }}
         submodules: true
 
-# Update namespace and nodeSelector.workload using yaml-update-action
-    - name: Update namespace and nodeSelector.workload with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/uat/deployment_user_be.yml'
-          propertyPath: 'metadata.namespace'
-          value: 'tru-uat'
-          branch: uat
-          targetBranch: uat
-
-    - name: Update nodeSelector.workload with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/uat/deployment_user_be.yml'
-          propertyPath: 'spec.template.spec.nodeSelector.workload'
-          value: 'tru-uat'
-          branch: uat
-          targetBranch: uat
-
-    - name: Update nodeSelector.workload with yaml-update-action
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/uat/service_user_be.yml'
-          propertyPath: 'metadata.namespace'
-          value: 'tru-uat'  # Change to your desired namespace
-          branch: uat
-          targetBranch: uat
-
-    - run: |
-          cat manifests/uat/deployment_user_be.yml
+    - name: Set manifest folder names
+      run: |
+         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+            echo "FOLDER=uat" >> $GITHUB_ENV
+         else
+            echo "FOLDER=prod" >> $GITHUB_ENV
+         fi
 
   ## Sharepoint tasks      
     - name: Get SharePoint Access Token
@@ -89,19 +65,33 @@ jobs:
       run: |
         if [[ "${{ env.TAG }}" == uat_* ]]; then
           echo "FILENAME=env-uat.txt" >> $GITHUB_ENV
-          echo "NAMESPACE=uat" >> "$GITHUB_ENV"
-          echo ${{ env.NAMESPACE }}
+          echo "NAMESPACE=uat" >> $GITHUB_ENV
+          echo "Namespace set to: ${{ env.NAMESPACE }}"
+
         elif [[ "${{ env.TAG }}" == tru-uat_* ]]; then
           echo "FILENAME=env-tru-uat.txt" >> $GITHUB_ENV
-          echo "NAMESPACE=tru-uat" >> "$GITHUB_ENV"
-          echo ${{ env.NAMESPACE }}
+          echo "NAMESPACE=tru-uat" >> $GITHUB_ENV
+          echo "Namespace set to: ${{ env.NAMESPACE }}"
+
+        elif [[ "${{ env.TAG }}" == v* ]]; then
+          echo "FILENAME=env-prod.txt" >> $GITHUB_ENV
+          echo "NAMESPACE=prod" >> $GITHUB_ENV
+          echo "Namespace set to: ${{ env.NAMESPACE }}"
+
+        elif [[ "${{ env.TAG }}" == tru-prod_* ]]; then
+          echo "FILENAME=env-tru-prod.txt" >> $GITHUB_ENV
+          echo "NAMESPACE=tru-prod" >> $GITHUB_ENV
+          echo "Namespace set to: ${{ env.NAMESPACE }}"
+        else
+          echo "Error: Unrecognized environment tag format."
+          exit 1
         fi
                      
     - name: Fetch Download URL from SharePoint
       id: get_download_url
       run: |
           file_response=$(curl -H "Authorization: Bearer ${{ env.token }}" \
-          "https://graph.microsoft.com/v1.0/sites/${{ env.site_id }}/drive/root:/UAT/${{ env.FILENAME }}")
+          "https://graph.microsoft.com/v1.0/sites/${{ env.site_id }}/drive/root:/${{ env.FOLDER }}/${{ env.FILENAME }}")
           echo "File response: $file_response"
           download_url=$(echo $file_response | jq -r '."@microsoft.graph.downloadUrl"')
           echo "Download URL: $download_url"
@@ -121,11 +111,6 @@ jobs:
           curl -L "${{ env.download_url }}" --output secrets.txt
           echo "File downloaded successfully."
     
-    - name: Upload Fetched File as Artifact
-      uses: actions/upload-artifact@v3
-      with:
-          name: secrets.txt
-          path: secrets.txt
 
     ########################## Keyvault-update ####################################
 
@@ -138,42 +123,138 @@ jobs:
             sudo apt-get update
             sudo apt-get install azure-cli
 
+    - name: Set Azure environment
+      id: azure
+      run: |
+          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+              echo "azure_clientid=${{ secrets.AZURE_CLIENT_ID_UAT }}" >> $GITHUB_ENV
+              echo "azure_tenantid=${{ secrets.AZURE_TENANT_ID }}" >> $GITHUB_ENV
+              echo "azure_subscriptionid=${{ secrets.AZURE_SUBSCRIPTION_ID }}" >> $GITHUB_ENV
+              echo "azure_clientsecret=${{ secrets.AZURE_CLIENT_SECRET_UAT }}" >> $GITHUB_ENV
+          else
+              echo "azure_clientid=${{ secrets.AZURE_CLIENT_ID }}" >> $GITHUB_ENV
+              echo "azure_tenantid=${{ secrets.AZURE_TENANT_ID }}" >> $GITHUB_ENV
+              echo "azure_subscriptionid=${{ secrets.AZURE_SUBSCRIPTION_ID }}" >> $GITHUB_ENV
+              echo "azure_clientsecret=${{ secrets.AZURE_CLIENT_SECRET }}" >> $GITHUB_ENV
+          fi
+      shell: bash
+
     - name: Login to Azure
-      uses: azure/login@v1
+      uses: azure/login@v2
       with:
-          creds: '${{ secrets.AZURE_CREDENTIALS_UAT }}'
+        creds: '{"clientId":"${{ env.azure_clientid }}","clientSecret":"${{ env.azure_clientsecret }}","subscriptionId":"${{ env.azure_subscriptionid }}","tenantId":"${{ env.azure_tenantid }}"}'
+  
+    - name: Azure Keyvault
+      id: keyvault
+      run: |
+          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+              echo "rg_name=${{ vars.UAT_RG }}" >> $GITHUB_ENV
+              echo "aks_name=${{ vars.UAT_AKS }}" >> $GITHUB_ENV
+              echo "keyvault_name=${{ vars.UAT_AKV }}" >> $GITHUB_ENV
+              echo "secret_name=${{ vars.UAT_AKV_SEC }}" >> $GITHUB_ENV
+          else
+              echo "rg_name=${{ vars.PROD_RG }}" >> $GITHUB_ENV
+              echo "aks_name=${{ vars.PROD_AKS}}" >> $GITHUB_ENV
+              echo "keyvault_name=${{ vars.PROD_AKV }}" >> $GITHUB_ENV
+              echo "secret_name=${{ vars.PROD_AKV_SEC }}" >> $GITHUB_ENV
+          fi
 
     - name: Update Key Vault Secret
       run: |
-            az keyvault secret set --vault-name ${{ env.KEY_VAULT_NAME }} --name ${{ env.SECRET_NAME }} --value '${{ github.workspace }}/secrets.txt' 
+            az keyvault secret set --vault-name ${{ env.keyvault_name }} --name ${{ env.secret_name }} --value '${{ github.workspace }}/secrets.txt' 
 
   ########################## Cluster Deployment ####################################
 
-   # Set the target AKS cluster.
-    - uses: Azure/aks-set-context@v1
+    - name: ACR Environment
+      id: acr
+      run: |
+          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+              echo "registry_url=${{ secrets.UAT_REGISTRY_URL }}" >> $GITHUB_ENV
+              echo "registry_username=${{ secrets.UAT_REGISTRY_USERNAME }}" >> $GITHUB_ENV
+              echo "registry_password=${{ secrets.UAT_REGISTRY_PASSWORD }}" >> $GITHUB_ENV
+          else
+              echo "registry_url=${{ secrets.REGISTRY_URL }}" >> $GITHUB_ENV
+              echo "registry_username=${{ secrets.REGISTRY_USERNAME }}" >> $GITHUB_ENV
+              echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
+          fi
+
+# Update Image, namespace and nodeSelector using yaml-update-action
+    - name: Update deployment yml with multiple fields
+      uses: fjogeleit/yaml-update-action@main
       with:
-        creds: '${{ secrets.AZURE_CREDENTIALS_UAT }}'
-        cluster-name: ${{ env.AKSNAME }}
-        resource-group: ${{ env.RGNAME }}
+        valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
+        branch: ${{ vars.MANIFEST }}
+        targetBranch: ${{ vars.MANIFEST }}
+        description: 'Update deployment properties'
+        message: 'Update deployment configurations'
+        title: 'Deployment Config Updates'
+        changes: |
+          {
+            "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
+            "metadata.namespace": "${{ env.NAMESPACE }}",
+            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
+          }
+
+    - name: Update Deployment yaml for Site24x7
+      if: ${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' }}
+      uses: fjogeleit/yaml-update-action@main
+      with:
+        valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
+        branch: ${{ vars.MANIFEST }}
+        targetBranch: ${{ vars.MANIFEST }}
+        description: 'Update deployment properties'
+        message: 'Update deployment configurations'
+        title: 'Deployment Config Updates'
+        changes: |
+          {
+            "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
+            "metadata.namespace": "${{ env.NAMESPACE }}",
+            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
+          }
+
+    - name: Update namespace using yaml-update-action
+      uses: fjogeleit/yaml-update-action@main
+      with:
+          valueFile: 'manifests/${{ env.FOLDER }}/service_user_be.yml'
+          propertyPath: 'metadata.namespace'
+          value: ${{ env.NAMESPACE }}
+          branch: ${{ vars.MANIFEST }}
+          targetBranch: ${{ vars.MANIFEST }}
+
+    - run: |
+          cat manifests/${{ env.FOLDER }}/deployment_user_be.yml
+   # Set the target AKS cluster.
+    - uses: azure/aks-set-context@v4
+      with:
+        cluster-name: ${{ env.aks_name }}
+        resource-group: ${{ env.rg_name }}
 
     #install kubectl on container (runner)
-    - uses: azure/setup-kubectl@v3
+    - uses: azure/setup-kubectl@v4
       with:
         version: 'v1.28.2' # default is latest stable
       id: install
     
     # to access ACR from runner
-    - uses: Azure/k8s-create-secret@v1
+    - uses: Azure/k8s-create-secret@v4
       with:
-        container-registry-url: ${{ secrets.UAT_REGISTRY_URL }}
-        container-registry-username: ${{ secrets.UAT_REGISTRY_USERNAME }}
-        container-registry-password: ${{ secrets.UAT_REGISTRY_PASSWORD }}
+        container-registry-url: ${{ env.registry_url }}
+        container-registry-username: ${{ env.registry_username }}
+        container-registry-password: ${{ env.registry_password }}
         secret-name: k8s-secret
 
+    - name: Set secret name
+      run: |
+         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+            echo "secret=trumio-vault" >> $GITHUB_ENV
+         else
+            echo "secret=trumio-vault-prod" >> $GITHUB_ENV
+         fi
+    
     # K8s secret
     - name: K8s secret
       run: |
-          kubectl create secret generic trumio-vault --from-env-file=secrets.txt --dry-run=client -o yaml | kubectl apply -f - -n ${{ env.NAMESPACE }}
+          kubectl create secret generic ${{ env.secret }} --from-env-file=secrets.txt --dry-run=client -o yaml | kubectl apply -f - -n ${{ env.NAMESPACE }}
       # echo "${{ secrets.ENV_UAT }}" > secrets.txt 
 
     - name: Secret time-lapse
@@ -181,15 +262,15 @@ jobs:
       shell: bash
       
     ##to deploy on AKS
-    - uses: Azure/k8s-deploy@v4
+    - uses: Azure/k8s-deploy@v5
       with:
         action: deploy
         namespace: '${{ env.NAMESPACE }}'
         manifests: |
-          manifests/uat/deployment_user_be.yml
-          manifests/uat/service_user_be.yml
+          manifests/${{ env.FOLDER }}/${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' && 'deployment_user_be_site247.yml' || 'deployment_user_be.yml' }}
+          manifests/${{ env.FOLDER }}/service_user_be.yml
 
     ##Docker Logout
     - name: docker logout
       run: |
-            docker logout ${{ secrets.UAT_REGISTRY_URL }}
+            docker logout ${{ env.registry_url }}
