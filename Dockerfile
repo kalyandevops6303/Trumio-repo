@@ -49,9 +49,6 @@ RUN set -ex \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Install setuptools
-RUN pip install --no-cache-dir setuptools==70.0.0
-
 # Copy the application code
 COPY ./app /code/app
 
