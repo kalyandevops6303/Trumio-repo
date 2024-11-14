@@ -314,9 +314,6 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         ]
     else:
         pipeline_query.extend(aggregate.CLIENT_INFO)
-        delegate_pipeline_query: list[dict[str, Any]] = [
-            {'$match': {'$expr': {'$and': [{'$eq': ['$org_slug_id', '$$org_slug_id']}, {'$eq': ['$is_org_admin', True]}, {'$ne': ['$user_id', '$$user_id']}]}}}
-        ]
         aggregate_query = [
             {'$match': {'_id': user_id}},
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'phone_country'}},
@@ -329,10 +326,119 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'user_id': '$_id'}, 'pipeline': pipeline_query, 'as': 'client_info'}},
             {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
-            {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'org_slug_id': '$client_info.org_slug_id', 'user_id': '$_id'}, 'pipeline': delegate_pipeline_query, 'as': 'admin_client_info'}},
+            {
+                '$lookup': {
+                    'from': Collections.FLEXTERN_INVITATION,
+                    'let': {'user_id': '$_id'},
+                    'pipeline': [
+                        {
+                            '$match': {
+                                '$expr': {'$eq': ['$invitee.user_id', '$$user_id']}
+                            }
+                        }
+                    ],
+                    'as': 'flextern_invitation'
+                }
+            },
+            {
+                '$lookup': {
+                    'from': Collections.DELEGATE_INVITATIONS,
+                    'let': {'user_id': '$_id'},
+                    'pipeline': [
+                        {
+                            '$match': {
+                                '$expr': {'$eq': ['$invitee.user_id', '$$user_id']}
+                            }
+                        }
+                    ],
+                    'as': 'delegate_invitation'
+                }
+            },
+            {
+                '$addFields': {
+                    'invitation': {
+                        '$cond': {
+                            'if': {'$gt': [{'$size': {'$ifNull': ['$flextern_invitation', []]}}, 0]},
+                            'then': {'$arrayElemAt': ['$flextern_invitation', 0]},
+                            'else': {
+                                '$cond': {
+                                    'if': {'$gt': [{'$size': {'$ifNull': ['$delegate_invitation', []]}}, 0]},
+                                    'then': {'$arrayElemAt': ['$delegate_invitation', 0]},
+                                    'else': None
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                '$lookup': {
+                    'from': Collections.CLIENT_INFO,
+                    'let': {
+                        'inviter_id': {
+                            '$cond': {
+                                'if': {'$ne': ['$invitation', None]},
+                                'then': '$invitation.invited_by.user_id',
+                                'else': None
+                            }
+                        }
+                    },
+                    'pipeline': [
+                        {
+                            '$match': {
+                                '$expr': {
+                                    '$and': [
+                                        {'$ne': ['$$inviter_id', None]},
+                                        {'$eq': ['$user_id', '$$inviter_id']}
+                                    ]
+                                }
+                            }
+                        }
+                    ],
+                    'as': 'admin_client_info'
+                }
+            },
+            {
+            '$lookup': {
+                'from': Collections.ORGANIZATION,
+                'let': {'org_slug_id': '$client_info.org_slug_id'},
+                'pipeline': [
+                    {
+                        '$match': {
+                            '$expr': {'$eq': ['$org_slug_id', '$$org_slug_id']}
+                        }
+                    },
+                    {'$project': {'company_name': 1, '_id': 0}}
+                ],
+                'as': 'org_info'
+            }
+            },
+            {'$unwind': {'path': '$org_info', 'preserveNullAndEmptyArrays': True}},
+            {
+                '$addFields': {
+                    'client_info.company_name': '$org_info.company_name',
+                    'admin_client_info.company_name': '$org_info.company_name'
+                }
+            },
             {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
-            {'$addFields': {'app_roles': {'$map': {'input': '$roles', 'as': 'role', 'in': '$$role.name'}}}},
+            {
+                '$addFields': {
+                    'app_roles': {
+                        '$map': {
+                            'input': '$roles',
+                            'as': 'role',
+                            'in': {
+                                '$cond': {
+                                    'if': {'$eq': ['$$role.name', 'FLEXTERN_CLIENT_DELEGATE']},
+                                    'then': 'FLEXTERN_CLIENT',
+                                    'else': '$$role.name'
+                                }
+                            }
+                        }
+                    }
+                }
+            },
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
