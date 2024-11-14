@@ -369,6 +369,7 @@ class DelegateInvitationType(str, Enum):
 class FlexternInvitationType(str, Enum):
     FLEXTERN_TALENT = 'FLEXTERN_TALENT'
     FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
+    FLEXTERN_CLIENT_DELEGATE = 'FLEXTERN_CLIENT_DELEGATE'
 
 
 class PermissionType(str, Enum):

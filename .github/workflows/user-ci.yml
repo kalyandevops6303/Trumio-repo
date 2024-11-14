@@ -19,7 +19,7 @@ jobs:
 ################################## TAGGING ##################################################
     steps:
 
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
       with:
         fetch-depth: 0
         ref: ${{ vars.BRANCH }}
@@ -35,7 +35,7 @@ jobs:
     # https://github.com/docker/setup-qemu-action
     - name: Set up QEMU
       if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
-      uses: docker/setup-qemu-action@v1
+      uses: docker/setup-qemu-action@v3
 
     - name: Set up Docker Context for Buildx
       if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
@@ -46,7 +46,7 @@ jobs:
     - name: Set up Docker Buildx
       if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
       id: buildx
-      uses: docker/setup-buildx-action@v1
+      uses: docker/setup-buildx-action@v3
       with:
         version: latest
         endpoint: builders
@@ -67,7 +67,7 @@ jobs:
 
     #build and push to ACR (method1)  for AKS runner  
     - name: Docker Login
-      uses: azure/docker-login@v1
+      uses: azure/docker-login@v2
       with:
         login-server: ${{ env.registry_url }}
         username: ${{ env.registry_username }}
