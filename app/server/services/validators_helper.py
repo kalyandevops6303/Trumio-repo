@@ -145,6 +145,16 @@ async def check_education_details(educations: list[dict[str, Any]]) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND + ', '.join(invalid_degree_ids))
 
 
+async def check_flextern_education_details(education: dict[str, Any]) -> None:
+    invalid_institute_ids = await get_invalid_ids([education.get('institution')], Collections.EDUCATION_INSTITUTES)
+    if invalid_institute_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND + ', '.join(invalid_institute_ids))
+
+    invalid_degree_ids = await get_invalid_ids([education.get('education')], Collections.EDUCATION)
+    if invalid_degree_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND + ', '.join(invalid_degree_ids))
+
+
 async def check_role(role: str) -> None:
     """
     An asynchronous function that checks if a given role is valid.
@@ -251,6 +261,41 @@ async def validate_model_metadata(params_dict: dict[str, Any]):
         ('services', check_services),
         ('company_industry', check_company_industry),
         ('project_area_of_interest', check_project_area_of_interest),
+    ]
+
+    for field, check_func in fields_to_check:
+        if params_dict.get(field):
+            await check_func(params_dict[field])
+
+    expertise = {'skills': params_dict.get('skills'), 'tools': params_dict.get('tools')}
+    if any(expertise.values()):
+        await check_expertise(expertise)
+
+    if timezone := params_dict.get('availability', {}).get('timezone'):
+        await check_timezone(timezone)
+
+
+async def validate_model_metadata_flextern(params_dict: dict[str, Any]):
+    country = params_dict.get('current_residency', {}).get('country')
+    state = params_dict.get('current_residency', {}).get('state')
+    city = params_dict.get('current_residency', {}).get('city')
+    if all([country, state, city]):
+        await check_residency(country, state, city)
+
+    languages = params_dict.get('languages_read', []) + params_dict.get('languages_write', []) + params_dict.get('languages_speak', [])
+    await check_languages(languages)
+
+    fields_to_check: list[tuple[str, CheckFunction]] = [
+        ('expertise', check_expertise),
+        ('educational_institute', check_flextern_education_details),
+        ('role', check_role),
+        ('currency_preference', check_currency),
+        ('languages_supported', check_languages),
+        ('timezone', check_timezone),
+        ('services', check_services),
+        ('company_industry', check_company_industry),
+        ('project_area_of_interest', check_project_area_of_interest),
+        ('other_educational_institutes', check_education_details),
     ]
 
     for field, check_func in fields_to_check:

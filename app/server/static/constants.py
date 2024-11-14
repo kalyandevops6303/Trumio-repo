@@ -54,6 +54,31 @@ TALENT_INFO_FIELDS = {
     'trumio_talent': 1,
 }
 
+TALENT_FLEXTERN_INFO_FIELDS = {
+    'languages_speak': LANGUAGES_DATA_FIELDS,
+    'languages_read': LANGUAGES_DATA_FIELDS,
+    'educational_institute': {'institution': EDUCATION_DATA_FIELDS, 'education': EDUCATION_DATA_FIELDS, 'institute_email': 1, 'institute_email_verify': 1, 'start_year': 1, 'grad_year': 1},
+    'other_educational_institutes': {'institution': EDUCATION_DATA_FIELDS, 'education': EDUCATION_DATA_FIELDS},
+    'first_name': 1,
+    'tagline': 1,
+    'work_experience': 1,
+    'rating': 1,
+    'hourly_rate': 1,
+    'social_links': 1,
+    'currency_preference': CURRENCY_DATA_FIELDS,
+    'image_uri': 1,
+    'professional_intro': 1,
+    'last_name': 1,
+    'role': ROLE_DATA_FIELDS,
+    'projects_worked_on_count': 1,
+    'languages_write': LANGUAGES_DATA_FIELDS,
+    'current_residency': LOCATION_DATA_FIELDS,
+    'expertise': {'skills': EXPERTISE_DATA_FIELDS, 'tools': EXPERTISE_DATA_FIELDS, 'certificates': EXPERTISE_DATA_FIELDS},
+    'resume': 1,
+    'flextern': 1,
+    'trumio_talent': 1,
+}
+
 CLIENT_INFO_FIELDS = {
     'company_tagline': 1,
     'company_logo': 1,
@@ -90,6 +115,25 @@ TALENT_FIELDS = {
     'email': 1,
     'country_code': 1,
     'talent_info': TALENT_INFO_FIELDS,
+    'availability': AVAILABILITY,
+    'phone_country': PHONE_COUNTRY_FIELDS,
+    'additional_info': ADDITIONAL_INFO,
+    'app_roles': 1,
+    'is_flextern': 1,
+}
+
+TALENT_FLEXTERN_FIELDS = {
+    'user_type': 1,
+    'checkpoint': 1,
+    'email_verified': 1,
+    'timezone': 1,
+    'phone': 1,
+    'phone_verified': 1,
+    'oauth_type': 1,
+    'account_status': 1,
+    'email': 1,
+    'country_code': 1,
+    'talent_info': TALENT_FLEXTERN_INFO_FIELDS,
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
     'additional_info': ADDITIONAL_INFO,

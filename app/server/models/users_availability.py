@@ -20,25 +20,39 @@ class WeekEndAvailability(BaseModel):
 
 class UsersAvailabilityCreateRequest(BaseModel):
     timezone: str
-    weekdays_avl: WeekDaysAvailability
-    weekends_avl: WeekEndAvailability
+    weekdays_avl: Optional[WeekDaysAvailability] = []
+    weekends_avl: Optional[WeekEndAvailability] = []
 
 
 class UsersAvailabilityUpdate(BaseModel):
     timezone: Optional[str]
-    weekdays_avl: Optional[WeekDaysAvailability]
-    weekends_avl: Optional[WeekEndAvailability]
+    weekdays_avl: Optional[WeekDaysAvailability] = []
+    weekends_avl: Optional[WeekEndAvailability] = []
 
 
 class UsersAvailabilityCreateDB(BaseModel):
     user_id: str
     entity: AvailabilityEnityType = AvailabilityEnityType.TALENT
     timezone: str
-    weekdays_avl: WeekDaysAvailability = {}
-    weekends_avl: WeekEndAvailability = {}
+    weekdays_avl: Optional[WeekDaysAvailability] = []
+    weekends_avl: Optional[WeekEndAvailability] = []
 
 
 class UsersAvailabilityUpdateDB(BaseModel):
     timezone: str
-    weekdays_avl: Optional[WeekDaysAvailability] = {}
-    weekends_avl: Optional[WeekEndAvailability] = {}
+    weekdays_avl: Optional[WeekDaysAvailability] = []
+    weekends_avl: Optional[WeekEndAvailability] = []
+
+
+class FlexternsAvailabilityUpdate(BaseModel):
+    timezone: str
+
+
+class FlexternsAvailabilityCreateDB(BaseModel):
+    user_id: str
+    entity: AvailabilityEnityType = AvailabilityEnityType.TALENT
+    timezone: str
+
+
+class FlexternsAvailabilityUpdateDB(BaseModel):
+    timezone: str
