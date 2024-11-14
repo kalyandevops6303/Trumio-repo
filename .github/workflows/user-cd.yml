@@ -28,7 +28,7 @@ jobs:
         echo "TAG=$TAG" >> "$GITHUB_ENV"
 
    # Checkout the branch
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
       with:
         fetch-depth: 0
         ref: ${{ vars.BRANCH }}
@@ -230,13 +230,13 @@ jobs:
         resource-group: ${{ env.rg_name }}
 
     #install kubectl on container (runner)
-    - uses: azure/setup-kubectl@v3
+    - uses: azure/setup-kubectl@v4
       with:
         version: 'v1.28.2' # default is latest stable
       id: install
     
     # to access ACR from runner
-    - uses: Azure/k8s-create-secret@v1
+    - uses: Azure/k8s-create-secret@v4
       with:
         container-registry-url: ${{ env.registry_url }}
         container-registry-username: ${{ env.registry_username }}
@@ -262,7 +262,7 @@ jobs:
       shell: bash
       
     ##to deploy on AKS
-    - uses: Azure/k8s-deploy@v4
+    - uses: Azure/k8s-deploy@v5
       with:
         action: deploy
         namespace: '${{ env.NAMESPACE }}'
