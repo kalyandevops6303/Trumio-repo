@@ -2,7 +2,7 @@ name: user-cd
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["test-ci"]
+    workflows: ["user-ci"]
     # branches: [uat]
     types: 
       - completed
@@ -12,12 +12,12 @@ permissions:
   contents: write
 
 env:
-  IMAGE_NAME: user_management_test
+  IMAGE_NAME: user_management
 
 jobs:
-  test-cd:
-    # if: |
-    #   # github.event.workflow_run.conclusion == 'success' 
+  user-cd:
+    if: |
+       github.event.workflow_run.conclusion == 'success'
     runs-on: ${{ vars.RUNNER }}
     
     steps:
@@ -28,7 +28,7 @@ jobs:
         echo "TAG=$TAG" >> "$GITHUB_ENV"
 
    # Checkout the branch
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
       with:
         fetch-depth: 0
         ref: ${{ vars.BRANCH }}
@@ -178,35 +178,41 @@ jobs:
               echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
           fi
 
-# Update namespace and nodeSelector.workload using yaml-update-action
-    - name: Update deployment yml with yaml-update-action
+# Update Image, namespace and nodeSelector using yaml-update-action
+    - name: Update deployment yml with multiple fields
       uses: fjogeleit/yaml-update-action@main
       with:
-         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-         propertyPath: 'spec.template.spec.containers[0].image'
-         value: ${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
-         branch: ${{ vars.MANIFEST }}
-         targetBranch: ${{ vars.MANIFEST }}
-         
-    - name: Update namespace and nodeSelector.workload with yaml-update-action 
-      uses: fjogeleit/yaml-update-action@main
-      with:
-          valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-          propertyPath: 'metadata.namespace'
-          value: ${{ env.NAMESPACE }}
-          branch: ${{ vars.MANIFEST }}
-          targetBranch: ${{ vars.MANIFEST }}
+        valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
+        branch: ${{ vars.MANIFEST }}
+        targetBranch: ${{ vars.MANIFEST }}
+        description: 'Update deployment properties'
+        message: 'Update deployment configurations'
+        title: 'Deployment Config Updates'
+        changes: |
+          {
+            "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
+            "metadata.namespace": "${{ env.NAMESPACE }}",
+            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
+          }
 
-    - name: Update nodeSelector.workload with yaml-update-action
+    - name: Update Deployment yaml for Site24x7
+      if: ${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' }}
       uses: fjogeleit/yaml-update-action@main
       with:
-          valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-          propertyPath: 'spec.template.spec.nodeSelector.workload'
-          value: ${{ vars.ENVIRONMENT }}
-          branch: ${{ vars.MANIFEST }}
-          targetBranch: ${{ vars.MANIFEST }}
+        valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
+        branch: ${{ vars.MANIFEST }}
+        targetBranch: ${{ vars.MANIFEST }}
+        description: 'Update deployment properties'
+        message: 'Update deployment configurations'
+        title: 'Deployment Config Updates'
+        changes: |
+          {
+            "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
+            "metadata.namespace": "${{ env.NAMESPACE }}",
+            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
+          }
 
-    - name: Update nodeSelector.workload with yaml-update-action
+    - name: Update namespace using yaml-update-action
       uses: fjogeleit/yaml-update-action@main
       with:
           valueFile: 'manifests/${{ env.FOLDER }}/service_user_be.yml'
@@ -224,13 +230,13 @@ jobs:
         resource-group: ${{ env.rg_name }}
 
     #install kubectl on container (runner)
-    - uses: azure/setup-kubectl@v3
+    - uses: azure/setup-kubectl@v4
       with:
         version: 'v1.28.2' # default is latest stable
       id: install
     
     # to access ACR from runner
-    - uses: Azure/k8s-create-secret@v1
+    - uses: Azure/k8s-create-secret@v4
       with:
         container-registry-url: ${{ env.registry_url }}
         container-registry-username: ${{ env.registry_username }}
@@ -256,12 +262,12 @@ jobs:
       shell: bash
       
     ##to deploy on AKS
-    - uses: Azure/k8s-deploy@v4
+    - uses: Azure/k8s-deploy@v5
       with:
         action: deploy
         namespace: '${{ env.NAMESPACE }}'
         manifests: |
-          manifests/${{ env.FOLDER }}/deployment_user_be.yml
+          manifests/${{ env.FOLDER }}/${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' && 'deployment_user_be_site247.yml' || 'deployment_user_be.yml' }}
           manifests/${{ env.FOLDER }}/service_user_be.yml
 
     ##Docker Logout
