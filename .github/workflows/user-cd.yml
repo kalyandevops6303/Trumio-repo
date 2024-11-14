@@ -196,7 +196,7 @@ jobs:
           }
 
     - name: Update Deployment yaml for Site24x7
-      if: ${{ vars.MANIFEST == 'prod' && vars.SITE24X7 == 'true' }}
+      if: ${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' }}
       uses: fjogeleit/yaml-update-action@main
       with:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
@@ -267,7 +267,7 @@ jobs:
         action: deploy
         namespace: '${{ env.NAMESPACE }}'
         manifests: |
-          manifests/${{ env.FOLDER }}/deployment_user_be.yml
+          manifests/${{ env.FOLDER }}/${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' && 'deployment_user_be_site247.yml' || 'deployment_user_be.yml' }}
           manifests/${{ env.FOLDER }}/service_user_be.yml
 
     ##Docker Logout
