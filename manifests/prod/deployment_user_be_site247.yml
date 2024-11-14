@@ -1,0 +1,42 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-management
+  namespace: tru-prod
+spec:
+  revisionHistoryLimit: 2
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user-management
+      type: backend
+  template:
+    metadata:
+      labels:
+        app: user-management
+        type: backend
+    spec:
+      containers:
+        - name: user-management
+          image: azusctracr.azurecr.io/user_management:tru-prod_v0.0.5
+          envFrom:
+            - secretRef:
+                name: trumio-vault-prod
+          ports:
+            - containerPort: 4000
+          imagePullPolicy: Always
+          resources:
+            requests:
+              memory: 250Mi
+              cpu: 150m
+            limits:
+              memory: 400Mi
+              cpu: 200m
+      nodeSelector:
+        workload: tru-prod
+      tolerations:
+        - key: sku
+          operator: Equal
+          value: tru-prod
+          effect: NoSchedule
+      restartPolicy: Always
