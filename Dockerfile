@@ -12,9 +12,12 @@ ENV PYTHONDONTWRITEBYTECODE 1 \
 
 # Install gcc and other dependencies, then remove them after use
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc \
+    && apt-get install -y --no-install-recommends gcc sqlite3=3.40.1-2+deb12u1 openssl=3.0.15-1~deb12u1 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+    
+# Install setuptools
+RUN pip install --no-cache-dir setuptools==70.0.0
 
 COPY ./requirements.txt /code/requirements.txt
 
@@ -39,7 +42,7 @@ COPY --from=builder /usr/local /usr/local
 RUN set -ex \
     && apt-get update \
     && apt-get upgrade -y \
-    && apt-get install -y tini \
+    && apt-get install -y sqlite3=3.40.1-2+deb12u1 openssl=3.0.15-1~deb12u1 tini \
     && addgroup --system --gid 1001 appgroup \
     && adduser --system --uid 1001 --gid 1001 --no-create-home appuser \
     && apt-get autoremove -y \
