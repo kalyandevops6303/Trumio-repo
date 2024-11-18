@@ -154,29 +154,29 @@ class TalentInfoCreateDB(BaseModel):
     org_slug_id: Optional[str] = ''
 
 
-class FlexternTalentInfoCreateDB(BaseModel):
-    user_id: str
-    first_name: str = ''
-    last_name: str = ''
-    image_uri: Optional[str] = ''
-    tagline: str = ''
-    professional_intro: str = ''
-    role: str = ''
-    current_residency: CurrentResidency = CurrentResidency()
-    expertise: Expertise = Expertise()
-    languages_speak: list[str] = []
-    languages_write: list[str] = []
-    languages_read: list[str] = []
-    educational_institute: FlexternEducationInstitute = FlexternEducationInstitute()
-    currency_preference: str = ''
-    hourly_rate: float = 0.0
-    work_experience: int = 0
-    social_links: list[SocialLinks] = []
-    rating: float = 0.0
-    projects_worked_on_count: int = 0
-    resume: Document = {}
-    org_slug_id: Optional[str] = ''
-    other_educational_institutes: list[EducationInstitute] = []
+class FlexternTalentInfoDB(BaseModel):
+    user_id: Optional[str] = None
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    image_uri: Optional[str] = None
+    tagline: Optional[str] = None
+    professional_intro: Optional[str] = None
+    role: Optional[str] = None
+    current_residency: Optional[CurrentResidency] = None
+    expertise: Optional[Expertise] = None
+    languages_speak: Optional[list[str]] = None
+    languages_write: Optional[list[str]] = None
+    languages_read: Optional[list[str]] = None
+    educational_institute: Optional[FlexternEducationInstitute] = None
+    currency_preference: Optional[str] = None
+    hourly_rate: Optional[float] = None
+    work_experience: Optional[int] = None
+    social_links: Optional[list[SocialLinks]] = None
+    rating: Optional[float] = None
+    projects_worked_on_count: Optional[int] = None
+    resume: Optional[Document] = None
+    org_slug_id: Optional[str] = None
+    other_educational_institutes: Optional[list[EducationInstitute]] = None
 
 
 class TalentInfoUpdateDB(BaseModel):
@@ -200,23 +200,3 @@ class TalentInfoUpdateDB(BaseModel):
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document]
     org_slug_id: Optional[str]
-
-
-class FlexternTalentInfoUpdateDB(BaseModel):
-    first_name: Optional[str]
-    last_name: Optional[str]
-    image_uri: Optional[str]
-    tagline: Optional[str]
-    role: Optional[str]
-    professional_intro: Optional[str]
-    current_residency: Optional[CurrentResidency]
-    expertise: Optional[Expertise]
-    languages_speak: Optional[list[str]]
-    languages_write: Optional[list[str]]
-    languages_read: Optional[list[str]]
-    educational_institute: Optional[FlexternEducationInstitute]
-    work_experience: Optional[int]
-    social_links: Optional[list[SocialLinks]]
-    resume: Optional[Document]
-    org_slug_id: Optional[str]
-    other_educational_institutes: Optional[list[EducationInstitute]]
