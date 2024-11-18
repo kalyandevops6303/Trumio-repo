@@ -8,7 +8,7 @@ import app.server.services.comet_chat as comet_chat_service
 from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsAdditionInfoCreateDB, TalentsUpdateAdditionInfoDB
-from app.server.models.talent_info import FlexternInfoUpdateRequest, FlexternTalentInfoCreateDB, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
+from app.server.models.talent_info import FlexternInfoUpdateRequest, FlexternTalentInfoDB, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import EmailVerifyRequest, UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import FlexternsAvailabilityCreateDB, FlexternsAvailabilityUpdateDB, UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import auth_manager
@@ -69,7 +69,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         input_data['user_id'] = user_id
         flexterns = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
         input_data['org_slug_id'] = flexterns['org_slug_id']
-        talent_to_create = FlexternTalentInfoCreateDB(**input_data).dict()
+        talent_to_create = FlexternTalentInfoDB(**input_data).dict()
     else:
         input_data['user_id'] = user_id
         talent_to_create = TalentInfoCreateDB(**input_data).dict()
@@ -220,7 +220,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
 
     # Prepare the talent update data
     if await auth_manager.verify_flextern_talent(user_data=user_exists):
-        talent_update = FlexternTalentInfoCreateDB(**input_data).dict(exclude_none=True)
+        talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True)
     else:
         talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
 
@@ -326,7 +326,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
             await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Prepare the talent update data
-    talent_update = FlexternTalentInfoCreateDB(**input_data).dict(exclude_none=True)
+    talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True)
 
     # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:

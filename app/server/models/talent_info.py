@@ -154,7 +154,7 @@ class TalentInfoCreateDB(BaseModel):
     org_slug_id: Optional[str] = ''
 
 
-class FlexternTalentInfoCreateDB(BaseModel):
+class FlexternTalentInfoDB(BaseModel):
     user_id: Optional[str] = None
     first_name: Optional[str] = None
     last_name: Optional[str] = None
