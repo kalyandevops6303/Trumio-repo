@@ -585,6 +585,7 @@ async def get_flextern_profile_percentage(user_id: str) -> dict[str, Any]:
         'languages_read': 0,
         'current_residency': 0,
         'image_uri': 0,
+        'other_educational_institutes': 0,
     }
     collection_name = Collections.TALENT_INFO
 
