@@ -8,15 +8,7 @@ import app.server.services.comet_chat as comet_chat_service
 from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsAdditionInfoCreateDB, TalentsUpdateAdditionInfoDB
-from app.server.models.talent_info import (
-    FlexternInfoUpdateRequest,
-    FlexternTalentInfoCreateDB,
-    FlexternTalentInfoUpdateDB,
-    TalentInfoCreateDB,
-    TalentInfoCreateRequest,
-    TalentInfoUpdateDB,
-    TalentInfoUpdateRequest,
-)
+from app.server.models.talent_info import FlexternInfoUpdateRequest, FlexternTalentInfoCreateDB, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
 from app.server.models.users import EmailVerifyRequest, UserReportDB, UserReportRequest, UserUpdateDB
 from app.server.models.users_availability import FlexternsAvailabilityCreateDB, FlexternsAvailabilityUpdateDB, UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import auth_manager
@@ -228,7 +220,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
 
     # Prepare the talent update data
     if await auth_manager.verify_flextern_talent(user_data=user_exists):
-        talent_update = FlexternTalentInfoUpdateDB(**input_data).dict(exclude_none=True)
+        talent_update = FlexternTalentInfoCreateDB(**input_data).dict(exclude_none=True)
     else:
         talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
 
@@ -334,7 +326,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
             await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Prepare the talent update data
-    talent_update = FlexternTalentInfoUpdateDB(**input_data).dict(exclude_none=True)
+    talent_update = FlexternTalentInfoCreateDB(**input_data).dict(exclude_none=True)
 
     # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:
@@ -450,28 +442,16 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
                 '$lookup': {
                     'from': Collections.FLEXTERN_INVITATION,
                     'let': {'user_id': '$_id'},
-                    'pipeline': [
-                        {
-                            '$match': {
-                                '$expr': {'$eq': ['$invitee.user_id', '$$user_id']}
-                            }
-                        }
-                    ],
-                    'as': 'flextern_invitation'
+                    'pipeline': [{'$match': {'$expr': {'$eq': ['$invitee.user_id', '$$user_id']}}}],
+                    'as': 'flextern_invitation',
                 }
             },
             {
                 '$lookup': {
                     'from': Collections.DELEGATE_INVITATIONS,
                     'let': {'user_id': '$_id'},
-                    'pipeline': [
-                        {
-                            '$match': {
-                                '$expr': {'$eq': ['$invitee.user_id', '$$user_id']}
-                            }
-                        }
-                    ],
-                    'as': 'delegate_invitation'
+                    'pipeline': [{'$match': {'$expr': {'$eq': ['$invitee.user_id', '$$user_id']}}}],
+                    'as': 'delegate_invitation',
                 }
             },
             {
@@ -480,13 +460,7 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
                         '$cond': {
                             'if': {'$gt': [{'$size': {'$ifNull': ['$flextern_invitation', []]}}, 0]},
                             'then': {'$arrayElemAt': ['$flextern_invitation', 0]},
-                            'else': {
-                                '$cond': {
-                                    'if': {'$gt': [{'$size': {'$ifNull': ['$delegate_invitation', []]}}, 0]},
-                                    'then': {'$arrayElemAt': ['$delegate_invitation', 0]},
-                                    'else': None
-                                }
-                            }
+                            'else': {'$cond': {'if': {'$gt': [{'$size': {'$ifNull': ['$delegate_invitation', []]}}, 0]}, 'then': {'$arrayElemAt': ['$delegate_invitation', 0]}, 'else': None}},
                         }
                     }
                 }
@@ -494,68 +468,27 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {
                 '$lookup': {
                     'from': Collections.CLIENT_INFO,
-                    'let': {
-                        'inviter_id': {
-                            '$cond': {
-                                'if': {'$ne': ['$invitation', None]},
-                                'then': '$invitation.invited_by.user_id',
-                                'else': None
-                            }
-                        }
-                    },
-                    'pipeline': [
-                        {
-                            '$match': {
-                                '$expr': {
-                                    '$and': [
-                                        {'$ne': ['$$inviter_id', None]},
-                                        {'$eq': ['$user_id', '$$inviter_id']}
-                                    ]
-                                }
-                            }
-                        }
-                    ],
-                    'as': 'admin_client_info'
+                    'let': {'inviter_id': {'$cond': {'if': {'$ne': ['$invitation', None]}, 'then': '$invitation.invited_by.user_id', 'else': None}}},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': ['$$inviter_id', None]}, {'$eq': ['$user_id', '$$inviter_id']}]}}}],
+                    'as': 'admin_client_info',
                 }
             },
             {
-            '$lookup': {
-                'from': Collections.ORGANIZATION,
-                'let': {'org_slug_id': '$client_info.org_slug_id'},
-                'pipeline': [
-                    {
-                        '$match': {
-                            '$expr': {'$eq': ['$org_slug_id', '$$org_slug_id']}
-                        }
-                    },
-                    {'$project': {'company_name': 1, '_id': 0}}
-                ],
-                'as': 'org_info'
-            }
+                '$lookup': {
+                    'from': Collections.ORGANIZATION,
+                    'let': {'org_slug_id': '$client_info.org_slug_id'},
+                    'pipeline': [{'$match': {'$expr': {'$eq': ['$org_slug_id', '$$org_slug_id']}}}, {'$project': {'company_name': 1, '_id': 0}}],
+                    'as': 'org_info',
+                }
             },
             {'$unwind': {'path': '$org_info', 'preserveNullAndEmptyArrays': True}},
-            {
-                '$addFields': {
-                    'client_info.company_name': '$org_info.company_name',
-                    'admin_client_info.company_name': '$org_info.company_name'
-                }
-            },
+            {'$addFields': {'client_info.company_name': '$org_info.company_name', 'admin_client_info.company_name': '$org_info.company_name'}},
             {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
             {
                 '$addFields': {
                     'app_roles': {
-                        '$map': {
-                            'input': '$roles',
-                            'as': 'role',
-                            'in': {
-                                '$cond': {
-                                    'if': {'$eq': ['$$role.name', 'FLEXTERN_CLIENT_DELEGATE']},
-                                    'then': 'FLEXTERN_CLIENT',
-                                    'else': '$$role.name'
-                                }
-                            }
-                        }
+                        '$map': {'input': '$roles', 'as': 'role', 'in': {'$cond': {'if': {'$eq': ['$$role.name', 'FLEXTERN_CLIENT_DELEGATE']}, 'then': 'FLEXTERN_CLIENT', 'else': '$$role.name'}}}
                     }
                 }
             },
