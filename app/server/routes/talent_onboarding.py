@@ -2,7 +2,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends
 
-from app.server.models.talent_info import TalentInfoCreateRequest, TalentInfoUpdateRequest
+from app.server.models.talent_info import FlexternInfoUpdateRequest, TalentInfoCreateRequest, TalentInfoUpdateRequest
 from app.server.models.users import EmailVerifyRequest
 from app.server.services import talent_onboarding
 from app.server.static import enums
@@ -70,6 +70,20 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, _token=
         dict[str, Any]: The updated profile details along with the status.
     """
     data = await talent_onboarding.update_talent_profile_details(params, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.put('/flextern/profile-details', summary='Updates a user profile details')
+async def update_talent_profile_details(params: FlexternInfoUpdateRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Update a talent's profile details.
+    Args:
+        params (TalentInfoUpdateRequest): The updated profile details.
+        _token: The JWT token for authentication.
+    Returns:
+        dict[str, Any]: The updated profile details along with the status.
+    """
+    data = await talent_onboarding.update_flextern_profile_details(params, _token)
     return {'data': data, 'status': 'SUCCESS'}
 
 

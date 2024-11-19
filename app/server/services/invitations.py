@@ -4,7 +4,9 @@
 import asyncio
 from datetime import timedelta
 from typing import Any, Optional
-
+from fastapi import UploadFile
+import csv
+import io
 from fastapi import HTTPException, status
 
 from app.server.config import config
@@ -683,6 +685,16 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
     Raises:
         HTTPException: If the email already exists as a client or talent.
     """
+    existing_client = await check_client(token['user_id'])
+
+    if existing_client['is_flextern']:
+        organization = await core_service.read_one(Collections.ORGANIZATION, data_filter={'org_slug_id': existing_client['org_slug_id']})
+        return await send_flextern_invitation(
+            FlexternInvitationRequest(
+                email=invitation_request.email, invitation_type=enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, invitee_type=enums.Role.CLIENT, org_name=organization['company_name']
+            ),
+            token=token,
+        )
 
     # Check if a previous invitation has been sent that has not expired yet
     invitation_expiry_timestamp = date_utils.get_n_previous_day_timestamp(constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
@@ -695,10 +707,9 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
     if existing_user:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
-    existing_client = await check_client(token['user_id'])
     invitation_token, expiration_time = token_util.create_jwt_token({'invitation_by_user_id': token['user_id']}, expires_delta=timedelta(days=constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS))
 
-    invitee = Invitee(entity=enums.Entity.CLIENT, user_id=invitation_request.email)
+    invitee = Invitee(entity=enums.Entity.CLIENT, user_id=invitation_request.email, token=invitation_token)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
     invitation_data = DelegateInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type)
     await core_service.create_one(Collections.DELEGATE_INVITATIONS, invitation_data.dict())
@@ -728,12 +739,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
     invitation_exists = await core_service.read_one(
-        Collections.FLEXTERN_INVITATION,
-        data_filter={
-            '$or': [{'invitation_type': enums.FlexternInvitationType.FLEXTERN_TALENT}, {'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT}],
-            'invitee.user_id': invitation_request.email,
-            'user_status': enums.UserStatus.REGISTERED,
-        },
+        Collections.FLEXTERN_INVITATION, data_filter={'invitation_type': invitation_request.invitation_type, 'invitee.user_id': invitation_request.email, 'user_status': enums.UserStatus.REGISTERED}
     )
     if invitation_exists:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_FLEXTERN_INVITE_EXPIRED)
@@ -747,12 +753,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
     # regenerating existing invites
     invitation_exists = await core_service.read_one(
-        Collections.FLEXTERN_INVITATION,
-        data_filter={
-            '$or': [{'invitation_type': enums.FlexternInvitationType.FLEXTERN_TALENT}, {'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT}],
-            'invitee.user_id': invitation_request.email,
-            'user_status': enums.UserStatus.UNREGISTERED,
-        },
+        Collections.FLEXTERN_INVITATION, data_filter={'invitation_type': invitation_request.invitation_type, 'invitee.user_id': invitation_request.email, 'user_status': enums.UserStatus.UNREGISTERED}
     )
 
     if invitation_exists:
@@ -761,7 +762,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
             expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
         )
         invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
-        await core_service.update_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': invitation_request.email}, update={'$set':{'invitee.token': invitation_token}})
+        await core_service.update_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': invitation_request.email}, update={'$set': {'invitee.token': invitation_token}})
         notification = Notification(
             'FLEXTERN_INVITATION',
             to_entity_emails=[invitation_request.email],
@@ -772,7 +773,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         return {'message': 'Invitation has been re-generated and has been successfully sent.'}
 
     invitation_token, expiration_time = token_util.create_jwt_token(
-        {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': invitation_request.invitation_type},
+        {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': enums.FlexternInvitationType.FLEXTERN_CLIENT if invitation_request.invitation_type in [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE] else enums.FlexternInvitationType.FLEXTERN_TALENT},
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
 
@@ -815,8 +816,9 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
     Returns:
         A dictionary containing the data of delegate invitations and their status
     """
-
-    expired_date_timestamp = date_utils.get_n_previous_day_timestamp(constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
+    existing_client = await check_client(token['user_id'])
+    is_flextern = existing_client.get('is_flextern', False)
+    expired_date_timestamp = date_utils.get_n_previous_day_timestamp(constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS if is_flextern else constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
     delegate_invitations_aggregate: list[dict[str, Any]] = [
         {'$match': {'invited_by.user_id': token['user_id']}},
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'invitee.user_id', 'foreignField': 'user_id', 'as': 'client_details'}},
@@ -850,5 +852,52 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
         {'$project': {'client_details': 0}},
         {'$sort': {'created_at': -1}},
     ]
-    delegate_invitations = await core_service.query_read(Collections.DELEGATE_INVITATIONS, delegate_invitations_aggregate, page=page, page_size=page_size, paging_data=True)
+    delegate_invitations = await core_service.query_read(
+        Collections.FLEXTERN_INVITATION if is_flextern else Collections.DELEGATE_INVITATIONS, delegate_invitations_aggregate, page=page, page_size=page_size, paging_data=True
+    )
     return delegate_invitations
+
+
+async def send_bulk_delegate_invitations(file: UploadFile, token: dict) -> dict:
+    """
+    Process a CSV file containing email addresses and send delegate invitations.
+    
+    Args:
+        file: CSV file with 'email' column
+        token: JWT token for authentication
+    
+    Returns:
+        dict: Summary of processed invitations
+    """
+    content = await file.read()
+    csv_data = content.decode('utf-8')
+    csv_reader = csv.DictReader(io.StringIO(csv_data))
+    
+    results = {
+        'successful': [],
+        'failed': []
+    }
+    
+    for row in csv_reader:
+        try:
+            email = row.get('email')
+            if not email:
+                continue
+                
+            invitation_request = DelegateInvitationRequest(email=email.strip())
+            
+            await send_delegate_invitation(invitation_request, token)
+            results['successful'].append(email)
+            
+        except Exception as e:
+            results['failed'].append({
+                'email': email,
+                'error': str(e)
+            })
+    
+    return {
+        'total_processed': len(results['successful']) + len(results['failed']),
+        'successful_count': len(results['successful']),
+        'failed_count': len(results['failed']),
+        'results': results
+    }

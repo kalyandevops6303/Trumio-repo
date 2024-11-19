@@ -35,37 +35,51 @@ async def verify_flextern_talent_by_email(user_email: str) -> bool:
     )
     if flextern:
         return True
-    else:
-        return False
+    return False
 
 
 async def verify_flextern_client_by_email(user_email: str) -> bool:
     flextern = await core_service.read_one(
-        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_email, 'is_deleted': False, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT}
+        Collections.FLEXTERN_INVITATION,
+        data_filter={
+            'invitee.user_id': user_email,
+            'is_deleted': False,
+            'invitation_type': {'$in': [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]},
+        },
     )
     if flextern:
-        return True
-    else:
-        return False
+        return flextern.get('invitation_type', True)
+    return False
 
 
 async def verify_flextern_client(user_data: dict[str, Any]) -> bool:
     return user_data['is_flextern'] and user_data['user_type'] == enums.Role.CLIENT
 
 
+async def get_flextern_type(email: str) -> tuple[bool, Optional[str]]:
+    """
+    Check if email belongs to flextern talent or client and return invitation_type
+
+    Returns:
+        Tuple of (is_flextern, invitation_type)
+    """
+    if await verify_flextern_talent_by_email(user_email=email):
+        return True, FlexternInvitationType.FLEXTERN_TALENT
+    if client_type := await verify_flextern_client_by_email(user_email=email):
+        return True, client_type
+    return False, None
+
+
 async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, user_agent: dict[str, Any]) -> dict[str, Any]:
     # for invitation token to redirect to the appropriate screen
-    token = token_util.verify_jwt_token(invitation_token)
-    if await verify_flextern_talent_by_email(user_email=request.email) or await verify_flextern_client_by_email(user_email=request.email):
+    token_util.verify_jwt_token(invitation_token)
+    is_flextern, invitation_type = await get_flextern_type(request.email)
+    if is_flextern:
         async with await core_service.get_session() as session:
             async with session.start_transaction():
-                if await verify_flextern_talent_by_email(user_email=request.email):
-                    user_created = await create_user(request.email, request.user_type, True, is_flextern=True, session=session, app_access_role=FlexternInvitationType.FLEXTERN_TALENT)
-                elif await verify_flextern_client_by_email(user_email=request.email):
-                    user_created = await create_user(request.email, request.user_type, True, session=session, is_flextern=True, app_access_role=FlexternInvitationType.FLEXTERN_CLIENT)
+                user_created = await create_user(request.email, request.user_type, True, is_flextern=True, session=session, app_access_role=invitation_type)
                 token_data_response = await create_tokens(user_created['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
 
-                # This will update all the flextern invitations in the database from email to user_id.
                 await core_service.update_many(
                     collection_name=Collections.FLEXTERN_INVITATION,
                     data_filter={'invitee.user_id': request.email},
@@ -659,15 +673,9 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
     if not chat_response.get('error'):
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
 
-    if existing_user['user_type'] == enums.Role.CLIENT.value:
-        is_delegate = await core_service.read_one(Collections.DELEGATE_INVITATIONS, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id']})
-        token_data_response['is_delegate'] = bool(is_delegate)
-        if is_delegate:
-            token_data_response['delegate_type'] = is_delegate.get('invitation_type') if is_delegate.get('invitation_type') else enums.DelegateInvitationType.FULL_ACCESS
-
+    flextern_exists = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': existing_user['_id'], 'is_deleted': False})
     if existing_user['user_type'] == enums.Role.TALENT:
         talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']})
-        flextern_exists = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': existing_user['_id'], 'is_deleted': False})
         if talent_exists:
             token_data_response['is_flextern'] = True if flextern_exists else False
             # if talent exists and keys exist then update with key values
@@ -682,6 +690,14 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         # if talent doesn't exists then keys don't exist, update with check values
         else:
             token_data_response['is_flextern'] = True if await verify_flextern_talent(existing_user) is True else False
+
+    if existing_user['user_type'] == enums.Role.CLIENT.value:
+        collection = Collections.FLEXTERN_INVITATION if flextern_exists else Collections.DELEGATE_INVITATIONS
+        is_delegate = await core_service.read_one(collection, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id']})
+        token_data_response['is_delegate'] = bool(is_delegate)
+        if is_delegate:
+            token_data_response['delegate_type'] = is_delegate.get('invitation_type', enums.DelegateInvitationType.FULL_ACCESS)
+
     app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user.get('app_roles', [])}})
     token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]
 
