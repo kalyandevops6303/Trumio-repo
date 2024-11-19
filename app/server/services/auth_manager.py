@@ -906,7 +906,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                 action = 'updated'
 
             existing_token['is_used'] = True
-            await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'], update={'$set': existing_token})
+            await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'], update={'$set': existing_token}, session=session)
 
     return f'The password has been {action}'
 
