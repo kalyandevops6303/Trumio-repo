@@ -850,9 +850,6 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
     existing_token = await core_service.read_one(Collections.REQUEST_TOKENS, data_filter={'user_id': token_data['user_id'], 'token_type': token_data['token_type'], 'is_used': False})
     if not existing_token:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_AUTHORIZATION_TOKEN_NOT_FOUND)
-    existing_token['is_used'] = True
-    await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'], update={'$set': existing_token})
-
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             # Check if the user exists with user_id from token.
