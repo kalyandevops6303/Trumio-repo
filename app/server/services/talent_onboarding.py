@@ -321,6 +321,8 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$match': {'_id': user_id}},
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'phone_country'}},
             {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'timezone', 'foreignField': 'name', 'as': 'timezone'}},
+            {'$unwind': {'path': '$timezone', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
             {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': '_id', 'foreignField': 'user_id', 'as': 'availability'}},
             {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
