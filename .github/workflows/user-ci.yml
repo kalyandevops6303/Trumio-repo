@@ -53,6 +53,7 @@ jobs:
       
     # login to the ACR
     - name: ACR Environment
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
       id: env
       run: |
           if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
@@ -67,6 +68,7 @@ jobs:
 
     #build and push to ACR (method1)  for AKS runner  
     - name: Docker Login
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
       uses: azure/docker-login@v2
       with:
         login-server: ${{ env.registry_url }}
@@ -81,9 +83,11 @@ jobs:
         images: ${{ env.registry_url }}/${{ env.IMAGE_NAME }}
 
     - name: Docker Build
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
       run: |
         docker build -f ./Dockerfile -t ${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }} .
 
     - name: Docker Push
+      if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
       run: |
         docker push ${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
