@@ -69,7 +69,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         input_data['user_id'] = user_id
         flexterns = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
         input_data['org_slug_id'] = flexterns['org_slug_id']
-        talent_to_create = FlexternTalentInfoDB(**input_data).dict()
+        talent_to_create = FlexternTalentInfoDB(**input_data).dict(exclude_none=True)
     else:
         input_data['user_id'] = user_id
         talent_to_create = TalentInfoCreateDB(**input_data).dict()
@@ -430,6 +430,8 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$match': {'_id': user_id}},
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'phone_country'}},
             {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'timezone', 'foreignField': 'name', 'as': 'timezone'}},
+            {'$unwind': {'path': '$timezone', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
             {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': '_id', 'foreignField': 'user_id', 'as': 'availability'}},
             {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
