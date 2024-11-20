@@ -693,7 +693,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     if existing_user['user_type'] == enums.Role.CLIENT.value:
         collection = Collections.FLEXTERN_INVITATION if flextern_exists else Collections.DELEGATE_INVITATIONS
-        is_delegate = await core_service.read_one(collection, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id']})
+        is_delegate = await core_service.read_one(collection, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE})
         token_data_response['is_delegate'] = bool(is_delegate)
         if is_delegate:
             token_data_response['delegate_type'] = is_delegate.get('invitation_type', enums.DelegateInvitationType.FULL_ACCESS)
@@ -850,9 +850,6 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
     existing_token = await core_service.read_one(Collections.REQUEST_TOKENS, data_filter={'user_id': token_data['user_id'], 'token_type': token_data['token_type'], 'is_used': False})
     if not existing_token:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_AUTHORIZATION_TOKEN_NOT_FOUND)
-    existing_token['is_used'] = True
-    await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'], update={'$set': existing_token})
-
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             # Check if the user exists with user_id from token.
@@ -909,7 +906,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
                 action = 'updated'
 
             existing_token['is_used'] = True
-            await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'], update={'$set': existing_token})
+            await core_service.update_one(Collections.REQUEST_TOKENS, existing_token['_id'], update={'$set': existing_token}, session=session)
 
     return f'The password has been {action}'
 

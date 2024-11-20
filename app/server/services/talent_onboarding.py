@@ -447,7 +447,18 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
                 '$lookup': {
                     'from': Collections.FLEXTERN_INVITATION,
                     'let': {'user_id': '$_id'},
-                    'pipeline': [{'$match': {'$expr': {'$eq': ['$invitee.user_id', '$$user_id']}}}],
+                    'pipeline': [
+                        {
+                            '$match': {
+                                '$expr': {
+                                    '$and': [
+                                        {'$eq': ['$invitee.user_id', '$$user_id']},
+                                        {'$eq': ['$invitation_type', enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]}
+                                    ]
+                                }
+                            }
+                        }
+                    ],
                     'as': 'flextern_invitation',
                 }
             },
