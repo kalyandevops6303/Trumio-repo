@@ -46,10 +46,10 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
         input_data['image_uri'] = image_uri
 
     if client:
-        client_to_create = ClientInfoUpdateDBV2(**input_data).dict(exclude_none=True)
+        client_to_create = ClientInfoUpdateDBV2(**input_data).dict(exclude_none=True, exclude={'social_links'})
     else:
         input_data['user_id'] = user_id
-        client_to_create = ClientInfoCreateDBV2(**input_data, org_slug_id=flextern_invitation['org_slug_id']).dict()
+        client_to_create = ClientInfoCreateDBV2(**input_data, org_slug_id=flextern_invitation['org_slug_id']).dict(exclude={'social_links'})
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
