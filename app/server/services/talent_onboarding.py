@@ -329,7 +329,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
             await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Prepare the talent update data
-    talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True)
+    talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
 
     # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:
