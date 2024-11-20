@@ -223,7 +223,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
 
     # Prepare the talent update data
     if await auth_manager.verify_flextern_talent(user_data=user_exists):
-        talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True)
+        talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
     else:
         talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
 
