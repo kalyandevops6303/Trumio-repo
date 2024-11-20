@@ -69,7 +69,10 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         input_data['user_id'] = user_id
         flexterns = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
         input_data['org_slug_id'] = flexterns['org_slug_id']
-        talent_to_create = FlexternTalentInfoDB(**input_data).dict(exclude_none=True)
+        if talent:
+            talent_to_create = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
+        else:
+            talent_to_create = FlexternTalentInfoDB(**input_data).dict()
     else:
         input_data['user_id'] = user_id
         talent_to_create = TalentInfoCreateDB(**input_data).dict()
@@ -220,7 +223,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
 
     # Prepare the talent update data
     if await auth_manager.verify_flextern_talent(user_data=user_exists):
-        talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True)
+        talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
     else:
         talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
 
@@ -326,7 +329,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
             await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Prepare the talent update data
-    talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True)
+    talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
 
     # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:
@@ -699,6 +702,10 @@ def count_empty_fields(dictionary: dict[str, Any]) -> tuple[int, list[str]]:
             continue
         if key in ['current_residency', 'office_address'] and value['country'] == '':
             empty_fields.append(key)
+            continue
+        if key in ['educational_institute']:
+            if isinstance(value, dict) and value.get('institution') == '':
+                empty_fields.append(key)
             continue
         if key == 'payment_account':
             if value == {}:
