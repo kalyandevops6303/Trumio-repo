@@ -12,12 +12,17 @@ ENV PYTHONDONTWRITEBYTECODE 1 \
 
 # Install gcc and other dependencies, then remove them after use
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc sqlite3=3.40.1-2+deb12u1 openssl=3.0.15-1~deb12u1 \
+    && apt-get install -y --no-install-recommends \
+        gcc \
+        sqlite3=3.40.1-2+deb12u1 \
+        openssl=3.0.15-1~deb12u1 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
     
 # Install setuptools
-RUN pip install --no-cache-dir setuptools==70.0.0
+RUN pip install --no-cache-dir \
+    pip==23.3 \
+    setuptools==70.0.0
 
 COPY ./requirements.txt /code/requirements.txt
 
