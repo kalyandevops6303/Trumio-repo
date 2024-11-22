@@ -99,6 +99,7 @@ REDIRECTION_BLOB_BASE_URI = get_secret('RedirectionBlobBaseUri', '')
 
 # Rate Limiting
 MAX_REQUEST_ALLOWED = int(get_secret('MaxRequestAllowed', 5))
+MAX_REQUEST_ALLOWED_RESUME_PER_DAY = int(get_secret('MaxRequestAllowedResumePerDay', 100))
 # the maximum allowed request within the # given time window in seconds
 WINDOW_SIZE_OF_MAX_REQUEST = int(get_secret('WindowSizeOfMaxRequest', 60))
 

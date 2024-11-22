@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, Request, status
 
@@ -19,6 +19,13 @@ def get_identifier(user_id: str, request: Request):
     return identifier
 
 
+def get_daily_identifier(user_id: str):
+    """Create a daily-based identifier for resume API"""
+    today = datetime.now(UTC).strftime('%Y-%m-%d')
+    identifier = f'{user_id}:resume:{today}'
+    return identifier
+
+
 async def rate_limiter(key, limit):
     try:
         req = redis_client.incrby(key, 1)
@@ -30,6 +37,23 @@ async def rate_limiter(key, limit):
     except Exception as error:  # pylint: disable=broad-except
         logger.error(f'Error >>>>>>>>>>: {error}')
         raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=localization.EXCEPTION_RATE_LIMIT_EXCEEDED) from error
+    finally:
+        redis_client.close()
+
+
+async def daily_resume_rate_limiter(key: str, limit: int = 5):
+    """Rate limiter specific to resume API with daily reset"""
+    try:
+        req = redis_client.incrby(key, 1)
+        if req == 1:
+            redis_client.expire(key, time=timedelta(days=1))
+        elif req > limit:
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=localization.EXCEPTION_RATE_LIMIT_EXCEEDED)
+
+    except Exception as error:
+        logger.error(f'Resume Rate Limit Error: {error}')
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=localization.EXCEPTION_RATE_LIMIT_EXCEEDED) from error
+
     finally:
         redis_client.close()
 
@@ -63,6 +87,7 @@ class RateLimiting:
             HTTPException: If the token is invalid, user does not exist,
                 account is not active, or access level is insufficient.
 
+
         Returns:
             dict: The verified token data.
         """
@@ -70,5 +95,12 @@ class RateLimiting:
         host = get_identifier(self.user_id, self.request)
         logger.debug(f'Host: {host}')
         await rate_limiter(host, config.MAX_REQUEST_ALLOWED)
+
+        return None
+
+    async def verify_resume_rate_limit(self):
+        host = get_daily_identifier(self.user_id)
+        logger.debug(f'Host: {host}')
+        await daily_resume_rate_limiter(host, config.MAX_REQUEST_ALLOWED_RESUME_PER_DAY)
 
         return None
