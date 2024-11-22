@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta,timezone
 
 from fastapi import HTTPException, Request, status
 
@@ -21,7 +21,7 @@ def get_identifier(user_id: str, request: Request):
 
 def get_daily_identifier(user_id: str):
     """Create a daily-based identifier for resume API"""
-    today = datetime.now(UTC).strftime('%Y-%m-%d')
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     identifier = f'{user_id}:resume:{today}'
     return identifier
 
