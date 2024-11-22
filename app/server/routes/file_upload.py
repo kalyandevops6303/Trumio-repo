@@ -1,9 +1,10 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.server.services import file_upload
 from app.server.static import enums
+from app.server.utils.rate_limiting_util import RateLimiting
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
@@ -28,7 +29,7 @@ async def get_profile_upload_url(filename: str, _token=Depends(JWTAuthUser([enum
 
 
 @router.get('/talent/resume')
-async def get_talent_resume_handler(filename: str, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+async def get_talent_resume_handler(filename: str, request: Request, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts Talent token.
 
@@ -39,7 +40,8 @@ async def get_talent_resume_handler(filename: str, token=Depends(JWTAuthUser([en
     ### Returns:
     - **dict[str, Any]**: A dictionary containing the data and status of the upload.
     """
-
+    rate_limiting = RateLimiting(user_id=token['user_id'], request=request)
+    await rate_limiting.verify_resume_rate_limit()
     data = await file_upload.get_file_upload_url(filename, 'resumes', token['user_id'], True, 5)
 
     return {'status': 'SUCCESS', 'data': data}
