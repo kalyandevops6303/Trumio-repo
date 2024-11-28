@@ -13,9 +13,10 @@ logging.getLogger('uvicorn.error').handlers.clear()
 logging.getLogger('uvicorn.access').handlers.clear()
 logging.getLogger('uvicorn.asgi').handlers.clear()
 
-FORMAT = '{level} | {time} | {message}'
+#FORMAT = '{level} | {time} | {message}'
+FORMAT = '{level} | {time: YYYY-MM-DD HH:mm:ss} |Path: {file.path}| File: {file.name} | Function: {function} | Line: {line} | Message: {message}'
 logger.remove(0)
-logger.add(sys.stdout, level='DEBUG', format=FORMAT, enqueue=True, backtrace=False, diagnose=False, serialize=1)
+logger.add(sys.stdout, level='DEBUG', format=FORMAT, enqueue=True, backtrace=False, diagnose=False, serialize=0)
 # logger.add('logs/app.log', rotation='10 MB', retention=5, format=FORMAT, enqueue=True, backtrace=False, diagnose=False, serialize=1)
-logger.add(sys.stderr, level='ERROR', format=FORMAT, enqueue=True, backtrace=False, diagnose=False, serialize=1)
+logger.add(sys.stderr, level='ERROR', format=FORMAT, enqueue=True, backtrace=False, diagnose=False, serialize=0)
 logger = logger.bind(service=constants.LOGGER_SERVICE_NAME)

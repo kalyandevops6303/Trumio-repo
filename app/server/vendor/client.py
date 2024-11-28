@@ -1,8 +1,8 @@
 import firebase_admin
+import redis
 from azure.servicebus import ServiceBusClient
 from azure.storage.blob import BlobServiceClient
 from firebase_admin import credentials
-from redis import asyncio as aioredis
 from sendgrid import SendGridAPIClient
 from twilio.rest import Client
 
@@ -32,4 +32,4 @@ email_client = SendGridAPIClient(config.SENDGRID_API_KEY)
 blob_service_client = BlobServiceClient.from_connection_string(config.AZURE_STORAGE_CONNECTION_STRING)
 firebase_client = init_firebase_app()
 servicebus_client = ServiceBusClient.from_connection_string(config.AZURE_SERVICE_BUS_CONNECTION)
-redis_client = aioredis.Redis(host=config.REDIS_HOST, port=config.REDIS_PORT, password=config.REDIS_PASSWORD, ssl=True)
+redis_client = redis.Redis(host=config.REDIS_HOST, port=config.REDIS_PORT, password=config.REDIS_PASSWORD, ssl=True, db=config.REDIS_DB)

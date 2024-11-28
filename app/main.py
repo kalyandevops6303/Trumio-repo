@@ -19,6 +19,7 @@ from app.server.routes.auth_manager import permissions_router as PERMISSIONS_ROU
 from app.server.routes.auth_manager import sign_in_router as SIGN_IN_ROUTER
 from app.server.routes.auth_manager import sign_up_router as SIGN_UP_ROUTER
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
+from app.server.routes.client_onboarding_v2 import router as CLIENT_ONBOARDING_ROUTER_V2
 from app.server.routes.company_industry import router as COMPANY_INDUSTRY_ROUTER
 from app.server.routes.currency import router as CURRENCY_ROUTER
 from app.server.routes.dispute_type import router as DISPUTE_TYPE_ROUTER
@@ -94,6 +95,7 @@ app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 app.include_router(NOTIFICATIONS_ROUTER, tags=['Notification APIs'], prefix='/api/v1')
 app.include_router(PERMISSIONS_ROUTER, tags=['Permissions APIs'], prefix='/api/v1')
 app.include_router(FEATURES, tags=['Features'], prefix='/api/v1')
+app.include_router(CLIENT_ONBOARDING_ROUTER_V2, tags=['Client Onboarding APIs V2'], prefix='/api/v2')
 
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)

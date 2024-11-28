@@ -1,9 +1,10 @@
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.server.services import file_upload
 from app.server.static import enums
+from app.server.utils.rate_limiting_util import RateLimiting
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
@@ -28,7 +29,7 @@ async def get_profile_upload_url(filename: str, _token=Depends(JWTAuthUser([enum
 
 
 @router.get('/talent/resume')
-async def get_talent_resume_handler(filename: str, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+async def get_talent_resume_handler(filename: str, request: Request, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts Talent token.
 
@@ -39,7 +40,8 @@ async def get_talent_resume_handler(filename: str, token=Depends(JWTAuthUser([en
     ### Returns:
     - **dict[str, Any]**: A dictionary containing the data and status of the upload.
     """
-
+    rate_limiting = RateLimiting(user_id=token['user_id'], request=request)
+    await rate_limiting.verify_resume_rate_limit()
     data = await file_upload.get_file_upload_url(filename, 'resumes', token['user_id'], True, 5)
 
     return {'status': 'SUCCESS', 'data': data}
@@ -58,6 +60,41 @@ async def remove_talent_resume_handler(token=Depends(JWTAuthUser([enums.Role.TAL
     """
 
     data = await file_upload.remove_talent_resume(token['user_id'], is_private=True)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/flextern/identity/verification', summary='Get flextern identity verification document')
+async def get_flextern_resume_handler(filename: str, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Accepts Flextern Talent token.
+
+    ### Args:
+    - **filename**: The name of the file to upload.
+    - **token**: The token used for authentication.
+
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the data and status of the upload.
+    """
+
+    data = await file_upload.get_flextern_file_upload_url(filename, 'resumes', token['user_id'], True, 5)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.delete('/flextern/identity/verification', summary='Removes flextern identity verification document')
+async def remove_flextern_resume_handler(token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Accepts Talent token. Removes the talent's resume from profile and cleans up from the blob storage.
+
+    ### Args:
+    - **token**: The token used for authentication.
+
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the status of the removal.
+    """
+
+    data = await file_upload.remove_flextern_identity_verification(token['user_id'], is_private=True)
 
     return {'status': 'SUCCESS', 'data': data}
 

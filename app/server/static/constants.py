@@ -23,6 +23,13 @@ ACCESS_TOKEN_FIELDS = {'_id': 0, 'user_id': 1, 'user_type': 1, 'access_token': 1
 
 AVAILABILITY = {'weekends_avl': 1, 'timezone': {'_id': 1, 'name': 1, 'abbreviation': 1, 'offset': 1, 'offset_name': 1}, 'weekdays_avl': 1}
 
+ADDITIONAL_INFO = {
+    'gender': 1,
+    'educational_institute': {'institute_email': 1, 'institute_email_verify': 1, 'start_year': 1, 'grad_year': 1, 'degree_info': 1, 'institution_info': 1},
+    'country_info': 1,
+    'identity_verification': 1,
+}
+
 TALENT_INFO_FIELDS = {
     'languages_speak': LANGUAGES_DATA_FIELDS,
     'languages_read': LANGUAGES_DATA_FIELDS,
@@ -43,6 +50,33 @@ TALENT_INFO_FIELDS = {
     'current_residency': LOCATION_DATA_FIELDS,
     'expertise': {'skills': EXPERTISE_DATA_FIELDS, 'tools': EXPERTISE_DATA_FIELDS, 'certificates': EXPERTISE_DATA_FIELDS},
     'resume': 1,
+    'flextern': 1,
+    'trumio_talent': 1,
+}
+
+TALENT_FLEXTERN_INFO_FIELDS = {
+    'languages_speak': LANGUAGES_DATA_FIELDS,
+    'languages_read': LANGUAGES_DATA_FIELDS,
+    'educational_institute': {'institution': EDUCATION_DATA_FIELDS, 'education': EDUCATION_DATA_FIELDS, 'institute_email': 1, 'institute_email_verify': 1, 'start_year': 1, 'grad_year': 1},
+    'other_educational_institutes': {'institution': EDUCATION_DATA_FIELDS, 'education': EDUCATION_DATA_FIELDS},
+    'first_name': 1,
+    'tagline': 1,
+    'work_experience': 1,
+    'rating': 1,
+    'hourly_rate': 1,
+    'social_links': 1,
+    'currency_preference': CURRENCY_DATA_FIELDS,
+    'image_uri': 1,
+    'professional_intro': 1,
+    'last_name': 1,
+    'role': ROLE_DATA_FIELDS,
+    'projects_worked_on_count': 1,
+    'languages_write': LANGUAGES_DATA_FIELDS,
+    'current_residency': LOCATION_DATA_FIELDS,
+    'expertise': {'skills': EXPERTISE_DATA_FIELDS, 'tools': EXPERTISE_DATA_FIELDS, 'certificates': EXPERTISE_DATA_FIELDS},
+    'resume': 1,
+    'flextern': 1,
+    'trumio_talent': 1,
 }
 
 CLIENT_INFO_FIELDS = {
@@ -64,6 +98,7 @@ CLIENT_INFO_FIELDS = {
     'projects_listed_count': 1,
     'is_org_admin': 1,
     'org_slug_id': 1,
+    'department': 1,
 }
 
 PHONE_COUNTRY_FIELDS = {'code': 1, 'dial_code': 1, 'name': 1}
@@ -72,6 +107,7 @@ TALENT_FIELDS = {
     'user_type': 1,
     'checkpoint': 1,
     'email_verified': 1,
+    'timezone': 1,
     'phone': 1,
     'phone_verified': 1,
     'oauth_type': 1,
@@ -81,6 +117,28 @@ TALENT_FIELDS = {
     'talent_info': TALENT_INFO_FIELDS,
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
+    'additional_info': ADDITIONAL_INFO,
+    'app_roles': 1,
+    'is_flextern': 1,
+}
+
+TALENT_FLEXTERN_FIELDS = {
+    'user_type': 1,
+    'checkpoint': 1,
+    'email_verified': 1,
+    'timezone': 1,
+    'phone': 1,
+    'phone_verified': 1,
+    'oauth_type': 1,
+    'account_status': 1,
+    'email': 1,
+    'country_code': 1,
+    'talent_info': TALENT_FLEXTERN_INFO_FIELDS,
+    'availability': AVAILABILITY,
+    'phone_country': PHONE_COUNTRY_FIELDS,
+    'additional_info': ADDITIONAL_INFO,
+    'app_roles': 1,
+    'is_flextern': 1,
 }
 
 CLIENT_FIELDS = {
@@ -97,6 +155,9 @@ CLIENT_FIELDS = {
     'admin_client_info': CLIENT_INFO_FIELDS,
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
+    'app_roles': 1,
+    'is_flextern': 1,
+    'timezone': 1,
 }
 
 TALENT_SUGGESTION_FIELDS = {
@@ -159,4 +220,8 @@ ISSUE_TYPE_TO_APPROVAL_CONFIG = {
 }
 
 DELEGATE_INVITATION_EXPIRY_IN_DAYS = 6
+FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS = 7
 SECONDARY_STATUS_TRACKER_DICT = {'BIDS': [], 'SIGN': [], 'PAYMENT': [], 'DISPUTE': [], 'MILESTONE': [], 'next': ''}
+CLIENT_MANDATORY_DETAILS = ['department', 'title']
+ORGANISATION_MANDATORY_DETAILS = ['office_address', 'company_strength', 'company_industry', 'company_tagline']
+FLEXTERN_CLIENT_MANDATORY_DETAILS = ['first_name', 'last_name', 'department', 'title']

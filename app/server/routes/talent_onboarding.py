@@ -1,13 +1,46 @@
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Body, Depends
 
-from app.server.models.talent_info import TalentInfoCreateRequest, TalentInfoUpdateRequest
+from app.server.models.talent_info import FlexternInfoUpdateRequest, TalentInfoCreateRequest, TalentInfoUpdateRequest
+from app.server.models.users import EmailVerifyRequest
 from app.server.services import talent_onboarding
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
+
+
+@router.get('/flextern/values', summary='Gets the updated boolean values for flexterns and trumio talents')
+async def get_flextern_status(_token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Gets the updated boolean values for flexterns and trumio talents
+    ### Args:
+    _token (Depends(JWTAuthUser([enums.Role.TALENT]))): The authentication token for the user.
+    ### Returns:
+    - A dictionary containing the status code and the data returned.
+    """
+
+    data = await talent_onboarding.get_flextern_status(_token['user_id'])
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.post('/flextern/institute/email/verify', summary='Verifies an OTP for email verification and creates a user in database')
+async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Verifies an OTP for email verification and creates a user in database.
+
+    ### Args:
+    - **request**: The request payload containing email and OTP.
+    - **user_agent**: The user agent information of the request.
+    ### Returns:
+    - A dictionary containing the status code and the data returned after verifying the OTP.
+    """
+
+    data = await talent_onboarding.verify_institute_email_otp_handler(request, _token['user_id'])
+
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @router.post('/talent/account-details', summary='Creates a new account for a Talent type user')
@@ -37,6 +70,20 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, _token=
         dict[str, Any]: The updated profile details along with the status.
     """
     data = await talent_onboarding.update_talent_profile_details(params, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.put('/flextern/profile-details', summary='Updates a user profile details')
+async def update_talent_profile_details(params: FlexternInfoUpdateRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
+    """
+    Update a talent's profile details.
+    Args:
+        params (TalentInfoUpdateRequest): The updated profile details.
+        _token: The JWT token for authentication.
+    Returns:
+        dict[str, Any]: The updated profile details along with the status.
+    """
+    data = await talent_onboarding.update_flextern_profile_details(params, _token)
     return {'data': data, 'status': 'SUCCESS'}
 
 

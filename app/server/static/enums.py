@@ -5,6 +5,10 @@ from fastapi import HTTPException, status
 from app.server.static import localization
 
 
+class BlockedAccount(int, Enum):
+    ACCOUNT_BLOCKED_DURATION_MS = 30 * 60 * 1000  # 1 hour in milliseconds
+
+
 class TokenType(str, Enum):
     BEARER = 'bearer'
     RESET_PASSWORD = 'reset_password'
@@ -24,6 +28,7 @@ class AccountStatus(str, Enum):
     INACTIVE = 'INACTIVE'
     RESTRICTED = 'RESTRICTED'
     SIGN_UP = 'SIGN_UP'
+    BLOCKED = 'BLOCKED'
 
 
 class Gender(str, Enum):
@@ -96,6 +101,7 @@ class Entity(str, Enum):
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
     CLUB = 'CLUB'
+    SUPER_ADMIN = 'SUPER_ADMIN'
 
 
 class TeamMemberStatusChange(str, Enum):
@@ -360,6 +366,14 @@ class DelegateInvitationType(str, Enum):
     LEGAL_DELEGATE = 'LEGAL_DELEGATE'
 
 
+class FlexternInvitationType(str, Enum):
+    FLEXTERN_TALENT = 'FLEXTERN_TALENT'
+    FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
+    FLEXTERN_CLIENT_DELEGATE = 'FLEXTERN_CLIENT_DELEGATE'
+
+
 class PermissionType(str, Enum):
+    # TODO: Remove UI2 permission type once the response format is fixed
     API = 'API'
     UI = 'UI'
+    UI2 = 'UI2'

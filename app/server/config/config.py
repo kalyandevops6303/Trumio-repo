@@ -26,7 +26,7 @@ def get_secret(secret_name, default_value=None):
 
 # Defaults
 PROXY_API_PREFIX = '/user'
-APP_TITLE = 'User Management Service'
+APP_TITLE = 'User Management Service-test'
 APP_VERSION = '1.0.0'
 
 # APP
@@ -99,6 +99,7 @@ REDIRECTION_BLOB_BASE_URI = get_secret('RedirectionBlobBaseUri', '')
 
 # Rate Limiting
 MAX_REQUEST_ALLOWED = int(get_secret('MaxRequestAllowed', 5))
+MAX_REQUEST_ALLOWED_RESUME_PER_DAY = int(get_secret('MaxRequestAllowedResumePerDay', 100))
 # the maximum allowed request within the # given time window in seconds
 WINDOW_SIZE_OF_MAX_REQUEST = int(get_secret('WindowSizeOfMaxRequest', 60))
 
@@ -106,3 +107,4 @@ WINDOW_SIZE_OF_MAX_REQUEST = int(get_secret('WindowSizeOfMaxRequest', 60))
 REDIS_HOST = get_secret('RedisHost', '')
 REDIS_PORT = int(get_secret('RedisPort', 12480))
 REDIS_PASSWORD = get_secret('RedisPassword', '')
+REDIS_DB = int(get_secret('RedisDb', 0))

@@ -12,7 +12,7 @@ from app.server.config import config
 from app.server.models.client_info import ClientInfoCreateDB
 from app.server.models.talent_info import TalentInfoCreateDB
 from app.server.models.users import UserCreateDB
-from app.server.services.auth_manager import create_tokens
+from app.server.services.auth_manager import create_tokens, verify_flextern_talent
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import AccountStatus
@@ -75,6 +75,17 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict, session=session)
 
+                if await verify_flextern_talent(existing_user):
+                    await core_service.update_many(
+                        collection_name=Collections.FLEXTERN_INVITATION,
+                        data_filter={'invitee.user_id': email},
+                        update={'$set': {'invitee.user_id': existing_user['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
+                        session=session,
+                    )
+                    token_data_response['is_flextern'] = True
+                else:
+                    token_data_response['is_flextern'] = False
+
                 # This will update all the invitations sent to the user in the database from email to user_id.
                 await core_service.update_many(
                     collection_name=Collections.REQUESTS,
@@ -110,6 +121,7 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                 raise HTTPException(status.HTTP_403_FORBIDDEN, detail='This Google ID is registered using password. Use a different email to sign up!')
 
     existing_user = await core_service.read_one(Collections.USERS, {'_id': existing_user['_id']})
+    token_data_response['is_flextern'] = True if await verify_flextern_talent(existing_user) else False
     # Creating a new access token with a refresh token.
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=token_type, user_agent=user_agent)
     chat_response = await comet_chat_service.create_user({'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})

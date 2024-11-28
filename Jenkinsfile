@@ -10,24 +10,49 @@ pipeline {
     }
 
     parameters {
-        choice(name: 'ENVIRONMENT', choices: ['dev', 'qa', 'qa-auto'], description: 'Select deployment environment')
+        choice(name: 'ENVIRONMENT', choices: ['dev','tru-dev', 'tru-qa'], description: 'Select deployment environment')
+	//gitParameter(name: 'BRANCH', type: 'PT_BRANCH', description: 'Select Git branch for deployment')
     }
 
     stages {
+        stage('Checkout') {
+            steps {
+                script {
+                    // Determine which branch to check out based on the environment
+                    def branchToCheckout = params.BRANCH // Default to user-selected branch
+                    if (params.ENVIRONMENT == 'tru-qa') {
+                        branchToCheckout = 'origin/dev-test' // Override for tru-qa environment
+                    }
+                    echo "Checking out branch: ${branchToCheckout} for environment: ${params.ENVIRONMENT}"
+                    checkout([$class: 'GitSCM', 
+                        branches: [[name: "${branchToCheckout}"]],
+                        // userRemoteConfigs: [[url: repoUrl, credentialsId: 'github_access']]
+                    ])
+                }
+            }
+        }
+
         stage('Get SharePoint Access Token') {
             steps {
                 script {
                     def filename
                     switch (params.ENVIRONMENT) {
                         case 'dev':
-                            filename = 'env-dev.txt'
+                            filename = '/Dev/env-dev.txt'
                             break
                         case 'qa':
-                            filename = 'env-qa.txt'
+                            filename = '/QA/env-qa.txt'
                             break
                         case 'qa-auto':
-                            filename = 'env-qa-auto.txt'
+                            filename = '/QA-auto/env-qa-auto.txt'
                             break
+                        case 'tru-dev':
+                            filename = '/Dev/env-tru-dev.txt'
+                            break
+			case 'tru-qa':
+                            filename = '/QA/env-tru-qa.txt'
+                            break
+			
                         default:
                             error("Unknown environment: ${params.ENVIRONMENT}")
                     }
@@ -47,7 +72,7 @@ pipeline {
                 script {
                     def fileResponse = sh(script: """
                         curl -H "Authorization: Bearer ${env.TOKEN}" \
-                        "https://graph.microsoft.com/v1.0/sites/${env.SITE_ID}/drive/root:/${env.FILENAME}"
+                        "https://graph.microsoft.com/v1.0/sites/${env.SITE_ID}/drive/root:${env.FILENAME}"
                     """, returnStdout: true).trim()
                     env.DOWNLOAD_URL = sh(script: "echo '${fileResponse}' | jq -r '.\"@microsoft.graph.downloadUrl\"'", returnStdout: true).trim()
                 }
@@ -66,14 +91,14 @@ pipeline {
                     if (!env.DOWNLOAD_URL) {
                         error("Error: Download URL is empty")
                     }
-                    sh "curl -L '${env.DOWNLOAD_URL}' --output ${env.FILENAME}"
+                    sh "curl -L '${env.DOWNLOAD_URL}' --output env-${params.ENVIRONMENT}.txt"
                 }
             }
         }
 
         stage('Archive the File') {
             steps {
-                archiveArtifacts artifacts: "${env.FILENAME}", allowEmptyArchive: false
+                archiveArtifacts artifacts: "env-${params.ENVIRONMENT}.txt", allowEmptyArchive: false
             }
         }
 
@@ -104,6 +129,18 @@ pipeline {
                             servicePort = '7001'
                             targetPort = '7001'
                             break
+                        case 'tru-dev':
+                            composeFile = 'docker-compose.yml'
+                            serviceName = 'tru-dev'
+                            servicePort = '4101'
+                            targetPort = '4101'
+                            break
+                        case 'tru-qa':
+                            composeFile = 'docker-compose.tru-qa.yml'
+                            serviceName = 'tru-qa'
+                            servicePort = '9101'
+                            targetPort = '9101'
+                            break
                         default:
                             composeFile = 'docker-compose.yml'
                     }
@@ -116,7 +153,7 @@ pipeline {
 
                     // Consuming downloaded environment file for Docker Compose
                     sh """
-                            cp ${env.FILENAME} .env
+                            cp env-${params.ENVIRONMENT}.txt .env
                             ls -lrt .env
 			    sed -i "s/{SERVICE_NAME}/${serviceName}/g" docker-compose.yml
 			    sed -i "s/{SERVICE_PORT}/${servicePort}/g" docker-compose.yml
@@ -130,4 +167,18 @@ pipeline {
             }
         }
     }
+ post {
+    always {
+        script {
+            def paramsSubtitle = "Build with parameters:"
+            def paramsSummary = """
+                JOB_NAME=${env.JOB_NAME}
+                ENVIRONMENT=${params.ENVIRONMENT}
+                BRANCH=${params.BRANCH}
+            """.stripIndent().trim()
+ 
+            currentBuild.description = "${paramsSubtitle}\n${paramsSummary}"
+        }
+     }
+  }
 }

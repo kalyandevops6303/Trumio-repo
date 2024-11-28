@@ -2,8 +2,9 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: user-management
-  namespace: qa
+  namespace: tru-prod
 spec:
+  revisionHistoryLimit: 2
   replicas: 1
   selector:
     matchLabels:
@@ -15,23 +16,27 @@ spec:
         app: user-management
         type: backend
     spec:
-      serviceAccountName: default
-      automountServiceAccountToken: false
       containers:
         - name: user-management
-          image: azusctracr.azurecr.io/user:qa_vtest4
+          image: azusctracr.azurecr.io/user_management:tru-prod_v0.0.5
           envFrom:
             - secretRef:
-                name: trumio-vault
+                name: trumio-vault-prod
           ports:
             - containerPort: 4000
           imagePullPolicy: Always
           resources:
             requests:
               memory: 250Mi
-              cpu: 200m
+              cpu: 150m
             limits:
-              memory: 350Mi
-              cpu: 300m
+              memory: 400Mi
+              cpu: 200m
       nodeSelector:
-        workload: qa
+        workload: tru-prod
+      tolerations:
+        - key: sku
+          operator: Equal
+          value: tru-prod
+          effect: NoSchedule
+      restartPolicy: Always

@@ -3,6 +3,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
+from app.server.services import auth_manager
 from app.server.services.talent_onboarding import get_user_profile_percentage
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
@@ -95,6 +96,23 @@ async def check_client(client_id: str):
     return existing_client
 
 
+async def check_admin(admin_id: str):
+    """
+    Check if a client exists for a given client ID.
+
+    Args:
+        client_id: The ID of the client.
+    Returns:
+        The existing client information if found.
+    """
+
+    existing_admin = await core_service.read_one(Collections.ADMINS, data_filter={'_id': admin_id, 'is_deleted': False})
+    if not existing_admin:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_ADMIN_NOT_FOUND)
+
+    return existing_admin
+
+
 async def check_client_org_admin(org_slug_id: str):
     """
     Returns the org client admin for the org slug id
@@ -176,7 +194,11 @@ async def check_user_profile(user_id: str, user_type: enums.Role):
     user_profile_percentage = await get_user_profile_percentage(user_id, user_type)
     if user_profile_percentage['profile_completed'] < 70:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PROFILE_NOT_COMPLETE)
-    if user_type == enums.Role.TALENT:
+    if user_type == enums.Role.TALENT and await auth_manager.verify_flextern_talent_by_email(user_email=user_id) is True:
+        addition_info = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
+        if not addition_info:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_ADDITION_DATA_NOT_FOUND)
+    if user_type == enums.Role.TALENT and await auth_manager.verify_flextern_talent_by_email(user_email=user_id) is False:
         user_payment_account = await core_service.read_one(Collections.PAYMENT_ACCOUNTS, {'user_id': user_id, 'is_deleted': False})
         if not user_payment_account:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE)
