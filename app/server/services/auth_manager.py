@@ -15,6 +15,7 @@ from app.server.models.custom_types import EmailStr
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
+from app.server.services.features import get_permitted_features_for_user
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserCreateDBV2, UserUpdateDB, UserUpdateDBV2
 from app.server.services.validations import check_user
 from app.server.static import constants, enums, localization
@@ -696,7 +697,10 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         is_delegate = await core_service.read_one(collection, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE})
         token_data_response['is_delegate'] = bool(is_delegate)
         if is_delegate:
-            token_data_response['delegate_type'] = is_delegate.get('invitation_type', enums.DelegateInvitationType.FULL_ACCESS)
+            token_data_response['delegate_type'] = is_delegate.get('invitation_type') if is_delegate.get('invitation_type') else enums.DelegateInvitationType.FULL_ACCESS
+    # todo:add try catch
+    user_id = existing_user['_id']
+    token_data_response['Allowed-features'] = await get_permitted_features_for_user(user_id=user_id)
 
     app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user.get('app_roles', [])}})
     token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]
