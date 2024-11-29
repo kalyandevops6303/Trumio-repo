@@ -675,6 +675,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
 
     flextern_exists = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': existing_user['_id'], 'is_deleted': False})
+    org_slug_id = ""
     if existing_user['user_type'] == enums.Role.TALENT:
         talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']})
         if talent_exists:
@@ -693,14 +694,17 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
             token_data_response['is_flextern'] = True if await verify_flextern_talent(existing_user) is True else False
 
     if existing_user['user_type'] == enums.Role.CLIENT.value:
+        client_exists = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': existing_user['_id']})
         collection = Collections.FLEXTERN_INVITATION if flextern_exists else Collections.DELEGATE_INVITATIONS
         is_delegate = await core_service.read_one(collection, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE})
         token_data_response['is_delegate'] = bool(is_delegate)
         if is_delegate:
             token_data_response['delegate_type'] = is_delegate.get('invitation_type') if is_delegate.get('invitation_type') else enums.DelegateInvitationType.FULL_ACCESS
+        org_slug_id = client_exists["org_slug_id"]
     # todo:add try catch
     user_id = existing_user['_id']
-    token_data_response['Allowed-features'] = await get_permitted_features_for_user(user_id=user_id)
+
+    token_data_response['allowed_features'] = await get_permitted_features_for_user(user_id=user_id, org_slug_id=org_slug_id)
 
     app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user.get('app_roles', [])}})
     token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]

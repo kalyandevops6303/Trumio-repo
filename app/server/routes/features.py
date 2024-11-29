@@ -42,12 +42,12 @@ async def add_feature_user_mapping(email: str, feature_name: str, _token=Depends
 
 
 @router.get('/features/permitted-features', summary='Returns a list of features the user can access')
-async def get_permitted_features_for_user(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+async def get_permitted_features_for_user(org_slug_id: str = "", _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
     """
     Fetch all permitted features for a given user.
     """
     user_id = _token['user_id']
-    permitted_features = await features.get_permitted_features_for_user(user_id)
+    permitted_features = await features.get_permitted_features_for_user(user_id, org_slug_id)
     return {'status': 'SUCCESS', 'data': permitted_features}
 
 

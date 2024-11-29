@@ -69,12 +69,13 @@ async def add_feature_user_mapping(email: str, feature_name: str):
     return created_mapping
 
 
-async def get_permitted_features_for_user(user_id: str):
+async def get_permitted_features_for_user(user_id: str, org_slug_id: str):
     """
     Get Permitted features for a particular user.
 
     Args:
         user_id (str): ID of the user to whom the feature is assigned.
+        org_slug_id (str): ID of the organization to which the user belongs.
 
     Returns:
         list: features and their names.
@@ -83,7 +84,12 @@ async def get_permitted_features_for_user(user_id: str):
     permitted_features = []
 
     # Retrieve the permission toggles for the user
-    permission_toggles = await core_service.read_many(Collections.FEATURE_MAPPING, {'user_id': user_id})
+    if org_slug_id:
+        data_filter = {'org_slug_id': org_slug_id}
+    else:
+        data_filter = {'user_id': user_id}
+
+    permission_toggles = await core_service.read_many(Collections.FEATURE_MAPPING, data_filter)
 
     # Extract feature_ids where permission is 'True'
     feature_ids = [toggle['feature_id'] for toggle in permission_toggles if toggle['is_deleted'] is False]
