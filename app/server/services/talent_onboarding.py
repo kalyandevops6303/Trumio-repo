@@ -13,7 +13,7 @@ from app.server.models.users import EmailVerifyRequest, UserReportDB, UserReport
 from app.server.models.users_availability import FlexternsAvailabilityCreateDB, FlexternsAvailabilityUpdateDB, UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import auth_manager
 from app.server.services import file_upload as file_service
-from app.server.services import validators_helper
+from app.server.services import project_v2_aggregate, validators_helper
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils
@@ -365,14 +365,14 @@ async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
     return {'message': 'Checkpoint updated successfully'}
 
 
-async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any]:
+async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str, Any], org_slug_id: Optional[str] = None) -> dict[str, Any]:
     """
     Retrieves the details of a user based on their user ID and user type.
 
     Args:
         user_id (str): The ID of the user.
         user_type (enums.Role): The type of user.
-
+        org_slug_id (Optional[str]): The slug ID of the organization.
     Returns:
         dict[str, Any]: A dictionary containing the user details. If no user is found, an empty dictionary is returned.
     """
@@ -447,18 +447,7 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
                 '$lookup': {
                     'from': Collections.FLEXTERN_INVITATION,
                     'let': {'user_id': '$_id'},
-                    'pipeline': [
-                        {
-                            '$match': {
-                                '$expr': {
-                                    '$and': [
-                                        {'$eq': ['$invitee.user_id', '$$user_id']},
-                                        {'$eq': ['$invitation_type', enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]}
-                                    ]
-                                }
-                            }
-                        }
-                    ],
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$invitee.user_id', '$$user_id']}, {'$eq': ['$invitation_type', enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]}]}}}],
                     'as': 'flextern_invitation',
                 }
             },
@@ -522,8 +511,29 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             user_details['additional_info']['identity_verification']['download_url'] = await storage.get_presigned_download_url(
                 user_details['additional_info']['identity_verification']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
             )
+    if await auth_manager.verify_flextern_talent(user_data=user_details) or await auth_manager.verify_flextern_client(user_data=user_details):
+        user_details['is_blocked'] = await get_is_blocked_boolean_user(user_id, user_type, _token, org_slug_id)
 
     return user_details
+
+
+async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _token: dict[str, Any], org_slug_id: Optional[str] = None) -> bool:
+    aggregate_query: list[dict[str, Any]] = []
+    if user_type == enums.Role.CLIENT:
+        aggregate_query.append({'$match': {'org_slug_id': org_slug_id}})
+        aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token))
+    else:
+        talent_projects_query = {'members': {'$elemMatch': {'user_id': user_id}}}
+
+        talent_projects = await core_service.read_many(Collections.FLEXTERN_TEAM_INFO, data_filter=talent_projects_query)
+        talent_project_ids = [proj['project_id'] for proj in talent_projects]
+        if talent_project_ids:
+            aggregate_query.append({'$match': {'_id': {'$in': talent_project_ids}}})
+        else:
+            return False
+        aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_talent_blocked_projects(token=_token))
+    projects = await core_service.query_read(Collections.FLEXTERN_PROJECTS, aggregate_query)
+    return True if len(projects) > 0 else False
 
 
 async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:

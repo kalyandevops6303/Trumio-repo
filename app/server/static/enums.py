@@ -248,12 +248,22 @@ class PaymentProfileStatus(str, Enum):
 
 
 class ProjectLevel1Status(str, Enum):
+    DRAFT = 'DRAFT'
     OPEN = 'OPEN'
     IN_REVIEW = 'IN_REVIEW'
+    ACTIVE = 'ACTIVE'
     ON_GOING = 'ON_GOING'
+    ONGOING = 'ONGOING'
     CLOSED = 'CLOSED'
     TERMINATED = 'TERMINATED'
     COMPLETED = 'COMPLETED'
+    WITHDRAWN = 'WITHDRAWN'
+    UPCOMING = 'UPCOMING'
+    BLOCKED = 'BLOCKED'
+    # @note Not stored in the DB. Calculated runtime.
+    LISTING_EXPIRED = 'LISTING_EXPIRED'
+    TO_BE_LISTED = 'TO_BE_LISTED'
+    DISPUTED = 'DISPUTED'
 
 
 class TriggerType(str, Enum):
@@ -377,3 +387,15 @@ class PermissionType(str, Enum):
     API = 'API'
     UI = 'UI'
     UI2 = 'UI2'
+
+
+class FeedbackType(str, Enum):
+    MANAGER_TO_PEER = 'MANAGER_TO_PEER'
+    PEER_TO_PEER = 'PEER_TO_PEER'
+    SELF = 'SELF'
+    MANAGER_TO_TEAM = 'MANAGER_TO_TEAM'
+
+
+class FeedbackStatus(str, Enum):
+    COMPLETED = 'COMPLETED'
+    PENDING = 'PENDING'

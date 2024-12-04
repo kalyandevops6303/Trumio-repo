@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+TOTAL_MILLISECONDS_IN_A_DAY = timedelta(days=1).total_seconds() * 1000
 LOGGER_SERVICE_NAME = 'user-service'  # This name identifies the logs from this service in a microservice architecture, where logs from different services are centrally collected.
 
 COUNTRIES_DATA_FIELDS = {'name': 1, 'dial_code': 1, 'code': 1, 'latitude': 1, 'longitude': 1, '_id': 1}
@@ -139,6 +142,7 @@ TALENT_FLEXTERN_FIELDS = {
     'additional_info': ADDITIONAL_INFO,
     'app_roles': 1,
     'is_flextern': 1,
+    'is_blocked': 1,
 }
 
 CLIENT_FIELDS = {
@@ -158,6 +162,7 @@ CLIENT_FIELDS = {
     'app_roles': 1,
     'is_flextern': 1,
     'timezone': 1,
+    'is_blocked': 1,
 }
 
 TALENT_SUGGESTION_FIELDS = {
