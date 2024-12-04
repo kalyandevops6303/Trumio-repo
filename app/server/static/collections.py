@@ -67,3 +67,8 @@ class Collections:
     API_PERMISSIONS = 'api_permissions'
     FEATURES = 'features'
     FEATURE_MAPPING = 'feature_mapping'
+    FLEXTERN_PROJECTS = 'flextern_projects'
+    FLEXTERN_MILESTONES = 'flextern_milestones'
+    FLEXTERN_TEAM_INFO = 'flextern_team_info'
+    FLEXTERN_MILESTONE_FEEDBACK = 'flextern_milestone_feedback'
+    APP_CONFIGS = 'app_configs'

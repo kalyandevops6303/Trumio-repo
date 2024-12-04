@@ -1,12 +1,10 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models.users import UserReportRequest
-
-from app.server.services import client_onboarding_v2, comet_chat, talent_onboarding, auth_manager
-
+from app.server.services import client_onboarding_v2, comet_chat, talent_onboarding, validations
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils.token_util import JWTAuthUser
@@ -15,7 +13,7 @@ router = APIRouter()
 
 
 @router.get('/user/details', summary='Get user details')
-async def get_user_details(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+async def get_user_details(org_slug_id: Optional[str] = None, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Get user details.
 
@@ -29,8 +27,10 @@ async def get_user_details(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.
     """
     user_id = _token['user_id']
     user_type = _token['user_type']
-
-    data = await talent_onboarding.get_user_details(user_id, user_type)
+    if user_type == enums.Role.CLIENT:
+        client_info = await validations.check_client(user_id)
+        org_slug_id = client_info['org_slug_id']
+    data = await talent_onboarding.get_user_details(user_id, user_type, _token, org_slug_id)
 
     return {'data': data, 'status': 'SUCCESS'}
 
