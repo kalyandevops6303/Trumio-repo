@@ -700,7 +700,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
         token_data_response['is_delegate'] = bool(is_delegate)
         if is_delegate:
             token_data_response['delegate_type'] = is_delegate.get('invitation_type') if is_delegate.get('invitation_type') else enums.DelegateInvitationType.FULL_ACCESS
-        org_slug_id = client_exists["org_slug_id"]
+        org_slug_id = client_exists.get('org_slug_id')
     # todo:add try catch
     user_id = existing_user['_id']
 
