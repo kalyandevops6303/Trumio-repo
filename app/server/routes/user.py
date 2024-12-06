@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models.users import UserReportRequest
-from app.server.services import client_onboarding_v2, comet_chat, talent_onboarding, validations
+from app.server.services import client_onboarding_v2, comet_chat, talent_onboarding
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils.token_util import JWTAuthUser
@@ -28,7 +28,10 @@ async def get_user_details(org_slug_id: Optional[str] = None, _token=Depends(JWT
     user_id = _token['user_id']
     user_type = _token['user_type']
     if user_type == enums.Role.CLIENT:
-        client_invitation = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT})
+        client_invitation = await core_service.read_one(
+            Collections.FLEXTERN_INVITATION,
+            data_filter={'invitee.user_id': user_id, 'invitation_type': {'$in': [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]}},
+        )
         org_slug_id = client_invitation['org_slug_id']
     data = await talent_onboarding.get_user_details(user_id, user_type, _token, org_slug_id)
 
