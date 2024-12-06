@@ -520,6 +520,8 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
 async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _token: dict[str, Any], org_slug_id: Optional[str] = None) -> bool:
     aggregate_query: list[dict[str, Any]] = []
     if user_type == enums.Role.CLIENT:
+        if not org_slug_id:
+            return False
         aggregate_query.append({'$match': {'org_slug_id': org_slug_id}})
         aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token))
     else:
