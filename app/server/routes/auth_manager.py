@@ -160,6 +160,21 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
 
     return {'status': 'SUCCESS', 'data': data}
 
+@sign_in_router.post('/user/logout', summary='Logs out a user')
+async def logout(token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    This function handles the logout all sessions of a user
+
+    ### Args:
+    - **token_data**: The JWT token data of the user attempting to logout.
+    ### Returns:
+    - A dictionary object with status code and user access token.
+    """
+
+    data = await auth_manager.logout_handler(token)
+
+    return {'status': 'SUCCESS', 'data': data}
+
 
 @sign_in_router.post('/auth/refresh', summary='Creates new access token for session maintenance')
 async def refresh_access_token(refresh_token: str = Body(..., embed=True)) -> dict[str, Any]:
