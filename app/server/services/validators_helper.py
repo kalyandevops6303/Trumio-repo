@@ -146,11 +146,19 @@ async def check_education_details(educations: list[dict[str, Any]]) -> None:
 
 
 async def check_flextern_education_details(education: dict[str, Any]) -> None:
-    invalid_institute_ids = await get_invalid_ids([education.get('institution')], Collections.EDUCATION_INSTITUTES)
+    institution = education.get('institution')
+    if not institution:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND)
+
+    education_value = education.get('education')
+    if not education_value:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND)
+
+    invalid_institute_ids = await get_invalid_ids([institution], Collections.EDUCATION_INSTITUTES)
     if invalid_institute_ids:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND + ', '.join(invalid_institute_ids))
 
-    invalid_degree_ids = await get_invalid_ids([education.get('education')], Collections.EDUCATION)
+    invalid_degree_ids = await get_invalid_ids([education_value], Collections.EDUCATION)
     if invalid_degree_ids:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND + ', '.join(invalid_degree_ids))
 
@@ -284,6 +292,9 @@ async def validate_model_metadata_flextern(params_dict: dict[str, Any]):
 
     languages = params_dict.get('languages_read', []) + params_dict.get('languages_write', []) + params_dict.get('languages_speak', [])
     await check_languages(languages)
+
+    # Define the types for the check functions.
+    CheckFunction = Callable[[Any], Awaitable[None]]
 
     fields_to_check: list[tuple[str, CheckFunction]] = [
         ('expertise', check_expertise),

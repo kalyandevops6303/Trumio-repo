@@ -42,7 +42,7 @@ async def add_feature_user_mapping(email: str, feature_name: str, _token=Depends
 
 
 @router.get('/features/permitted-features', summary='Returns a list of features the user can access')
-async def get_permitted_features_for_user(org_slug_id: str = "", _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
+async def get_permitted_features_for_user(org_slug_id: str = '', _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
     """
     Fetch all permitted features for a given user.
     """
@@ -76,17 +76,17 @@ async def update_feature(feature_name: str, update_data: dict[str, Any], _token=
     return {'status': 'SUCCESS', 'data': result}
 
 
-@router.put('/feature-mapping/update/{mapping_id}', summary='Update a feature mapping by _id')
-async def update_feature_mapping_for_user(mapping_id: str, update_data: dict[str, Any], _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
-    """
-    Updates a feature mapping by its _id.
+# @router.put('/feature-mapping/update/{mapping_id}', summary='Update a feature mapping by _id')
+# async def update_feature_mapping_for_user(mapping_id: str, update_data: dict[str, Any], _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
+#     """
+#     Updates a feature mapping by its _id.
 
-    Args:
-        mapping_id (str): The ID of the feature mapping to update.
-        update_data (Dict[str, Any]): The update data (e.g., is_deleted, user_id, feature_id).
+#     Args:
+#         mapping_id (str): The ID of the feature mapping to update.
+#         update_data (Dict[str, Any]): The update data (e.g., is_deleted, user_id, feature_id).
 
-    Returns:
-        dict: A success message or an error.
-    """
-    result = await features.update_feature_mapping(mapping_id, update_data)
-    return {'status': 'SUCCESS', 'data': result}
+#     Returns:
+#         dict: A success message or an error.
+#     """
+#     result = await features.update_feature_mapping(mapping_id, update_data)
+#     return {'status': 'SUCCESS', 'data': result}
