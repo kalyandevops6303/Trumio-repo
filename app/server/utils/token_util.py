@@ -71,7 +71,7 @@ async def update_last_active(user_id: int) -> None:
 
 async def get_current_user(user_data: dict[str, Any], token: str) -> dict[str, Any]:
     pipelines: list[dict[str, Any]] = [
-        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], '$or': [{'access_token': token}, {'token': token}]}},
+        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], 'is_deleted': False, '$or': [{'access_token': token}, {'token': token}]}},
         {
             '$lookup': {
                 'from': Collections.USERS,
@@ -95,7 +95,7 @@ async def get_current_user(user_data: dict[str, Any], token: str) -> dict[str, A
 
 async def get_current_admin(user_data: dict[str, Any], token: str) -> dict[str, Any]:
     pipelines: list[dict[str, Any]] = [
-        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], '$or': [{'access_token': token}, {'token': token}]}},
+        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], 'is_deleted': False, '$or': [{'access_token': token}, {'token': token}]}},
         {
             '$lookup': {
                 'from': Collections.ADMINS,
