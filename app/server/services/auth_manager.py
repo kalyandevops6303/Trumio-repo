@@ -3,7 +3,7 @@ import asyncio
 import uuid
 from collections import defaultdict
 from datetime import timedelta
-from typing import Any, Optional
+from typing import Any, Union
 
 import bcrypt
 from fastapi import HTTPException, status
@@ -58,7 +58,7 @@ async def verify_flextern_client(user_data: dict[str, Any]) -> bool:
     return user_data['is_flextern'] and user_data['user_type'] == enums.Role.CLIENT
 
 
-async def get_flextern_type(email: str) -> tuple[bool, Optional[str]]:
+async def get_flextern_type(email: str) -> tuple[bool, Union[str, None, bool]]:
     """
     Check if email belongs to flextern talent or client and return invitation_type
 
@@ -463,7 +463,7 @@ async def create_user(
     is_flextern: bool = False,
     session: Any = None,
     checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD,
-    app_access_role: Optional[str] = None,
+    app_access_role: Union[str, None, bool] = None,
 ) -> dict[str, Any]:
     """
     Asynchronously creates a new user in the database with the given email, user type, and email verification status.
@@ -491,7 +491,7 @@ async def create_user(
     user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP, 'is_flextern': is_flextern}
     user_data = user_create_class(**user_data)
     user_data.checkpoint = checkpoint
-    if app_access_role:
+    if isinstance(app_access_role, str):
         access_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': app_access_role})
         user_data.app_roles = [access_role['_id']] if access_role else []
     return_data = await core_service.create_one(Collections.USERS, user_data.dict(), session=session)
