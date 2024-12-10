@@ -160,6 +160,7 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
 
     return {'status': 'SUCCESS', 'data': data}
 
+
 @sign_in_router.post('/user/logout', summary='Logs out a user')
 async def logout(token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """

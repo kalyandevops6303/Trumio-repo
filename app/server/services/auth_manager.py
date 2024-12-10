@@ -715,6 +715,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     return token_data_response
 
+
 async def logout_handler(token: dict[str, Any]) -> dict[str, Any]:
     """
     Logs out a user by invalidating all their access tokens.
@@ -724,9 +725,8 @@ async def logout_handler(token: dict[str, Any]) -> dict[str, Any]:
     Returns:
         A dictionary object with status message.
     """
-    await core_service.update_one(Collections.ACCESS_TOKENS, data_filter={"user_id": token["user_id"]}, update={'$set': {"is_deleted": True}})
-    return {"message": "Logged out successfully"}
-   
+    await core_service.update_one(Collections.ACCESS_TOKENS, data_filter={'user_id': token['user_id']}, update={'$set': {'is_deleted': True}})
+    return {'message': 'Logged out successfully'}
 
 
 async def fp_create_email_otp(email: EmailStr):
