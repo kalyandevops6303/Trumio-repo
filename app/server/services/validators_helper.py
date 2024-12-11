@@ -346,3 +346,19 @@ async def validate_club_request(params: dict[str, Any]):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INTERESTS_REQUIRED)
     if len(params['interests']) < 1 or len(params['interests']) > 5:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INTERESTS_LENGTH_VALIDATION)
+
+
+async def check_flextern_delegate_client(user_id: str):
+    existing_delegate = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
+    )
+
+    return bool(existing_delegate), existing_delegate
+
+
+async def check_flextern_client(user_id: str):
+    existing_client = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT, 'user_status': 'REGISTERED'}
+    )
+
+    return bool(existing_client), existing_client

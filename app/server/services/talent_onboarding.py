@@ -523,7 +523,24 @@ async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _toke
     if user_type == enums.Role.CLIENT:
         if not org_slug_id:
             return False
-        aggregate_query.append({'$match': {'org_slug_id': org_slug_id, 'client_user_id': user_id}})
+        is_delegate_flextern_client, flextern_delegate_client = await validators_helper.check_flextern_delegate_client(user_id)
+        is_flextern_client, _ = await validators_helper.check_flextern_client(user_id)
+        client_delegate_user_ids = []
+        if is_delegate_flextern_client:
+            client_delegate_user_ids = [user_id, flextern_delegate_client['invited_by']['user_id']]
+            data_filter = {
+                'invited_by.user_id': flextern_delegate_client['invited_by']['user_id'],
+                'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE,
+                'user_status': 'REGISTERED',
+            }
+            delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
+            client_delegate_user_ids.extend([delegate['invitee']['user_id'] for delegate in delegates])
+        if is_flextern_client:
+            client_delegate_user_ids = [user_id]
+            data_filter = {'invited_by.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
+            delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
+            client_delegate_user_ids.extend([delegate['invitee']['user_id'] for delegate in delegates])
+        aggregate_query.append({'$match': {'org_slug_id': org_slug_id, 'client_user_id': {'$in': client_delegate_user_ids}, 'is_deleted': False}})
         aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token))
     else:
         talent_projects_query = {'members': {'$elemMatch': {'user_id': user_id}}}
