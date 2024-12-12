@@ -108,3 +108,6 @@ REDIS_HOST = get_secret('RedisHost', '')
 REDIS_PORT = int(get_secret('RedisPort', 12480))
 REDIS_PASSWORD = get_secret('RedisPassword', '')
 REDIS_DB = int(get_secret('RedisDb', 0))
+
+# Cookie
+COOKIE_PATH = get_secret('CookiePath', '/tru-dev.trumio.ai')
