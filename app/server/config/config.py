@@ -110,4 +110,4 @@ REDIS_PASSWORD = get_secret('RedisPassword', '')
 REDIS_DB = int(get_secret('RedisDb', 0))
 
 # Cookie
-COOKIE_PATH = get_secret('CookiePath', '/tru-dev.trumio.ai')
+COOKIE_DOMAIN = get_secret('CookieDomain', 'tru-dev.trumio.ai')
