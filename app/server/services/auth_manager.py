@@ -6,7 +6,7 @@ from datetime import timedelta
 from typing import Any, Union
 
 import bcrypt
-from fastapi import HTTPException, status
+from fastapi import HTTPException, Response, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
@@ -602,7 +602,7 @@ async def check_account_status_validation(existing_user):
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f'This email address uses {existing_user["oauth_type"].capitalize()} Sign in')
 
 
-async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any]) -> dict[str, Any]:
+async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any], response: Response) -> dict[str, Any]:
     """
     A handler function that processes a user's email and password
     and returns a dictionary of tokens.
@@ -712,6 +712,8 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any])
 
     app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user.get('app_roles', [])}})
     token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]
+    response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='Lax')
+    response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='Lax')
 
     return token_data_response
 
