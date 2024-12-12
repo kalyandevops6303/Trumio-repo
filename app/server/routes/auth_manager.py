@@ -1,6 +1,6 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Request
+from fastapi import APIRouter, Body, Depends, Request, Response
 
 from app.server.middlewares.headers import get_user_agent
 from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
@@ -145,7 +145,7 @@ async def delegate_sign_up(request: Annotated[DelegateSignupCreateRequest, Body(
 
 
 @sign_in_router.post('/user/sign-in', summary='Signs in a user using email and password')
-async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], response: Response) -> dict[str, Any]:
     """
     This function handles the sign-in request for users with email and password.
 
@@ -156,7 +156,7 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
     - A dictionary object with status code and user access token.
     """
 
-    data = await auth_manager.sign_in_handler(params, user_agent)
+    data = await auth_manager.sign_in_handler(params, user_agent, response)
 
     return {'status': 'SUCCESS', 'data': data}
 
