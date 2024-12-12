@@ -1,10 +1,11 @@
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, Query, UploadFile, File
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 
 from app.server.models.invitations import CreateRequest, DelegateInvitationRequest, FlexternInvitationRequest
 from app.server.services import invitations
 from app.server.static import enums
+from app.server.utils.rate_limiting_util import RateLimiting
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
@@ -51,7 +52,9 @@ async def get_invitations(
 
 
 @router.post('/invitation/delegate', summary='Send an invitation to a delegate.')
-async def send_delegate_invitation(invitation_request: DelegateInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
+async def send_delegate_invitation(invitation_request: DelegateInvitationRequest, request: Request, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
+    rate_limiting = RateLimiting(user_id=_token['user_id'], request=request)
+    await rate_limiting.verify_rate_limit()
     data = await invitations.send_delegate_invitation(invitation_request, _token)
     return {'data': data, 'status': 'SUCCESS'}
 
