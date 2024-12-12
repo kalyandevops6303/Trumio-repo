@@ -37,6 +37,7 @@ from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
 from app.server.routes.rating_tags import router as RATINGS_TAGS_ROUTER
 from app.server.routes.referrals import router as REFERRALS_ROUTER
 from app.server.routes.requests import router as REQUESTS_ROUTER
+from app.server.routes.requests import router_v2 as REQUESTS_ROUTER_V2
 from app.server.routes.services import router as SERVICES_ROUTER
 from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
 from app.server.routes.static_role import router as ROLES_ROUTER
@@ -96,7 +97,7 @@ app.include_router(NOTIFICATIONS_ROUTER, tags=['Notification APIs'], prefix='/ap
 app.include_router(PERMISSIONS_ROUTER, tags=['Permissions APIs'], prefix='/api/v1')
 app.include_router(FEATURES, tags=['Features'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER_V2, tags=['Client Onboarding APIs V2'], prefix='/api/v2')
-
+app.include_router(REQUESTS_ROUTER_V2, tags=['Requests APIs V2'], prefix='/api/v2')
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)
