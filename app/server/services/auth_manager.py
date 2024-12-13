@@ -672,9 +672,6 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
     # Registering latest login date in the background
     asyncio.create_task(core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'last_login': date_utils.get_current_timestamp(), 'retry_count': 0}}))
 
-    if existing_user['user_type'] == enums.Role.SUPER_ADMIN:
-        return token_data_response
-
     chat_response = await comet_chat_service.create_user({'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})
     if not chat_response.get('error'):
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
