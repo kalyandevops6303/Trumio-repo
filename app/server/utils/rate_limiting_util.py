@@ -1,4 +1,5 @@
-from datetime import datetime, timedelta,timezone
+from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 from fastapi import HTTPException, Request, status
 
@@ -14,8 +15,11 @@ from app.server.vendor.client import redis_client
 #     return identifier
 
 
-def get_identifier(user_id: str, request: Request):
-    identifier = f"{user_id}:{request.scope['method']}:{request.scope['path']}"
+def get_identifier(user_id: str, request: Request, email: Optional[str] = ''):
+    if email:
+        identifier = f"{email}:{request.scope['method']}:{request.scope['path']}"
+    else:
+        identifier = f"{user_id}:{request.scope['method']}:{request.scope['path']}"
     return identifier
 
 
@@ -63,7 +67,7 @@ class RateLimiting:
     A class used to manage Rate Limit the Api.
     """
 
-    def __init__(self, user_id: str, request: Request = None):
+    def __init__(self, user_id: str, request: Request = None, email: Optional[str] = ''):
         """
         The JWTAuthUser constructor.
 
@@ -73,6 +77,7 @@ class RateLimiting:
         """
         self.user_id = user_id
         self.request = request
+        self.email = email
 
     async def verify_rate_limit(self):
         """
@@ -92,7 +97,7 @@ class RateLimiting:
             dict: The verified token data.
         """
         # Extract the token from the credentials
-        host = get_identifier(self.user_id, self.request)
+        host = get_identifier(self.user_id, self.request, self.email)
         logger.debug(f'Host: {host}')
         await rate_limiter(host, config.MAX_REQUEST_ALLOWED)
 
