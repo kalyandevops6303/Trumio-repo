@@ -2,12 +2,12 @@
 # pylint: skip-file
 
 import asyncio
-from datetime import timedelta
-from typing import Any, Optional
-from fastapi import UploadFile
 import csv
 import io
-from fastapi import HTTPException, status
+from datetime import timedelta
+from typing import Any, Optional
+
+from fastapi import HTTPException, UploadFile, status
 
 from app.server.config import config
 from app.server.database import core_data as core_service
@@ -766,14 +766,25 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         notification = Notification(
             'FLEXTERN_INVITATION',
             to_entity_emails=[invitation_request.email],
-            metadata={'first_name': existing_client['first_name'], 'company_name': org.get('company_name'), 'invitation_token': invitation_token, 'org_name': org.get('company_name')},
+            metadata={
+                'first_name': existing_admin['name'] if token['user_type'] == enums.Role.SUPER_ADMIN else existing_client['first_name'],
+                'company_name': org.get('company_name'),
+                'invitation_token': invitation_token,
+                'org_name': org.get('company_name'),
+            },
         )
         notification.send_background_notifications()
 
         return {'message': 'Invitation has been re-generated and has been successfully sent.'}
 
     invitation_token, expiration_time = token_util.create_jwt_token(
-        {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': enums.FlexternInvitationType.FLEXTERN_CLIENT if invitation_request.invitation_type in [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE] else enums.FlexternInvitationType.FLEXTERN_TALENT},
+        {
+            'invitation_by_user_id': token['user_id'],
+            'email_invited': invitation_request.email,
+            'user_type': enums.FlexternInvitationType.FLEXTERN_CLIENT
+            if invitation_request.invitation_type in [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
+            else enums.FlexternInvitationType.FLEXTERN_TALENT,
+        },
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
 
@@ -861,43 +872,32 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
 async def send_bulk_delegate_invitations(file: UploadFile, token: dict) -> dict:
     """
     Process a CSV file containing email addresses and send delegate invitations.
-    
+
     Args:
         file: CSV file with 'email' column
         token: JWT token for authentication
-    
+
     Returns:
         dict: Summary of processed invitations
     """
     content = await file.read()
     csv_data = content.decode('utf-8')
     csv_reader = csv.DictReader(io.StringIO(csv_data))
-    
-    results = {
-        'successful': [],
-        'failed': []
-    }
-    
+
+    results = {'successful': [], 'failed': []}
+
     for row in csv_reader:
         try:
             email = row.get('email')
             if not email:
                 continue
-                
+
             invitation_request = DelegateInvitationRequest(email=email.strip())
-            
+
             await send_delegate_invitation(invitation_request, token)
             results['successful'].append(email)
-            
+
         except Exception as e:
-            results['failed'].append({
-                'email': email,
-                'error': str(e)
-            })
-    
-    return {
-        'total_processed': len(results['successful']) + len(results['failed']),
-        'successful_count': len(results['successful']),
-        'failed_count': len(results['failed']),
-        'results': results
-    }
+            results['failed'].append({'email': email, 'error': str(e)})
+
+    return {'total_processed': len(results['successful']) + len(results['failed']), 'successful_count': len(results['successful']), 'failed_count': len(results['failed']), 'results': results}
