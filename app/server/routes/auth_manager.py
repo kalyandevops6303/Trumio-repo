@@ -194,7 +194,8 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
     ### Returns:
     - A dictionary containing the status and data of the forgot password request.
     """
-
+    rate_limiting = RateLimiting(user_id=request.email, request=request)
+    await rate_limiting.verify_rate_limit()
     data = await auth_manager.fp_creation_handler(request)
 
     return {'status': 'SUCCESS', 'data': data}
