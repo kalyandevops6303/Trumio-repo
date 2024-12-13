@@ -731,21 +731,16 @@ async def admin_sign_in_handler(params: EmailLoginRequest, user_agent: dict[str,
     existing_passport = await core_service.read_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']})
 
     if existing_passport.get('version') == 'v1':
-        encrypted_password = crypto_utils.sha256(params.password)
-        if encrypted_password != existing_passport['password']:
-            await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
-        new_password = crypto_utils.hash_bcrypt(params.password)
-        await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': {'password': new_password, 'version': 'v2'}})
-    else:
-        has_pwd_matched = True
-        try:
-            if not bcrypt.checkpw(params.password.encode(), existing_passport['password'].encode()):
-                has_pwd_matched = False
-        except ValueError:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_DEPRECATED)
+
+    has_pwd_matched = True
+    try:
+        if not bcrypt.checkpw(params.password.encode(), existing_passport['password'].encode()):
             has_pwd_matched = False
-        if not has_pwd_matched:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
+    except ValueError:
+        has_pwd_matched = False
+    if not has_pwd_matched:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
 
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.BEARER, user_agent=user_agent)
 
