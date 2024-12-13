@@ -184,7 +184,7 @@ async def refresh_access_token(refresh_token: str = Body(..., embed=True)) -> di
 
 
 @forgot_password_router.post('/user/forgot-password/create', summary='Creates a forgot password request for a user using an OTP')
-async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest, Body()]) -> dict[str, Any]:
+async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest, Body()], ratelimit_request: Request) -> dict[str, Any]:
     """
     Creates a forgot password request for a user and returns a dictionary
     containing the status and data of the request.
@@ -194,7 +194,7 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
     ### Returns:
     - A dictionary containing the status and data of the forgot password request.
     """
-    rate_limiting = RateLimiting(user_id=request.email, request=request)
+    rate_limiting = RateLimiting(user_id='', request=ratelimit_request, email=request.email)
     await rate_limiting.verify_rate_limit()
     data = await auth_manager.fp_creation_handler(request)
 
