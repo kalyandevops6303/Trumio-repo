@@ -617,7 +617,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
     # Search for user's email in the "users" collection
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
     if not existing_user:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
 
     await check_account_status_validation(existing_user)
 
@@ -647,7 +647,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
         encrypted_password = crypto_utils.sha256(params.password)
         if encrypted_password != existing_passport['password']:
             await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
         new_password = crypto_utils.hash_bcrypt(params.password)
         await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': {'password': new_password, 'version': 'v2'}})
     else:
@@ -662,7 +662,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
         if not has_pwd_matched:
             user = await core_service.read_one(Collections.USERS, data_filter={'_id': existing_user['_id']})
             await check_account_status_validation(user)
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={user['retry_count'], localization.EXCEPTION_PASSWORD_INVALID})
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={user['retry_count'], localization.EXCEPTION_USERNAME_PASSWORD_INVALID})
 
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.BEARER, user_agent=user_agent)
 
