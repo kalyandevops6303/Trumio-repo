@@ -186,11 +186,6 @@ class JWTAuthUser:
             if token_data['user_type'] not in self.access_levels:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
 
-            user_collection = Collections.ADMINS if token_data['user_type'] == enums.Role.SUPER_ADMIN else Collections.USERS
-            user = await core_service.read_many(user_collection, data_filter={'_id': token_data['user_id']})
-            if len(user) == 0:
-                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
-
             # Update the last active time for the user
             asyncio.create_task(update_last_active(token_data['user_id']))
 

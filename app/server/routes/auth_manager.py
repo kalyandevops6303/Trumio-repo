@@ -266,3 +266,20 @@ async def get_app_component_permissions(token_data=Depends(JWTAuthUser([enums.Ro
     data = await auth_manager.get_app_component_permissions(token_data['user_id'])
 
     return {'status': 'SUCCESS', 'data': data}
+
+
+@sign_in_router.post('/admin/sign-in', summary='Signs in a user using email and password')
+async def admin_sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], response: Response) -> dict[str, Any]:
+    """
+    This function handles the sign-in request for admin with email and password.
+
+    ### Args:
+    - **params**: An instance of EmailLoginRequest class containing the email and password of the user attempting to sign in.
+    - **user_agent**: A dictionary object containing the user agent information of the client making the request.
+    ### Returns:
+    - A dictionary object with status code and user access token.
+    """
+
+    data = await auth_manager.admin_sign_in_handler(params, user_agent, response)
+
+    return {'status': 'SUCCESS', 'data': data}
