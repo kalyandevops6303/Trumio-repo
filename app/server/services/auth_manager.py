@@ -752,7 +752,7 @@ async def logout_handler(token: dict[str, Any]) -> dict[str, Any]:
     Returns:
         A dictionary object with status message.
     """
-    await core_service.update_one(Collections.ACCESS_TOKENS, data_filter={'user_id': token['user_id']}, update={'$set': {'is_deleted': True}})
+    await core_service.update_many(Collections.ACCESS_TOKENS, data_filter={'user_id': token['user_id']}, update={'$set': {'is_deleted': True}})
     return {'message': 'Logged out successfully'}
 
 
