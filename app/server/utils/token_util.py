@@ -189,12 +189,37 @@ class JWTAuthUser:
 
     async def _validate_permissions(self, request, existing_user):
         url_path = self._get_cleaned_url_path(request)
-        await check_permissions(url_path, request.method, existing_user)
+        await self.check_permissions(url_path, request.method, existing_user)
 
     async def _validate_access_level(self, token_data):
         # Check if the user has the required access level
         if token_data['user_type'] not in self.access_levels:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
+
+    async def check_permissions(self, endpoint: str, method: str, user: dict[str, Any]) -> None:
+
+        if not user.get('app_roles'):
+            return
+
+        pipeline: list[dict[str, Any]] = [
+            # Match the api_permissions based on endpoint and method
+            {'$match': {'endpoint': endpoint, 'method': method}},
+            # Perform lookup to get permissions for the user's roles
+            {
+                '$lookup': {
+                    'from': Collections.APP_ROLES_PERMISSIONS,
+                    'pipeline': [{'$match': {'app_role_id': {'$in': user.get('app_roles')}}}, {'$project': {'permission_id': 1, '_id': 0}}],
+                    'as': 'user_permissions',
+                }
+            },
+            # Check if required permission_id exists in user_permissions
+            {'$addFields': {'permission_exists': {'$in': ['$permission_id', '$user_permissions.permission_id']}}},
+        ]
+
+        permissions_available = await core_service.query_read(Collections.API_PERMISSIONS, aggregate=pipeline)
+
+        if not all(permission.get('permission_exists') for permission in permissions_available):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_PERMISSION_DOESNT_EXIST)
 
     async def __call__(self, request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)):
         """
@@ -247,29 +272,3 @@ class JWTAuthUser:
         asyncio.create_task(update_last_active(token_data['user_id']))
 
         return token_data
-
-
-async def check_permissions(endpoint: str, method: str, user: dict[str, Any]) -> None:
-
-    if not user.get('app_roles'):
-        return
-
-    pipeline: list[dict[str, Any]] = [
-        # Match the api_permissions based on endpoint and method
-        {'$match': {'endpoint': endpoint, 'method': method}},
-        # Perform lookup to get permissions for the user's roles
-        {
-            '$lookup': {
-                'from': Collections.APP_ROLES_PERMISSIONS,
-                'pipeline': [{'$match': {'app_role_id': {'$in': user.get('app_roles')}}}, {'$project': {'permission_id': 1, '_id': 0}}],
-                'as': 'user_permissions',
-            }
-        },
-        # Check if required permission_id exists in user_permissions
-        {'$addFields': {'permission_exists': {'$in': ['$permission_id', '$user_permissions.permission_id']}}},
-    ]
-
-    permissions_available = await core_service.query_read(Collections.API_PERMISSIONS, aggregate=pipeline)
-
-    if not all(permission.get('permission_exists') for permission in permissions_available):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_PERMISSION_DOESNT_EXIST)
