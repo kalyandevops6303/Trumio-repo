@@ -141,6 +141,61 @@ class JWTAuthUser:
         self.access_levels = access_levels
         self.token_type = token_type
 
+    async def _validate_token(self, request):
+        """
+        Validate the token from the request
+        """
+        # Extract the token from the cookies
+        token = request.cookies.get('access_token')
+        if not token:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
+        # Verify the JWT token
+        token_data = verify_jwt_token(token.strip())
+        if token_data['token_type'] != self.token_type.value:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
+        return token_data, token
+
+    async def _get_user(self, token_data, token):
+        if token_data['user_type'] == enums.Role.SUPER_ADMIN:
+            user = await get_current_admin(token_data, token)
+        else:
+            user = await get_current_user(token_data, token)
+
+        if not user:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
+        return user
+
+    async def _handle_super_admin(self, token_data, existing_user):
+        # Check if the user's account is active
+        if existing_user['account_status'] != AccountStatus.ACTIVE:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
+
+        # Check if the user has the required access levels
+        if token_data['user_type'] not in self.access_levels:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
+
+        # Update the last active time for the user
+        asyncio.create_task(update_last_active(token_data['user_id']))
+
+        return token_data
+
+    def _get_cleaned_url_path(self, request):
+        url_path = request.url.path
+        # Remove any path parameters from the url_path
+        for param_value in request.path_params.values():
+            param_value_escaped = re.escape(param_value)
+            url_path = re.sub(f'/{param_value_escaped}', '', url_path)
+        return url_path
+
+    async def _validate_permissions(self, request, existing_user):
+        url_path = self._get_cleaned_url_path(request)
+        await check_permissions(url_path, request.method, existing_user)
+
+    async def _validate_access_level(self, token_data):
+        # Check if the user has the required access level
+        if token_data['user_type'] not in self.access_levels:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
+
     async def __call__(self, request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)):
         """
         Callable method to verify the authorization token and check the
@@ -157,47 +212,18 @@ class JWTAuthUser:
         Returns:
             dict: The verified token data.
         """
-        # Extract the token from the credentials
-        token = credentials.credentials
-
-        # Verify the JWT token
-        token_data = verify_jwt_token(token.strip())
+        token_data, token = await self._validate_token(request)
 
         # Check if the token type matches the expected token type
         if token_data['token_type'] != self.token_type.value:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
 
-        # Verify the user
-        existing_user = await get_current_user(token_data, token)
-
+        # Get the user
+        existing_user = await self._get_user(token_data, token)
         if token_data['user_type'] == enums.Role.SUPER_ADMIN:
-            existing_user = await get_current_admin(token_data, token)
+            return await self._handle_super_admin(token_data, existing_user)
 
-        # Check if the user exists
-        if not existing_user:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
-
-        if token_data['user_type'] == enums.Role.SUPER_ADMIN:
-            # Check if the user's account is active
-            if existing_user['account_status'] != AccountStatus.ACTIVE:
-                raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
-
-            # Check if the user has the required access levels
-            if token_data['user_type'] not in self.access_levels:
-                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
-
-            # Update the last active time for the user
-            asyncio.create_task(update_last_active(token_data['user_id']))
-
-            return token_data
-
-        url_path = request.url.path
-        # Remove any path parameters from the url_path
-        for param_value in request.path_params.values():
-            param_value_escaped = re.escape(param_value)
-            url_path = re.sub(f'/{param_value_escaped}', '', url_path)
-
-        await check_permissions(url_path, request.method, existing_user)
+        await self._validate_permissions(request, existing_user)
 
         if token_data['token_type'] == TokenType.SIGN_UP:
 
@@ -215,9 +241,7 @@ class JWTAuthUser:
                 if existing_user['account_status'] != AccountStatus.ACTIVE:
                     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
 
-        # Check if the user has the required access level
-        if token_data['user_type'] not in self.access_levels:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
+        await self._validate_access_level(token_data)
 
         # Update the last active time for the user
         asyncio.create_task(update_last_active(token_data['user_id']))
