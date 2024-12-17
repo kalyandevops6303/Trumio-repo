@@ -202,7 +202,7 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
 
 
 @forgot_password_router.post('/user/forgot-password/verify', summary='Verifies a forgot password request using an OTP')
-async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest, Body()], ratelimit_request: Request, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Perform a POST request to verify email via OTP.
 
@@ -212,6 +212,8 @@ async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest,
     ### Returns:
     - A dictionary containing the status code and the response data.
     """
+    rate_limiting = RateLimiting(user_id='', request=ratelimit_request, email=request.email)
+    await rate_limiting.verify_rate_limit()
 
     data = await auth_manager.fp_verification_handler(request, user_agent)
 
