@@ -80,6 +80,7 @@ TALENT_FLEXTERN_INFO_FIELDS = {
     'resume': 1,
     'flextern': 1,
     'trumio_talent': 1,
+    'org_slug_id': 1,
 }
 
 CLIENT_INFO_FIELDS = {
