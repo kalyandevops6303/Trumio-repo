@@ -743,16 +743,20 @@ async def admin_sign_in_handler(params: EmailLoginRequest, user_agent: dict[str,
     return token_data_response
 
 
-async def logout_handler(token: dict[str, Any]) -> dict[str, Any]:
+async def logout_handler(token: dict[str, Any], response: Response) -> dict[str, Any]:
     """
     Logs out a user by invalidating all their access tokens.
 
     Args:
         token: The JWT token data of the user attempting to logout.
+        response: The response object to delete the cookies.
     Returns:
         A dictionary object with status message.
     """
     await core_service.update_many(Collections.ACCESS_TOKENS, data_filter={'user_id': token['user_id']}, update={'$set': {'is_deleted': True}})
+    response.delete_cookie(key='access_token')
+    response.delete_cookie(key='refresh_token')
+
     return {'message': 'Logged out successfully'}
 
 

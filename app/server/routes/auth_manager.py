@@ -162,7 +162,7 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
 
 
 @sign_in_router.post('/user/logout', summary='Logs out a user')
-async def logout(token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+async def logout(response: Response, token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     This function handles the logout all sessions of a user
 
@@ -172,7 +172,7 @@ async def logout(token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT
     - A dictionary object with status code and user access token.
     """
 
-    data = await auth_manager.logout_handler(token)
+    data = await auth_manager.logout_handler(token, response)
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -246,6 +246,8 @@ async def reset_password(request: Annotated[ResetPasswordRequest, Body()], token
     ### Returns:
     - A dictionary containing the updated status and data (if any).
     """
+    rate_limiting = RateLimiting(user_id=token_data['user_id'], request=request)
+    await rate_limiting.verify_rate_limit()
 
     data = await auth_manager.reset_password(request, token_data)
 
