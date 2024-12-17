@@ -239,7 +239,7 @@ async def forgot_password_change(
 
 
 @forgot_password_router.post('/user/reset-password', summary="Resets the user's password")
-async def reset_password(request: Annotated[ResetPasswordRequest, Body()], token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+async def reset_password(request: Annotated[ResetPasswordRequest, Body()], ratelimit_request: Request, token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Handles the POST request to reset the user's password.
 
@@ -248,7 +248,7 @@ async def reset_password(request: Annotated[ResetPasswordRequest, Body()], token
     ### Returns:
     - A dictionary containing the updated status and data (if any).
     """
-    rate_limiting = RateLimiting(user_id=token_data['user_id'], request=request)
+    rate_limiting = RateLimiting(user_id=token_data['user_id'], request=ratelimit_request)
     await rate_limiting.verify_rate_limit()
 
     data = await auth_manager.reset_password(request, token_data)
