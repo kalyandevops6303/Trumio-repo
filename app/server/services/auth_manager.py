@@ -1000,7 +1000,7 @@ async def reset_password(request: ResetPasswordRequest, token_data: dict[str, An
 
     new_password = crypto_utils.hash_bcrypt(request.new_password)
     await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': token_data['user_id']}, update={'$set': {'password': new_password, 'version': 'v2'}})
-    await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': token_data['user_id']})
+    # await core_service.delete_many(Collections.ACCESS_TOKENS, {'user_id': token_data['user_id']})
 
     return 'Password reset successful!'
 
