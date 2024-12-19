@@ -508,7 +508,14 @@ async def validate_request_token(request_token: str):
         decoded_data = token_util.verify_jwt_token(request_token)
     except:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EXPIRED)
-
+    email_invited = decoded_data['email_invited']
+    user = None
+    if email_invited:
+        user = await core_service.read_one(Collections.USERS, data_filter={'email': email_invited, 'is_deleted': False})
+    if user and user['checkpoint'] in [enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE]:
+        decoded_data['user_status'] = enums.UserStatus.REGISTERED.value
+    else:
+        decoded_data['user_status'] = enums.UserStatus.UNREGISTERED.value
     return decoded_data
 
 
