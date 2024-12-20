@@ -628,11 +628,11 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
         'checkpoint': existing_user['checkpoint'],
         'user_id': existing_user['_id'],
         'user_type': existing_user['user_type'],
-        'access_token': token_data_response['access_token'],
-        'refresh_token': token_data_response['refresh_token'],
         'refresh_token_expires': token_data_response['refresh_token_expires'],
         'access_token_expires': token_data_response['access_token_expires'],
     }
+    response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
     if existing_user['user_type'] == enums.Role.TALENT or existing_user['user_type'] == enums.Role.CLIENT:
         if await verify_flextern_talent(user_data=existing_user) or await verify_flextern_client(user_data=existing_user):
             user_data['is_flextern'] = True
@@ -715,6 +715,8 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
     token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]
     response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
     response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    del token_data_response['access_token']
+    del token_data_response['refresh_token']
 
     return token_data_response
 
