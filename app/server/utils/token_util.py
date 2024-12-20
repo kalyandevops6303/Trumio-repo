@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import HTTPException, status
 from fastapi.param_functions import Depends
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBasic, HTTPBasicCredentials, HTTPBearer
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from jose import jwt
 from starlette.requests import Request
 
@@ -122,13 +122,11 @@ class JWTAuthUser:
     A class used to manage JWT Authentication for a User.
 
     Attributes:
-        security: HTTPBearer scheme for HTTP Authorization.
         access_levels (list): List of access levels the user requires.
         token_type (TokenType): Expected token type for validation.
     """
 
     # Using HTTP Bearer token security schema
-    security = HTTPBearer()
 
     def __init__(self, access_levels: list[str], token_type: TokenType = TokenType.BEARER):
         """
@@ -221,7 +219,7 @@ class JWTAuthUser:
         if not all(permission.get('permission_exists') for permission in permissions_available):
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_PERMISSION_DOESNT_EXIST)
 
-    async def __call__(self, request: Request, credentials: HTTPAuthorizationCredentials = Depends(security)):
+    async def __call__(self, request: Request):
         """
         Callable method to verify the authorization token and check the
         user's access levels.
