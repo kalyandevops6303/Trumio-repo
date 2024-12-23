@@ -101,7 +101,40 @@ async def aggregate_query_for_talent_blocked_projects(token: dict[str, Any]) -> 
 
     aggregate_query.extend(
         [
-            {'$lookup': {'from': Collections.FLEXTERN_MILESTONES, 'localField': '_id', 'foreignField': 'project_id', 'as': 'milestone'}},
+            {
+                '$lookup': {
+                    'from': Collections.FLEXTERN_TEAM_INFO,
+                    'let': {'id': '$_id', 'user_id': token['user_id']},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$project_id', '$$id']}, {'$in': ['$$user_id', '$members.user_id']}]}}}, {'$project': {'members': 1}}],
+                    'as': 'team_info',
+                }
+            },
+            {'$unwind': {'path': '$team_info', 'preserveNullAndEmptyArrays': False}},
+            {
+                '$addFields': {
+                    'default_feedback': {
+                        '$cond': {'if': {'$gt': [{'$size': '$team_info.members'}, 1]}, 'then': default_feedback_result, 'else': [{'feedback_status': 'PENDING', 'feedback_type': 'SELF'}]}
+                    }
+                }
+            },
+            {
+                '$lookup': {
+                    'from': Collections.FLEXTERN_MILESTONES,
+                    'let': {'project_id': '$_id'},
+                    'pipeline': [
+                        {'$match': {'$expr': {'$eq': ['$project_id', '$$project_id']}}},
+                        {'$sort': {'seq': 1}},
+                        {'$addFields': {'worker_match': {'$filter': {'input': '$workers', 'as': 'worker', 'cond': {'$eq': ['$$worker.user_id', token['user_id']]}}}}},
+                        {'$addFields': {'milestone_submitted_at': {'$let': {'vars': {'matched_worker': {'$arrayElemAt': ['$worker_match', 0]}}, 'in': '$$matched_worker.submitted_at'}}}},
+                        {
+                            '$addFields': {
+                                'status': {'$cond': {'if': {'$eq': [{'$arrayElemAt': ['$worker_match.marked_complete', 0]}, True]}, 'then': enums.MilestoneStatus.IN_REVIEW, 'else': '$status'}}
+                            }
+                        },
+                    ],
+                    'as': 'milestone',
+                }
+            },
             {'$unwind': {'path': '$milestone', 'preserveNullAndEmptyArrays': False}},
             {
                 '$lookup': {
