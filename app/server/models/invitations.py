@@ -26,6 +26,8 @@ class Invitee(BaseModel):
     user_id: Optional[str] = ''
     entity: enums.Entity
     token: str
+    email: Optional[EmailStr] = ''
+    token_expiry: Optional[int] = 0
 
 
 class InvitationCreateDB(BaseModel):
@@ -121,6 +123,13 @@ class FlexternInvitationRequest(BaseModel):
     invitee_type: str = enums.Role.TALENT
 
 
+class ProjectFlexternInvitationRequest(BaseModel):
+    email: EmailStr
+    invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_PROJECT
+    invitee_type: str = enums.Role.TALENT
+    project_id: str
+
+
 class DelegateInvitationRequest(BaseModel):
     email: EmailStr
     invitation_type: enums.DelegateInvitationType = enums.DelegateInvitationType.FULL_ACCESS
@@ -139,3 +148,12 @@ class FlexternInvitationDB(BaseModel):
     invitee: Invitee
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_TALENT
     org_slug_id: Optional[str] = Field(default_factory=PyObjectId)
+
+
+class FlexternProjectInvitationDB(BaseModel):
+    user_status: enums.UserStatus = enums.UserStatus.UNREGISTERED
+    invited_by: InvitedBy
+    invitee: Invitee
+    invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_PROJECT
+    org_slug_id: Optional[str] = ''
+    project_id: str
