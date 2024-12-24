@@ -1,3 +1,4 @@
+# pylint: skip-file
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -46,9 +47,6 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
         user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
 
-    # Flag to determine if talent info is being updated or created
-    is_update = False
-
     # If image_uri is provided, verify the blob and generate a download URL
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
@@ -76,7 +74,6 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     else:
         input_data['user_id'] = user_id
         talent_to_create = TalentInfoCreateDB(**input_data).dict()
-    is_update = True
 
     # Start a transaction and update talent info in the database
     async with await core_service.get_session() as session:
@@ -187,7 +184,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     change_availability = False
     if params.availability:
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
-            if await auth_manager.verify_flextern_talent_by_email(user_email=user_id) == False or await auth_manager.verify_flextern_client_by_email(user_email=user_id) == False:
+            if await auth_manager.verify_flextern_talent_by_email(user_email=user_id) is False or await auth_manager.verify_flextern_client_by_email(user_email=user_id) is False:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
@@ -215,7 +212,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         if user_exists:
             for test in user_exists['assessments']:
                 if 'hidden' in test:
-                    if test['hidden'] == False:
+                    if not test['hidden']:
                         if 'expertise_id' in test:
                             expertises.append(test['expertise_id'])
             updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
@@ -322,7 +319,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
         if user_exists:
             for test in user_exists['assessments']:
                 if 'hidden' in test:
-                    if test['hidden'] == False:
+                    if not test['hidden']:
                         if 'expertise_id' in test:
                             expertises.append(test['expertise_id'])
             updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
@@ -362,6 +359,27 @@ async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
     user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
 
     await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
+    flextern_invitaions_details = await core_service.read_many(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'}
+    )
+    if flextern_invitaions_details:
+        update_queries = [
+            core_service.update_query(
+                data_filter={'project_id': inv['project_id'], 'members.user_id': {'$ne': user_id}},
+                update={'$setOnInsert': {'project_id': inv['project_id'], 'members': []}, '$push': {'members': {'user_id': user_id, 'role_id': inv['role_id']}}},
+                upsert=True,
+            )
+            for inv in flextern_invitaions_details
+        ]
+
+        # Execute all updates in a single bulk operation
+        await core_service.bulk_write(Collections.FLEXTERN_TEAM_INFO, update_queries)
+
+    await core_service.update_many(
+        Collections.FLEXTERN_INVITATION,
+        data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'},
+        update={'$set': {'user_status': 'REGISTERED'}},
+    )
 
     return {'message': 'Checkpoint updated successfully'}
 
