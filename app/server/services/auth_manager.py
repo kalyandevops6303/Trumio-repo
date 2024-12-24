@@ -554,7 +554,7 @@ async def create_tokens(user_id: str, user_type: enums.Role, token_type: enums.T
     return token_data if session else token_data_create_result
 
 
-async def create_reset_password_token(user_id: str, user_type: enums.Role, user_agent: dict[str, Any], session: Any = None):
+async def create_reset_password_token(user_id: str, user_type: enums.Role, response: Response, user_agent: dict[str, Any], session: Any = None):
     """
     Creates a new reset password token for a user and invalidates any existing unused tokens.
 
@@ -577,9 +577,10 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, user_
     (rp_token, _) = token_util.create_jwt_token(payload, timedelta(minutes=config.RESET_PASSWORD_TOKEN_VALIDITY), token_type=enums.TokenType.RESET_PASSWORD)
     rp_token_data = {'user_id': user_id, 'user_type': user_type, 'token': rp_token, 'token_type': enums.TokenType.RESET_PASSWORD.value, 'metadata': user_agent}
     rp_token_data = RequestTokenCreateDB(**rp_token_data)
+    response.set_cookie(key='access_token', value=rp_token_data.token, httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
 
     await core_service.create_one(Collections.REQUEST_TOKENS, rp_token_data, options=constants.RESET_PASSWORD_TOKEN_FIELDS, session=session)
-    return {'user_id': rp_token_data.user_id, 'user_type': rp_token_data.user_type, 'token': rp_token_data.token, 'token_type': rp_token_data.token_type, 'is_used': rp_token_data.is_used}
+    return {'user_id': rp_token_data.user_id, 'user_type': rp_token_data.user_type, 'token_type': rp_token_data.token_type, 'is_used': rp_token_data.is_used}
 
 
 async def check_account_status_validation(existing_user):
@@ -859,7 +860,7 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
     return f"OTP has been sent to {existing_user['email']}"
 
 
-async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_agent: dict[str, Any]):
+async def fp_verification_handler(request: ForgotPasswordVerifyRequest, response: Response, user_agent: dict[str, Any]):
     """
     A handler function that verifies the forgot password OTP entered by the user
     and generates a new reset password token.
@@ -899,7 +900,7 @@ async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_age
                 raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
             # Generate new reset password token
-            reset_password_token_data = await create_reset_password_token(existing_user['_id'], existing_user['user_type'], user_agent, session=session)
+            reset_password_token_data = await create_reset_password_token(existing_user['_id'], existing_user['user_type'], response, user_agent, session=session)
 
             # Invalidate email OTP in the database so that it can't be used again.
             await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp}, session=session)
