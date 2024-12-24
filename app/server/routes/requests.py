@@ -110,3 +110,10 @@ async def validate_request_token_handler_v2(request: ValidateTokenRequest) -> di
     data = await requests.validate_request_token(request.request_token)
 
     return {'status': 'SUCCESS', 'data': data}
+
+
+@router_v2.post('/requests/user/check', summary='Checks if a user exists.')
+async def check_logged_user_with_invitation_token(request: ValidateTokenRequest, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
+    data = await requests.check_logged_user_with_invitation_token(request.request_token, token['user_id'])
+
+    return {'status': 'SUCCESS', 'data': data}
