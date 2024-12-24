@@ -132,8 +132,11 @@ async def verify_institute_email_otp_handler(request: EmailVerifyRequest, user_i
 
     return {'status': 'Successfully validated the OTP'}
 
+    # pylint: disable=too-many-branches, too-many-statements
+
 
 async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
+    # pylint: disable=too-many-locals
     """
     Update the talent profile details.
 
@@ -202,6 +205,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         identity_verification = await file_service.verify_project_files([Document(**input_data['identity_verification'])])
         input_data['identity_verification'] = identity_verification[-1]
 
+    # pylint: disable=too-many-nested-blocks
     # Update the expertise data for recommendation
     if params.expertise:
         expertises = params.expertise.skills
@@ -212,7 +216,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         if user_exists:
             for test in user_exists['assessments']:
                 if 'hidden' in test:
-                    if not test['hidden']:
+                    if test['hidden'] is False:
                         if 'expertise_id' in test:
                             expertises.append(test['expertise_id'])
             updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
@@ -239,6 +243,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
 
     # Return success message
     return {'message': 'Talent Updated Successfully'}
+
+    # pylint: disable=too-many-locals, too-many-nested-blocks
 
 
 async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
@@ -319,7 +325,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
         if user_exists:
             for test in user_exists['assessments']:
                 if 'hidden' in test:
-                    if not test['hidden']:
+                    if test['hidden'] is False:
                         if 'expertise_id' in test:
                             expertises.append(test['expertise_id'])
             updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
@@ -571,7 +577,7 @@ async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _toke
             return False
         aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_talent_blocked_projects(token=_token))
     projects = await core_service.query_read(Collections.FLEXTERN_PROJECTS, aggregate_query)
-    return True if len(projects) > 0 else False
+    return len(projects) > 0
 
 
 async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
@@ -679,14 +685,13 @@ async def get_flextern_status(user_id: str) -> dict[str, Any]:
         # if talent exists and keys exist then returns talent_info
         return talent_exists
     # if talent doesn't exists then keys don't exist, update with check values
+    if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
+        token_data_response['flextern'] = True
+        token_data_response['trumio_talent'] = False
     else:
-        if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
-            token_data_response['flextern'] = True
-            token_data_response['trumio_talent'] = False
-        else:
-            token_data_response['flextern'] = False
-            token_data_response['trumio_talent'] = True
-        return token_data_response
+        token_data_response['flextern'] = False
+        token_data_response['trumio_talent'] = True
+    return token_data_response
 
 
 async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[str, Any]:
