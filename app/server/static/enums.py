@@ -346,7 +346,6 @@ class ReportedEntityTypes(str, Enum):
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
 
-
 class BidAction(str, Enum):
     BID_SUBMITTED = 'BID_SUBMITTED'
     BID_UPDATED = 'BID_UPDATED'
@@ -368,7 +367,6 @@ class SupportIssueTypesChoices(str, Enum):
     CLUB_UNIVERSITY_NOT_APPROVED = 'club_no_university_approval'
     REPORT = 'report'
     OTHERS = 'others'
-
 
 class DelegateInvitationType(str, Enum):
     FULL_ACCESS = 'FULL_ACCESS'

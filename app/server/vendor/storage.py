@@ -316,3 +316,4 @@ async def remove_file(file_path: str, is_private: bool = True):
     except Exception as exc:
         storage_logger.exception(exc)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
