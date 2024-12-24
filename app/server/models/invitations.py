@@ -128,6 +128,7 @@ class ProjectFlexternInvitationRequest(BaseModel):
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_PROJECT
     invitee_type: str = enums.Role.TALENT
     project_id: str
+    role_id: str
 
 
 class DelegateInvitationRequest(BaseModel):
@@ -157,3 +158,4 @@ class FlexternProjectInvitationDB(BaseModel):
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_PROJECT
     org_slug_id: Optional[str] = ''
     project_id: str
+    role_id: str

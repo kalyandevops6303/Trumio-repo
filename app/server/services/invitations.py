@@ -822,6 +822,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, token: dict[str, Any]):
     existing_project = await check_flextern_project(invitation_request.project_id)
     existing_client = await check_client(token['user_id'])
+    role_details = await core_service.read_one(Collections.ROLES, data_filter={'_id': invitation_request.role_id})
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
         data_filter={
@@ -856,7 +857,12 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
     invitee = Invitee(entity=invitation_request.invitee_type, email=invitation_request.email, token=invitation_token, token_expiry=expiration_time)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=token['user_id'])
     invitation_data = FlexternProjectInvitationDB(
-        invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=existing_client['org_slug_id'], project_id=invitation_request.project_id
+        invitee=invitee,
+        invited_by=invited_by,
+        invitation_type=invitation_request.invitation_type,
+        org_slug_id=existing_client['org_slug_id'],
+        project_id=invitation_request.project_id,
+        role_id=invitation_request.role_id,
     )
 
     await core_service.update_one(
@@ -873,6 +879,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
             'project_id': invitation_request.project_id,
             'project_name': existing_project['details']['name'],
             'invitation_token': invitation_token,
+            'role_name': role_details['name'],
         },
     }
 
