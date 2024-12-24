@@ -389,6 +389,20 @@ class PermissionType(str, Enum):
     UI2 = 'UI2'
 
 
+class MilestoneStatus(str, Enum):
+    CREATED = 'CREATED'
+    DRAFT = 'DRAFT'
+    ON_GOING = 'ON_GOING'
+    YET_TO_START = 'YET_TO_START'
+    IN_PROGRESS = 'IN_PROGRESS'
+    IN_REVIEW = 'IN_REVIEW'
+    COMPLETED = 'COMPLETED'
+    TERMINATED = 'TERMINATED'
+    DELETED = 'DELETED'
+    ON_HOLD = 'ON_HOLD'
+    SUBMITTED = 'SUBMITTED'
+
+
 class FeedbackType(str, Enum):
     MANAGER_TO_PEER = 'MANAGER_TO_PEER'
     PEER_TO_PEER = 'PEER_TO_PEER'
