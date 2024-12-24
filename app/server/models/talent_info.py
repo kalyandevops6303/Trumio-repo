@@ -4,8 +4,9 @@ from pydantic import conint, constr, validator
 
 from app.server.models import model_validators
 from app.server.models.file_upload import Document
+from app.server.models.flextern_addition_info import TalentsUpdateAdditionInfoDB
 from app.server.models.generic import BaseModel
-from app.server.models.users_availability import UsersAvailabilityUpdate
+from app.server.models.users_availability import FlexternsAvailabilityUpdate, UsersAvailabilityUpdate
 
 
 class CurrentResidency(BaseModel):
@@ -51,22 +52,32 @@ class EducationInstitute(BaseModel):
     education: str
 
 
+class FlexternEducationInstitute(BaseModel):
+    institute_email: Optional[str]
+    institute_email_verify: bool = False
+    institution: str = ''
+    education: str = ''
+    start_year: Optional[int] = 0
+    grad_year: Optional[int] = 0
+
+
 class SocialLinks(BaseModel):
     platform: str
     url: str
 
 
 class TalentInfoCreateRequest(BaseModel):
-    first_name: constr(min_length=3, max_length=25)
-    last_name: constr(min_length=3, max_length=25)
+    first_name: Optional[constr(min_length=1, max_length=25)]
+    last_name: Optional[constr(min_length=1, max_length=25)]
     image_uri: Optional[str]
+    org_slug_id: Optional[str] = ''
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class TalentInfoUpdateRequest(BaseModel):
-    first_name: Optional[constr(min_length=3, max_length=25)]
-    last_name: Optional[constr(min_length=3, max_length=25)]
+    first_name: Optional[constr(min_length=1, max_length=25)]
+    last_name: Optional[constr(min_length=1, max_length=25)]
     image_uri: Optional[str]
     tagline: Optional[str]
     role: Optional[constr(min_length=24, max_length=24)]
@@ -82,18 +93,48 @@ class TalentInfoUpdateRequest(BaseModel):
     work_experience: Optional[conint(ge=0, le=1188)]
     social_links: Optional[list[SocialLinks]]
     availability: Optional[UsersAvailabilityUpdate]
+    additional_info: Optional[TalentsUpdateAdditionInfoDB]
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document]
+    org_slug_id: Optional[str]
+    # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
+    # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
+
+
+class FlexternInfoUpdateRequest(BaseModel):
+    first_name: Optional[constr(min_length=1, max_length=25)]
+    last_name: Optional[constr(min_length=1, max_length=25)]
+    image_uri: Optional[str]
+    tagline: Optional[str]
+    role: Optional[constr(min_length=24, max_length=24)]
+    professional_intro: Optional[constr(max_length=500)]
+    current_residency: Optional[CurrentResidencyUpdateRequest]
+    expertise: Optional[ExpertiseUpdateRequest]
+    languages_speak: Optional[list[constr(min_length=24, max_length=24)]]
+    languages_write: Optional[list[constr(min_length=24, max_length=24)]]
+    languages_read: Optional[list[constr(min_length=24, max_length=24)]]
+    educational_institute: Optional[FlexternEducationInstitute]
+    currency_preference: Optional[constr(min_length=24, max_length=24)]
+    hourly_rate: Optional[float]
+    work_experience: Optional[conint(ge=0, le=1188)]
+    social_links: Optional[list[SocialLinks]]
+    availability: Optional[FlexternsAvailabilityUpdate]
+    additional_info: Optional[TalentsUpdateAdditionInfoDB]
+    other_educational_institutes: Optional[list[EducationInstituteRequest]]
+    # rating: Optional[float]
+    # projects_worked_on_count: Optional[int]
+    resume: Optional[Document]
+    org_slug_id: Optional[str]
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class TalentInfoCreateDB(BaseModel):
     user_id: str
-    first_name: str
-    last_name: str
-    image_uri: str = ''
+    first_name: str = ''
+    last_name: str = ''
+    image_uri: Optional[str] = ''
     tagline: str = ''
     professional_intro: str = ''
     role: str = ''
@@ -110,6 +151,32 @@ class TalentInfoCreateDB(BaseModel):
     rating: float = 0.0
     projects_worked_on_count: int = 0
     resume: Optional[Document] = {}
+    org_slug_id: Optional[str] = ''
+
+
+class FlexternTalentInfoDB(BaseModel):
+    user_id: Optional[str]
+    first_name: Optional[str] = ''
+    last_name: Optional[str] = ''
+    image_uri: Optional[str] = ''
+    tagline: Optional[str] = ''
+    professional_intro: Optional[str] = ''
+    role: Optional[str] = ''
+    current_residency: Optional[CurrentResidency] = CurrentResidency()
+    expertise: Optional[Expertise] = Expertise()
+    languages_speak: Optional[list[str]] = []
+    languages_write: Optional[list[str]] = []
+    languages_read: Optional[list[str]] = []
+    educational_institute: Optional[FlexternEducationInstitute] = FlexternEducationInstitute()
+    currency_preference: Optional[str] = ''
+    hourly_rate: Optional[float] = 0.0
+    work_experience: Optional[int] = 0
+    social_links: Optional[list[SocialLinks]] = []
+    rating: Optional[float] = 0.0
+    projects_worked_on_count: Optional[int] = 0
+    resume: Optional[Document] = {}
+    org_slug_id: Optional[str] = ''
+    other_educational_institutes: Optional[list[EducationInstitute]] = []
 
 
 class TalentInfoUpdateDB(BaseModel):
@@ -132,3 +199,4 @@ class TalentInfoUpdateDB(BaseModel):
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document]
+    org_slug_id: Optional[str]

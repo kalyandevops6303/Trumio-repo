@@ -1,4 +1,5 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+from typing import Optional
 
 from fastapi import HTTPException, Request, status
 
@@ -14,8 +15,18 @@ from app.server.vendor.client import redis_client
 #     return identifier
 
 
-def get_identifier(user_id: str, request: Request):
-    identifier = f"{user_id}:{request.scope['method']}:{request.scope['path']}"
+def get_identifier(user_id: str, request: Request, email: Optional[str] = ''):
+    if email:
+        identifier = f"{email}:{request.scope['method']}:{request.scope['path']}"
+    else:
+        identifier = f"{user_id}:{request.scope['method']}:{request.scope['path']}"
+    return identifier
+
+
+def get_daily_identifier(user_id: str):
+    """Create a daily-based identifier for resume API"""
+    today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    identifier = f'{user_id}:resume:{today}'
     return identifier
 
 
@@ -34,12 +45,29 @@ async def rate_limiter(key, limit):
         redis_client.close()
 
 
+async def daily_resume_rate_limiter(key: str, limit: int = 5):
+    """Rate limiter specific to resume API with daily reset"""
+    try:
+        req = redis_client.incrby(key, 1)
+        if req == 1:
+            redis_client.expire(key, time=timedelta(days=1))
+        elif req > limit:
+            raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=localization.EXCEPTION_RATE_LIMIT_EXCEEDED)
+
+    except Exception as error:
+        logger.error(f'Resume Rate Limit Error: {error}')
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=localization.EXCEPTION_RATE_LIMIT_EXCEEDED) from error
+
+    finally:
+        redis_client.close()
+
+
 class RateLimiting:
     """
     A class used to manage Rate Limit the Api.
     """
 
-    def __init__(self, user_id: str, request: Request = None):
+    def __init__(self, user_id: str, request: Request = None, email: Optional[str] = ''):
         """
         The JWTAuthUser constructor.
 
@@ -49,6 +77,7 @@ class RateLimiting:
         """
         self.user_id = user_id
         self.request = request
+        self.email = email
 
     async def verify_rate_limit(self):
         """
@@ -63,12 +92,20 @@ class RateLimiting:
             HTTPException: If the token is invalid, user does not exist,
                 account is not active, or access level is insufficient.
 
+
         Returns:
             dict: The verified token data.
         """
         # Extract the token from the credentials
-        host = get_identifier(self.user_id, self.request)
+        host = get_identifier(self.user_id, self.request, self.email)
         logger.debug(f'Host: {host}')
         await rate_limiter(host, config.MAX_REQUEST_ALLOWED)
+
+        return None
+
+    async def verify_resume_rate_limit(self):
+        host = get_daily_identifier(self.user_id)
+        logger.debug(f'Host: {host}')
+        await daily_resume_rate_limiter(host, config.MAX_REQUEST_ALLOWED_RESUME_PER_DAY)
 
         return None

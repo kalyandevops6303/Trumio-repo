@@ -5,6 +5,10 @@ from fastapi import HTTPException, status
 from app.server.static import localization
 
 
+class BlockedAccount(int, Enum):
+    ACCOUNT_BLOCKED_DURATION_MS = 30 * 60 * 1000  # 1 hour in milliseconds
+
+
 class TokenType(str, Enum):
     BEARER = 'bearer'
     RESET_PASSWORD = 'reset_password'
@@ -24,6 +28,7 @@ class AccountStatus(str, Enum):
     INACTIVE = 'INACTIVE'
     RESTRICTED = 'RESTRICTED'
     SIGN_UP = 'SIGN_UP'
+    BLOCKED = 'BLOCKED'
 
 
 class Gender(str, Enum):
@@ -96,6 +101,7 @@ class Entity(str, Enum):
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
     CLUB = 'CLUB'
+    SUPER_ADMIN = 'SUPER_ADMIN'
 
 
 class TeamMemberStatusChange(str, Enum):
@@ -242,12 +248,22 @@ class PaymentProfileStatus(str, Enum):
 
 
 class ProjectLevel1Status(str, Enum):
+    DRAFT = 'DRAFT'
     OPEN = 'OPEN'
     IN_REVIEW = 'IN_REVIEW'
+    ACTIVE = 'ACTIVE'
     ON_GOING = 'ON_GOING'
+    ONGOING = 'ONGOING'
     CLOSED = 'CLOSED'
     TERMINATED = 'TERMINATED'
     COMPLETED = 'COMPLETED'
+    WITHDRAWN = 'WITHDRAWN'
+    UPCOMING = 'UPCOMING'
+    BLOCKED = 'BLOCKED'
+    # @note Not stored in the DB. Calculated runtime.
+    LISTING_EXPIRED = 'LISTING_EXPIRED'
+    TO_BE_LISTED = 'TO_BE_LISTED'
+    DISPUTED = 'DISPUTED'
 
 
 class TriggerType(str, Enum):
@@ -330,7 +346,6 @@ class ReportedEntityTypes(str, Enum):
     CLIENT = 'CLIENT'
     TEAM = 'TEAM'
 
-    
 class BidAction(str, Enum):
     BID_SUBMITTED = 'BID_SUBMITTED'
     BID_UPDATED = 'BID_UPDATED'
@@ -340,6 +355,7 @@ class BidAction(str, Enum):
     BID_CHANGE_REQUEST = 'BID_CHANGE_REQUEST'
     BID_CHANGE_ACCEPTED = 'BID_CHANGE_ACCEPTED'
     BID_CHANGE_REJECTED = 'BID_CHANGE_REJECTED'
+
 
 class SupportIssueTypesChoices(str, Enum):
     MISSING_TOOL = 'missing_tool'
@@ -352,17 +368,47 @@ class SupportIssueTypesChoices(str, Enum):
     REPORT = 'report'
     OTHERS = 'others'
 
-class PersonalMandatoryUserDetails(str, Enum):
-    CURRENT_RESIDENCY = 'current_residency'
-    PROFESSIONAL_INTRO = 'professional_intro'
-    ROLE = 'role'
-    TAGLINE = 'tagline'
-    CITY = 'city'
-    STATE = 'state'
-    COUNTRY = 'country'
+class DelegateInvitationType(str, Enum):
+    FULL_ACCESS = 'FULL_ACCESS'
+    PAYMENT_DELEGATE = 'PAYMENT_DELEGATE'
+    LEGAL_DELEGATE = 'LEGAL_DELEGATE'
 
-class EducationMandatoryUserDetails(str, Enum):
-    EDUCATIONAL_INSTITUTE = 'educational_institute'
-    EXPERTISE = 'expertise'
-    SKILLS = 'skills'
 
+class FlexternInvitationType(str, Enum):
+    FLEXTERN_TALENT = 'FLEXTERN_TALENT'
+    FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
+    FLEXTERN_CLIENT_DELEGATE = 'FLEXTERN_CLIENT_DELEGATE'
+    FLEXTERN_PROJECT = 'FLEXTERN_PROJECT'
+
+
+class PermissionType(str, Enum):
+    # TODO: Remove UI2 permission type once the response format is fixed
+    API = 'API'
+    UI = 'UI'
+    UI2 = 'UI2'
+
+
+class MilestoneStatus(str, Enum):
+    CREATED = 'CREATED'
+    DRAFT = 'DRAFT'
+    ON_GOING = 'ON_GOING'
+    YET_TO_START = 'YET_TO_START'
+    IN_PROGRESS = 'IN_PROGRESS'
+    IN_REVIEW = 'IN_REVIEW'
+    COMPLETED = 'COMPLETED'
+    TERMINATED = 'TERMINATED'
+    DELETED = 'DELETED'
+    ON_HOLD = 'ON_HOLD'
+    SUBMITTED = 'SUBMITTED'
+
+
+class FeedbackType(str, Enum):
+    MANAGER_TO_PEER = 'MANAGER_TO_PEER'
+    PEER_TO_PEER = 'PEER_TO_PEER'
+    SELF = 'SELF'
+    MANAGER_TO_TEAM = 'MANAGER_TO_TEAM'
+
+
+class FeedbackStatus(str, Enum):
+    COMPLETED = 'COMPLETED'
+    PENDING = 'PENDING'

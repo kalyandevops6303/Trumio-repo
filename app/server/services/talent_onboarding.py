@@ -1,3 +1,4 @@
+# pylint: skip-file
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -8,13 +9,16 @@ import app.server.services.comet_chat as comet_chat_service
 
 from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
-from app.server.models.talent_info import TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
-from app.server.models.users import UserReportDB, UserReportRequest, UserUpdateDB
-from app.server.models.users_availability import UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
+from app.server.models.flextern_addition_info import TalentsAdditionInfoCreateDB, TalentsUpdateAdditionInfoDB
+from app.server.models.talent_info import FlexternInfoUpdateRequest, FlexternTalentInfoDB, TalentInfoCreateDB, TalentInfoCreateRequest, TalentInfoUpdateDB, TalentInfoUpdateRequest
+from app.server.models.users import EmailVerifyRequest, UserReportDB, UserReportRequest, UserUpdateDB
+from app.server.models.users_availability import FlexternsAvailabilityCreateDB, FlexternsAvailabilityUpdateDB, UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
+from app.server.services import auth_manager
 from app.server.services import file_upload as file_service
-from app.server.services import validators_helper
+from app.server.services import project_v2_aggregate, validators_helper
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
+from app.server.utils import date_utils
 from app.server.vendor import storage
 
 
@@ -40,11 +44,9 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     # Check if talent info already exists for the user
     talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
 
-    # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
-    user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
-
-    # Flag to determine if talent info is being updated or created
-    is_update = False
+    if params.first_name and params.last_name:
+        # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
+        user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
 
     # If image_uri is provided, verify the blob and generate a download URL
     if params.image_uri:
@@ -62,14 +64,23 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         talent_to_create = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
     else:
         input_data['user_id'] = user_id
+    if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
+        input_data['user_id'] = user_id
+        flexterns = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
+        input_data['org_slug_id'] = flexterns['org_slug_id']
+        if talent:
+            talent_to_create = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
+        else:
+            talent_to_create = FlexternTalentInfoDB(**input_data).dict()
+    else:
+        input_data['user_id'] = user_id
         talent_to_create = TalentInfoCreateDB(**input_data).dict()
-        is_update = True
 
     # Start a transaction and update talent info in the database
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': user_id}, update={'$set': talent_to_create}, upsert=True, session=session)
-            if is_update:
+            if params.first_name and params.last_name:
                 await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
 
     # Create a user in Comet Chat and get the auth token
@@ -84,7 +95,49 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     return {'message': 'Talent account created successfully'}
 
 
+async def verify_institute_email_otp_handler(request: EmailVerifyRequest, user_id: str):
+    """
+    Verifies the email OTP and creates a new user in the database.
+
+    Args:
+        request: An instance of EmailVerifyRequest containing email and code.
+        user_agent: A dictionary containing user agent information.
+    Returns:
+        A dictionary containing tokens and checkpoint.
+    Raises:
+        HTTPException: If email already exists, OTP does not exist, OTP is invalid, or OTP is expired.
+    """
+
+    # Email should not already exist.
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False, 'checkpoint': {'$ne': 'COMPLETE'}})
+
+    if existing_user:
+        raise HTTPException(status.HTTP_409_CONFLICT, localization.EXCEPTION_EMAIL_EXISTS)
+
+    # Check if the OTP is valid.
+    existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': request.email, 'user_type': request.user_type, 'is_used': False})
+    if not existing_otp:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
+    if existing_otp['is_used']:
+        return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+    if request.code != existing_otp['code']:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
+
+    # Invalidate the current OTP.
+    existing_otp['is_used'] = True
+    await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp})
+    if date_utils.has_expired(existing_otp['expiry']):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_EXPIRED)
+
+    await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, update={'$set': {'educational_institute.institute_email_verify': True}})
+
+    return {'status': 'Successfully validated the OTP'}
+
+    # pylint: disable=too-many-branches, too-many-statements
+
+
 async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
+    # pylint: disable=too-many-locals
     """
     Update the talent profile details.
 
@@ -119,12 +172,24 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         image_uri = await storage.generate_download_url(params.image_uri, False)
         input_data['image_uri'] = image_uri
         # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
+    # Adding additional info for flexterns
+    change_additional_info = False
+    if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
+        if params.additional_info:
+            change_additional_info = True
+            additional_info_exists = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
+            if additional_info_exists:
+                additional_info_data = TalentsUpdateAdditionInfoDB(**input_data['additional_info']).dict(exclude_none=True)
+            else:
+                additional_info_data = TalentsAdditionInfoCreateDB(user_id=token['user_id'], **input_data['additional_info']).dict(exclude_none=True)
+            del input_data['additional_info']
 
     # Process the availability data, if present
     change_availability = False
     if params.availability:
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
+            if await auth_manager.verify_flextern_talent_by_email(user_email=user_id) is False or await auth_manager.verify_flextern_client_by_email(user_email=user_id) is False:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
         if availability_exists:
@@ -136,6 +201,12 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     if input_data.get('resume'):
         resume = await file_service.verify_project_files([Document(**input_data['resume'])])
         input_data['resume'] = resume[-1]
+
+    if input_data.get('identity_verification'):
+        identity_verification = await file_service.verify_project_files([Document(**input_data['identity_verification'])])
+        input_data['identity_verification'] = identity_verification[-1]
+
+    # pylint: disable=too-many-nested-blocks
     # Update the expertise data for recommendation
     if params.expertise:
         expertises = params.expertise.skills
@@ -146,7 +217,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         if user_exists:
             for test in user_exists['assessments']:
                 if 'hidden' in test:
-                    if test['hidden'] == False:
+                    if test['hidden'] is False:
                         if 'expertise_id' in test:
                             expertises.append(test['expertise_id'])
             updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
@@ -167,7 +238,10 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
             await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Prepare the talent update data
-    talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
+    if await auth_manager.verify_flextern_talent(user_data=user_exists):
+        talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
+    else:
+        talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
 
     # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:
@@ -175,6 +249,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
             updated_talent = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
             if change_availability:
                 await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
+            if change_additional_info:
+                await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, update={'$set': additional_info_data}, session=session, upsert=True)
 
     # Update the talent in the external chat service, if necessary
     if params.first_name or params.last_name or params.image_uri or params.availability or params.role or params.tagline:
@@ -182,6 +258,113 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
 
     # Return success message
     return {'message': 'Talent Updated Successfully'}
+
+    # pylint: disable=too-many-locals, too-many-nested-blocks
+
+
+async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Update the talent profile details.
+
+    Args:
+        params (TalentInfoUpdateRequest): The request parameters.
+        token (dict): The user token.
+
+    Returns:
+        dict: A dictionary with a success message.
+
+    Raises:
+        HTTPException: If the talent does not exist or if the availability data is invalid.
+    """
+    # pylint: disable=too-many-boolean-expressions
+    # Extract relevant data from the request parameters
+    input_data = params.dict(exclude_none=True)
+    user_id = token['user_id']
+
+    # Check if talent profile exists
+    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+    if not talent_exists:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
+
+    # Validate the model metadata
+    await validators_helper.validate_model_metadata_flextern(params_dict=input_data)
+    if 'image_uri' in params:
+        input_data['image_uri'] = params.image_uri
+
+    # Process the image URI, if present
+    if params.image_uri:
+        await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
+        image_uri = await storage.generate_download_url(params.image_uri, False)
+        input_data['image_uri'] = image_uri
+        # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
+    # Adding additional info for flexterns
+    change_additional_info = False
+    if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
+        if params.additional_info:
+            change_additional_info = True
+            additional_info_exists = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
+            if additional_info_exists:
+                additional_info_data = TalentsUpdateAdditionInfoDB(**input_data['additional_info']).dict(exclude_none=True)
+            else:
+                additional_info_data = TalentsAdditionInfoCreateDB(user_id=token['user_id'], **input_data['additional_info']).dict(exclude_none=True)
+            del input_data['additional_info']
+
+    # Process the availability data, if present
+    change_availability = False
+    if params.availability:
+        if not params.availability.timezone:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
+        change_availability = True
+        availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
+        if availability_exists:
+            availability_data = FlexternsAvailabilityUpdateDB(**input_data['availability']).dict(exclude_none=True)
+        else:
+            availability_data = FlexternsAvailabilityCreateDB(user_id=user_id, **input_data['availability']).dict(exclude_none=True)
+        del input_data['availability']
+
+    if input_data.get('resume'):
+        resume = await file_service.verify_project_files([Document(**input_data['resume'])])
+        input_data['resume'] = resume[-1]
+
+    if input_data.get('identity_verification'):
+        identity_verification = await file_service.verify_project_files([Document(**input_data['identity_verification'])])
+        input_data['identity_verification'] = identity_verification[-1]
+
+    # Update the expertise data for recommendation
+    if params.expertise:
+        expertises = params.expertise.skills
+        if params.expertise.tools:
+            expertises.extend(params.expertise.tools)
+        data_filter = {'is_deleted': False, 'user_id': user_id}
+        user_exists = await core_service.read_one(Collections.ASSESSED_CANDIDATES, data_filter=data_filter)  # checking whether user exists
+        if user_exists:
+            for test in user_exists['assessments']:
+                if 'hidden' in test:
+                    if test['hidden'] is False:
+                        if 'expertise_id' in test:
+                            expertises.append(test['expertise_id'])
+            updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
+            await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
+
+    # Prepare the talent update data
+    talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
+    if talent_update.get('educational_institute') and talent_update.get('other_educational_institutes') is None:
+        talent_update['other_educational_institutes'] = []
+    # Update the talent info and availability in the database transactionally
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            updated_talent = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
+            if change_availability:
+                await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
+            if change_additional_info:
+                await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, update={'$set': additional_info_data}, session=session, upsert=True)
+
+    # Update the talent in the external chat service, if necessary
+    if params.first_name or params.last_name or params.image_uri or params.availability or params.role or params.tagline:
+        await comet_chat_service.update_user(updated_talent, token)
+
+    # Return success message
+    return {'message': 'Flextern Updated Successfully'}
 
 
 async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
@@ -197,25 +380,47 @@ async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
     user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
 
     await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
+    flextern_invitaions_details = await core_service.read_many(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'}
+    )
+    if flextern_invitaions_details:
+        update_queries = [
+            core_service.update_query(
+                data_filter={'project_id': inv['project_id'], 'members.user_id': {'$ne': user_id}},
+                update={'$setOnInsert': {'project_id': inv['project_id'], 'members': []}, '$push': {'members': {'user_id': user_id, 'role_id': inv['role_id']}}},
+                upsert=True,
+            )
+            for inv in flextern_invitaions_details
+        ]
+
+        # Execute all updates in a single bulk operation
+        await core_service.bulk_write(Collections.FLEXTERN_TEAM_INFO, update_queries)
+
+    await core_service.update_many(
+        Collections.FLEXTERN_INVITATION,
+        data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'},
+        update={'$set': {'user_status': 'REGISTERED'}},
+    )
 
     return {'message': 'Checkpoint updated successfully'}
 
 
-async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any]:
+async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str, Any], org_slug_id: Optional[str] = None) -> dict[str, Any]:
     """
     Retrieves the details of a user based on their user ID and user type.
 
     Args:
         user_id (str): The ID of the user.
         user_type (enums.Role): The type of user.
-
+        org_slug_id (Optional[str]): The slug ID of the organization.
     Returns:
         dict[str, Any]: A dictionary containing the user details. If no user is found, an empty dictionary is returned.
     """
     aggregate_query: list[dict[str, Any]] = []
     pipeline_query: list[dict[str, Any]] = [{'$match': {'$expr': {'$and': [{'$eq': ['$user_id', '$$user_id']}]}}}]
     if user_type == enums.Role.TALENT:
-        pipeline_query.extend(aggregate.TALENT_INFO)
+        is_flextern = await auth_manager.verify_flextern_talent_by_email(user_email=user_id)
+        pipeline_query.extend(aggregate.TALENT_FLEXTERN_INFO if is_flextern else aggregate.TALENT_INFO)
         aggregate_query = [
             {'$match': {'_id': user_id}},
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'phone_country'}},
@@ -223,22 +428,53 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
             {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': '_id', 'foreignField': 'user_id', 'as': 'availability'}},
             {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
+            {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'additional_info': {'$ifNull': ['$additional_info', {}]}}},
+            {
+                '$lookup': {
+                    'from': Collections.COUNTRIES,
+                    'let': {'country_id': '$additional_info.country'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': [{'$type': '$$country_id'}, 'missing']}, {'$eq': ['$_id', '$$country_id']}]}}}, {'$project': {'name': 1}}],
+                    'as': 'additional_info.country_info',
+                }
+            },
+            {'$unwind': {'path': '$additional_info.country_info', 'preserveNullAndEmptyArrays': True}},
+            {
+                '$lookup': {
+                    'from': Collections.EDUCATION_INSTITUTES,
+                    'let': {'institution_id': '$additional_info.educational_institute.institution'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': [{'$type': '$$institution_id'}, 'missing']}, {'$eq': ['$_id', '$$institution_id']}]}}}, {'$project': {'name': 1}}],
+                    'as': 'additional_info.educational_institute.institution_info',
+                }
+            },
+            {'$unwind': {'path': '$additional_info.educational_institute.institution_info', 'preserveNullAndEmptyArrays': True}},
+            {
+                '$lookup': {
+                    'from': Collections.EDUCATION,
+                    'let': {'degree_id': '$additional_info.educational_institute.degree'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': [{'$type': '$$degree_id'}, 'missing']}, {'$eq': ['$_id', '$$degree_id']}]}}}, {'$project': {'name': 1}}],
+                    'as': 'additional_info.educational_institute.degree_info',
+                }
+            },
+            {'$unwind': {'path': '$additional_info.educational_institute.degree_info', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'availability': {'$ifNull': ['$availability', {}]}}},
             {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'availability.timezone', 'foreignField': '_id', 'as': 'availability.timezone'}},
             {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.TALENT_INFO, 'let': {'user_id': '$_id'}, 'pipeline': pipeline_query, 'as': 'talent_info'}},
             {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
-            {'$project': constants.TALENT_FIELDS},
+            {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
+            {'$addFields': {'app_roles': {'$map': {'input': '$roles', 'as': 'role', 'in': '$$role.name'}}}},
         ]
+        aggregate_query.append({'$project': constants.TALENT_FLEXTERN_FIELDS if is_flextern else constants.TALENT_FIELDS})
     else:
         pipeline_query.extend(aggregate.CLIENT_INFO)
-        delegate_pipeline_query: list[dict[str, Any]] = [
-            {'$match': {'$expr': {'$and': [{'$eq': ['$org_slug_id', '$$org_slug_id']}, {'$eq': ['$is_org_admin', True]}, {'$ne': ['$user_id', '$$user_id']}]}}}
-        ]
         aggregate_query = [
             {'$match': {'_id': user_id}},
             {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'country_id', 'foreignField': '_id', 'as': 'phone_country'}},
             {'$unwind': {'path': '$phone_country', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.TIMEZONES, 'localField': 'timezone', 'foreignField': 'name', 'as': 'timezone'}},
+            {'$unwind': {'path': '$timezone', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'phone_country': {'$ifNull': ['$phone_country', {}]}}},
             {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': '_id', 'foreignField': 'user_id', 'as': 'availability'}},
             {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
@@ -247,8 +483,60 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
             {'$unwind': {'path': '$availability.timezone', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'user_id': '$_id'}, 'pipeline': pipeline_query, 'as': 'client_info'}},
             {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
-            {'$lookup': {'from': Collections.CLIENT_INFO, 'let': {'org_slug_id': '$client_info.org_slug_id', 'user_id': '$_id'}, 'pipeline': delegate_pipeline_query, 'as': 'admin_client_info'}},
+            {
+                '$lookup': {
+                    'from': Collections.FLEXTERN_INVITATION,
+                    'let': {'user_id': '$_id'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$invitee.user_id', '$$user_id']}, {'$eq': ['$invitation_type', enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]}]}}}],
+                    'as': 'flextern_invitation',
+                }
+            },
+            {
+                '$lookup': {
+                    'from': Collections.DELEGATE_INVITATIONS,
+                    'let': {'user_id': '$_id'},
+                    'pipeline': [{'$match': {'$expr': {'$eq': ['$invitee.user_id', '$$user_id']}}}],
+                    'as': 'delegate_invitation',
+                }
+            },
+            {
+                '$addFields': {
+                    'invitation': {
+                        '$cond': {
+                            'if': {'$gt': [{'$size': {'$ifNull': ['$flextern_invitation', []]}}, 0]},
+                            'then': {'$arrayElemAt': ['$flextern_invitation', 0]},
+                            'else': {'$cond': {'if': {'$gt': [{'$size': {'$ifNull': ['$delegate_invitation', []]}}, 0]}, 'then': {'$arrayElemAt': ['$delegate_invitation', 0]}, 'else': None}},
+                        }
+                    }
+                }
+            },
+            {
+                '$lookup': {
+                    'from': Collections.CLIENT_INFO,
+                    'let': {'inviter_id': {'$cond': {'if': {'$ne': ['$invitation', None]}, 'then': '$invitation.invited_by.user_id', 'else': None}}},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$ne': ['$$inviter_id', None]}, {'$eq': ['$user_id', '$$inviter_id']}]}}}],
+                    'as': 'admin_client_info',
+                }
+            },
+            {
+                '$lookup': {
+                    'from': Collections.ORGANIZATION,
+                    'let': {'org_slug_id': '$client_info.org_slug_id'},
+                    'pipeline': [{'$match': {'$expr': {'$eq': ['$org_slug_id', '$$org_slug_id']}}}, {'$project': {'company_name': 1, '_id': 0}}],
+                    'as': 'org_info',
+                }
+            },
+            {'$unwind': {'path': '$org_info', 'preserveNullAndEmptyArrays': True}},
+            {'$addFields': {'client_info.company_name': '$org_info.company_name', 'admin_client_info.company_name': '$org_info.company_name'}},
             {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
+            {
+                '$addFields': {
+                    'app_roles': {
+                        '$map': {'input': '$roles', 'as': 'role', 'in': {'$cond': {'if': {'$eq': ['$$role.name', 'FLEXTERN_CLIENT_DELEGATE']}, 'then': 'FLEXTERN_CLIENT', 'else': '$$role.name'}}}
+                    }
+                }
+            },
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
@@ -258,7 +546,53 @@ async def get_user_details(user_id: str, user_type: enums.Role) -> dict[str, Any
         if user_details.get('resume'):
             user_details['resume']['download_url'] = await storage.get_presigned_download_url(user_details['resume']['file_key'], is_private=True, expires_delta=timedelta(minutes=10))
 
+    if await auth_manager.verify_flextern_talent(user_data=user_details):
+        if user_details['additional_info'].get('identity_verification'):
+            user_details['additional_info']['identity_verification']['download_url'] = await storage.get_presigned_download_url(
+                user_details['additional_info']['identity_verification']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
+            )
+    if await auth_manager.verify_flextern_talent(user_data=user_details) or await auth_manager.verify_flextern_client(user_data=user_details):
+        user_details['is_blocked'] = await get_is_blocked_boolean_user(user_id, user_type, _token, org_slug_id)
+
     return user_details
+
+
+async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _token: dict[str, Any], org_slug_id: Optional[str] = None) -> bool:
+    aggregate_query: list[dict[str, Any]] = []
+    if user_type == enums.Role.CLIENT:
+        if not org_slug_id:
+            return False
+        is_delegate_flextern_client, flextern_delegate_client = await validators_helper.check_flextern_delegate_client(user_id)
+        is_flextern_client, _ = await validators_helper.check_flextern_client(user_id)
+        client_delegate_user_ids = []
+        if is_delegate_flextern_client:
+            client_delegate_user_ids = [user_id, flextern_delegate_client['invited_by']['user_id']]
+            data_filter = {
+                'invited_by.user_id': flextern_delegate_client['invited_by']['user_id'],
+                'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE,
+                'user_status': 'REGISTERED',
+            }
+            delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
+            client_delegate_user_ids.extend([delegate['invitee']['user_id'] for delegate in delegates])
+        if is_flextern_client:
+            client_delegate_user_ids = [user_id]
+            data_filter = {'invited_by.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
+            delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
+            client_delegate_user_ids.extend([delegate['invitee']['user_id'] for delegate in delegates])
+        aggregate_query.append({'$match': {'org_slug_id': org_slug_id, 'client_user_id': {'$in': client_delegate_user_ids}, 'is_deleted': False}})
+        aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token))
+    else:
+        talent_projects_query = {'members': {'$elemMatch': {'user_id': user_id}}}
+
+        talent_projects = await core_service.read_many(Collections.FLEXTERN_TEAM_INFO, data_filter=talent_projects_query)
+        talent_project_ids = [proj['project_id'] for proj in talent_projects]
+        if talent_project_ids:
+            aggregate_query.append({'$match': {'_id': {'$in': talent_project_ids}}})
+        else:
+            return False
+        aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_talent_blocked_projects(token=_token))
+    projects = await core_service.query_read(Collections.FLEXTERN_PROJECTS, aggregate_query)
+    return len(projects) > 0
 
 
 async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
@@ -284,6 +618,8 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
         'availability.updated_at': 0,
         'availability.is_deleted': 0,
         'projects_listed_count': 0,
+        'flextern': 0,
+        'trumio_talent': 0,
         'rating': 0,
         'projects_worked_on_count': 0,
     }
@@ -305,6 +641,72 @@ async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> di
     filled_values = total_values - len(empty_keys)
     percentage = round((filled_values / total_values) * 100)
     return {'profile_completed': percentage, 'values_missing': empty_keys}
+
+
+async def get_flextern_profile_percentage(user_id: str) -> dict[str, Any]:
+    """
+    Asynchronously gets the user profile percentage.
+
+    Args:
+        user_id (str): A string representing the user ID.
+        user_type (enums.Role): A string representing the user type.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the user profile percentage.
+    """
+    projection: dict[str, Any] = {
+        '_id': 0,
+        'user_id': 0,
+        'created_at': 0,
+        'updated_at': 0,
+        'is_deleted': 0,
+        'rating': 0,
+        'projects_worked_on_count': 0,
+        'currency_preference': 0,
+        'hourly_rate': 0,
+        'work_experience': 0,
+        'flextern': 0,
+        'trumio_talent': 0,
+        'languages_read': 0,
+        'current_residency': 0,
+        'image_uri': 0,
+        'other_educational_institutes': 0,
+    }
+    collection_name = Collections.TALENT_INFO
+
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'user_id': user_id}},
+        {'$lookup': {'from': Collections.ADDITIONAL_INFO, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'additional_info'}},
+        {'$unwind': {'path': '$additional_info', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'additional_info': {'$ifNull': ['$additional_info', {}]}}},
+        {'$project': projection},
+    ]
+    user_details = await core_service.query_read(collection_name, aggregate_query)
+    if user_details:
+        user_details = user_details[0]
+    else:
+        return {'profile_completed': 0, 'values_missing': 0}
+    total_values, empty_keys = count_empty_fields(user_details)
+    filled_values = total_values - len(empty_keys)
+    percentage = round((filled_values / total_values) * 100)
+    return {'profile_completed': percentage, 'values_missing': empty_keys}
+
+
+async def get_flextern_status(user_id: str) -> dict[str, Any]:
+
+    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+    token_data_response = {}
+    if talent_exists:
+        # if talent exists and keys exist then returns talent_info
+        return talent_exists
+    # if talent doesn't exists then keys don't exist, update with check values
+    if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
+        token_data_response['flextern'] = True
+        token_data_response['trumio_talent'] = False
+    else:
+        token_data_response['flextern'] = False
+        token_data_response['trumio_talent'] = True
+    return token_data_response
 
 
 async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[str, Any]:
@@ -368,6 +770,10 @@ def count_empty_fields(dictionary: dict[str, Any]) -> tuple[int, list[str]]:
             continue
         if key in ['current_residency', 'office_address'] and value['country'] == '':
             empty_fields.append(key)
+            continue
+        if key in ['educational_institute']:
+            if isinstance(value, dict) and value.get('institution') == '':
+                empty_fields.append(key)
             continue
         if key == 'payment_account':
             if value == {}:

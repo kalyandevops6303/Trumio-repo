@@ -1,12 +1,14 @@
 import asyncio
+import re
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import HTTPException, status
 from fastapi.param_functions import Depends
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBasic, HTTPBasicCredentials, HTTPBearer
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from jose import jwt
+from starlette.requests import Request
 
 import app.server.database.core_data as core_service
 from app.server.config import config
@@ -69,10 +71,34 @@ async def update_last_active(user_id: int) -> None:
 
 async def get_current_user(user_data: dict[str, Any], token: str) -> dict[str, Any]:
     pipelines: list[dict[str, Any]] = [
-        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], '$or': [{'access_token': token}, {'token': token}]}},
+        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], 'is_deleted': False, '$or': [{'access_token': token}, {'token': token}]}},
         {
             '$lookup': {
                 'from': Collections.USERS,
+                'let': {'user_id': '$user_id', 'user_type': '$user_type'},
+                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$_id', '$$user_id']}, {'$eq': ['$user_type', '$$user_type']}, {'$eq': ['$is_deleted', False]}]}}}],
+                'as': 'user',
+            }
+        },
+        {'$unwind': '$user'},
+        {'$replaceRoot': {'newRoot': '$user'}},
+    ]
+    if user_data['token_type'] == TokenType.RESET_PASSWORD.value:
+        collection = Collections.REQUEST_TOKENS
+    else:
+        collection = Collections.ACCESS_TOKENS
+
+    users = await core_service.query_read(collection, pipelines)
+
+    return users[0] if users else {}
+
+
+async def get_current_admin(user_data: dict[str, Any], token: str) -> dict[str, Any]:
+    pipelines: list[dict[str, Any]] = [
+        {'$match': {'user_id': user_data['user_id'], 'user_type': user_data['user_type'], 'is_deleted': False, '$or': [{'access_token': token}, {'token': token}]}},
+        {
+            '$lookup': {
+                'from': Collections.ADMINS,
                 'let': {'user_id': '$user_id', 'user_type': '$user_type'},
                 'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$_id', '$$user_id']}, {'$eq': ['$user_type', '$$user_type']}, {'$eq': ['$is_deleted', False]}]}}}],
                 'as': 'user',
@@ -96,13 +122,11 @@ class JWTAuthUser:
     A class used to manage JWT Authentication for a User.
 
     Attributes:
-        security: HTTPBearer scheme for HTTP Authorization.
         access_levels (list): List of access levels the user requires.
         token_type (TokenType): Expected token type for validation.
     """
 
     # Using HTTP Bearer token security schema
-    security = HTTPBearer()
 
     def __init__(self, access_levels: list[str], token_type: TokenType = TokenType.BEARER):
         """
@@ -115,7 +139,87 @@ class JWTAuthUser:
         self.access_levels = access_levels
         self.token_type = token_type
 
-    async def __call__(self, credentials: HTTPAuthorizationCredentials = Depends(security)):
+    async def _validate_token(self, request):
+        """
+        Validate the token from the request
+        """
+        # Extract the token from the cookies
+        token = request.cookies.get('access_token')
+        if not token:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
+        # Verify the JWT token
+        token_data = verify_jwt_token(token.strip())
+        if token_data['token_type'] != self.token_type.value:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
+        return token_data, token
+
+    async def _get_user(self, token_data, token):
+        if token_data['user_type'] == enums.Role.SUPER_ADMIN:
+            user = await get_current_admin(token_data, token)
+        else:
+            user = await get_current_user(token_data, token)
+
+        if not user:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
+        return user
+
+    async def _handle_super_admin(self, token_data, existing_user):
+        # Check if the user's account is active
+        if existing_user['account_status'] != AccountStatus.ACTIVE:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
+
+        # Check if the user has the required access levels
+        if token_data['user_type'] not in self.access_levels:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
+
+        # Update the last active time for the user
+        asyncio.create_task(update_last_active(token_data['user_id']))
+
+        return token_data
+
+    def _get_cleaned_url_path(self, request):
+        url_path = request.url.path
+        # Remove any path parameters from the url_path
+        for param_value in request.path_params.values():
+            param_value_escaped = re.escape(param_value)
+            url_path = re.sub(f'/{param_value_escaped}', '', url_path)
+        return url_path
+
+    async def _validate_permissions(self, request, existing_user):
+        url_path = self._get_cleaned_url_path(request)
+        await self.check_permissions(url_path, request.method, existing_user)
+
+    async def _validate_access_level(self, token_data):
+        # Check if the user has the required access level
+        if token_data['user_type'] not in self.access_levels:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
+
+    async def check_permissions(self, endpoint: str, method: str, user: dict[str, Any]) -> None:
+
+        if not user.get('app_roles'):
+            return
+
+        pipeline: list[dict[str, Any]] = [
+            # Match the api_permissions based on endpoint and method
+            {'$match': {'endpoint': endpoint, 'method': method}},
+            # Perform lookup to get permissions for the user's roles
+            {
+                '$lookup': {
+                    'from': Collections.APP_ROLES_PERMISSIONS,
+                    'pipeline': [{'$match': {'app_role_id': {'$in': user.get('app_roles')}}}, {'$project': {'permission_id': 1, '_id': 0}}],
+                    'as': 'user_permissions',
+                }
+            },
+            # Check if required permission_id exists in user_permissions
+            {'$addFields': {'permission_exists': {'$in': ['$permission_id', '$user_permissions.permission_id']}}},
+        ]
+
+        permissions_available = await core_service.query_read(Collections.API_PERMISSIONS, aggregate=pipeline)
+
+        if not all(permission.get('permission_exists') for permission in permissions_available):
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_PERMISSION_DOESNT_EXIST)
+
+    async def __call__(self, request: Request):
         """
         Callable method to verify the authorization token and check the
         user's access levels.
@@ -131,24 +235,21 @@ class JWTAuthUser:
         Returns:
             dict: The verified token data.
         """
-        # Extract the token from the credentials
-        token = credentials.credentials
-
-        # Verify the JWT token
-        token_data = verify_jwt_token(token.strip())
+        token_data, token = await self._validate_token(request)
 
         # Check if the token type matches the expected token type
         if token_data['token_type'] != self.token_type.value:
             raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
 
-        # Verify the user
-        existing_user = await get_current_user(token_data, token)
+        # Get the user
+        existing_user = await self._get_user(token_data, token)
+        if token_data['user_type'] == enums.Role.SUPER_ADMIN:
+            return await self._handle_super_admin(token_data, existing_user)
 
-        # Check if the user exists
-        if not existing_user:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_TOKEN_INVALID)
+        await self._validate_permissions(request, existing_user)
 
         if token_data['token_type'] == TokenType.SIGN_UP:
+
             if existing_user['account_status'] != AccountStatus.SIGN_UP:
                 raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
         else:
@@ -163,9 +264,7 @@ class JWTAuthUser:
                 if existing_user['account_status'] != AccountStatus.ACTIVE:
                     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_ACCOUNT_INACTIVE)
 
-        # Check if the user has the required access level
-        if token_data['user_type'] not in self.access_levels:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FORBIDDEN_ACCESS)
+        await self._validate_access_level(token_data)
 
         # Update the last active time for the user
         asyncio.create_task(update_last_active(token_data['user_id']))

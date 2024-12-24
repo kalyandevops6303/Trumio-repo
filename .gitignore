@@ -11,3 +11,4 @@ scripts/*
 out/*
 firebase-adminsdk.json
 .idea/
+/.venv

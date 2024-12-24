@@ -1,6 +1,6 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Request
+from fastapi import APIRouter, Body, Depends, Request, Response
 
 from app.server.middlewares.headers import get_user_agent
 from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
@@ -15,6 +15,23 @@ from app.server.utils.token_util import JWTAuthUser
 sign_up_router = APIRouter()
 sign_in_router = APIRouter()
 forgot_password_router = APIRouter()
+permissions_router = APIRouter()
+
+
+@sign_up_router.post('/flextern/email/check', summary='Email verification for flextern invited talent/client')
+async def verify_email(request: Annotated[EmailCreateRequest, Body()], invitation_token: str, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+    """
+    Email verification for flextern invited talent and creates an user if email exists
+
+    ### Args:
+    - **request**: The request object which contains the data required to verify.
+    ### Returns:
+    - A dictionary with the status and data of the response.
+    """
+
+    data = await auth_manager.verify_email_handler(request, invitation_token, response, user_agent)
+
+    return {'status': 'SUCCESS', 'data': data}
 
 
 @sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification')
@@ -34,7 +51,7 @@ async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> di
 
 
 @sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database')
-async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Verifies an OTP for email verification and creates a user in database.
 
@@ -45,7 +62,7 @@ async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_
     - A dictionary containing the status code and the data returned after verifying the OTP.
     """
 
-    data = await auth_manager.verify_email_otp_handler(request, user_agent)
+    data = await auth_manager.verify_email_otp_handler(request, response, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -110,7 +127,9 @@ async def verify_phone_otp(
 
 
 @sign_up_router.post('/user/delegate/signup', summary='Signs up a client delegate through email and password')
-async def delegate_sign_up(request: Annotated[DelegateSignupCreateRequest, Body()], _invitation_token: str, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def delegate_sign_up(
+    request: Annotated[DelegateSignupCreateRequest, Body()], _invitation_token: str, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]
+) -> dict[str, Any]:
     """
     Signs up a client delegate through email and password
 
@@ -121,13 +140,13 @@ async def delegate_sign_up(request: Annotated[DelegateSignupCreateRequest, Body(
     - A dictionary containing the status and data for the phone OTP verification.
     """
 
-    data = await auth_manager.delegate_sign_up(request, _invitation_token, user_agent)
+    data = await auth_manager.delegate_sign_up(request, _invitation_token, response, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 
 
 @sign_in_router.post('/user/sign-in', summary='Signs in a user using email and password')
-async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], response: Response) -> dict[str, Any]:
     """
     This function handles the sign-in request for users with email and password.
 
@@ -138,7 +157,23 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
     - A dictionary object with status code and user access token.
     """
 
-    data = await auth_manager.sign_in_handler(params, user_agent)
+    data = await auth_manager.sign_in_handler(params, user_agent, response)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@sign_in_router.post('/user/logout', summary='Logs out a user')
+async def logout(response: Response, token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    This function handles the logout all sessions of a user
+
+    ### Args:
+    - **token_data**: The JWT token data of the user attempting to logout.
+    ### Returns:
+    - A dictionary object with status code and user access token.
+    """
+
+    data = await auth_manager.logout_handler(token, response)
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -150,7 +185,7 @@ async def refresh_access_token(refresh_token: str = Body(..., embed=True)) -> di
 
 
 @forgot_password_router.post('/user/forgot-password/create', summary='Creates a forgot password request for a user using an OTP')
-async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest, Body()]) -> dict[str, Any]:
+async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest, Body()], ratelimit_request: Request) -> dict[str, Any]:
     """
     Creates a forgot password request for a user and returns a dictionary
     containing the status and data of the request.
@@ -160,14 +195,17 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
     ### Returns:
     - A dictionary containing the status and data of the forgot password request.
     """
-
+    rate_limiting = RateLimiting(user_id='', request=ratelimit_request, email=request.email)
+    await rate_limiting.verify_rate_limit()
     data = await auth_manager.fp_creation_handler(request)
 
     return {'status': 'SUCCESS', 'data': data}
 
 
 @forgot_password_router.post('/user/forgot-password/verify', summary='Verifies a forgot password request using an OTP')
-async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def forgot_password_verify(
+    request: Annotated[ForgotPasswordVerifyRequest, Body()], ratelimit_request: Request, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]
+) -> dict[str, Any]:
     """
     Perform a POST request to verify email via OTP.
 
@@ -177,8 +215,10 @@ async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest,
     ### Returns:
     - A dictionary containing the status code and the response data.
     """
+    rate_limiting = RateLimiting(user_id='', request=ratelimit_request, email=request.email)
+    await rate_limiting.verify_rate_limit()
 
-    data = await auth_manager.fp_verification_handler(request, user_agent)
+    data = await auth_manager.fp_verification_handler(request, response, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -202,7 +242,7 @@ async def forgot_password_change(
 
 
 @forgot_password_router.post('/user/reset-password', summary="Resets the user's password")
-async def reset_password(request: Annotated[ResetPasswordRequest, Body()], token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+async def reset_password(request: Annotated[ResetPasswordRequest, Body()], ratelimit_request: Request, token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Handles the POST request to reset the user's password.
 
@@ -211,7 +251,42 @@ async def reset_password(request: Annotated[ResetPasswordRequest, Body()], token
     ### Returns:
     - A dictionary containing the updated status and data (if any).
     """
+    rate_limiting = RateLimiting(user_id=token_data['user_id'], request=ratelimit_request)
+    await rate_limiting.verify_rate_limit()
 
     data = await auth_manager.reset_password(request, token_data)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@permissions_router.get('/app-component-permissions', summary='Get app component permissions for app role')
+async def get_app_component_permissions(token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get app component permissions for app role
+
+    ### Args:
+    - **token**: The JWT token used for authentication and authorization.
+    ### Returns:
+    - A dictionary containing the user permissions
+    """
+
+    data = await auth_manager.get_app_component_permissions(token_data['user_id'])
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@sign_in_router.post('/admin/sign-in', summary='Signs in a user using email and password')
+async def admin_sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], response: Response) -> dict[str, Any]:
+    """
+    This function handles the sign-in request for admin with email and password.
+
+    ### Args:
+    - **params**: An instance of EmailLoginRequest class containing the email and password of the user attempting to sign in.
+    - **user_agent**: A dictionary object containing the user agent information of the client making the request.
+    ### Returns:
+    - A dictionary object with status code and user access token.
+    """
+
+    data = await auth_manager.admin_sign_in_handler(params, user_agent, response)
 
     return {'status': 'SUCCESS', 'data': data}

@@ -3,17 +3,16 @@ import uuid
 from typing import Any
 
 from azure.servicebus import ServiceBusMessage
-from fastapi import HTTPException, UploadFile, status
+from fastapi import HTTPException, status
 
 from app.server.config import config
 from app.server.logger.custom_logger import logger
-
 from app.server.vendor.client import servicebus_client
 
 azure_bus_logger = logger.bind(vendor='Azure-Service-Bus')
 
 
-async def sendEventToBus(event_data:  dict[str, Any]):
+async def send_event_to_bus(event_data: dict[str, Any], topic_name: str = config.AZURE_SERVICE_TOPIC):
     """
        Sends a Relevant Message based on Event Types to Service Bus Topic
     Args:
@@ -23,7 +22,6 @@ async def sendEventToBus(event_data:  dict[str, Any]):
     Returns:
         str: The generated SAS token for the blob.
     """
-    topic_name = config.AZURE_SERVICE_TOPIC
     try:
 
         # Create a sender for the topic
@@ -34,6 +32,7 @@ async def sendEventToBus(event_data:  dict[str, Any]):
         message.session_id = str(uuid.uuid4())
         # Send the message Sign up
         sender.send_messages(message)
+        logger.debug(f'Event sent to Service Bus Topic: {topic_name} with data: {event_data}')
         # Close the sender and client
 
     except Exception as error:

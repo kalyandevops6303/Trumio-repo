@@ -15,15 +15,18 @@ from app.server.middlewares.request_gzip import GzipRoute
 from app.server.middlewares.tracker import RequestsTrackerMiddleware
 from app.server.routes.admin import router as ADMIN_ROUTER
 from app.server.routes.auth_manager import forgot_password_router as FORGOT_PASSWORD_ROUTER
+from app.server.routes.auth_manager import permissions_router as PERMISSIONS_ROUTER
 from app.server.routes.auth_manager import sign_in_router as SIGN_IN_ROUTER
 from app.server.routes.auth_manager import sign_up_router as SIGN_UP_ROUTER
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
+from app.server.routes.client_onboarding_v2 import router as CLIENT_ONBOARDING_ROUTER_V2
 from app.server.routes.company_industry import router as COMPANY_INDUSTRY_ROUTER
 from app.server.routes.currency import router as CURRENCY_ROUTER
 from app.server.routes.dispute_type import router as DISPUTE_TYPE_ROUTER
 from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE_ROUTER
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
 from app.server.routes.fcm import fcm_router as FCM_ROUTER
+from app.server.routes.features import router as FEATURES
 from app.server.routes.file_upload import router as FILE_UPLOAD_ROUTER
 from app.server.routes.invitations import router as INVITATION_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
@@ -34,6 +37,7 @@ from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
 from app.server.routes.rating_tags import router as RATINGS_TAGS_ROUTER
 from app.server.routes.referrals import router as REFERRALS_ROUTER
 from app.server.routes.requests import router as REQUESTS_ROUTER
+from app.server.routes.requests import router_v2 as REQUESTS_ROUTER_V2
 from app.server.routes.services import router as SERVICES_ROUTER
 from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
 from app.server.routes.static_role import router as ROLES_ROUTER
@@ -90,8 +94,10 @@ app.include_router(DISPUTE_TYPE_ROUTER, tags=['Dispute Type'], prefix='/api/v1/s
 app.include_router(RATINGS_TAGS_ROUTER, tags=['Rating Tags'], prefix='/api/v1/static')
 app.include_router(ADMIN_ROUTER, tags=['Admin'], prefix='/api/v1')
 app.include_router(NOTIFICATIONS_ROUTER, tags=['Notification APIs'], prefix='/api/v1')
-
-
+app.include_router(PERMISSIONS_ROUTER, tags=['Permissions APIs'], prefix='/api/v1')
+app.include_router(FEATURES, tags=['Features'], prefix='/api/v1')
+app.include_router(CLIENT_ONBOARDING_ROUTER_V2, tags=['Client Onboarding APIs V2'], prefix='/api/v2')
+app.include_router(REQUESTS_ROUTER_V2, tags=['Requests APIs V2'], prefix='/api/v2')
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)

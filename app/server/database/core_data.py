@@ -105,6 +105,47 @@ async def create_one(collection_name: str, data: dict[str, Any], options: dict[s
     return model
 
 
+async def create_one_time_series(collection_name: str, meta_data: dict[str, Any], body: dict[str, Any], session: AsyncIOMotorClientSession = None) -> dict[str, Any]:
+    """
+    Insert one operation on the database.
+
+    Args:
+        collection_name (str): The name of the collection.
+        data (dict): The document to be inserted.
+        options (dict[str, Any]): A dictionary of fields with value 1 or 0. 1 - to select, 0 - de-select.
+        session (AsyncIOMotorClientSession): The session to use for the insertion (default: None).
+
+    Raises:
+        HTTPException: If the document insertion fails.
+
+    Returns:
+        dict[str, Any]: The inserted document.
+    """
+    # Get the collection
+    collection = mongo.get_collection(collection_name)
+    data = {'metadata': meta_data}
+    data['body'] = body
+    # Parse and encode the data
+    data = CreateData.parse_obj(data)
+    data = jsonable_encoder(data)
+    data['timestamp'] = date_utils.get_current_date()
+    # Try to insert the data into the collection
+    model = None
+    model = await collection.insert_one(data, session=session)
+
+    # Check if the insertion was successful
+    if not model.inserted_id:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=f'{collection_name}: Failed to create')
+
+    # If a session was provided, return the inserted document ID
+    if session:
+        return {'_id': model.inserted_id}
+
+    # Fetch the inserted document from the collection
+    model = await collection.find_one({'_id': model.inserted_id})
+    return model
+
+
 async def create_many(collection_name: str, data: list[dict[str, Any]], session: AsyncIOMotorClientSession = None) -> dict[str, Any]:
     """
     Insert multiple documents into a database collection.

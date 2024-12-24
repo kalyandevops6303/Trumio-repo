@@ -46,6 +46,8 @@ class UserUpdateRequest(BaseModel):
     email_verified: Optional[bool]
     phone_verified: Optional[bool]
     checkpoint: Optional[Checkpoint]
+    app_roles: Optional[list[str]]
+    is_flextern: Optional[bool]
 
 
 class UserCreateDB(BaseModel):
@@ -63,7 +65,12 @@ class UserCreateDB(BaseModel):
     oauth_type: OAuthType = OAuthType.NONE
     account_status: AccountStatus = AccountStatus.ACTIVE
     retry_count: int = 0
+    app_roles: list[str] = []
+    is_flextern: bool = False
 
+
+class UserCreateDBV2(UserCreateDB):
+    timezone: Optional[str] = None
 
 
 class UserUpdateDB(BaseModel):
@@ -79,7 +86,13 @@ class UserUpdateDB(BaseModel):
     phone_verified: Optional[bool]
     checkpoint: Optional[Checkpoint]
     is_deleted: Optional[bool]
-    account_status:Optional[AccountStatus]
+    account_status: Optional[AccountStatus]
+    app_roles: Optional[list[str]]
+    is_flextern: Optional[bool]
+
+
+class UserUpdateDBV2(UserUpdateDB):
+    timezone: Optional[str] = None
 
 
 class ResetPasswordRequest(BaseModel):

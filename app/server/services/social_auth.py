@@ -2,7 +2,7 @@
 
 from typing import Any, Optional
 
-from fastapi import HTTPException, status
+from fastapi import HTTPException, Response, status
 from google.auth.transport import requests
 from google.oauth2 import id_token
 
@@ -12,7 +12,7 @@ from app.server.config import config
 from app.server.models.client_info import ClientInfoCreateDB
 from app.server.models.talent_info import TalentInfoCreateDB
 from app.server.models.users import UserCreateDB
-from app.server.services.auth_manager import create_tokens
+from app.server.services.auth_manager import create_tokens, verify_flextern_talent
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import AccountStatus
@@ -31,7 +31,7 @@ def verify_token(token: str):
     return id_token.verify_oauth2_token(token, requests.Request(), config.GOOGLE_CLIENT_ID)
 
 
-async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user_agent: dict[str, Any]) -> dict[str, Any]:
+async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], response: Response, user_agent: dict[str, Any]) -> dict[str, Any]:
     """
     Handles OAuth authentication by verifying an ID token, processing its details,
     creating a new user in the database if necessary, and creating a new access token
@@ -75,6 +75,14 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
                 user_data_dict = await create_ouath_user_data(email=email, oauth_type=enums.OAuthType.GOOGLE.value, email_verified=email_verified, user_type=user_type.value)
                 existing_user = await core_service.create_one(collection_name=Collections.USERS, data=user_data_dict, session=session)
 
+                if await verify_flextern_talent(existing_user):
+                    await core_service.update_many(
+                        collection_name=Collections.FLEXTERN_INVITATION,
+                        data_filter={'invitee.user_id': email},
+                        update={'$set': {'invitee.user_id': existing_user['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
+                        session=session,
+                    )
+
                 # This will update all the invitations sent to the user in the database from email to user_id.
                 await core_service.update_many(
                     collection_name=Collections.REQUESTS,
@@ -117,6 +125,11 @@ async def oauth_handler(id_token_raw: str, user_type: Optional[enums.Role], user
         token_data_response['comet_chat_token'] = chat_response['data']['authToken']
     # Attaching the checkpoint for user's progress to complete the onboarding.
     token_data_response['checkpoint'] = existing_user['checkpoint']
+    token_data_response['is_flextern'] = True if await verify_flextern_talent(existing_user) else False
+    response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    del token_data_response['access_token']
+    del token_data_response['refresh_token']
     return token_data_response
 
 

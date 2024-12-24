@@ -1,10 +1,11 @@
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 
-from app.server.models.invitations import CreateRequest, DelegateInvitationRequest
+from app.server.models.invitations import CreateRequest, DelegateInvitationRequest, FlexternInvitationRequest, ProjectFlexternInvitationRequest
 from app.server.services import invitations
 from app.server.static import enums
+from app.server.utils.rate_limiting_util import RateLimiting
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
@@ -51,8 +52,22 @@ async def get_invitations(
 
 
 @router.post('/invitation/delegate', summary='Send an invitation to a delegate.')
-async def send_delegate_invitation(invitation_request: DelegateInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
+async def send_delegate_invitation(invitation_request: DelegateInvitationRequest, request: Request, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
+    rate_limiting = RateLimiting(user_id=_token['user_id'], request=request)
+    await rate_limiting.verify_rate_limit()
     data = await invitations.send_delegate_invitation(invitation_request, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/invitation/flextern', summary='Send an invitation to a flextern.')
+async def send_flextern_invitation(invitation_request: FlexternInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.SUPER_ADMIN]))):
+    data = await invitations.send_flextern_invitation(invitation_request, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/invitation/project/flextern', summary='Send flextern invitations from CSV file')
+async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
+    data = await invitations.send_project_flextern_invitations(invitation_request, _token)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -69,4 +84,10 @@ async def get_delegate_invitations(page: int = 1, page_size: int = 5, _token=Dep
     """
 
     data = await invitations.get_delegate_invitations(_token, page=page, page_size=page_size)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/invitation/delegate/bulk', summary='Send delegate invitations from CSV file')
+async def send_bulk_delegate_invitations(file: UploadFile = File(...), _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    data = await invitations.send_bulk_delegate_invitations(file, _token)
     return {'data': data, 'status': 'SUCCESS'}

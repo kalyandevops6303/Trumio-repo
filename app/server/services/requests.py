@@ -7,6 +7,7 @@ from typing import Any, Optional
 from fastapi import HTTPException, status
 from motor.motor_asyncio import AsyncIOMotorClientSession
 
+from app.server.config import config
 from app.server.database import core_data as core_service
 from app.server.models.invitations import CreateRequest, CreateRequestDB, RequestFor, RequestFrom, RequestTo
 from app.server.models.rewards import CreateReferralInvitationDB, ReferralFrom, ReferralTo
@@ -15,8 +16,8 @@ from app.server.services.validations import check_admin_for_team, check_client, 
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, token_util
+from app.server.vendor import servicebus
 from app.server.vendor.fcm import send_all as send_notifications
-from app.server.vendor.notification.master import Notification
 
 # ========================================
 # Primary Functions
@@ -197,7 +198,6 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
         ]
         all_requests = await core_service.query_read_all(Collections.REQUESTS, aggregate=all_requests_query)
         for request in all_requests:
-            notification = None
             token_payload = {'request_id': request['_id']}
             custom_payload: dict[str, Any] = {**token_payload}
 
@@ -214,20 +214,33 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
             # request_token, _expires_at = token_util.create_jwt_token(payload=token_payload, expires_delta=timedelta(days=30))
 
             if unregistered_email:
-                notification = Notification(
-                    notification_type=notification_type,
-                    from_entity_id=token['user_id'],
-                    to_entity_emails=[unregistered_email],
-                    metadata=create_request_metadata(sender_name, sender_image, sender_type, request, existing_project, custom_payload),
-                )
+                notification_data = {
+                    'notification_type': notification_type,
+                    'from_entity_id': token['user_id'],
+                    'to_entity_emails': [unregistered_email],
+                    'metadata': create_request_metadata(sender_name, sender_image, sender_type, request, existing_project, custom_payload),
+                }
+                # notification = Notification(
+                #     notification_type=notification_type,
+                #     from_entity_id=token['user_id'],
+                #     to_entity_emails=[unregistered_email],
+                #     metadata=create_request_metadata(sender_name, sender_image, sender_type, request, existing_project, custom_payload),
+                # )
             else:
-                notification = Notification(
-                    notification_type=notification_type,
-                    from_entity_id=token['user_id'],
-                    to_entity_ids=[request['request_to']['user_id']],
-                    metadata=create_request_metadata(sender_name, sender_image, sender_type, request, existing_project, custom_payload),
-                )
-            notification.send_background_notifications()
+                notification_data = {
+                    'notification_type': notification_type,
+                    'from_entity_id': token['user_id'],
+                    'to_entity_ids': [request['request_to']['user_id']],
+                    'metadata': create_request_metadata(sender_name, sender_image, sender_type, request, existing_project, custom_payload),
+                }
+                # notification = Notification(
+                #     notification_type=notification_type,
+                #     from_entity_id=token['user_id'],
+                #     to_entity_ids=[request['request_to']['user_id']],
+                #     metadata=create_request_metadata(sender_name, sender_image, sender_type, request, existing_project, custom_payload),
+                # )
+            await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+            # notification.send_background_notifications()
     else:
         message = 'No requests sent!'
 
@@ -377,13 +390,22 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
     sender_id = existing_request['request_to']['user_id']
     recipient_id = existing_request['request_from']['user_id']
 
-    notification = Notification(
-        notification_type=notification_type,
-        from_entity_id=sender_id,
-        to_entity_ids=[recipient_id],
-        metadata={'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
-    )
-    notification.send_background_notifications()
+    notification_data = {
+        'notification_type': notification_type,
+        'from_entity_id': sender_id,
+        'to_entity_ids': [recipient_id],
+        'metadata': {'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
+    }
+
+    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+
+    # notification = Notification(
+    #     notification_type=notification_type,
+    #     from_entity_id=sender_id,
+    #     to_entity_ids=[recipient_id],
+    #     metadata={'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
+    # )
+    # notification.send_background_notifications()
 
     return 'Congratulations! You have accepted the request!'
 
@@ -452,13 +474,22 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
     sender_id = existing_request['request_to']['user_id']
     recipient_id = existing_request['request_from']['user_id']
 
-    notification = Notification(
-        notification_type=notification_type,
-        from_entity_id=sender_id,
-        to_entity_ids=[recipient_id],
-        metadata={'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
-    )
-    notification.send_background_notifications()
+    notification_data = {
+        'notification_type': notification_type,
+        'from_entity_id': sender_id,
+        'to_entity_ids': [recipient_id],
+        'metadata': {'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
+    }
+
+    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+
+    # notification = Notification(
+    #     notification_type=notification_type,
+    #     from_entity_id=sender_id,
+    #     to_entity_ids=[recipient_id],
+    #     metadata={'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
+    # )
+    # notification.send_background_notifications()
 
     return 'You have rejected the request!'
 
@@ -477,8 +508,26 @@ async def validate_request_token(request_token: str):
         decoded_data = token_util.verify_jwt_token(request_token)
     except:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EXPIRED)
-
+    email_invited = decoded_data['email_invited']
+    user = None
+    if email_invited:
+        user = await core_service.read_one(Collections.USERS, data_filter={'email': email_invited, 'is_deleted': False})
+    if user and user['checkpoint'] in [enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE]:
+        decoded_data['user_status'] = enums.UserStatus.REGISTERED.value
+    else:
+        decoded_data['user_status'] = enums.UserStatus.UNREGISTERED.value
     return decoded_data
+
+
+async def check_logged_user_with_invitation_token(request_token: str, user_id: str):
+    try:
+        decoded_data = token_util.verify_jwt_token(request_token)
+    except:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EXPIRED)
+    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id, 'is_deleted': False})
+    if user_details['email'] != decoded_data['email_invited']:
+        return False
+    return True
 
 
 async def get_request(request_id: str, token: dict[str, Any]):

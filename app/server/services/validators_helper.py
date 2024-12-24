@@ -145,6 +145,24 @@ async def check_education_details(educations: list[dict[str, Any]]) -> None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND + ', '.join(invalid_degree_ids))
 
 
+async def check_flextern_education_details(education: dict[str, Any]) -> None:
+    institution = education.get('institution')
+    if not institution:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND)
+
+    education_value = education.get('education')
+    if not education_value:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND)
+
+    invalid_institute_ids = await get_invalid_ids([institution], Collections.EDUCATION_INSTITUTES)
+    if invalid_institute_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND + ', '.join(invalid_institute_ids))
+
+    invalid_degree_ids = await get_invalid_ids([education_value], Collections.EDUCATION)
+    if invalid_degree_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND + ', '.join(invalid_degree_ids))
+
+
 async def check_role(role: str) -> None:
     """
     An asynchronous function that checks if a given role is valid.
@@ -265,6 +283,44 @@ async def validate_model_metadata(params_dict: dict[str, Any]):
         await check_timezone(timezone)
 
 
+async def validate_model_metadata_flextern(params_dict: dict[str, Any]):
+    country = params_dict.get('current_residency', {}).get('country')
+    state = params_dict.get('current_residency', {}).get('state')
+    city = params_dict.get('current_residency', {}).get('city')
+    if all([country, state, city]):
+        await check_residency(country, state, city)
+
+    languages = params_dict.get('languages_read', []) + params_dict.get('languages_write', []) + params_dict.get('languages_speak', [])
+    await check_languages(languages)
+
+    # Define the types for the check functions.
+    CheckFunction = Callable[[Any], Awaitable[None]]
+
+    fields_to_check: list[tuple[str, CheckFunction]] = [
+        ('expertise', check_expertise),
+        ('educational_institute', check_flextern_education_details),
+        ('role', check_role),
+        ('currency_preference', check_currency),
+        ('languages_supported', check_languages),
+        ('timezone', check_timezone),
+        ('services', check_services),
+        ('company_industry', check_company_industry),
+        ('project_area_of_interest', check_project_area_of_interest),
+        ('other_educational_institutes', check_education_details),
+    ]
+
+    for field, check_func in fields_to_check:
+        if params_dict.get(field):
+            await check_func(params_dict[field])
+
+    expertise = {'skills': params_dict.get('skills'), 'tools': params_dict.get('tools')}
+    if any(expertise.values()):
+        await check_expertise(expertise)
+
+    if timezone := params_dict.get('availability', {}).get('timezone'):
+        await check_timezone(timezone)
+
+
 async def validate_team_request(params: dict[str, Any]):
     if not params.get('introduction'):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INTRODUCTION_REQUIRED)
@@ -290,3 +346,19 @@ async def validate_club_request(params: dict[str, Any]):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INTERESTS_REQUIRED)
     if len(params['interests']) < 1 or len(params['interests']) > 5:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INTERESTS_LENGTH_VALIDATION)
+
+
+async def check_flextern_delegate_client(user_id: str):
+    existing_delegate = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
+    )
+
+    return bool(existing_delegate), existing_delegate
+
+
+async def check_flextern_client(user_id: str):
+    existing_client = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT, 'user_status': 'REGISTERED'}
+    )
+
+    return bool(existing_client), existing_client
