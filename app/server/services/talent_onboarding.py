@@ -46,9 +46,6 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
         user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
 
-    # Flag to determine if talent info is being updated or created
-    is_update = False
-
     # If image_uri is provided, verify the blob and generate a download URL
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
@@ -76,7 +73,6 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     else:
         input_data['user_id'] = user_id
         talent_to_create = TalentInfoCreateDB(**input_data).dict()
-    is_update = True
 
     # Start a transaction and update talent info in the database
     async with await core_service.get_session() as session:
@@ -135,8 +131,11 @@ async def verify_institute_email_otp_handler(request: EmailVerifyRequest, user_i
 
     return {'status': 'Successfully validated the OTP'}
 
+    # pylint: disable=too-many-branches, too-many-statements
+
 
 async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
+    # pylint: disable=too-many-locals
     """
     Update the talent profile details.
 
@@ -187,7 +186,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     change_availability = False
     if params.availability:
         if not params.availability.weekdays_avl and not params.availability.weekends_avl:
-            if await auth_manager.verify_flextern_talent_by_email(user_email=user_id) == False or await auth_manager.verify_flextern_client_by_email(user_email=user_id) == False:
+            if await auth_manager.verify_flextern_talent_by_email(user_email=user_id) is False or await auth_manager.verify_flextern_client_by_email(user_email=user_id) is False:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
@@ -205,6 +204,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         identity_verification = await file_service.verify_project_files([Document(**input_data['identity_verification'])])
         input_data['identity_verification'] = identity_verification[-1]
 
+    # pylint: disable=too-many-nested-blocks
     # Update the expertise data for recommendation
     if params.expertise:
         expertises = params.expertise.skills
@@ -215,7 +215,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         if user_exists:
             for test in user_exists['assessments']:
                 if 'hidden' in test:
-                    if test['hidden'] == False:
+                    if test['hidden'] is False:
                         if 'expertise_id' in test:
                             expertises.append(test['expertise_id'])
             updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
@@ -242,6 +242,8 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
 
     # Return success message
     return {'message': 'Talent Updated Successfully'}
+
+    # pylint: disable=too-many-locals, too-many-nested-blocks
 
 
 async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, token: dict[str, Any]) -> dict[str, Any]:
@@ -322,7 +324,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
         if user_exists:
             for test in user_exists['assessments']:
                 if 'hidden' in test:
-                    if test['hidden'] == False:
+                    if test['hidden'] is False:
                         if 'expertise_id' in test:
                             expertises.append(test['expertise_id'])
             updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
@@ -553,7 +555,7 @@ async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _toke
             return False
         aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_talent_blocked_projects(token=_token))
     projects = await core_service.query_read(Collections.FLEXTERN_PROJECTS, aggregate_query)
-    return True if len(projects) > 0 else False
+    return len(projects) > 0
 
 
 async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
@@ -661,14 +663,13 @@ async def get_flextern_status(user_id: str) -> dict[str, Any]:
         # if talent exists and keys exist then returns talent_info
         return talent_exists
     # if talent doesn't exists then keys don't exist, update with check values
+    if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
+        token_data_response['flextern'] = True
+        token_data_response['trumio_talent'] = False
     else:
-        if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
-            token_data_response['flextern'] = True
-            token_data_response['trumio_talent'] = False
-        else:
-            token_data_response['flextern'] = False
-            token_data_response['trumio_talent'] = True
-        return token_data_response
+        token_data_response['flextern'] = False
+        token_data_response['trumio_talent'] = True
+    return token_data_response
 
 
 async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[str, Any]:
