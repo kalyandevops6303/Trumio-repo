@@ -2,7 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 
-from app.server.models.invitations import CreateRequest, DelegateInvitationRequest, FlexternInvitationRequest
+from app.server.models.invitations import CreateRequest, DelegateInvitationRequest, FlexternInvitationRequest, ProjectFlexternInvitationRequest
 from app.server.services import invitations
 from app.server.static import enums
 from app.server.utils.rate_limiting_util import RateLimiting
@@ -62,6 +62,12 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
 @router.post('/invitation/flextern', summary='Send an invitation to a flextern.')
 async def send_flextern_invitation(invitation_request: FlexternInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.SUPER_ADMIN]))):
     data = await invitations.send_flextern_invitation(invitation_request, _token)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/invitation/project/flextern', summary='Send flextern invitations from CSV file')
+async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
+    data = await invitations.send_project_flextern_invitations(invitation_request, _token)
     return {'data': data, 'status': 'SUCCESS'}
 
 

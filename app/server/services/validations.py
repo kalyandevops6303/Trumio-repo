@@ -142,6 +142,23 @@ async def check_project(project_id: str):
     return existing_project
 
 
+async def check_flextern_project(project_id: str):
+    """
+    Check project existence and status.
+
+    Args:
+        project_id: The ID of the project to be checked.
+    Returns:
+        The existing project if it exists.
+    """
+
+    existing_project = await core_service.read_one(Collections.FLEXTERN_PROJECTS, data_filter={'_id': project_id, 'is_deleted': False})
+    if not existing_project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_PROJECT_NOT_FOUND)
+
+    return existing_project
+
+
 async def check_bid(bid_id: str):
     """
     Check bid existence and status.

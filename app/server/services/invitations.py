@@ -18,16 +18,18 @@ from app.server.models.invitations import (
     DelegateInvitationRequest,
     FlexternInvitationDB,
     FlexternInvitationRequest,
+    FlexternProjectInvitationDB,
     InvitationCreateDB,
     InvitationCreateRequest,
     InvitedBy,
     InvitedFor,
     Invitee,
+    ProjectFlexternInvitationRequest,
     RequestFor,
     RequestFrom,
     RequestTo,
 )
-from app.server.services.validations import check_admin, check_client, check_project, check_talent, check_team, check_team_member, resolve_user
+from app.server.services.validations import check_admin, check_client, check_flextern_project, check_project, check_talent, check_team, check_team_member, resolve_user
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, token_util
@@ -814,6 +816,74 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     )
     notification.send_background_notifications()
 
+    return {'message': 'Invitation has been successfully sent.'}
+
+
+async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, token: dict[str, Any]):
+    existing_project = await check_flextern_project(invitation_request.project_id)
+    existing_client = await check_client(token['user_id'])
+    role_details = await core_service.read_one(Collections.ROLES, data_filter={'_id': invitation_request.role_id})
+    invitation_exists = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION,
+        data_filter={
+            'invitation_type': invitation_request.invitation_type,
+            'invitee.email': invitation_request.email,
+            'user_status': enums.UserStatus.REGISTERED,
+            'project_id': invitation_request.project_id,
+        },
+    )
+    if invitation_exists:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_FLEXTERN_PROJECT_INVITE_ACCEPTED)
+
+    invitation_exists = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION,
+        data_filter={
+            'invitation_type': invitation_request.invitation_type,
+            'invitee.email': invitation_request.email,
+            'user_status': enums.UserStatus.UNREGISTERED,
+            'project_id': invitation_request.project_id,
+        },
+    )
+    if invitation_exists:
+        token_expiry = invitation_exists['invitee']['token_expiry']
+        if token_expiry > date_utils.get_current_timestamp():
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_FLEXTERN_PROJECT_INVITATION_ALREADY_SENT)
+
+    invitation_token, expiration_time = token_util.create_jwt_token(
+        {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'project_id': invitation_request.project_id, 'invitation_type': invitation_request.invitation_type},
+        expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
+    )
+
+    invitee = Invitee(entity=invitation_request.invitee_type, email=invitation_request.email, token=invitation_token, token_expiry=expiration_time)
+    invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=token['user_id'])
+    invitation_data = FlexternProjectInvitationDB(
+        invitee=invitee,
+        invited_by=invited_by,
+        invitation_type=invitation_request.invitation_type,
+        org_slug_id=existing_client['org_slug_id'],
+        project_id=invitation_request.project_id,
+        role_id=invitation_request.role_id,
+    )
+
+    await core_service.update_one(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': invitation_request.email, 'project_id': invitation_request.project_id}, update={'$set': invitation_data.dict()}, upsert=True
+    )
+    notification_data = {
+        'notification_type': 'FLEXTERN_PROJECT_INVITATION',
+        'from_entity_id': token['user_id'],
+        'to_entity_emails': [invitation_request.email],
+        'metadata': {
+            'sender_name': existing_client['first_name'] + ' ' + existing_client['last_name'],
+            'sender_image': existing_client['image_uri'],
+            'sender_type': token['user_type'],
+            'project_id': invitation_request.project_id,
+            'project_name': existing_project['details']['name'],
+            'invitation_token': invitation_token,
+            'role_name': role_details['name'],
+        },
+    }
+
+    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
     return {'message': 'Invitation has been successfully sent.'}
 
 

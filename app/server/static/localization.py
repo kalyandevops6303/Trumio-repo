@@ -142,3 +142,5 @@ EXCEPTION_INVITATION_ALREADY_SENT = 'The invitation has already been sent to the
 EXCEPTION_INVITATION_NOT_FOUND = 'The invitation does not exist for the email.'
 EXCEPTION_PERMISSION_DOESNT_EXIST = 'You dont have access permission'
 EXCEPTION_RATE_LIMIT_EXCEEDED = 'Rate limit exceeded'
+EXCEPTION_FLEXTERN_PROJECT_INVITE_ACCEPTED = 'Flextern invitation has already been accepted'
+EXCEPTION_FLEXTERN_PROJECT_INVITATION_ALREADY_SENT = 'Flextern invitation has already been sent'
