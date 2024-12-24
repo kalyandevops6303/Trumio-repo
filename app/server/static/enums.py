@@ -380,6 +380,7 @@ class FlexternInvitationType(str, Enum):
     FLEXTERN_TALENT = 'FLEXTERN_TALENT'
     FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
     FLEXTERN_CLIENT_DELEGATE = 'FLEXTERN_CLIENT_DELEGATE'
+    FLEXTERN_PROJECT = 'FLEXTERN_PROJECT'
 
 
 class PermissionType(str, Enum):
@@ -387,6 +388,20 @@ class PermissionType(str, Enum):
     API = 'API'
     UI = 'UI'
     UI2 = 'UI2'
+
+
+class MilestoneStatus(str, Enum):
+    CREATED = 'CREATED'
+    DRAFT = 'DRAFT'
+    ON_GOING = 'ON_GOING'
+    YET_TO_START = 'YET_TO_START'
+    IN_PROGRESS = 'IN_PROGRESS'
+    IN_REVIEW = 'IN_REVIEW'
+    COMPLETED = 'COMPLETED'
+    TERMINATED = 'TERMINATED'
+    DELETED = 'DELETED'
+    ON_HOLD = 'ON_HOLD'
+    SUBMITTED = 'SUBMITTED'
 
 
 class FeedbackType(str, Enum):

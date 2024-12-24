@@ -1,3 +1,4 @@
+# pylint: skip-file
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -364,6 +365,27 @@ async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
     user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
 
     await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
+    flextern_invitaions_details = await core_service.read_many(
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'}
+    )
+    if flextern_invitaions_details:
+        update_queries = [
+            core_service.update_query(
+                data_filter={'project_id': inv['project_id'], 'members.user_id': {'$ne': user_id}},
+                update={'$setOnInsert': {'project_id': inv['project_id'], 'members': []}, '$push': {'members': {'user_id': user_id, 'role_id': inv['role_id']}}},
+                upsert=True,
+            )
+            for inv in flextern_invitaions_details
+        ]
+
+        # Execute all updates in a single bulk operation
+        await core_service.bulk_write(Collections.FLEXTERN_TEAM_INFO, update_queries)
+
+    await core_service.update_many(
+        Collections.FLEXTERN_INVITATION,
+        data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'},
+        update={'$set': {'user_status': 'REGISTERED'}},
+    )
 
     return {'message': 'Checkpoint updated successfully'}
 

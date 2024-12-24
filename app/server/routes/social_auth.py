@@ -1,6 +1,6 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Path, status
+from fastapi import APIRouter, Body, Depends, Path, Response, status
 from fastapi.exceptions import HTTPException
 
 from app.server.middlewares.headers import get_user_agent
@@ -13,7 +13,9 @@ router = APIRouter()
 
 
 @router.post('/user/social-auth/{provider}', summary='Sign up / Sign in with social provider')
-async def social_auth(provider: Annotated[OAuthType, Path()], token_payload: Annotated[UserTokensCreateSocialRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]):
+async def social_auth(
+    provider: Annotated[OAuthType, Path()], token_payload: Annotated[UserTokensCreateSocialRequest, Body()], response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]
+):
     """
     A function that handles social authentication / authorization for a given provider.
 
@@ -31,6 +33,6 @@ async def social_auth(provider: Annotated[OAuthType, Path()], token_payload: Ann
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_PROVIDER)
 
     # Token is created and stored in database
-    data = await oauth_handler(id_token_raw=token_payload.id_token, user_type=token_payload.user_type, user_agent=user_agent)
+    data = await oauth_handler(id_token_raw=token_payload.id_token, user_type=token_payload.user_type, response=response, user_agent=user_agent)
 
     return {'status': 'SUCCESS', 'data': data}

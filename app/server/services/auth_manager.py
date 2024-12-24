@@ -72,7 +72,7 @@ async def get_flextern_type(email: str) -> tuple[bool, Union[str, None, bool]]:
     return False, None
 
 
-async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, user_agent: dict[str, Any]) -> dict[str, Any]:
+async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, response: Response, user_agent: dict[str, Any]) -> dict[str, Any]:
     # for invitation token to redirect to the appropriate screen
     token_util.verify_jwt_token(invitation_token)
     is_flextern, invitation_type = await get_flextern_type(request.email)
@@ -98,6 +98,12 @@ async def verify_email_handler(request: EmailCreateRequest, invitation_token: st
         token_data_response['checkpoint'] = user_created['checkpoint']
 
         token_data_response['is_flextern'] = True
+
+        response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+        response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+        del token_data_response['access_token']
+        del token_data_response['refresh_token']
+
         return token_data_response
 
     # for invitation token to redirect to the appropriate screen
@@ -116,6 +122,10 @@ async def verify_email_handler(request: EmailCreateRequest, invitation_token: st
 
             if token_data_response['checkpoint'] in {enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE}:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_FLEXTERN_INVITE_EXPIRED)
+            response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+            response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+            del token_data_response['access_token']
+            del token_data_response['refresh_token']
             return token_data_response
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.FLEXTERN_NOT_FOUND)
 
@@ -160,7 +170,7 @@ async def create_email_otp_handler(request: EmailCreateRequest):
     return f'OTP sent to {request.email}.'
 
 
-async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict[str, Any]):
+async def verify_email_otp_handler(request: EmailVerifyRequest, response: Response, user_agent: dict[str, Any]):
     """
     Verifies the email OTP and creates a new user in the database.
 
@@ -215,6 +225,10 @@ async def verify_email_otp_handler(request: EmailVerifyRequest, user_agent: dict
     token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
 
     token_data_response['checkpoint'] = user_created['checkpoint']
+    response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    del token_data_response['access_token']
+    del token_data_response['refresh_token']
 
     return token_data_response
 
@@ -398,7 +412,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
     return {'message': 'Phone number verified.', 'checkpoint': user_data_updated['checkpoint']}
 
 
-async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_token: str, user_agent: dict[str, Any]) -> dict[str, Any]:
+async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_token: str, response: Response, user_agent: dict[str, Any]) -> dict[str, Any]:
     """
     Args:
         request: DelegateSignupCreateRequest instance having email and password of delegate
@@ -451,6 +465,10 @@ async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_toke
 
     token_data_response = {key: value for key, value in token_data_response.items() if key in keys_required}
     token_data_response['checkpoint'] = user_created['checkpoint']
+    response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    del token_data_response['access_token']
+    del token_data_response['refresh_token']
 
     return token_data_response
 
@@ -536,7 +554,7 @@ async def create_tokens(user_id: str, user_type: enums.Role, token_type: enums.T
     return token_data if session else token_data_create_result
 
 
-async def create_reset_password_token(user_id: str, user_type: enums.Role, user_agent: dict[str, Any], session: Any = None):
+async def create_reset_password_token(user_id: str, user_type: enums.Role, response: Response, user_agent: dict[str, Any], session: Any = None):
     """
     Creates a new reset password token for a user and invalidates any existing unused tokens.
 
@@ -559,9 +577,10 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, user_
     (rp_token, _) = token_util.create_jwt_token(payload, timedelta(minutes=config.RESET_PASSWORD_TOKEN_VALIDITY), token_type=enums.TokenType.RESET_PASSWORD)
     rp_token_data = {'user_id': user_id, 'user_type': user_type, 'token': rp_token, 'token_type': enums.TokenType.RESET_PASSWORD.value, 'metadata': user_agent}
     rp_token_data = RequestTokenCreateDB(**rp_token_data)
+    response.set_cookie(key='access_token', value=rp_token_data.token, httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
 
     await core_service.create_one(Collections.REQUEST_TOKENS, rp_token_data, options=constants.RESET_PASSWORD_TOKEN_FIELDS, session=session)
-    return {'user_id': rp_token_data.user_id, 'user_type': rp_token_data.user_type, 'token': rp_token_data.token, 'token_type': rp_token_data.token_type, 'is_used': rp_token_data.is_used}
+    return {'user_id': rp_token_data.user_id, 'user_type': rp_token_data.user_type, 'token_type': rp_token_data.token_type, 'is_used': rp_token_data.is_used}
 
 
 async def check_account_status_validation(existing_user):
@@ -628,11 +647,11 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
         'checkpoint': existing_user['checkpoint'],
         'user_id': existing_user['_id'],
         'user_type': existing_user['user_type'],
-        'access_token': token_data_response['access_token'],
-        'refresh_token': token_data_response['refresh_token'],
         'refresh_token_expires': token_data_response['refresh_token_expires'],
         'access_token_expires': token_data_response['access_token_expires'],
     }
+    response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
     if existing_user['user_type'] == enums.Role.TALENT or existing_user['user_type'] == enums.Role.CLIENT:
         if await verify_flextern_talent(user_data=existing_user) or await verify_flextern_client(user_data=existing_user):
             user_data['is_flextern'] = True
@@ -715,6 +734,8 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
     token_data_response['app_roles'] = [app_role.get('name') for app_role in app_roles]
     response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
     response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    del token_data_response['access_token']
+    del token_data_response['refresh_token']
 
     return token_data_response
 
@@ -839,7 +860,7 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
     return f"OTP has been sent to {existing_user['email']}"
 
 
-async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_agent: dict[str, Any]):
+async def fp_verification_handler(request: ForgotPasswordVerifyRequest, response: Response, user_agent: dict[str, Any]):
     """
     A handler function that verifies the forgot password OTP entered by the user
     and generates a new reset password token.
@@ -879,7 +900,7 @@ async def fp_verification_handler(request: ForgotPasswordVerifyRequest, user_age
                 raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
             # Generate new reset password token
-            reset_password_token_data = await create_reset_password_token(existing_user['_id'], existing_user['user_type'], user_agent, session=session)
+            reset_password_token_data = await create_reset_password_token(existing_user['_id'], existing_user['user_type'], response, user_agent, session=session)
 
             # Invalidate email OTP in the database so that it can't be used again.
             await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, existing_otp['_id'], update={'$set': existing_otp}, session=session)

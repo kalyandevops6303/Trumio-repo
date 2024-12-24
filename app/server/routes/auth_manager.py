@@ -19,7 +19,7 @@ permissions_router = APIRouter()
 
 
 @sign_up_router.post('/flextern/email/check', summary='Email verification for flextern invited talent/client')
-async def verify_email(request: Annotated[EmailCreateRequest, Body()], invitation_token: str, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def verify_email(request: Annotated[EmailCreateRequest, Body()], invitation_token: str, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Email verification for flextern invited talent and creates an user if email exists
 
@@ -29,7 +29,7 @@ async def verify_email(request: Annotated[EmailCreateRequest, Body()], invitatio
     - A dictionary with the status and data of the response.
     """
 
-    data = await auth_manager.verify_email_handler(request, invitation_token, user_agent)
+    data = await auth_manager.verify_email_handler(request, invitation_token, response, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -51,7 +51,7 @@ async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> di
 
 
 @sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database')
-async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Verifies an OTP for email verification and creates a user in database.
 
@@ -62,7 +62,7 @@ async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], user_
     - A dictionary containing the status code and the data returned after verifying the OTP.
     """
 
-    data = await auth_manager.verify_email_otp_handler(request, user_agent)
+    data = await auth_manager.verify_email_otp_handler(request, response, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -128,7 +128,9 @@ async def verify_phone_otp(
 
 
 @sign_up_router.post('/user/delegate/signup', summary='Signs up a client delegate through email and password')
-async def delegate_sign_up(request: Annotated[DelegateSignupCreateRequest, Body()], _invitation_token: str, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def delegate_sign_up(
+    request: Annotated[DelegateSignupCreateRequest, Body()], _invitation_token: str, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]
+) -> dict[str, Any]:
     """
     Signs up a client delegate through email and password
 
@@ -139,7 +141,7 @@ async def delegate_sign_up(request: Annotated[DelegateSignupCreateRequest, Body(
     - A dictionary containing the status and data for the phone OTP verification.
     """
 
-    data = await auth_manager.delegate_sign_up(request, _invitation_token, user_agent)
+    data = await auth_manager.delegate_sign_up(request, _invitation_token, response, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -202,7 +204,9 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
 
 
 @forgot_password_router.post('/user/forgot-password/verify', summary='Verifies a forgot password request using an OTP')
-async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest, Body()], ratelimit_request: Request, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
+async def forgot_password_verify(
+    request: Annotated[ForgotPasswordVerifyRequest, Body()], ratelimit_request: Request, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]
+) -> dict[str, Any]:
     """
     Perform a POST request to verify email via OTP.
 
@@ -215,7 +219,7 @@ async def forgot_password_verify(request: Annotated[ForgotPasswordVerifyRequest,
     rate_limiting = RateLimiting(user_id='', request=ratelimit_request, email=request.email)
     await rate_limiting.verify_rate_limit()
 
-    data = await auth_manager.fp_verification_handler(request, user_agent)
+    data = await auth_manager.fp_verification_handler(request, response, user_agent)
 
     return {'status': 'SUCCESS', 'data': data}
 
