@@ -2,7 +2,7 @@ import contextlib
 import time
 from typing import Any
 
-from fastapi import HTTPException, Request, status
+from fastapi import HTTPException, Request, Response, status
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -71,7 +71,7 @@ async def handle_exceptions(request: Request, call_next) -> JSONResponse:
     return response
 
 
-def get_error_response(message: str, code: int, detail: Any = None) -> dict[str, Any]:
+def get_error_response(message: str, code: int, detail: Any = None, response: Response = None) -> dict[str, Any]:
     """Function to format error data
 
     Args:
@@ -82,6 +82,8 @@ def get_error_response(message: str, code: int, detail: Any = None) -> dict[str,
         JSON: Returns error data in the desired format
     """
     error = {'status': 'FAIL', 'errorData': {'errorCode': code, 'message': message}}
+    response.delete_cookie('access_token')
+    response.delete_cookie('refresh_token')
     if detail:
         error['errorData'].update({'detail': detail})
     return jsonable_encoder(error)
