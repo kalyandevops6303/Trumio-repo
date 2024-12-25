@@ -33,6 +33,7 @@ jobs:
         fetch-depth: 0
         ref: ${{ vars.BRANCH }}
         submodules: true
+        ssh-key: ${{secrets.EXECUTOR_SECRET}}
 
     - name: Set manifest folder names
       run: |
