@@ -7,7 +7,6 @@ on:
 
 env:
   IMAGE_NAME: user_management
-  GITHUB_TOKEN: ${{secrets.TAG_TOKEN}}
 
 jobs:
   user-ci:
@@ -25,7 +24,6 @@ jobs:
         fetch-depth: 0
         ref: ${{ vars.BRANCH }}
         submodules: true
-        token: ${{secrets.TAG_TOKEN}}
 
     - name: Pick Tag from Repository Variable
       run: |
