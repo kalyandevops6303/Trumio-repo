@@ -188,6 +188,8 @@ jobs:
 
 # Update Image, namespace and nodeSelector using yaml-update-action
     - name: Update deployment yml with multiple fields
+      env:
+        GITHUB_TOKEN: ${{secrets.TAG_TOKEN}}
       uses: fjogeleit/yaml-update-action@main
       with:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
@@ -205,6 +207,8 @@ jobs:
 
     - name: Update Deployment yaml for Site24x7
       if: ${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' }}
+      env:
+        GITHUB_TOKEN: ${{secrets.TAG_TOKEN}}
       uses: fjogeleit/yaml-update-action@main
       with:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
@@ -221,6 +225,8 @@ jobs:
           }
 
     - name: Update namespace using yaml-update-action
+      env:
+        GITHUB_TOKEN: ${{secrets.TAG_TOKEN}}
       uses: fjogeleit/yaml-update-action@main
       with:
           valueFile: 'manifests/${{ env.FOLDER }}/service_user_be.yml'
