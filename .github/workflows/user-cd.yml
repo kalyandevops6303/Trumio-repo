@@ -17,8 +17,8 @@ env:
 
 jobs:
   user-cd:
-    # if: |
-    #    github.event.workflow_run.conclusion == 'success'
+    if: |
+       github.event.workflow_run.conclusion == 'success'
     runs-on: ${{ vars.RUNNER }}
     
     steps:
@@ -35,12 +35,6 @@ jobs:
         ref: ${{ vars.BRANCH }}
         submodules: true
         token: ${{secrets.TAG_TOKEN}}
-
-    # # Configure Git
-    # - name: Set up Git
-    #   run: |
-    #     git config user.name "GitHub Actions"
-    #     git config user.email "actions@github.com"
 
     - name: Set manifest folder names
       run: |
