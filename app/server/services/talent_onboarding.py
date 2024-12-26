@@ -550,6 +550,11 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
             user_details['additional_info']['identity_verification']['download_url'] = await storage.get_presigned_download_url(
                 user_details['additional_info']['identity_verification']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
             )
+    
+    if user_details['is_flextern'] == False:
+        user_details['is_blocked'] = False
+        return user_details
+    
     if await auth_manager.verify_flextern_talent(user_data=user_details) or await auth_manager.verify_flextern_client(user_data=user_details):
         user_details['is_blocked'] = await get_is_blocked_boolean_user(user_id, user_type, _token, org_slug_id)
 
@@ -558,6 +563,7 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
 
 async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _token: dict[str, Any], org_slug_id: Optional[str] = None) -> bool:
     aggregate_query: list[dict[str, Any]] = []
+
     if user_type == enums.Role.CLIENT:
         if not org_slug_id:
             return False
