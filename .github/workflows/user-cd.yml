@@ -36,6 +36,12 @@ jobs:
         submodules: true
         token: ${{secrets.TAG_TOKEN}}
 
+    # Configure Git
+    - name: Set up Git
+      run: |
+        git config user.name "GitHub Actions"
+        git config user.email "actions@github.com"
+
     - name: Set manifest folder names
       run: |
          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
