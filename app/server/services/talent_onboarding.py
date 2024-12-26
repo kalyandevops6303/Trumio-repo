@@ -6,7 +6,6 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
-
 from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsAdditionInfoCreateDB, TalentsUpdateAdditionInfoDB
@@ -579,6 +578,8 @@ async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _toke
             data_filter = {'invited_by.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
             delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
             client_delegate_user_ids.extend([delegate['invitee']['user_id'] for delegate in delegates])
+        if not is_delegate_flextern_client and not is_flextern_client:
+            client_delegate_user_ids = [user_id]
         aggregate_query.append({'$match': {'org_slug_id': org_slug_id, 'client_user_id': {'$in': client_delegate_user_ids}, 'is_deleted': False}})
         aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token))
     else:
