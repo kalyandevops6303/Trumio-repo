@@ -10,9 +10,11 @@ on:
 permissions:
   id-token: write
   contents: write
+  actions: write
 
 env:
   IMAGE_NAME: user_management
+  GITHUB_TOKEN: ${{secrets.TAG_TOKEN}}  
 
 jobs:
   user-cd:
@@ -33,6 +35,7 @@ jobs:
         fetch-depth: 0
         ref: ${{ vars.BRANCH }}
         submodules: true
+        token: ${{secrets.TAG_TOKEN}}  
 
     - name: Set manifest folder names
       run: |
