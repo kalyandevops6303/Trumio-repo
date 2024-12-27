@@ -13,6 +13,7 @@ permissions:
 
 env:
   IMAGE_NAME: user_management_test
+  GITHUB_TOKEN: ${{ secrets.TAG_TOKEN }}
 
 jobs:
   test-cd:
@@ -33,6 +34,7 @@ jobs:
         fetch-depth: 0
         ref: ${{ vars.BRANCH }}
         submodules: true
+        token: ${{ secrets.TAG_TOKEN }}
 
     - name: Set manifest folder names
       run: |
