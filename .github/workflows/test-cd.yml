@@ -36,6 +36,12 @@ jobs:
         submodules: true
         token: ${{ secrets.TAG_TOKEN }}
 
+  # Configure Git to use the bot user for commits
+    - name: Set up Git
+      run: |
+        git config user.name "infant-tr"
+        git config user.email "infant.rex@trumio.ai"
+
     - name: Set manifest folder names
       run: |
          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
@@ -174,6 +180,13 @@ jobs:
          value: ${{ secrets.UAT_REGISTRY_URL }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}
          branch: ${{ vars.BRANCH }}
          targetBranch: ${{ vars.BRANCH }}
+         
+    # - name: Commit and Push Changes
+    #   uses: stefanzweifel/git-auto-commit-action@v4
+    #   with:
+    #     commit_message: "Update deployment_user_be.yml via Bot"
+    #     branch: ${{ vars.BRANCH }}
+    #     token: ${{ secrets.TAG_TOKEN }}
          
     # - name: Update namespace and nodeSelector.workload with yaml-update-action 
     #   uses: fjogeleit/yaml-update-action@main
