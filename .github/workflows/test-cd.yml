@@ -13,7 +13,7 @@ permissions:
 
 env:
   IMAGE_NAME: user_management_test
-  GITHUB_TOKEN: ${{ secrets.TAG_TOKEN }}
+  # GITHUB_TOKEN: ${{ secrets.TAG_TOKEN }}
 
 jobs:
   test-cd:
@@ -36,11 +36,11 @@ jobs:
         submodules: true
         token: ${{ secrets.TAG_TOKEN }}
 
-  # Configure Git to use the bot user for commits
-    - name: Set up Git
-      run: |
-        git config user.name "infant-tr"
-        git config user.email "infant.rex@trumio.ai"
+  # # Configure Git to use the bot user for commits
+  #   - name: Set up Git
+  #     run: |
+  #       git config user.name "infant-tr"
+  #       git config user.email "infant.rex@trumio.ai"
 
     - name: Set manifest folder names
       run: |
