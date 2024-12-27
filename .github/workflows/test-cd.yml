@@ -36,13 +36,13 @@ jobs:
         submodules: true
         token: ${{ secrets.TAG_TOKEN }}
 
-    # - name: Set manifest folder names
-    #   run: |
-    #      if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
-    #         echo "FOLDER=uat" >> $GITHUB_ENV
-    #      else
-    #         echo "FOLDER=prod" >> $GITHUB_ENV
-    #      fi
+    - name: Set manifest folder names
+      run: |
+         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+            echo "FOLDER=uat" >> $GITHUB_ENV
+         else
+            echo "FOLDER=prod" >> $GITHUB_ENV
+         fi
 
   ## Sharepoint tasks      
     - name: Get SharePoint Access Token
