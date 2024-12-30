@@ -27,12 +27,13 @@ jobs:
         echo "Using tag from repository variable: $TAG"
         echo "TAG=$TAG" >> "$GITHUB_ENV"
 
-   # Checkout the branch
+  # Checkout the branch
     - uses: actions/checkout@v4
       with:
         fetch-depth: 0
         ref: ${{ vars.BRANCH }}
         submodules: true
+        token: ${{ secrets.TAG_TOKEN }}
 
     - name: Set manifest folder names
       run: |
@@ -185,6 +186,9 @@ jobs:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
         branch: ${{ vars.MANIFEST }}
         targetBranch: ${{ vars.MANIFEST }}
+        commitUserName: infant-tr  
+        commitUserEmail: infant.rex@trumio.ai  
+        token: ${{ secrets.TAG_TOKEN }}
         description: 'Update deployment properties'
         message: 'Update deployment configurations'
         title: 'Deployment Config Updates'
@@ -202,6 +206,9 @@ jobs:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
         branch: ${{ vars.MANIFEST }}
         targetBranch: ${{ vars.MANIFEST }}
+        commitUserName: infant-tr  
+        commitUserEmail: infant.rex@trumio.ai  
+        token: ${{ secrets.TAG_TOKEN }}
         description: 'Update deployment properties'
         message: 'Update deployment configurations'
         title: 'Deployment Config Updates'
@@ -220,6 +227,9 @@ jobs:
           value: ${{ env.NAMESPACE }}
           branch: ${{ vars.MANIFEST }}
           targetBranch: ${{ vars.MANIFEST }}
+          commitUserName: infant-tr  
+          commitUserEmail: infant.rex@trumio.ai  
+          token: ${{ secrets.TAG_TOKEN }}
 
     - run: |
           cat manifests/${{ env.FOLDER }}/deployment_user_be.yml

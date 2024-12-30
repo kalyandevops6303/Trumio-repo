@@ -33,6 +33,9 @@ async def get_user_details(org_slug_id: Optional[str] = None, _token=Depends(JWT
             data_filter={'invitee.user_id': user_id, 'invitation_type': {'$in': [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]}},
         )
         org_slug_id = client_invitation.get('org_slug_id')
+        if not org_slug_id:
+            client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': _token['user_id']})
+            org_slug_id = client_info['org_slug_id']
     data = await talent_onboarding.get_user_details(user_id, user_type, _token, org_slug_id)
 
     return {'data': data, 'status': 'SUCCESS'}

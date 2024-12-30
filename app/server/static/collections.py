@@ -72,3 +72,4 @@ class Collections:
     FLEXTERN_TEAM_INFO = 'flextern_team_info'
     FLEXTERN_MILESTONE_FEEDBACK = 'flextern_milestone_feedback'
     APP_CONFIGS = 'app_configs'
+    ROLES = 'roles'

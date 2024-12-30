@@ -6,7 +6,6 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
-
 from app.server.models.assessment import AssessmentUpdateRequest
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsAdditionInfoCreateDB, TalentsUpdateAdditionInfoDB
@@ -551,6 +550,11 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
             user_details['additional_info']['identity_verification']['download_url'] = await storage.get_presigned_download_url(
                 user_details['additional_info']['identity_verification']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
             )
+
+    if user_details['is_flextern'] is False:
+        user_details['is_blocked'] = False
+        return user_details
+
     if await auth_manager.verify_flextern_talent(user_data=user_details) or await auth_manager.verify_flextern_client(user_data=user_details):
         user_details['is_blocked'] = await get_is_blocked_boolean_user(user_id, user_type, _token, org_slug_id)
 
@@ -559,6 +563,7 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
 
 async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _token: dict[str, Any], org_slug_id: Optional[str] = None) -> bool:
     aggregate_query: list[dict[str, Any]] = []
+
     if user_type == enums.Role.CLIENT:
         if not org_slug_id:
             return False
@@ -579,6 +584,8 @@ async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _toke
             data_filter = {'invited_by.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
             delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
             client_delegate_user_ids.extend([delegate['invitee']['user_id'] for delegate in delegates])
+        if not is_delegate_flextern_client and not is_flextern_client:
+            client_delegate_user_ids = [user_id]
         aggregate_query.append({'$match': {'org_slug_id': org_slug_id, 'client_user_id': {'$in': client_delegate_user_ids}, 'is_deleted': False}})
         aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token))
     else:
@@ -829,7 +836,6 @@ async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bo
     user_id = token.get('user_id')
 
     existing_talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
-    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
 
     if not existing_talent:
         return data
@@ -849,12 +855,12 @@ async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bo
     ):
         return data
 
-    assesment_candidates = config.ASSESMENT_RECIPIENTS
+    # assesment_candidates = config.ASSESMENT_RECIPIENTS
 
-    # Check talent availability
-    talent_availability = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
-    if not talent_availability or existing_user['email'] not in assesment_candidates:
-        return data
+    # # Check talent availability
+    # talent_availability = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
+    # if not talent_availability or existing_user['email'] not in assesment_candidates:
+    #     return data
 
     data['profile_details_present'] = True
     return data
