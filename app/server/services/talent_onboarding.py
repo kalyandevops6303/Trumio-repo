@@ -550,11 +550,11 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
             user_details['additional_info']['identity_verification']['download_url'] = await storage.get_presigned_download_url(
                 user_details['additional_info']['identity_verification']['file_key'], is_private=True, expires_delta=timedelta(minutes=10)
             )
-    
-    if user_details['is_flextern'] == False:
+
+    if user_details['is_flextern'] is False:
         user_details['is_blocked'] = False
         return user_details
-    
+
     if await auth_manager.verify_flextern_talent(user_data=user_details) or await auth_manager.verify_flextern_client(user_data=user_details):
         user_details['is_blocked'] = await get_is_blocked_boolean_user(user_id, user_type, _token, org_slug_id)
 
@@ -836,7 +836,6 @@ async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bo
     user_id = token.get('user_id')
 
     existing_talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
-    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
 
     if not existing_talent:
         return data
@@ -856,12 +855,12 @@ async def check_mandatory_profile_details(token: dict[str, Any]) -> dict[str, bo
     ):
         return data
 
-    assesment_candidates = config.ASSESMENT_RECIPIENTS
+    # assesment_candidates = config.ASSESMENT_RECIPIENTS
 
-    # Check talent availability
-    talent_availability = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
-    if not talent_availability or existing_user['email'] not in assesment_candidates:
-        return data
+    # # Check talent availability
+    # talent_availability = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
+    # if not talent_availability or existing_user['email'] not in assesment_candidates:
+    #     return data
 
     data['profile_details_present'] = True
     return data
