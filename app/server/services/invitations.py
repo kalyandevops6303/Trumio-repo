@@ -22,6 +22,7 @@ from app.server.models.invitations import (
     InvitationCreateDB,
     InvitationCreateRequest,
     InvitedBy,
+    InvitedByFlexternInvitation,
     InvitedFor,
     Invitee,
     ProjectFlexternInvitationRequest,
@@ -805,7 +806,18 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         return {'message': 'Invitation has been successfully sent.'}
 
     invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
-    invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
+    
+    # check if the client is a delegate
+    is_delegate = await core_service.read_one(
+            Collections.FLEXTERN_INVITATION,
+            data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_client['_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
+        )
+    
+    if is_delegate:
+        invited_by = InvitedByFlexternInvitation(entity=enums.Entity.CLIENT, user_id=is_delegate['invited_by']['user_id'], delegate_user_id=existing_client['user_id'])
+    else:
+        invited_by = InvitedByFlexternInvitation(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])    
+    
     invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
     await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.dict())
 
@@ -899,6 +911,9 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
     """
     existing_client = await check_client(token['user_id'])
     is_flextern = existing_client.get('is_flextern', False)
+    existingDelegate = check_delegate(token['user_id'])
+    
+
     expired_date_timestamp = date_utils.get_n_previous_day_timestamp(constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS if is_flextern else constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
     delegate_invitations_aggregate: list[dict[str, Any]] = [
         {'$match': {'invited_by.user_id': token['user_id']}},
