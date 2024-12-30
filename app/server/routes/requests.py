@@ -54,22 +54,6 @@ async def update_request_handler(request_id: str, action: enums.RequestAction, t
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/requests/validation', summary='Validates a request by token.')
-async def validate_request_token_handler(request_token: str) -> dict[str, Any]:
-    """
-    Validates a request by token.
-
-    ### Args:
-    - **request_token**: The token used to validate the request.
-    ### Returns:
-    - A dictionary containing the status and data of the validation.
-    """
-
-    data = await requests.validate_request_token(request_token)
-
-    return {'status': 'SUCCESS', 'data': data}
-
-
 @router.get('/requests/{request_id}', summary='Gets a request by ID.')
 async def get_request_handler(request_id: str, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
