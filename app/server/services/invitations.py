@@ -828,6 +828,21 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     )
     notification.send_background_notifications()
 
+    if is_delegate:
+        client_info = await check_client(is_delegate['invited_by']['user_id'])
+        notification = Notification(
+            channels='APP',
+        	notification_type='DELEGATE_INVITATION_SENT',
+	        from_entity_id='',
+	        to_entity_ids=[client_info['user_id']],
+            to_entity_emails=[client_info['email']],
+	        metadata={
+		        'invited_by_delegate_id': token['user_id'],
+		        'invitee': invitation_request.email,
+	        }
+        )
+        notification.send_background_notifications()
+
     return {'message': 'Invitation has been successfully sent.'}
 
 
