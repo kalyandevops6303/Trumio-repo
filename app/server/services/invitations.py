@@ -910,13 +910,18 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
         A dictionary containing the data of delegate invitations and their status
     """
     existing_client = await check_client(token['user_id'])
-    is_flextern = existing_client.get('is_flextern', False)
-    existingDelegate = check_delegate(token['user_id'])
-    
-
+    is_flextern = existing_client.get('is_flextern', False)    
+    is_delegate = await core_service.read_one(
+            Collections.FLEXTERN_INVITATION,
+            data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_client['_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
+        )
+    if is_delegate:
+        invited_by_user_id = is_delegate['invited_by']['user_id']
+    else:
+        invited_by_user_id = token['user_id']
     expired_date_timestamp = date_utils.get_n_previous_day_timestamp(constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS if is_flextern else constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
     delegate_invitations_aggregate: list[dict[str, Any]] = [
-        {'$match': {'invited_by.user_id': token['user_id']}},
+        {'$match': {'invited_by.user_id': invited_by_user_id}},
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'invitee.user_id', 'foreignField': 'user_id', 'as': 'client_details'}},
         {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.user_id', 'foreignField': '_id', 'as': 'user_details'}},
