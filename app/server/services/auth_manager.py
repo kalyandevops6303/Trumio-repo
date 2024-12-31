@@ -795,7 +795,7 @@ async def fp_create_email_otp(email: EmailStr):
     # Search for user's instance using either email.
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': email, 'is_deleted': False})
     if not existing_user:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_FORGOT_PASSWORD_EMAIL_NOT_FOUND)
 
     # Search for the user's email from the "email_otp" collection which is False
     existing_otp = await core_service.read_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False})
@@ -839,7 +839,7 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
 
     # Check if the user exists.
     if not existing_user:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_FORGOT_PASSWORD_EMAIL_NOT_FOUND)
 
     if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
