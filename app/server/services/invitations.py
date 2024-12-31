@@ -736,7 +736,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     Raises:
         HTTPException: If the email already exists as a client or talent.
     """
-    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email})
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email, 'is_deleted': False})
     if existing_user:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
@@ -766,7 +766,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
         await core_service.update_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': invitation_request.email}, update={'$set': {'invitee.token': invitation_token}})
         notification = Notification(
-            'FLEXTERN_INVITATION',
+            'FLEXTERN_INVITATION' if invitation_request.invitation_type != enums.FlexternInvitationType.FLEXTERN_CLIENT else 'FLEXTERN_INVITATION_CLIENT',
             to_entity_emails=[invitation_request.email],
             metadata={
                 'first_name': existing_admin['name'] if token['user_type'] == enums.Role.SUPER_ADMIN else existing_client['first_name'],
@@ -810,7 +810,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.dict())
 
     notification = Notification(
-        'FLEXTERN_INVITATION',
+        'FLEXTERN_INVITATION' if invitation_request.invitation_type != enums.FlexternInvitationType.FLEXTERN_CLIENT else 'FLEXTERN_INVITATION_CLIENT',
         to_entity_emails=[invitation_request.email],
         metadata={'first_name': existing_client['first_name'], 'company_name': org.get('company_name'), 'invitation_token': invitation_token, 'org_name': org.get('company_name')},
     )
