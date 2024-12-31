@@ -9,6 +9,7 @@ EXCEPTION_USER_EMAIL_NOT_REGISTERED = 'There is no email not registered for this
 EXCEPTION_EMAIL_IN_USE = 'Email already in use'
 EXCEPTION_PHONE_IN_USE = 'Phone number already in use'
 EXCEPTION_USERNAME_PASSWORD_INVALID = 'Incorrect username or password'
+EXCEPTION_FORGOT_PASSWORD_EMAIL_NOT_FOUND = 'Otp will be sent to your mail if the email exists'
 EXCEPTION_EMAIL_PASSWORD_INVALID = 'Incorrect email or password'
 EXCEPTION_FORBIDDEN_ACCESS = 'Access denied'
 EXCEPTION_OTP_ALREADY_SENT = 'OTP already sent. Please try again after 5 mins'
