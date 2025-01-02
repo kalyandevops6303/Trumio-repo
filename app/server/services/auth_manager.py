@@ -18,7 +18,7 @@ from app.server.models.passport import PassportCreateDB, PassportCreateRequest, 
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserCreateDBV2, UserUpdateDB, UserUpdateDBV2
 from app.server.services.features import get_permitted_features_for_user
-from app.server.services.validations import check_user
+from app.server.services.validations import check_user, check_delegate
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import AccountStatus, Checkpoint, FlexternInvitationType, TokenType
@@ -716,11 +716,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
 
     if existing_user['user_type'] == enums.Role.CLIENT.value:
         client_exists = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': existing_user['_id']})
-        collection = Collections.FLEXTERN_INVITATION if flextern_exists else Collections.DELEGATE_INVITATIONS
-        is_delegate = await core_service.read_one(
-            collection,
-            data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_user['_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
-        )
+        is_delegate = await check_delegate(existing_user['_id'], flextern_exists)
         token_data_response['is_delegate'] = bool(is_delegate)
         if is_delegate:
             token_data_response['delegate_type'] = is_delegate.get('invitation_type') if is_delegate.get('invitation_type') else enums.DelegateInvitationType.FULL_ACCESS

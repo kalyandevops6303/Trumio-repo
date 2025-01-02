@@ -30,7 +30,7 @@ from app.server.models.invitations import (
     RequestFrom,
     RequestTo,
 )
-from app.server.services.validations import check_admin, check_client, check_flextern_project, check_project, check_talent, check_team, check_team_member, resolve_user
+from app.server.services.validations import check_admin, check_client, check_flextern_project, check_project, check_talent, check_team, check_team_member, resolve_user, check_delegate, check_user
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, token_util
@@ -808,10 +808,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
     
     # check if the client is a delegate
-    is_delegate = await core_service.read_one(
-            Collections.FLEXTERN_INVITATION,
-            data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_client['_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
-        )
+    is_delegate = await check_delegate(existing_client['_id'])
     
     if is_delegate:
         invited_by = InvitedByFlexternInvitation(entity=enums.Entity.CLIENT, user_id=is_delegate['invited_by']['user_id'], delegate_user_id=existing_client['user_id'])
@@ -830,18 +827,19 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
     if is_delegate:
         client_info = await check_client(is_delegate['invited_by']['user_id'])
-        notification = Notification(
-            channels='APP',
-        	notification_type='DELEGATE_INVITATION_SENT',
-	        from_entity_id='',
-	        to_entity_ids=[client_info['user_id']],
-            to_entity_emails=[client_info['email']],
-	        metadata={
-		        'invited_by_delegate_id': token['user_id'],
-		        'invitee': invitation_request.email,
+        delegate_info = await check_user(token['user_id'])
+        notification_data = {
+            'channels': 'APP',
+        	'notification_type': 'DELEGATE_INVITATION_SENT',
+	        'from_entity_id': '',
+	        'to_entity_ids': [client_info['user_id']],
+            'to_entity_emails': [client_info['email']],
+	        'metadata': {
+		        'delegate_email': delegate_info['email'],
+		        'invitee_email': invitation_request.email,
 	        }
-        )
-        notification.send_background_notifications()
+        }
+        await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
 
     return {'message': 'Invitation has been successfully sent.'}
 
