@@ -230,3 +230,26 @@ async def check_support_request(support_request_id: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SUPPORT_REQUEST_NOT_FOUND)
 
     return support_request
+
+async def check_delegate(delegate_user_id: str, is_flextern: bool = True):
+    """
+    Check if a delegate exists for a given user/client ID.
+
+    Args:
+        delegate_user_id: The ID of the client/delegate.
+    Returns:
+        The existing delegate information if found.
+    """
+
+    collection = Collections.FLEXTERN_INVITATION if is_flextern else Collections.DELEGATE_INVITATIONS
+
+    existing_delegate = await core_service.read_one(
+            collection,
+            data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': delegate_user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
+    )
+
+    if not existing_delegate:
+        # HTTPException not required
+        return False
+
+    return existing_delegate
