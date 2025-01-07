@@ -1,9 +1,9 @@
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.services import auth_manager
+from app.server.services import auth_manager, validators_helper
 from app.server.services.talent_onboarding import get_user_profile_percentage
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
@@ -223,7 +223,7 @@ async def check_user_profile(user_id: str, user_type: enums.Role):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE)
 
 
-async def get_client_delegate_user_ids(user_id: str, is_delegate_flextern_client: bool, is_flextern_client: bool, flextern_delegate_client: Optional[dict[str, Any]]) -> list[str]:
+async def get_client_delegate_user_ids(user_id: str) -> list[str]:
     """
     Get a list of user IDs for client delegates based on the client type.
 
@@ -237,7 +237,8 @@ async def get_client_delegate_user_ids(user_id: str, is_delegate_flextern_client
         list[str]: List of unique user IDs for client delegates
     """
     client_delegate_user_ids = set()
-
+    is_delegate_flextern_client, flextern_delegate_client = await validators_helper.check_flextern_delegate_client(user_id)
+    is_flextern_client, _ = await validators_helper.check_flextern_client(user_id)
     # Handle delegate flextern client case
     if is_delegate_flextern_client:
         # Include current user and the user who invited them

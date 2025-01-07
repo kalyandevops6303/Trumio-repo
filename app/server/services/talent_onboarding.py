@@ -567,9 +567,7 @@ async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _toke
     if user_type == enums.Role.CLIENT:
         if not org_slug_id:
             return False
-        is_delegate_flextern_client, flextern_delegate_client = await validators_helper.check_flextern_delegate_client(user_id)
-        is_flextern_client, _ = await validators_helper.check_flextern_client(user_id)
-        client_delegate_user_ids = await validations.get_client_delegate_user_ids(user_id, is_delegate_flextern_client, is_flextern_client, flextern_delegate_client)
+        client_delegate_user_ids = await validations.get_client_delegate_user_ids(user_id)
         aggregate_query.append({'$match': {'org_slug_id': org_slug_id, 'client_user_id': {'$in': client_delegate_user_ids}, 'is_deleted': False}})
         aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token, client_delegate_user_ids=client_delegate_user_ids))
     else:
