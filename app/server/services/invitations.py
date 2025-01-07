@@ -30,7 +30,7 @@ from app.server.models.invitations import (
     RequestFrom,
     RequestTo,
 )
-from app.server.services.validations import check_admin, check_client, check_flextern_project, check_project, check_talent, check_team, check_team_member, resolve_user, check_delegate, check_user
+from app.server.services.validations import check_admin, check_client, check_delegate, check_flextern_project, check_project, check_talent, check_team, check_team_member, check_user, resolve_user
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, token_util
@@ -806,15 +806,15 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         return {'message': 'Invitation has been successfully sent.'}
 
     invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
-    
+
     # check if the client is a delegate
     is_delegate = await check_delegate(existing_client['_id'])
-    
+
     if is_delegate:
         invited_by = InvitedByFlexternInvitation(entity=enums.Entity.CLIENT, user_id=is_delegate['invited_by']['user_id'], delegate_user_id=existing_client['user_id'])
     else:
-        invited_by = InvitedByFlexternInvitation(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])    
-    
+        invited_by = InvitedByFlexternInvitation(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
+
     invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
     await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.dict())
 
@@ -830,14 +830,11 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         delegate_info = await check_user(token['user_id'])
         notification_data = {
             'channels': 'APP',
-        	'notification_type': 'DELEGATE_INVITATION_SENT',
-	        'from_entity_id': '',
-	        'to_entity_ids': [client_info['user_id']],
+            'notification_type': 'DELEGATE_INVITATION_SENT',
+            'from_entity_id': '',
+            'to_entity_ids': [client_info['user_id']],
             'to_entity_emails': [client_info['email']],
-	        'metadata': {
-		        'delegate_email': delegate_info['email'],
-		        'invitee_email': invitation_request.email,
-	        }
+            'metadata': {'delegate_email': delegate_info['email'], 'invitee_email': invitation_request.email},
         }
         await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
 
@@ -923,11 +920,11 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
         A dictionary containing the data of delegate invitations and their status
     """
     existing_client = await check_client(token['user_id'])
-    is_flextern = existing_client.get('is_flextern', False)    
+    is_flextern = existing_client.get('is_flextern', False)
     is_delegate = await core_service.read_one(
-            Collections.FLEXTERN_INVITATION,
-            data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_client['_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
-        )
+        Collections.FLEXTERN_INVITATION,
+        data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_client['_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
+    )
     if is_delegate:
         invited_by_user_id = is_delegate['invited_by']['user_id']
     else:
@@ -935,6 +932,15 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
     expired_date_timestamp = date_utils.get_n_previous_day_timestamp(constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS if is_flextern else constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
     delegate_invitations_aggregate: list[dict[str, Any]] = [
         {'$match': {'invited_by.user_id': invited_by_user_id}},
+        {
+            '$match': {
+                'invitation_type': {
+                    '$in': [enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
+                    if is_flextern
+                    else [enums.DelegateInvitationType.FULL_ACCESS, enums.DelegateInvitationType.PAYMENT_DELEGATE, enums.DelegateInvitationType.LEGAL_DELEGATE]
+                }
+            }
+        },
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'invitee.user_id', 'foreignField': 'user_id', 'as': 'client_details'}},
         {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.user_id', 'foreignField': '_id', 'as': 'user_details'}},
