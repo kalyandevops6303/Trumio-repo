@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
@@ -221,6 +221,48 @@ async def check_user_profile(user_id: str, user_type: enums.Role):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE)
         if user_payment_account['status'] != enums.PaymentProfileStatus.ACTIVE:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE)
+
+
+async def get_client_delegate_user_ids(user_id: str, is_delegate_flextern_client: bool, is_flextern_client: bool, flextern_delegate_client: Optional[dict[str, Any]]) -> list[str]:
+    """
+    Get a list of user IDs for client delegates based on the client type.
+
+    Args:
+        user_id (str): The ID of the current user
+        is_delegate_flextern_client (bool): Whether the user is a delegate flextern client
+        is_flextern_client (bool): Whether the user is a flextern client
+        flextern_delegate_client (Optional[dict[str, Any]]): Delegate client information if applicable
+
+    Returns:
+        list[str]: List of unique user IDs for client delegates
+    """
+    client_delegate_user_ids = set()
+
+    # Handle delegate flextern client case
+    if is_delegate_flextern_client:
+        # Include current user and the user who invited them
+        client_delegate_user_ids.update([user_id, flextern_delegate_client['invited_by']['user_id']])
+
+        # Get all delegates invited by the same inviter
+        data_filter = {'invited_by.user_id': flextern_delegate_client['invited_by']['user_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
+        delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
+        client_delegate_user_ids.update(delegate['invitee']['user_id'] for delegate in delegates)
+
+    # Handle flextern client case
+    elif is_flextern_client:
+        # Include current user
+        client_delegate_user_ids.add(user_id)
+
+        # Get all delegates invited by this user
+        data_filter = {'invited_by.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
+        delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
+        client_delegate_user_ids.update(delegate['invitee']['user_id'] for delegate in delegates)
+
+    # Handle regular client case
+    else:
+        client_delegate_user_ids.add(user_id)
+
+    return list(client_delegate_user_ids)
 
 
 async def check_support_request(support_request_id: str):
