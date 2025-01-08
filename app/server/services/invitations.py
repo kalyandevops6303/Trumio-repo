@@ -881,31 +881,23 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
     else:
         invitee = Invitee(entity=invitation_request.invitee_type, email=invitation_request.email, token=invitation_token, token_expiry=expiration_time)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=token['user_id'])
+    invitation_data = FlexternProjectInvitationDB(
+        invitee=invitee,
+        invited_by=invited_by,
+        invitation_type=invitation_request.invitation_type,
+        org_slug_id=existing_client['org_slug_id'],
+        project_id=invitation_request.project_id,
+        role_id=invitation_request.role_id,
+    )
     if existing_user:
-        invitation_data = FlexternProjectInvitationDB(
-            invitee=invitee,
-            invited_by=invited_by,
-            invitation_type=invitation_request.invitation_type,
-            org_slug_id=existing_client['org_slug_id'],
-            project_id=invitation_request.project_id,
-            role_id=invitation_request.role_id,
-            user_status=enums.UserStatus.REGISTERED,
-        )
+        invitation_data.user_status = enums.UserStatus.REGISTERED
         await core_service.update_one(
             Collections.FLEXTERN_TEAM_INFO,
             data_filter={'project_id': invitation_request.project_id, 'members.user_id': {'$ne': existing_user['_id']}},
             update={'$set': {'project_id': invitation_request.project_id}, '$addToSet': {'members': {'user_id': existing_user['_id'], 'role_id': invitation_request.role_id}}},
             upsert=True,
         )
-    else:
-        invitation_data = FlexternProjectInvitationDB(
-            invitee=invitee,
-            invited_by=invited_by,
-            invitation_type=invitation_request.invitation_type,
-            org_slug_id=existing_client['org_slug_id'],
-            project_id=invitation_request.project_id,
-            role_id=invitation_request.role_id,
-        )
+    
 
     await core_service.update_one(
         Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': invitation_request.email, 'project_id': invitation_request.project_id}, update={'$set': invitation_data.dict()}, upsert=True
