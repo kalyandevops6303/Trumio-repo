@@ -844,6 +844,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, token: dict[str, Any]):
     existing_project = await check_flextern_project(invitation_request.project_id)
     existing_client = await check_client(token['user_id'])
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email, 'is_deleted': False, 'account_status': enums.AccountStatus.ACTIVE})
     role_details = await core_service.read_one(Collections.ROLES, data_filter={'_id': invitation_request.role_id})
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
@@ -875,8 +876,10 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
         {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'project_id': invitation_request.project_id, 'invitation_type': invitation_request.invitation_type},
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
-
-    invitee = Invitee(entity=invitation_request.invitee_type, email=invitation_request.email, token=invitation_token, token_expiry=expiration_time)
+    if existing_user:
+        invitee = Invitee(entity=invitation_request.invitee_type, user_id=existing_user['_id'], token=invitation_token, token_expiry=expiration_time, email=existing_user['email'])
+    else:
+        invitee = Invitee(entity=invitation_request.invitee_type, email=invitation_request.email, token=invitation_token, token_expiry=expiration_time)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=token['user_id'])
     invitation_data = FlexternProjectInvitationDB(
         invitee=invitee,
@@ -886,6 +889,15 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
         project_id=invitation_request.project_id,
         role_id=invitation_request.role_id,
     )
+    if existing_user:
+        invitation_data.user_status = enums.UserStatus.REGISTERED
+        await core_service.update_one(
+            Collections.FLEXTERN_TEAM_INFO,
+            data_filter={'project_id': invitation_request.project_id, 'members.user_id': {'$ne': existing_user['_id']}},
+            update={'$set': {'project_id': invitation_request.project_id}, '$addToSet': {'members': {'user_id': existing_user['_id'], 'role_id': invitation_request.role_id}}},
+            upsert=True,
+        )
+    
 
     await core_service.update_one(
         Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': invitation_request.email, 'project_id': invitation_request.project_id}, update={'$set': invitation_data.dict()}, upsert=True
