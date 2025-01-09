@@ -25,7 +25,7 @@ def get_secret(secret_name, default_value=None):
 
 
 # Defaults
-PROXY_API_PREFIX = ''
+PROXY_API_PREFIX = '/user'
 APP_TITLE = 'User Management Service-test'
 APP_VERSION = '1.0.0'
 
@@ -111,3 +111,4 @@ REDIS_DB = int(get_secret('RedisDb', 0))
 
 
 COOKIE_DOMAIN = get_secret('CookieDomain', 'tru-dev.trumio.ai')
+PROJECT_SERVICE_URL = get_secret('ProjectServiceUrl', 'http://localhost:8001/projectv2/api/v1')

@@ -268,5 +268,6 @@ class JWTAuthUser:
 
         # Update the last active time for the user
         asyncio.create_task(update_last_active(token_data['user_id']))
+        token_data['access_token'] = token
 
         return token_data
