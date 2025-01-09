@@ -1,6 +1,17 @@
+from dataclasses import dataclass
+from typing import Any, Optional
+
 import httpx
 from fastapi import HTTPException, status
 from fastapi.encoders import jsonable_encoder
+
+
+@dataclass
+class RequestConfig:
+    params: Optional[dict[str, Any]] = None
+    body: Optional[Any] = None
+    headers: Optional[dict[str, Any]] = None
+    cookies: Optional[dict[str, Any]] = None
 
 
 class RestClient:
@@ -13,9 +24,9 @@ class RestClient:
     def init(cls, base_url='', timeout=httpx.Timeout(240.0, connect=10.0)):
         return cls(base_url, timeout)
 
-    async def post(self, end_point: str, params=None, body=None, headers=None):
+    async def post(self, end_point: str, config: RequestConfig = None):
         try:
-            response = await self.client.post(end_point, params=params, json=jsonable_encoder(body), headers=headers)
+            response = await self.client.post(end_point, params=config.params, json=jsonable_encoder(config.body), headers=config.headers, cookies=config.cookies)
             response = response.json()
             return response
         except httpx.ConnectError as error:
@@ -23,9 +34,9 @@ class RestClient:
         except Exception as error:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
 
-    async def get(self, end_point: str, params=None, headers=None):
+    async def get(self, end_point: str, config: RequestConfig = None):
         try:
-            response = await self.client.get(end_point, params=params, headers=headers)
+            response = await self.client.get(end_point, params=config.params, headers=config.headers, cookies=config.cookies)
             response = response.json()
             return response
         except httpx.ConnectError as error:
@@ -33,9 +44,9 @@ class RestClient:
         except Exception as error:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
 
-    async def patch(self, end_point: str, params=None, body=None, headers=None):
+    async def patch(self, end_point: str, config: RequestConfig = None):
         try:
-            response = await self.client.patch(end_point, params=params, json=jsonable_encoder(body), headers=headers)
+            response = await self.client.patch(end_point, params=config.params, json=jsonable_encoder(config.body), headers=config.headers, cookies=config.cookies)
             response = response.json()
             return response
         except httpx.ConnectError as error:
@@ -43,9 +54,9 @@ class RestClient:
         except Exception as error:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
 
-    async def put(self, end_point: str, params=None, body=None, headers=None):
+    async def put(self, end_point: str, config: RequestConfig = None):
         try:
-            response = await self.client.put(end_point, params=params, json=jsonable_encoder(body), headers=headers)
+            response = await self.client.put(end_point, params=config.params, json=jsonable_encoder(config.body), headers=config.headers, cookies=config.cookies)
             response = response.json()
             return response
         except httpx.ConnectError as error:
@@ -53,9 +64,9 @@ class RestClient:
         except Exception as error:
             raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(error)) from error
 
-    async def delete(self, end_point: str, params=None, body=None, headers=None):
+    async def delete(self, end_point: str, config: RequestConfig = None):
         try:
-            response = await self.client.request('DELETE', end_point, params=params, json=jsonable_encoder(body), headers=headers)
+            response = await self.client.request('DELETE', end_point, params=config.params, json=jsonable_encoder(config.body), headers=config.headers, cookies=config.cookies)
             response = response.json()
             return response
         except httpx.ConnectError as error:
