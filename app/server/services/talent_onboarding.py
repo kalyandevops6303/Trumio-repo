@@ -15,6 +15,7 @@ from app.server.models.users_availability import FlexternsAvailabilityCreateDB, 
 from app.server.services import auth_manager
 from app.server.services import file_upload as file_service
 from app.server.services import project_v2_aggregate, validations, validators_helper
+from app.server.services.legal_client import LegalClient
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils
@@ -366,7 +367,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
     return {'message': 'Flextern Updated Successfully'}
 
 
-async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
+async def set_checkpoint_to_complete(token: dict[str, Any]) -> dict[str, Any]:
     """
     Set a checkpoint to complete for a user.
 
@@ -376,30 +377,40 @@ async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
     Returns:
         dict[str, Any]: A dictionary containing the message 'Checkpoint updated successfully'.
     """
+    user_id = token['user_id']
     user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
 
     await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
     flextern_invitaions_details = await core_service.read_many(
         Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'}
     )
-    if flextern_invitaions_details:
-        update_queries = [
-            core_service.update_query(
-                data_filter={'project_id': inv['project_id'], 'members.user_id': {'$ne': user_id}},
-                update={'$setOnInsert': {'project_id': inv['project_id'], 'members': []}, '$push': {'members': {'user_id': user_id, 'role_id': inv['role_id']}}},
-                upsert=True,
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            if flextern_invitaions_details:
+                update_queries = [
+                    core_service.update_query(
+                        data_filter={'project_id': inv['project_id'], 'members.user_id': {'$ne': user_id}},
+                        update={'$setOnInsert': {'project_id': inv['project_id'], 'members': []}, '$push': {'members': {'user_id': user_id, 'role_id': inv['role_id']}}},
+                        upsert=True,
+                    )
+                    for inv in flextern_invitaions_details
+                ]
+
+                # Execute all updates in a single bulk operation
+                await core_service.bulk_write(Collections.FLEXTERN_TEAM_INFO, update_queries)
+
+            for flextern_invitation in flextern_invitaions_details:
+                legal_client = LegalClient()
+                legal_response = await legal_client.assign_workers(flextern_invitation['project_id'], cookies={'access_token': token['access_token']})
+                if not legal_response or legal_response['status'] != 'SUCCESS':
+                    await session.abort_transaction()
+                    raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_LEGAL_SERVICE_ERROR)
+
+            await core_service.update_many(
+                Collections.FLEXTERN_INVITATION,
+                data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'},
+                update={'$set': {'user_status': 'REGISTERED'}},
             )
-            for inv in flextern_invitaions_details
-        ]
-
-        # Execute all updates in a single bulk operation
-        await core_service.bulk_write(Collections.FLEXTERN_TEAM_INFO, update_queries)
-
-    await core_service.update_many(
-        Collections.FLEXTERN_INVITATION,
-        data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'},
-        update={'$set': {'user_status': 'REGISTERED'}},
-    )
 
     return {'message': 'Checkpoint updated successfully'}
 

@@ -111,8 +111,7 @@ async def set_checkpoint_to_complete(_token=Depends(JWTAuthUser([enums.Role.TALE
     Returns:
         dict[str, Any]: A dictionary containing the data and status of the operation.
     """
-    user_id = _token['user_id']
-    data = await talent_onboarding.set_checkpoint_to_complete(user_id)
+    data = await talent_onboarding.set_checkpoint_to_complete(_token)
 
     return {'data': data, 'status': 'SUCCESS'}
 

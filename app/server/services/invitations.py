@@ -893,10 +893,6 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
     if existing_user:
         async with await core_service.get_session() as session:
             async with session.start_transaction():
-                legal_client = LegalClient()
-                legal_response = await legal_client.assign_workers(invitation_request.project_id, cookies={'access_token': token['access_token']})
-                if not legal_response or legal_response['status'] != 'SUCCESS':
-                    raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_LEGAL_SERVICE_ERROR)
                 invitation_data.user_status = enums.UserStatus.REGISTERED
                 await core_service.update_one(
                     Collections.FLEXTERN_TEAM_INFO,
@@ -904,6 +900,11 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
                     update={'$set': {'project_id': invitation_request.project_id}, '$addToSet': {'members': {'user_id': existing_user['_id'], 'role_id': invitation_request.role_id}}},
                     upsert=True,
                 )
+                legal_client = LegalClient()
+                legal_response = await legal_client.assign_workers(invitation_request.project_id, cookies={'access_token': token['access_token']})
+                if not legal_response or legal_response['status'] != 'SUCCESS':
+                    await session.abort_transaction()
+                    raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_LEGAL_SERVICE_ERROR)
 
     await core_service.update_one(
         Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': invitation_request.email, 'project_id': invitation_request.project_id}, update={'$set': invitation_data.dict()}, upsert=True
