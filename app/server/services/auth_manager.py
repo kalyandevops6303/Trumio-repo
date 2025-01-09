@@ -18,7 +18,7 @@ from app.server.models.passport import PassportCreateDB, PassportCreateRequest, 
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
 from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDB, UserCreateDBV2, UserUpdateDB, UserUpdateDBV2
 from app.server.services.features import get_permitted_features_for_user
-from app.server.services.validations import check_user, check_delegate
+from app.server.services.validations import check_delegate, check_user
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import AccountStatus, Checkpoint, FlexternInvitationType, TokenType
@@ -33,7 +33,12 @@ async def verify_flextern_talent(user_data: dict[str, Any]) -> bool:
 
 async def verify_flextern_talent_by_email(user_email: str) -> bool:
     flextern = await core_service.read_one(
-        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_email, 'is_deleted': False, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_TALENT}
+        Collections.FLEXTERN_INVITATION,
+        data_filter={
+            '$or': [{'invitee.user_id': user_email}, {'invitee.email': user_email}],
+            'is_deleted': False,
+            'invitation_type': {'$in': [enums.FlexternInvitationType.FLEXTERN_TALENT, enums.FlexternInvitationType.FLEXTERN_PROJECT]},
+        },
     )
     if flextern:
         return True
@@ -716,7 +721,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
 
     if existing_user['user_type'] == enums.Role.CLIENT.value:
         client_exists = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': existing_user['_id']})
-        is_delegate = await check_delegate(existing_user['_id'], flextern_exists)
+        is_delegate = await check_delegate(existing_user['_id'], bool(flextern_exists))
         token_data_response['is_delegate'] = bool(is_delegate)
         if is_delegate:
             token_data_response['delegate_type'] = is_delegate.get('invitation_type') if is_delegate.get('invitation_type') else enums.DelegateInvitationType.FULL_ACCESS
@@ -835,8 +840,8 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
 
     # Check if the user exists.
     if not existing_user:
-        return f"OTP has been sent to {request.email}"
-        #raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_FORGOT_PASSWORD_EMAIL_NOT_FOUND)
+        return f'OTP has been sent to {request.email}'
+        # raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_FORGOT_PASSWORD_EMAIL_NOT_FOUND)
 
     if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
