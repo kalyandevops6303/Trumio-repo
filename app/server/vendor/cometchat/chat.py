@@ -1,6 +1,6 @@
 from typing import Any
 
-from app.server.http_client import RequestConfig, http_client
+from app.server.http_client.http_client import RequestConfig, RestClient
 from app.server.logger.custom_logger import logger
 from app.server.vendor.cometchat.chat_models import CometChatUserCreateRequest, CometChatUserUpdateRequest, Endpoints, GroupCreateRequest, MemberScopes
 
@@ -11,7 +11,7 @@ class CometChat:
     def __init__(self, app_id: str, region: str, api_key: str):
         self._server = f'https://{app_id}.api-{region}.cometchat.io/v3'
         self._base_headers['apiKey'] = api_key
-        self._rest_client = http_client.RestClient(self._server)
+        self._rest_client = RestClient(self._server)
 
     async def create_user(self, user_data: CometChatUserCreateRequest) -> dict[str, Any]:
         user_data = user_data.dict(exclude_none=True)
