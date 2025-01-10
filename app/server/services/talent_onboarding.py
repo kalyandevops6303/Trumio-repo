@@ -389,8 +389,11 @@ async def set_checkpoint_to_complete(token: dict[str, Any]) -> dict[str, Any]:
             if flextern_invitaions_details:
                 update_queries = [
                     core_service.update_query(
-                        data_filter={'project_id': inv['project_id'], 'members.user_id': {'$ne': user_id}},
-                        update={'$setOnInsert': {'project_id': inv['project_id'], 'members': []}, '$push': {'members': {'user_id': user_id, 'role_id': inv['role_id']}}},
+                        data_filter={'project_id': inv['project_id'], 'org_slug_id': inv['org_slug_id'], 'members.user_id': {'$ne': user_id}},
+                        update={
+                            '$setOnInsert': {'project_id': inv['project_id'], 'org_slug_id': inv['org_slug_id'], 'members': []},
+                            '$push': {'members': {'user_id': user_id, 'role_id': inv['role_id']}},
+                        },
                         upsert=True,
                     )
                     for inv in flextern_invitaions_details
