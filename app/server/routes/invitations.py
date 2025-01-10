@@ -72,7 +72,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
 
 
 @router.get('/invitation/delegate/status', summary='Lists all delegate invitations sent by the client')
-async def get_delegate_invitations(page: int = 1, page_size: int = 5, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+async def get_delegate_invitations(page: int = 1, page_size: int = 20, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     List all delegate invitations sent by the client.
 
