@@ -809,7 +809,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
 
     # check if the client is a delegate
-    is_delegate = await check_delegate(existing_client['_id'])
+    is_delegate = await check_delegate(existing_client['user_id'])
 
     if is_delegate:
         invited_by = InvitedByFlexternInvitation(entity=enums.Entity.CLIENT, user_id=is_delegate['invited_by']['user_id'], delegate_user_id=existing_client['user_id'])
@@ -982,7 +982,7 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
                         'then': enums.DelegateInvitationStatus.ACCEPTED.value,
                         'else': {
                             '$cond': {
-                                'if': {'$lt': ['$created_at', expired_date_timestamp]},
+                                'if': {'$lt': ['$updated_at', expired_date_timestamp]},
                                 'then': enums.DelegateInvitationStatus.EXPIRED.value,
                                 'else': enums.DelegateInvitationStatus.INVITED.value,
                             }
@@ -992,7 +992,7 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
             }
         },
         {'$project': {'client_details': 0}},
-        {'$sort': {'created_at': -1}},
+        {'$sort': {'updated_at': -1}},
     ]
     delegate_invitations = await core_service.query_read(
         Collections.FLEXTERN_INVITATION if is_flextern else Collections.DELEGATE_INVITATIONS, delegate_invitations_aggregate, page=page, page_size=page_size, paging_data=True
