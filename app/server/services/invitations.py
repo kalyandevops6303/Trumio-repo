@@ -828,13 +828,14 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
     if is_delegate:
         client_info = await check_client(is_delegate['invited_by']['user_id'])
+        client_user = await check_user(client_info['user_id'])
         delegate_info = await check_user(token['user_id'])
         notification_data = {
             'channels': 'APP',
             'notification_type': 'DELEGATE_INVITATION_SENT',
             'from_entity_id': '',
             'to_entity_ids': [client_info['user_id']],
-            'to_entity_emails': [client_info['email']],
+            'to_entity_emails': [client_user['email']],
             'metadata': {'delegate_email': delegate_info['email'], 'invitee_email': invitation_request.email},
         }
         await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
@@ -945,7 +946,7 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
     is_flextern = existing_client.get('is_flextern', False)
     is_delegate = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
-        data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_client['_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
+        data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': existing_client['user_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
     )
     if is_delegate:
         invited_by_user_id = is_delegate['invited_by']['user_id']
