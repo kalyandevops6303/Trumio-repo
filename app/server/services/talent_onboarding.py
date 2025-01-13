@@ -14,7 +14,8 @@ from app.server.models.users import EmailVerifyRequest, UserReportDB, UserReport
 from app.server.models.users_availability import FlexternsAvailabilityCreateDB, FlexternsAvailabilityUpdateDB, UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import auth_manager
 from app.server.services import file_upload as file_service
-from app.server.services import project_v2_aggregate, validators_helper
+from app.server.services import project_v2_aggregate, validations, validators_helper
+from app.server.services.legal_client import LegalClient
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils
@@ -366,7 +367,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
     return {'message': 'Flextern Updated Successfully'}
 
 
-async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
+async def set_checkpoint_to_complete(token: dict[str, Any]) -> dict[str, Any]:
     """
     Set a checkpoint to complete for a user.
 
@@ -376,30 +377,40 @@ async def set_checkpoint_to_complete(user_id: str) -> dict[str, Any]:
     Returns:
         dict[str, Any]: A dictionary containing the message 'Checkpoint updated successfully'.
     """
+    user_id = token['user_id']
     user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
 
-    await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
+    user_details = await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
     flextern_invitaions_details = await core_service.read_many(
-        Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'}
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': user_details['email'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'}
     )
-    if flextern_invitaions_details:
-        update_queries = [
-            core_service.update_query(
-                data_filter={'project_id': inv['project_id'], 'members.user_id': {'$ne': user_id}},
-                update={'$setOnInsert': {'project_id': inv['project_id'], 'members': []}, '$push': {'members': {'user_id': user_id, 'role_id': inv['role_id']}}},
-                upsert=True,
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            if flextern_invitaions_details:
+                update_queries = [
+                    core_service.update_query(
+                        data_filter={'project_id': inv['project_id'], 'org_slug_id': inv['org_slug_id'], 'members.user_id': {'$ne': user_id}},
+                        update={'$set': {'project_id': inv['project_id'], 'org_slug_id': inv['org_slug_id']}, '$addToSet': {'members': {'user_id': user_id, 'role_id': inv['role_id']}}},
+                        upsert=True,
+                    )
+                    for inv in flextern_invitaions_details
+                ]
+
+                # Execute all updates in a single bulk operation
+                await core_service.bulk_write(Collections.FLEXTERN_TEAM_INFO, update_queries)
+
+            for flextern_invitation in flextern_invitaions_details:
+                legal_client = LegalClient()
+                legal_response = await legal_client.assign_workers(flextern_invitation['project_id'], cookies={'access_token': token['access_token']})
+                if not legal_response or legal_response['status'] != 'SUCCESS':
+                    await session.abort_transaction()
+                    raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_LEGAL_SERVICE_ERROR)
+
+            await core_service.update_many(
+                Collections.FLEXTERN_INVITATION,
+                data_filter={'invitee.email': user_details['email'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'},
+                update={'$set': {'user_status': 'REGISTERED', 'invitee.user_id': user_id}},
             )
-            for inv in flextern_invitaions_details
-        ]
-
-        # Execute all updates in a single bulk operation
-        await core_service.bulk_write(Collections.FLEXTERN_TEAM_INFO, update_queries)
-
-    await core_service.update_many(
-        Collections.FLEXTERN_INVITATION,
-        data_filter={'invitee.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'},
-        update={'$set': {'user_status': 'REGISTERED'}},
-    )
 
     return {'message': 'Checkpoint updated successfully'}
 
@@ -567,27 +578,9 @@ async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _toke
     if user_type == enums.Role.CLIENT:
         if not org_slug_id:
             return False
-        is_delegate_flextern_client, flextern_delegate_client = await validators_helper.check_flextern_delegate_client(user_id)
-        is_flextern_client, _ = await validators_helper.check_flextern_client(user_id)
-        client_delegate_user_ids = []
-        if is_delegate_flextern_client:
-            client_delegate_user_ids = [user_id, flextern_delegate_client['invited_by']['user_id']]
-            data_filter = {
-                'invited_by.user_id': flextern_delegate_client['invited_by']['user_id'],
-                'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE,
-                'user_status': 'REGISTERED',
-            }
-            delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
-            client_delegate_user_ids.extend([delegate['invitee']['user_id'] for delegate in delegates])
-        if is_flextern_client:
-            client_delegate_user_ids = [user_id]
-            data_filter = {'invited_by.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
-            delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
-            client_delegate_user_ids.extend([delegate['invitee']['user_id'] for delegate in delegates])
-        if not is_delegate_flextern_client and not is_flextern_client:
-            client_delegate_user_ids = [user_id]
+        client_delegate_user_ids = await validations.get_client_delegate_user_ids(user_id)
         aggregate_query.append({'$match': {'org_slug_id': org_slug_id, 'client_user_id': {'$in': client_delegate_user_ids}, 'is_deleted': False}})
-        aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token))
+        aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token, client_delegate_user_ids=client_delegate_user_ids))
     else:
         talent_projects_query = {'members': {'$elemMatch': {'user_id': user_id}}}
 

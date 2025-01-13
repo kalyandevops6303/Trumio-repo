@@ -20,6 +20,9 @@ class InvitedBy(BaseModel):
     user_id: str
     entity: enums.Entity
 
+# subclass that extends InvitedBy model
+class InvitedByFlexternInvitation(InvitedBy):
+    delegate_user_id: Optional[str] = ''
 
 class Invitee(BaseModel):
     team_id: Optional[str] = ''
@@ -145,7 +148,7 @@ class DelegateInvitationDB(BaseModel):
 
 class FlexternInvitationDB(BaseModel):
     user_status: enums.UserStatus = enums.UserStatus.UNREGISTERED
-    invited_by: InvitedBy
+    invited_by: InvitedByFlexternInvitation
     invitee: Invitee
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_TALENT
     org_slug_id: Optional[str] = Field(default_factory=PyObjectId)

@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.services import auth_manager
+from app.server.services import auth_manager, validators_helper
 from app.server.services.talent_onboarding import get_user_profile_percentage
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
@@ -223,6 +223,49 @@ async def check_user_profile(user_id: str, user_type: enums.Role):
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PAYMENT_ONBOARDING_NOT_COMPLETE)
 
 
+async def get_client_delegate_user_ids(user_id: str) -> list[str]:
+    """
+    Get a list of user IDs for client delegates based on the client type.
+
+    Args:
+        user_id (str): The ID of the current user
+        is_delegate_flextern_client (bool): Whether the user is a delegate flextern client
+        is_flextern_client (bool): Whether the user is a flextern client
+        flextern_delegate_client (Optional[dict[str, Any]]): Delegate client information if applicable
+
+    Returns:
+        list[str]: List of unique user IDs for client delegates
+    """
+    client_delegate_user_ids = set()
+    is_delegate_flextern_client, flextern_delegate_client = await validators_helper.check_flextern_delegate_client(user_id)
+    is_flextern_client, _ = await validators_helper.check_flextern_client(user_id)
+    # Handle delegate flextern client case
+    if is_delegate_flextern_client:
+        # Include current user and the user who invited them
+        client_delegate_user_ids.update([user_id, flextern_delegate_client['invited_by']['user_id']])
+
+        # Get all delegates invited by the same inviter
+        data_filter = {'invited_by.user_id': flextern_delegate_client['invited_by']['user_id'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
+        delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
+        client_delegate_user_ids.update(delegate['invitee']['user_id'] for delegate in delegates)
+
+    # Handle flextern client case
+    elif is_flextern_client:
+        # Include current user
+        client_delegate_user_ids.add(user_id)
+
+        # Get all delegates invited by this user
+        data_filter = {'invited_by.user_id': user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, 'user_status': 'REGISTERED'}
+        delegates = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter=data_filter)
+        client_delegate_user_ids.update(delegate['invitee']['user_id'] for delegate in delegates)
+
+    # Handle regular client case
+    else:
+        client_delegate_user_ids.add(user_id)
+
+    return list(client_delegate_user_ids)
+
+
 async def check_support_request(support_request_id: str):
     support_request = await core_service.read_one(Collections.SUPPORT_REQUESTS, {'_id': support_request_id})
 
@@ -230,3 +273,26 @@ async def check_support_request(support_request_id: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SUPPORT_REQUEST_NOT_FOUND)
 
     return support_request
+
+async def check_delegate(delegate_user_id: str, is_flextern: bool = True):
+    """
+    Check if a delegate exists for a given user/client ID.
+
+    Args:
+        delegate_user_id: The ID of the client/delegate.
+    Returns:
+        The existing delegate information if found.
+    """
+
+    collection = Collections.FLEXTERN_INVITATION if is_flextern else Collections.DELEGATE_INVITATIONS
+
+    existing_delegate = await core_service.read_one(
+            collection,
+            data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': delegate_user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
+    )
+
+    if not existing_delegate:
+        # HTTPException not required
+        return False
+
+    return existing_delegate
