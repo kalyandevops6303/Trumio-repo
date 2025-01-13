@@ -766,7 +766,11 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
             expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
         )
         invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
-        await core_service.update_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': invitation_request.email}, update={'$set': {'invitee.token': invitation_token}})
+        await core_service.update_one(
+            Collections.FLEXTERN_INVITATION,
+            data_filter={'invitee.user_id': invitation_request.email, 'invitation_type': invitation_request.invitation_type},
+            update={'$set': {'invitee.token': invitation_token}},
+        )
         notification = Notification(
             'FLEXTERN_INVITATION' if invitation_request.invitation_type != enums.FlexternInvitationType.FLEXTERN_CLIENT else 'FLEXTERN_INVITATION_CLIENT',
             to_entity_emails=[invitation_request.email],
