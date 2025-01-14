@@ -111,4 +111,4 @@ REDIS_DB = int(get_secret('RedisDb', 0))
 
 
 COOKIE_DOMAIN = get_secret('CookieDomain', 'tru-dev.trumio.ai')
-PROJECT_SERVICE_URL = get_secret('ProjectServiceUrl', 'http://localhost:8001/projectv2/api/v1')
+PROJECT_SERVICE_URL = get_secret('ProjectServiceUrl', 'https://tru-uat-api.trumio.ai/projectv2/api/v1')
