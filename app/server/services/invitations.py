@@ -901,7 +901,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
                 invitation_data.user_status = enums.UserStatus.REGISTERED
                 await core_service.update_one(
                     Collections.FLEXTERN_TEAM_INFO,
-                    data_filter={'project_id': invitation_request.project_id, 'org_slug_id': existing_client['org_slug_id'], 'members.user_id': {'$ne': existing_user['_id']}},
+                    data_filter={'project_id': invitation_request.project_id, 'org_slug_id': existing_client['org_slug_id']},
                     update={
                         '$set': {'project_id': invitation_request.project_id, 'org_slug_id': existing_client['org_slug_id']},
                         '$addToSet': {'members': {'user_id': existing_user['_id'], 'role_id': invitation_request.role_id}},
