@@ -89,7 +89,7 @@ async def verify_email_handler(request: EmailCreateRequest, invitation_token: st
 
                 await core_service.update_many(
                     collection_name=Collections.FLEXTERN_INVITATION,
-                    data_filter={'invitee.user_id': request.email},
+                    data_filter={'$or': [{'invitee.user_id': request.email}, {'invitee.email': request.email}]},
                     update={'$set': {'invitee.user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
                     session=session,
                 )
