@@ -958,7 +958,7 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
         invited_by_user_id = token['user_id']
     expired_date_timestamp = date_utils.get_n_previous_day_timestamp(constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS if is_flextern else constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
     delegate_invitations_aggregate: list[dict[str, Any]] = [
-        {'$match': {'invited_by.user_id': invited_by_user_id}},
+        {'$match': {'invited_by.user_id': invited_by_user_id, 'invitee.user_id': {'$ne': token['user_id']}}},
         {
             '$match': {
                 'invitation_type': {
