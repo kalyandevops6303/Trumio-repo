@@ -1,10 +1,9 @@
 name: Sonarqube-scan
 on:
   workflow_dispatch:
-  # push:
-  #   branches:
-  #     - tru-dev
-  #     - project-hackathon
+  push:
+    branches:
+      - pilot/project-hackathon
   # pull_request:
   #   types: [opened, synchronize, reopened]
 jobs:
@@ -19,9 +18,11 @@ jobs:
       - name:  SonarQubeScan
         uses: SonarSource/sonarqube-scan-action@v4
         with: 
+            projectBaseDir: ${{ github.workspace }}/app
             args: >
               -Dsonar.organization=trumio
-              -Dsonar.projectKey=trumio_trumio-user-management-be        
+              -Dsonar.projectKey=trumio_trumio-user-management-be
+              -Dsonar.sources=.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
