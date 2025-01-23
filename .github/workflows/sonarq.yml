@@ -1,10 +1,10 @@
 name: Sonarqube
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - tru-dev
-      - project-hackathon
+  # push:
+  #   branches:
+  #     - tru-dev
+  #     - project-hackathon
   # pull_request:
   #   types: [opened, synchronize, reopened]
 jobs:
@@ -20,8 +20,7 @@ jobs:
         with: 
             args: >
               -Dsonar.organization=Trumio, Inc.
-              -Dsonar.projectKey=trumio_trumio-user-management-be
-          
+              -Dsonar.projectKey=trumio_trumio-user-management-be        
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
