@@ -19,7 +19,7 @@ jobs:
         uses: SonarSource/sonarqube-scan-action@v4
         with: 
             args: >
-              -Dsonar.organization=Trumio, Inc.
+              -Dsonar.organization=trumio
               -Dsonar.projectKey=trumio_trumio-user-management-be        
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
