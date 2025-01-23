@@ -1,4 +1,4 @@
-name: Sonarqube
+name: Sonarqube-scan
 on:
   workflow_dispatch:
   # push:
@@ -8,8 +8,8 @@ on:
   # pull_request:
   #   types: [opened, synchronize, reopened]
 jobs:
-  sonarqube:
-    name: SonarQube
+  sonarqube-scan:
+    name: SonarQube-scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
