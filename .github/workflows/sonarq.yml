@@ -12,8 +12,9 @@ jobs:
     name: SonarQube
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
         with:
+          ref: project-hackathon
           fetch-depth: 0  
       - name:  SonarQubeScan
         uses: SonarSource/sonarqube-scan-action@v4
