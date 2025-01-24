@@ -1,33 +1,20 @@
-name: Sonarqube-scan
+name: Build
 on:
-  workflow_dispatch:
   push:
     branches:
+      - tru-dev
       - pilot/project-hackathon
   # pull_request:
   #   types: [opened, synchronize, reopened]
 jobs:
-  sonarqube-scan:
-    name: SonarQube-scan
+  sonarqube:
+    name: SonarQube
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: pilot/project-hackathon
-          fetch-depth: 0 
-      - name: pwd
-        run: | 
-             pwd
-             ls
-             ls -a
-      # - name:  SonarQubeScan
-      #   uses: SonarSource/sonarqube-scan-action@v4
-      #   with: 
-      #       projectBaseDir: ${{ github.workspace }}/app
-      #       args: >
-      #         -Dsonar.organization=trumio
-      #         -Dsonar.projectKey=trumio_trumio-user-management-be
-      #         -Dsonar.sources=.
-      #   env:
-      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      #     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          fetch-depth: 0  # Shallow clones should be disabled for a better relevancy of analysis
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@v4
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
