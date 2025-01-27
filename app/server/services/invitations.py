@@ -880,7 +880,13 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
             raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_FLEXTERN_PROJECT_INVITATION_ALREADY_SENT)
 
     invitation_token, expiration_time = token_util.create_jwt_token(
-        {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'project_id': invitation_request.project_id, 'invitation_type': invitation_request.invitation_type},
+        {
+            'invitation_by_user_id': token['user_id'],
+            'email_invited': invitation_request.email,
+            'project_id': invitation_request.project_id,
+            'invitation_type': invitation_request.invitation_type,
+            'user_type': enums.Role.TALENT,
+        },
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
     if existing_user:
