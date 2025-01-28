@@ -128,7 +128,13 @@ async def aggregate_query_for_talent_blocked_projects(token: dict[str, Any]) -> 
                         {'$addFields': {'milestone_submitted_at': {'$let': {'vars': {'matched_worker': {'$arrayElemAt': ['$worker_match', 0]}}, 'in': '$$matched_worker.submitted_at'}}}},
                         {
                             '$addFields': {
-                                'status': {'$cond': {'if': {'$eq': [{'$arrayElemAt': ['$worker_match.marked_complete', 0]}, True]}, 'then': enums.MilestoneStatus.IN_REVIEW, 'else': '$status'}}
+                                'status': {
+                                    '$cond': {
+                                        'if': {'$and': [{'$eq': ['$status', enums.MilestoneStatus.IN_PROGRESS]}, {'$eq': [{'$arrayElemAt': ['$worker_match.marked_complete', 0]}, True]}]},
+                                        'then': enums.MilestoneStatus.IN_REVIEW,
+                                        'else': '$status',
+                                    }
+                                }
                             }
                         },
                     ],
@@ -150,7 +156,7 @@ async def aggregate_query_for_talent_blocked_projects(token: dict[str, Any]) -> 
                 '$addFields': {
                     'milestone_feedback_details': {
                         '$map': {
-                            'input': default_feedback_result,
+                            'input': '$default_feedback',
                             'as': 'default_feedback',
                             'in': {
                                 '$let': {

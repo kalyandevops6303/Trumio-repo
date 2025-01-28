@@ -382,7 +382,7 @@ async def set_checkpoint_to_complete(token: dict[str, Any]) -> dict[str, Any]:
 
     user_details = await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
     flextern_invitaions_details = await core_service.read_many(
-        Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': user_details['email'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT, 'user_status': 'UNREGISTERED'}
+        Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': user_details['email'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT}
     )
     async with await core_service.get_session() as session:
         async with session.start_transaction():

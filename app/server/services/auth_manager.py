@@ -510,6 +510,7 @@ async def create_user(
         checkpoint = Checkpoint.MOBILE_VERIFICATION
         user_create_class = UserCreateDBV2
     user_exists = await core_service.read_one(Collections.USERS, data_filter={'email': email})
+
     if user_exists:
         if raise_exception:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_EMAIL_IN_USE)
