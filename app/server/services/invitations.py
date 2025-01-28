@@ -850,6 +850,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, token: dict[str, Any]):
     existing_project = await check_flextern_project(invitation_request.project_id)
     existing_client = await check_client(token['user_id'])
+    organisation = await core_service.read_one(Collections.ORGANIZATION, data_filter={'org_slug_id': existing_client['org_slug_id']})
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email, 'is_deleted': False, 'account_status': enums.AccountStatus.ACTIVE})
     role_details = await core_service.read_one(Collections.ROLES, data_filter={'_id': invitation_request.role_id})
     invitation_exists = await core_service.read_one(
@@ -879,7 +880,13 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
             raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_FLEXTERN_PROJECT_INVITATION_ALREADY_SENT)
 
     invitation_token, expiration_time = token_util.create_jwt_token(
-        {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'project_id': invitation_request.project_id, 'invitation_type': invitation_request.invitation_type},
+        {
+            'invitation_by_user_id': token['user_id'],
+            'email_invited': invitation_request.email,
+            'project_id': invitation_request.project_id,
+            'invitation_type': invitation_request.invitation_type,
+            'user_type': enums.Role.TALENT,
+        },
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
     if existing_user:
@@ -921,6 +928,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
         'notification_type': 'FLEXTERN_PROJECT_INVITATION',
         'from_entity_id': token['user_id'],
         'to_entity_emails': [invitation_request.email],
+        'template_keys': ['department_name', 'sender_image', 'sender_name', 'org_name', 'project_name', 'client_user_id'],
         'metadata': {
             'sender_name': existing_client['first_name'] + ' ' + existing_client['last_name'],
             'sender_image': existing_client['image_uri'],
@@ -929,6 +937,9 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
             'project_name': existing_project['details']['name'],
             'invitation_token': invitation_token,
             'role_name': role_details['name'],
+            'org_name': organisation['company_name'],
+            'department_name': existing_client['department'],
+            'client_user_id': existing_client['user_id'],
         },
     }
 
@@ -958,7 +969,7 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
         invited_by_user_id = token['user_id']
     expired_date_timestamp = date_utils.get_n_previous_day_timestamp(constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS if is_flextern else constants.DELEGATE_INVITATION_EXPIRY_IN_DAYS)
     delegate_invitations_aggregate: list[dict[str, Any]] = [
-        {'$match': {'invited_by.user_id': invited_by_user_id}},
+        {'$match': {'invited_by.user_id': invited_by_user_id, 'invitee.user_id': {'$ne': token['user_id']}}},
         {
             '$match': {
                 'invitation_type': {
