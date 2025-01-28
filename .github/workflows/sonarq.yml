@@ -3,7 +3,8 @@ name: SonarQube-Analysis
 on:
   push:
     branches:
-      - pilot/project-hackathon 
+      - final/project-hackathon
+      - tru-dev
   # pull_request:
   #   branches:
   #     - main
