@@ -210,7 +210,7 @@ async def aggregate_query_for_talent_blocked_projects(token: dict[str, Any]) -> 
     return aggregate_query
 
 
-async def aggregate_query_for_client_blocked_projects(token: dict[str, Any], client_delegate_user_ids: list[str]) -> list[dict[str, Any]]:
+async def aggregate_query_for_client_blocked_projects(token: dict[str, Any], org_slug_id: str) -> list[dict[str, Any]]:
     aggregate_query: list[dict[str, Any]] = []
     aggregate_query.extend(aggregate_query_for_client_ongoing_projects())
     default_feedback_result = []
@@ -233,11 +233,7 @@ async def aggregate_query_for_client_blocked_projects(token: dict[str, Any], cli
                     'from': Collections.FLEXTERN_MILESTONE_FEEDBACK,
                     'let': {'milestone_id': '$milestone._id'},
                     'pipeline': [
-                        {
-                            '$match': {
-                                '$expr': {'$and': [{'$eq': ['$milestone_id', '$$milestone_id']}, {'$in': ['$entity.id', client_delegate_user_ids]}, {'$eq': ['$entity.type', token['user_type']]}]}
-                            }
-                        }
+                        {'$match': {'$expr': {'$and': [{'$eq': ['$milestone_id', '$$milestone_id']}, {'$eq': ['$org_slug_id', org_slug_id]}, {'$eq': ['$entity.type', token['user_type']]}]}}}
                     ],
                     'as': 'milestone_feedback_details',
                 }
