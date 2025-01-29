@@ -12,3 +12,4 @@ out/*
 firebase-adminsdk.json
 .idea/
 /.venv
+.python-version

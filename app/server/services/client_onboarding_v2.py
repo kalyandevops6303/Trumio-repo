@@ -5,6 +5,7 @@ from fastapi import HTTPException, status
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
 from app.server.models.client_info import ClientInfoCreateDBV2, ClientInfoCreateRequest, ClientInfoUpdateDBV2, ClientInfoUpdateRequestV2, OrganisationUpdateDB
+from app.server.models.talent_info import SocialLinks
 from app.server.models.users import UserUpdateDBV2
 from app.server.services import validators_helper
 from app.server.static import constants, enums, localization
@@ -28,6 +29,12 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     """
     user_id = token['user_id']
     input_data = params.dict(exclude_none=True)
+
+    # Format Input Data to transform linkedin url into social links
+    if input_data.get('linkedin_url') is not None:
+        input_data['social_links'] = [SocialLinks(platform=enums.DefaultSocialLinks.LINKEDIN, url=input_data['linkedin_url']).dict(exclude_none=True)]
+        input_data.pop('linkedin_url')
+
     client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
 
     flextern_invitation = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': token['user_id'], 'user_status': enums.UserStatus.REGISTERED.value})
@@ -46,7 +53,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
         input_data['image_uri'] = image_uri
 
     if client:
-        client_to_create = ClientInfoUpdateDBV2(**input_data).dict(exclude_none=True, exclude={'social_links'})
+        client_to_create = ClientInfoUpdateDBV2(**input_data).dict(exclude_none=True)
     else:
         input_data['user_id'] = user_id
         client_to_create = ClientInfoCreateDBV2(**input_data, org_slug_id=flextern_invitation['org_slug_id']).dict(exclude={'social_links'})
@@ -56,10 +63,6 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
             await core_service.update_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id}, update={'$set': client_to_create}, upsert=True, session=session)
             await core_service.update_one(Collections.USERS, user_id, update={'$set': user_update}, session=session)
 
-    chat_response = await comet_chat_service.create_user(token)
-    if not chat_response.get('error'):
-        comet_chat_token = chat_response['data']['authToken']
-        return {'message': 'Client account created successfully', 'comet_chat_token': comet_chat_token}
     return {'message': 'Client account created successfully'}
 
 

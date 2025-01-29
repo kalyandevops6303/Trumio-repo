@@ -415,3 +415,8 @@ class FeedbackType(str, Enum):
 class FeedbackStatus(str, Enum):
     COMPLETED = 'COMPLETED'
     PENDING = 'PENDING'
+
+
+class DefaultSocialLinks(str, Enum):
+    LINKEDIN = 'linkedin'
+    GITHUB = 'github'

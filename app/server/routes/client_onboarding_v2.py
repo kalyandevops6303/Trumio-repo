@@ -27,7 +27,7 @@ async def create_client_account(params: ClientInfoCreateRequest, _token=Depends(
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/client/profile-details', summary='Updates a client\'s profile details', responses=response_schema.UPDATE_PROFILE_DETAILS_RESPONSE_SCHEMA)
+@router.put('/client/profile-details', summary='Updates a client\'s profile details', responses=response_schema.UPDATE_PROFILE_DETAILS_RESPONSE_SCHEMA, deprecated=True)
 async def update_client_profile_details(params: ClientInfoUpdateRequestV2, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Update a client's profile details.
