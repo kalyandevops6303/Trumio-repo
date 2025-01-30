@@ -580,7 +580,7 @@ async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _toke
             return False
         client_delegate_user_ids = await validations.get_client_delegate_user_ids(user_id)
         aggregate_query.append({'$match': {'org_slug_id': org_slug_id, 'client_user_id': {'$in': client_delegate_user_ids}, 'is_deleted': False}})
-        aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token, client_delegate_user_ids=client_delegate_user_ids))
+        aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token, org_slug_id=org_slug_id))
     else:
         talent_projects_query = {'members': {'$elemMatch': {'user_id': user_id}}}
 
