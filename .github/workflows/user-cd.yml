@@ -212,7 +212,7 @@ jobs:
           {
             "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
             "metadata.namespace": "${{ env.NAMESPACE }}",
-            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
+            "spec.template.spec.nodeSelector.workload": "${{ vars.WORKLOAD }}"
           }
 
     - name: Update Deployment yaml for Site24x7
@@ -232,7 +232,7 @@ jobs:
           {
             "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
             "metadata.namespace": "${{ env.NAMESPACE }}",
-            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
+            "spec.template.spec.nodeSelector.workload": "${{ vars.WORKLOAD }}"
           }
 
     - name: Update namespace using yaml-update-action

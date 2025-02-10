@@ -41,6 +41,9 @@ class ClientInfoCreateRequest(BaseModel):
     last_name: constr(min_length=1, max_length=25)
     image_uri: Optional[str]
     timezone: str
+    title: str
+    department: str
+    linkedin_url: Optional[str]
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
