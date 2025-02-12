@@ -847,6 +847,22 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     return {'message': 'Invitation has been successfully sent.'}
 
 
+async def check_invitee_project_acceptance(existing_user: dict[str, Any], project_id: str):
+    # check if the user has accepted the invitation for the project
+
+    user_project_invite_acceptance = await core_service.query_read(
+        Collections.PROJECT_DOCUMENTS,
+        aggregate=[
+            {'$match': {'project_id': project_id}},
+            {'$unwind': '$signatures'},
+            {'$match': {'signatures.user_id': existing_user['_id']}},
+            {'$group': {'_id': None, 'all_signed': {'$min': '$signatures.is_signed'}}},  # This will give us the AND of all boolean values
+        ],
+    )
+
+    return user_project_invite_acceptance[0]['all_signed']
+
+
 async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, token: dict[str, Any]):
     existing_project = await check_flextern_project(invitation_request.project_id)
     existing_client = await check_client(token['user_id'])
@@ -862,23 +878,24 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
             'project_id': invitation_request.project_id,
         },
     )
+
+    #  if invitation exists check if the user hasn't accepted the invitation then
+    # resend and create a new invitation_token update the
+    # existing invitation and send the email if the user has accepted the invitation then raise 400 already accepted
+
     if invitation_exists:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_FLEXTERN_PROJECT_INVITE_ACCEPTED)
+        if existing_user and await check_invitee_project_acceptance(existing_user, invitation_request.project_id):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_FLEXTERN_PROJECT_INVITE_ACCEPTED)
 
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
         data_filter={
             'invitation_type': invitation_request.invitation_type,
             'invitee.email': invitation_request.email,
-            'user_status': enums.UserStatus.UNREGISTERED,
+            'user_status': {'$in': [enums.UserStatus.UNREGISTERED, enums.UserStatus.REGISTERED]},
             'project_id': invitation_request.project_id,
         },
     )
-    if invitation_exists:
-        token_expiry = invitation_exists['invitee']['token_expiry']
-        if token_expiry > date_utils.get_current_timestamp():
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_FLEXTERN_PROJECT_INVITATION_ALREADY_SENT)
-
     invitation_token, expiration_time = token_util.create_jwt_token(
         {
             'invitation_by_user_id': token['user_id'],
