@@ -985,13 +985,15 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
         {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
         {
             '$addFields': {
-                'delegate_name': {
+                'invitee.name': {
                     '$cond': {
                         'if': {'$or': [{'$eq': ['$client_details', {}]}, {'$not': ['$client_details']}]},
-                        'then': {'$ifNull': ['$user_details.email', '$invitee.user_id']},
+                        'then': '',
                         'else': {'$concat': ['$client_details.first_name', ' ', '$client_details.last_name']},
                     }
                 },
+                'invitee.email': {'$ifNull': ['$user_details.email', '$invitee.user_id']},
+                'invitee.image_uri': {'$ifNull': ['$client_details.image_uri', '']},
                 'status': {
                     '$cond': {
                         'if': {'$eq': ['$user_status', enums.UserStatus.REGISTERED.value]},
