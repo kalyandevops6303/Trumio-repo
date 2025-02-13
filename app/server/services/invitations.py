@@ -860,7 +860,7 @@ async def check_invitee_project_acceptance(existing_user: dict[str, Any], projec
         ],
     )
 
-    return user_project_invite_acceptance[0]['all_signed']
+    return user_project_invite_acceptance[0]['all_signed'] if user_project_invite_acceptance else False
 
 
 async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, token: dict[str, Any]):
