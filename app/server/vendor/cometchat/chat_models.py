@@ -1,7 +1,7 @@
 from enum import Enum
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
-from pydantic import Field, HttpUrl, constr, root_validator
+from pydantic import ConfigDict, Field, HttpUrl, StringConstraints, model_validator
 
 from app.server.models.generic import BaseModel
 
@@ -28,31 +28,31 @@ class Endpoints(str, Enum):
 
 
 class PrivateData(BaseModel):
-    email: Optional[str]
-    contactNumber: Optional[str]
+    email: Optional[str] = None
+    contactNumber: Optional[str] = None
 
 
 class CometChatUserCreateRequest(BaseModel):
     uid: str
     name: str
-    avatar: Optional[HttpUrl]
-    link: Optional[HttpUrl]
+    avatar: Optional[HttpUrl] = None
+    link: Optional[HttpUrl] = None
     role: str
-    metadata: Optional[dict[str, Any]]
-    tags: Optional[list[str]]
+    metadata: Optional[dict[str, Any]] = None
+    tags: Optional[list[str]] = None
     withAuthToken: bool = True
 
 
 class CometChatUserUpdateRequest(BaseModel):
-    name: Optional[str]
-    avatar: Optional[HttpUrl]
-    link: Optional[HttpUrl]
-    role: Optional[str]
-    metadata: Optional[dict[str, Any]]
-    tags: Optional[list[str]]
-
-    class Config:
-        fields = {'metadata': {'alias': 'metadata', 'extra': 'allow'}}
+    name: Optional[str] = None
+    avatar: Optional[HttpUrl] = None
+    link: Optional[HttpUrl] = None
+    role: Optional[str] = None
+    metadata: Optional[dict[str, Any]] = None
+    tags: Optional[list[str]] = None
+    # TODO[pydantic]: The following keys were removed: `fields`.
+    # Check https://docs.pydantic.dev/dev-v2/migration/#changes-to-config for more information.
+    model_config = ConfigDict(fields={'metadata': {'alias': 'metadata', 'extra': 'allow'}})
 
 
 class GroupType(str, Enum):
@@ -67,35 +67,33 @@ class GroupCategory(str, Enum):
 
 
 class GroupMetadata(BaseModel):
-    category = GroupCategory.PROJECT_GROUP
-
-    class Config:
-        extra = 'allow'
+    category: GroupCategory = GroupCategory.PROJECT_GROUP
+    model_config = ConfigDict(extra='allow')
 
 
 class MemberScopes(BaseModel):
     admins: list[str]
-    moderators: Optional[list[str]]
-    participants: Optional[list[str]]
-    usersToBan: Optional[list[str]]
+    moderators: Optional[list[str]] = None
+    participants: Optional[list[str]] = None
+    usersToBan: Optional[list[str]] = None
 
 
 class GroupCreateRequest(BaseModel):
-    guid: constr(max_length=100)
+    guid: Annotated[str, StringConstraints(max_length=100)]
     name: str = Field(..., max_length=100)
     type: Optional[GroupType] = GroupType.PRIVATE
-    password: Optional[str]
-    icon: Optional[HttpUrl]
-    description: Optional[constr(max_length=255)]
-    metadata: Optional[GroupMetadata]
-    owner: Optional[str]
-    tags: Optional[list[str]] = Field(None, max_items=25)
-    members: Optional[MemberScopes]
+    password: Optional[str] = None
+    icon: Optional[HttpUrl] = None
+    description: Optional[Annotated[str, StringConstraints(max_length=255)]] = None
+    metadata: Optional[GroupMetadata] = None
+    owner: Optional[str] = None
+    tags: Optional[list[str]] = Field(None, max_length=25)
+    members: Optional[MemberScopes] = None
 
-    @root_validator
-    def password_required_if_private(cls, values):
-        type_ = values.get('type')
-        password = values.get('password')
+    @model_validator(mode='after')
+    def password_required_if_private(self):
+        type_ = self.type
+        password = self.password
         if type_ == 'password' and not password:
             raise ValueError('Password required for a password-protected group.')
-        return values
+        return self

@@ -27,7 +27,7 @@ async def add_feature(feature_name: str):
     new_feature = FeatureModel(feature_name=feature_name)
 
     # Insert the feature into the FEATURES collection
-    created_feature = await core_service.create_one(Collections.FEATURES, new_feature.dict())
+    created_feature = await core_service.create_one(Collections.FEATURES, new_feature.model_dump())
 
     return created_feature
 
@@ -64,7 +64,7 @@ async def add_feature_user_mapping(email: str, feature_name: str):
 
     new_mapping = PermissionToggleModel(user_id=user_id, feature_id=feature_id)
 
-    created_mapping = await core_service.create_one(Collections.FEATURE_MAPPING, new_mapping.dict())
+    created_mapping = await core_service.create_one(Collections.FEATURE_MAPPING, new_mapping.model_dump())
 
     return created_mapping
 

@@ -1,15 +1,18 @@
-from pydantic import constr, validator
+from typing import Annotated
+
+from pydantic import StringConstraints, field_validator
 
 from app.server.models.generic import BaseModel
 from app.server.static.enums import Entity
 
 
 class CreateTagsRequest(BaseModel):
-    name: constr(min_length=3, max_length=70, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=70, strip_whitespace=True)]
     star: int
     tag_for: Entity
 
-    @validator('star')
+    @field_validator('star')
+    @classmethod
     def validate_star(cls, star):
         if star < 1 or star > 5:
             raise ValueError('Star should be between 1 and 5')
@@ -17,11 +20,12 @@ class CreateTagsRequest(BaseModel):
 
 
 class UpdateTagsRequest(BaseModel):
-    name: constr(min_length=3, max_length=70, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=70, strip_whitespace=True)]
     star: int
     tag_for: Entity
 
-    @validator('star')
+    @field_validator('star')
+    @classmethod
     def validate_star(cls, star):
         if star < 1 or star > 5:
             raise ValueError('Star should be between 1 and 5')

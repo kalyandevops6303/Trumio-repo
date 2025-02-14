@@ -1,6 +1,6 @@
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import constr
+from pydantic import StringConstraints
 from pydantic.fields import Field
 
 from app.server.models.custom_types import EmailStr
@@ -20,9 +20,11 @@ class InvitedBy(BaseModel):
     user_id: str
     entity: enums.Entity
 
+
 # subclass that extends InvitedBy model
 class InvitedByFlexternInvitation(InvitedBy):
     delegate_user_id: Optional[str] = ''
+
 
 class Invitee(BaseModel):
     team_id: Optional[str] = ''
@@ -45,24 +47,24 @@ class InvitationCreateDB(BaseModel):
 
 
 class InvitedByRequest(BaseModel):
-    team_id: Optional[constr(min_length=24, max_length=24)]
+    team_id: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
 
 
 class InviteeRequest(BaseModel):
-    team_ids: Optional[list[constr(min_length=24, max_length=24)]]
-    user_ids: Optional[list[constr(min_length=24, max_length=24)]]
-    email_ids: Optional[list[EmailStr]]
+    team_ids: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    user_ids: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    email_ids: Optional[list[EmailStr]] = None
 
 
 class InvitedForRequest(BaseModel):
-    project_id: Optional[constr(min_length=24, max_length=24)]
-    team_id: Optional[constr(min_length=24, max_length=24)]
-    role: Optional[str]
+    project_id: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
+    team_id: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
+    role: Optional[str] = None
 
 
 class InvitationCreateRequest(BaseModel):
     invitation_type: enums.InvitationType
-    message: Optional[str]
+    message: Optional[str] = None
     redirect_url: str
     from_entity: InvitedByRequest
     to_entity: InviteeRequest

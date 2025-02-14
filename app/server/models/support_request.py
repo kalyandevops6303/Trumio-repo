@@ -1,6 +1,6 @@
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
-from pydantic import constr, root_validator
+from pydantic import StringConstraints, model_validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
@@ -23,12 +23,13 @@ class SupportMetadata(BaseModel):
 class SupportRequestCreateRequest(BaseModel):
     to_email: EmailStr
     cc_email: list[EmailStr]
-    description: constr(min_length=3, max_length=500, strip_whitespace=True)
+    description: Annotated[str, StringConstraints(min_length=3, max_length=500, strip_whitespace=True)]
     issue_type: str
     missing_name: str = ''
     support_metadata: SupportMetadata = None
 
-    @root_validator(pre=True)
+    @model_validator(mode='before')
+    @classmethod
     def check_issue_type(cls, values):
         issue_type, missing_name = values.get('issue_type'), values.get('missing_name')
         support_metadata = values.get('support_metadata')
@@ -52,7 +53,7 @@ class SupportRequestCreateDB(BaseModel):
 class SupportRequestResponse(BaseModel):
     id: str
     missing_name: str
-    approval_status: Optional[str]
+    approval_status: Optional[str] = None
 
 
 class SupportIssueTypes(BaseModel):

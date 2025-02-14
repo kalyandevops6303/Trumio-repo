@@ -33,7 +33,7 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
 
     # Convert params to a dictionary
-    params_dict: dict[str, Any] = params.dict(exclude_none=True)
+    params_dict: dict[str, Any] = params.model_dump(exclude_none=True)
     # @note Currently check is not needed.
     # await validations.check_user_profile(_token['user_id'], _token['user_type'])
     # Verify and generate download URL for team logo if it exists
@@ -62,11 +62,11 @@ async def create_team(params: team_models.TeamInfoCreateRequest, _token: dict[st
 
     # Create the team in the database based on the team type
     if params.team_type == enums.TeamType.TEAM:
-        team_data = team_models.TeamInfoCreateDB(**params_dict).dict(exclude_none=True)
+        team_data = team_models.TeamInfoCreateDB(**params_dict).model_dump(exclude_none=True)
     else:
         await verify_email_otp(str(params.email), str(params.email_code))
         del params_dict['email_code']
-        team_data = team_models.ClubInfoCreateDB(**params_dict).dict(exclude_none=True)
+        team_data = team_models.ClubInfoCreateDB(**params_dict).model_dump(exclude_none=True)
 
     if team_id:
         team = await core_service.update_one(collection_name=Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': team_data})
@@ -107,7 +107,7 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
         dict[str, Any]: The updated team information.
 
     """
-    params_dict: dict[str, Any] = params.dict(exclude_none=True, by_alias=True)
+    params_dict: dict[str, Any] = params.model_dump(exclude_none=True, by_alias=True)
     team_id = params_dict['_id']
     del params_dict['_id']
 
@@ -132,9 +132,9 @@ async def update_team(params: team_models.TeamInfoUpdateRequest, _token: dict[st
     if team_details['team_type'] == enums.TeamType.CLUB:
         if team_details['club_status'] != enums.ClubStatus.ACCEPTED:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_CLUB_NOT_APPROVED)
-        update = team_models.ClubInfoUpdateDB(**params_dict).dict(exclude_none=True)
+        update = team_models.ClubInfoUpdateDB(**params_dict).model_dump(exclude_none=True)
     else:
-        update = team_models.TeamInfoUpdateDB(**params_dict).dict(exclude_none=True)
+        update = team_models.TeamInfoUpdateDB(**params_dict).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': update})
 
@@ -189,7 +189,7 @@ async def save_draft_team(request: team_models.TeamInfoDraftCreateRequest, _toke
         if not existing_team:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TEAM_NOT_FOUND)
 
-    params_dict: dict[str, Any] = request.dict(exclude_none=True)
+    params_dict: dict[str, Any] = request.model_dump(exclude_none=True)
 
     if params_dict.get('team_logo'):
         logo_uri: str = params_dict.get('team_logo')
@@ -215,9 +215,9 @@ async def save_draft_team(request: team_models.TeamInfoDraftCreateRequest, _toke
 
     # Create the team in the database based on the team type
     if request.team_type == enums.TeamType.TEAM:
-        team_data = team_models.TeamInfoCreateDraftDB(**params_dict).dict()
+        team_data = team_models.TeamInfoCreateDraftDB(**params_dict).model_dump()
     else:
-        team_data = team_models.ClubInfoCreateDraftDB(**params_dict).dict()
+        team_data = team_models.ClubInfoCreateDraftDB(**params_dict).model_dump()
 
     if team_id:
         team = await core_service.update_one(collection_name=Collections.TEAM_INFO, data_filter={'_id': team_id}, update={'$set': team_data})

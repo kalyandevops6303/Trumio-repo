@@ -1,7 +1,8 @@
 import inspect
+from typing import Optional, Union, get_args, get_origin
 
 from fastapi import Form
-from pydantic.fields import ModelField
+from pydantic.v1.fields import ModelField
 
 from app.server.models.generic import BaseModel
 
@@ -9,7 +10,7 @@ from app.server.models.generic import BaseModel
 def as_form(cls: type[BaseModel]):
     new_parameters = []
 
-    for _field_name, model_field in cls.__fields__.items():
+    for _field_name, model_field in cls.model_fields.items():
         model_field: ModelField  # type: ignore
 
         if not model_field.required:
@@ -31,13 +32,20 @@ def optional(*fields):
     """Decorator function used to modify a pydantic model's fields to all be optional."""
 
     def dec(_cls):
+        annotations = _cls.__annotations__
         for field in fields:
-            _cls.__fields__[field].required = False
+            if field in annotations:
+                orig_type = annotations[field]
+                # If the field's type is not already Optional, update it to Optional.
+                if not (get_origin(orig_type) is Union and type(None) in get_args(orig_type)):
+                    annotations[field] = Optional[orig_type]
+                # Setting the attribute to None makes the field optional.
+                setattr(_cls, field, None)
         return _cls
 
     if fields and inspect.isclass(fields[0]) and issubclass(fields[0], BaseModel):
         cls = fields[0]
-        fields = cls.__fields__
+        fields = cls.model_fields
         return dec(cls)
 
     return dec

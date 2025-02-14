@@ -1,7 +1,7 @@
-from typing import Optional
+from typing import Annotated, Optional
 
 from fastapi import HTTPException, status
-from pydantic import constr, validator
+from pydantic import StringConstraints, field_validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
@@ -18,7 +18,8 @@ class EmailVerifyRequest(BaseModel):
     user_type: Role = Role.TALENT
     code: str
 
-    @validator('code')
+    @field_validator('code')
+    @classmethod
     def validate_code(cls, code):
         if len(code) != 4:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Code should have 4 digits')
@@ -35,19 +36,19 @@ class SuperAdminCreateRequest(BaseModel):
 
 
 class UserUpdateRequest(BaseModel):
-    country_code: Optional[constr(min_length=1, max_length=5, strip_whitespace=True)]
-    phone: Optional[constr(min_length=1, max_length=30, strip_whitespace=True)]
+    country_code: Optional[Annotated[str, StringConstraints(min_length=1, max_length=5, strip_whitespace=True)]] = None
+    phone: Optional[Annotated[str, StringConstraints(min_length=1, max_length=30, strip_whitespace=True)]] = None
     # --------------------
     # @audit-info This is temporary for now.
-    country_id: Optional[str]
+    country_id: Optional[str] = None
     # --------------------
-    password: Optional[constr(min_length=5, max_length=30, strip_whitespace=True)]
-    oauth_type: Optional[OAuthType]
-    email_verified: Optional[bool]
-    phone_verified: Optional[bool]
-    checkpoint: Optional[Checkpoint]
-    app_roles: Optional[list[str]]
-    is_flextern: Optional[bool]
+    password: Optional[Annotated[str, StringConstraints(min_length=5, max_length=30, strip_whitespace=True)]] = None
+    oauth_type: Optional[OAuthType] = None
+    email_verified: Optional[bool] = None
+    phone_verified: Optional[bool] = None
+    checkpoint: Optional[Checkpoint] = None
+    app_roles: Optional[list[str]] = None
+    is_flextern: Optional[bool] = None
 
 
 class UserCreateDB(BaseModel):
@@ -74,21 +75,21 @@ class UserCreateDBV2(UserCreateDB):
 
 
 class UserUpdateDB(BaseModel):
-    country_code: Optional[str]
-    phone: Optional[str]
+    country_code: Optional[str] = None
+    phone: Optional[str] = None
     # --------------------
     # @audit-info This is temporary for now.
-    country_id: Optional[str]
+    country_id: Optional[str] = None
     # --------------------
-    password: Optional[str]
-    oauth_type: Optional[OAuthType]
-    email_verified: Optional[bool]
-    phone_verified: Optional[bool]
-    checkpoint: Optional[Checkpoint]
-    is_deleted: Optional[bool]
-    account_status: Optional[AccountStatus]
-    app_roles: Optional[list[str]]
-    is_flextern: Optional[bool]
+    password: Optional[str] = None
+    oauth_type: Optional[OAuthType] = None
+    email_verified: Optional[bool] = None
+    phone_verified: Optional[bool] = None
+    checkpoint: Optional[Checkpoint] = None
+    is_deleted: Optional[bool] = None
+    account_status: Optional[AccountStatus] = None
+    app_roles: Optional[list[str]] = None
+    is_flextern: Optional[bool] = None
 
 
 class UserUpdateDBV2(UserUpdateDB):
@@ -106,8 +107,8 @@ class ReportedByUser(BaseModel):
 
 
 class UserReportRequest(BaseModel):
-    user_id: constr(min_length=24, max_length=24)
-    description: constr(min_length=5, max_length=500)
+    user_id: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    description: Annotated[str, StringConstraints(min_length=5, max_length=500)]
     # reason: list[UserReportReason]
 
 

@@ -9,13 +9,13 @@ from app.server.static.enums import AvailabilityEnityType, Weekdays, Weekends
 class WeekDaysAvailability(BaseModel):
     start_time: int
     end_time: int
-    days: list[Weekdays] = Field(..., min_items=1)
+    days: list[Weekdays] = Field(..., min_length=1)
 
 
 class WeekEndAvailability(BaseModel):
     start_time: int
     end_time: int
-    days: list[Weekends] = Field(..., min_items=1)
+    days: list[Weekends] = Field(..., min_length=1)
 
 
 class UsersAvailabilityCreateRequest(BaseModel):
@@ -25,7 +25,7 @@ class UsersAvailabilityCreateRequest(BaseModel):
 
 
 class UsersAvailabilityUpdate(BaseModel):
-    timezone: Optional[str]
+    timezone: Optional[str] = None
     weekdays_avl: Optional[WeekDaysAvailability] = []
     weekends_avl: Optional[WeekEndAvailability] = []
 

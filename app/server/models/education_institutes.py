@@ -1,14 +1,16 @@
-from pydantic import constr
+from typing import Annotated
+
+from pydantic import StringConstraints
 
 from app.server.models.generic import BaseModel
 
 
 class InstituteCreateRequest(BaseModel):
-    name: constr(min_length=3, max_length=250, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=250, strip_whitespace=True)]
 
 
 class InstituteUpdateRequest(BaseModel):
-    name: constr(min_length=3, max_length=250, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=250, strip_whitespace=True)]
 
 
 class InstituteUpdateDB(BaseModel):
@@ -20,11 +22,11 @@ class InstituteCreateDB(BaseModel):
 
 
 class EducationCreateRequest(BaseModel):
-    name: constr(min_length=3, max_length=250, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=250, strip_whitespace=True)]
 
 
 class EducationUpdateRequest(BaseModel):
-    name: constr(min_length=3, max_length=250, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=250, strip_whitespace=True)]
 
 
 class EducationUpdateDB(BaseModel):

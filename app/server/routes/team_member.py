@@ -71,7 +71,7 @@ async def delete_member(update_team_member: team_models.TeamMemberUpdateRequest,
     Returns:
     - (dict[str, Any]): A dictionary containing the status of the deletion operation.
     """
-    update = team_models.TeamMemberDB(**update_team_member.dict())
+    update = team_models.TeamMemberDB(**update_team_member.model_dump())
     await team_member.delete_member(update, _token)
     return {'status': 'SUCCESS'}
 

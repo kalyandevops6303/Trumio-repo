@@ -50,14 +50,14 @@ async def create_referral_invitations(redirect_url: str, emails: list[str], toke
                 #     update={'$set': {'status': enums.ReferralStatus.INACTIVE.value}},
                 # )
                 referral = CreateReferralInvitationDB(
-                    referral_from=ReferralFrom(user_id=existing_user['_id'], user_type=existing_user['user_type']).dict(),
-                    referral_to=ReferralTo(email=email).dict(),
+                    referral_from=ReferralFrom(user_id=existing_user['_id'], user_type=existing_user['user_type']).model_dump(),
+                    referral_to=ReferralTo(email=email).model_dump(),
                     # min_validity=date_utils.get_timestamp(timedelta(days=180)),
                     # The max validity is taken as an approximation of 2 years.
                     # Since there is no year field in timedelta.
                     # max_validity=date_utils.get_timestamp(timedelta(weeks=104)),
                     redirect_url=redirect_url,
-                ).dict()
+                ).model_dump()
                 all_referrals.append(referral)
     else:
         return 'No emails were provided!'
@@ -227,6 +227,6 @@ async def convert_referral(referral_id: str, referral_invitation_type: enums.Ref
         invitation_type=referral_invitation_type,
     )
 
-    await core_service.create_one(Collections.REFERRAL_CONVERSIONS, referral_conversion)
+    await core_service.create_one(Collections.REFERRAL_CONVERSIONS, referral_conversion.model_dump())
 
     return 'The referral has been converted successfully!'

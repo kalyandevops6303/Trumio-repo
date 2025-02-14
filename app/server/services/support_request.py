@@ -42,9 +42,9 @@ async def create_support_request(support_request: SupportRequestCreateRequest, t
         'approval_id': approval_id,
     }
     if support_request.issue_type == SupportIssueTypesChoices.REPORT.value:
-        support_request_data['metadata'].update(support_request.support_metadata.dict())
+        support_request_data['metadata'].update(support_request.support_metadata.model_dump())
 
-    await core_service.create_one(Collections.SUPPORT_REQUESTS, SupportRequestCreateDB(**support_request_data))
+    await core_service.create_one(Collections.SUPPORT_REQUESTS, SupportRequestCreateDB(**support_request_data).model_dump())
 
     issue_name = await get_issue_name_for_type(support_request.issue_type)
     if user['email'] in support_request.cc_email:
@@ -167,7 +167,7 @@ async def get_support_requests_paginated(enitity_id: str, issue_types: list[str]
     support_requests = await core_service.query_read(collection_name=Collections.SUPPORT_REQUESTS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
     support_requests_response = [
-        SupportRequestResponse(approval_status=support_request.get('approval', {}).get('status', None), id=str(support_request['_id']), missing_name=support_request['missing_name']).dict()
+        SupportRequestResponse(approval_status=support_request.get('approval', {}).get('status', None), id=str(support_request['_id']), missing_name=support_request['missing_name']).model_dump()
         for support_request in support_requests['data']
     ]
     support_requests['data'] = support_requests_response

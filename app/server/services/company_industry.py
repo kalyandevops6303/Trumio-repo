@@ -23,7 +23,7 @@ async def create_industry(params: CompanyIndustryCreateRequest):
         HTTPException: If a industry with the same name already exists.
     """
 
-    industry = params.dict(exclude_none=True)
+    industry = params.model_dump(exclude_none=True)
 
     industry_exists = await core_service.read_one(Collections.COMPANY_INDUSTRIES, data_filter={'industry': params.name})
 
@@ -32,7 +32,7 @@ async def create_industry(params: CompanyIndustryCreateRequest):
 
     industry = CompanyIndustryCreateDB(**industry)
 
-    await core_service.create_one(Collections.COMPANY_INDUSTRIES, industry)
+    await core_service.create_one(Collections.COMPANY_INDUSTRIES, industry.model_dump())
 
     return {'message': 'Industry created successfully!'}
 
@@ -47,9 +47,9 @@ async def create_industry_batch(params: list[CompanyIndustryCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_industries = [industry.dict() for industry in params]
+    total_industries = [industry.model_dump() for industry in params]
     industries = json_utils.filter_duplicates(total_industries)
-    create_industries = [CompanyIndustryCreateDB(**industry).dict() for industry in industries]
+    create_industries = [CompanyIndustryCreateDB(**industry).model_dump() for industry in industries]
 
     update_queries = [core_service.update_query(data_filter=industry, update={'$set': industry}, upsert=True) for industry in create_industries]
 
@@ -98,14 +98,14 @@ async def update_industry(industry_id: str, params: CompanyIndustryUpdateRequest
         HTTPException: If a industry with the same name does not exist.
     """
 
-    industry = params.dict(exclude_none=True)
+    industry = params.model_dump(exclude_none=True)
 
     industry_exists = await core_service.read_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': industry_id})
 
     if not industry_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_INDUSTRY_NOT_FOUND)
 
-    industry = CompanyIndustryUpdateDB(name=params.name).dict(exclude_none=True)
+    industry = CompanyIndustryUpdateDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': industry_id}, update={'$set': industry})
 

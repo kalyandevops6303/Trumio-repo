@@ -270,7 +270,7 @@ async def invite_team_member(invite_request: team_models.TeamMemberInviteRequest
     invite_obj = await get_invite_obj(invite_request, _token, team_profile_id)
     invite_obj = invitation_models.InvitationCreateDB(**invite_obj)
 
-    invite_obj = await core_service.create_one(Collections.INVITATIONS, invite_obj)
+    invite_obj = await core_service.create_one(Collections.INVITATIONS, invite_obj.model_dump())
 
     # deep_link, expires_at = await generate_deep_link(invite_request.redirect_url, invite_obj)
     # print('token:', deep_link)
@@ -723,11 +723,11 @@ async def create_team_join_request(params: team_models.JoinRequest, token: dict[
     if pending_join_request:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_REQUEST_ALREADY_EXISTS)
     # create a team request db instance
-    params_dict = params.dict()
+    params_dict = params.model_dump()
     params_dict['user_id'] = user_id
     team_request_db = team_models.JoinRequestDB(**params_dict)
     # save the instance to the database
-    await core_service.create_one(Collections.TEAM_JOIN_REQUESTS, team_request_db)
+    await core_service.create_one(Collections.TEAM_JOIN_REQUESTS, team_request_db.model_dump())
 
     # send notifications to all the members of the team about the join request
     await create_notification_for_team_join_request(user_id, params.team_id)
@@ -751,7 +751,7 @@ async def change_team_join_request_status(request_id: str, invitation_status: en
             await core_service.update_one(Collections.TEAM_JOIN_REQUESTS, data_filter={'_id': request_id}, update=join_request, session=session)
             if invitation_status == enums.TeamJoinRequestStatus.ACCEPTED:
                 new_team_member = team_models.TeamMemberDB(user_id=join_request['user_id'], team_id=team_id)
-                await core_service.create_one(Collections.TEAM_MEMBERS, new_team_member, session=session)
+                await core_service.create_one(Collections.TEAM_MEMBERS, new_team_member.model_dump(), session=session)
 
     return {'message': f'Team join request {invitation_status} successfully'}
 
@@ -782,7 +782,7 @@ async def create_notification_for_team_join_request(user_id: str, team_id: str):
             'message': f'From: {talent_details.get("first_name")} {talent_details.get("last_name")}',
             'custom_payload': {'team_id': team_id, 'from_talent': user_id, 'to_talent': member_id, 'priority': enums.NotificationPriority.PRIORITY_2.value},
         }
-        notification_info = NotificationDB(**notification_info).dict()
+        notification_info = NotificationDB(**notification_info).model_dump()
         notification_data.append(notification_info)
         asyncio.create_task(send_push_notification(title='Team Join Request', message=f'From : {talent_details.get("first_name")} {talent_details.get("last_name")}', topic=member_id))
     await core_service.create_many(Collections.NOTIFICATIONS, notification_data)
@@ -807,7 +807,7 @@ async def update_member_type(user_id: str, team_id: str, member_type: str):
         'message': message,
         'custom_payload': {'team_id': team_id, 'switch_team_id': team_id, 'priority': enums.NotificationPriority.PRIORITY_2.value, 'team_type': team_info['team_type']},
     }
-    notification_info = NotificationDB(**notification_info).dict()
+    notification_info = NotificationDB(**notification_info).model_dump()
     asyncio.create_task(send_push_notification(title=title, message=message, topic=user_id))
     await core_service.create_one(Collections.NOTIFICATIONS, notification_info)
     return {'message': 'Your team member role has been updated successfully'}

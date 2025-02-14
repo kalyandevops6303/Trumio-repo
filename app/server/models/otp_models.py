@@ -1,5 +1,7 @@
+from typing import Annotated
+
 from fastapi import HTTPException, status
-from pydantic import constr, validator
+from pydantic import StringConstraints, field_validator
 
 from app.server.models import model_validators
 from app.server.models.generic import BaseModel
@@ -16,9 +18,9 @@ class EmailOtpCreateDB(BaseModel):
 
 class PhoneOtpCreateRequest(BaseModel):
     country_code: str
-    phone: constr(min_length=4)
+    phone: Annotated[str, StringConstraints(min_length=4)]
 
-    @validator('phone')
+    @field_validator('phone')
     def validate_phone(cls, phone, values):
         country_code = values.get('country_code')
         return model_validators.validate_and_normalize_phone(phone, country_code)
@@ -30,12 +32,15 @@ class PhoneOtpVerifyRequest(BaseModel):
     code: str
     country_id: str
 
-    @validator('phone')
+    # TODO[pydantic]: We couldn't refactor the `validator`, please replace it by `field_validator` manually.
+    # Check https://docs.pydantic.dev/dev-v2/migration/#changes-to-validators for more information.
+    @field_validator('phone')
     def validate_phone(cls, phone, values):
         country_code = values.get('country_code')
         return model_validators.validate_and_normalize_phone(phone, country_code)
 
-    @validator('code')
+    @field_validator('code')
+    @classmethod
     def validate_code(cls, code):
         if len(code) != 4:
             raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Code should have 4 digits')

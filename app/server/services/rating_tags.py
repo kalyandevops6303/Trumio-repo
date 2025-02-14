@@ -23,7 +23,7 @@ async def create_rating_tag(params: CreateTagsRequest):
         HTTPException: If a talent tag with the same name already exists.
     """
 
-    rating_tag = params.dict(exclude_none=True)
+    rating_tag = params.model_dump(exclude_none=True)
 
     rating_tag_exists = await core_service.read_one(Collections.RATING_TAGS, data_filter={'name': params.name}, options={'_id': 1})
 
@@ -32,7 +32,7 @@ async def create_rating_tag(params: CreateTagsRequest):
 
     rating_tag = CreateTagsDB(**rating_tag)
 
-    await core_service.create_one(Collections.RATING_TAGS, rating_tag)
+    await core_service.create_one(Collections.RATING_TAGS, rating_tag.model_dump())
 
     return {'message': 'rating tag created successfully!'}
 
@@ -48,9 +48,9 @@ async def create_rating_tag_batch(params: list[CreateTagsRequest]):
         A dictionary containing the newly created talent tag's information.
     """
 
-    total_tags = [tag.dict() for tag in params]
+    total_tags = [tag.model_dump() for tag in params]
     tags = json_utils.filter_duplicates(total_tags)
-    create_rating_tags = [CreateTagsDB(**rating_tag).dict() for rating_tag in tags]
+    create_rating_tags = [CreateTagsDB(**rating_tag).model_dump() for rating_tag in tags]
 
     update_queries = [core_service.update_query(data_filter=tag, update={'$set': tag}, upsert=True) for tag in create_rating_tags]
 
@@ -92,7 +92,7 @@ async def update_rating_tag(rating_tag_id: str, params: UpdateTagsRequest) -> di
     if not rating_tag_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_RATING_TAG_NOT_FOUND)
 
-    rating_tag = UpdateTagsDB(name=params.name).dict(exclude_none=True)
+    rating_tag = UpdateTagsDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.RATING_TAGS, data_filter={'_id': params.id}, update={'$set': rating_tag})
 

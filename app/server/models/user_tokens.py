@@ -6,7 +6,7 @@ from app.server.static import enums
 
 class UserTokensCreateSocialRequest(BaseModel):
     id_token: str
-    user_type: Optional[enums.Role]
+    user_type: Optional[enums.Role] = None
 
 
 class UserTokensCreateDB(BaseModel):
@@ -17,7 +17,7 @@ class UserTokensCreateDB(BaseModel):
     refresh_token: str = ''
     access_token_expires: int = ''
     refresh_token_expires: int = ''
-    token_type: Optional[str]
+    token_type: Optional[str] = None
 
 
 # For creating a new token instance in REQUEST_TOKENS collections
