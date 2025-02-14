@@ -5,9 +5,10 @@ on:
     branches:
       - final/project-hackathon
       - tru-dev
-  # pull_request:
-  #   branches:
-  #     - main
+  pull_request:
+    branches:
+      - final/project-hackathon
+      - tru-dev
  
 jobs:
   sonarqube-analysis:
