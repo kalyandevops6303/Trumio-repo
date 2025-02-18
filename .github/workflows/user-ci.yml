@@ -1,13 +1,13 @@
 name: user-ci
 
 on: 
-  # release:
-  #   types: 
-  #     - published
-  workflow_dispatch:
-  push:
-    tags:
-      - 'tru-uat-auto_v*'
+  release:
+    types: 
+      - published
+  # workflow_dispatch:
+  # push:
+  #   tags:
+  #     - 'tru-uat-auto_v*'
 
 env:
   IMAGE_NAME: user_management
