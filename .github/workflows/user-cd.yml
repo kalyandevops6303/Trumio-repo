@@ -37,7 +37,7 @@ jobs:
 
     - name: Set manifest folder names
       run: |
-         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto" ]]; then
             echo "FOLDER=uat" >> $GITHUB_ENV
          else
             echo "FOLDER=prod" >> $GITHUB_ENV
@@ -74,6 +74,11 @@ jobs:
           echo "NAMESPACE=tru-uat" >> $GITHUB_ENV
           echo "Namespace set to: ${{ env.NAMESPACE }}"
 
+        elif [[ "${{ env.TAG }}" == tru-uat-auto_* ]]; then
+          echo "FILENAME=env-tru-uat-auto.txt" >> $GITHUB_ENV
+          echo "NAMESPACE=tru-uat-auto" >> $GITHUB_ENV
+          echo "Namespace set to: ${{ env.NAMESPACE }}"
+
         elif [[ "${{ env.TAG }}" == v* ]]; then
           echo "FILENAME=env-prod.txt" >> $GITHUB_ENV
           echo "NAMESPACE=prod" >> $GITHUB_ENV
@@ -95,6 +100,8 @@ jobs:
           echo "SUBFOLDER=uat" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-uat_* ]]; then
           echo "SUBFOLDER=tru-uat" >> $GITHUB_ENV
+        elif [[ "${{ env.TAG }}" == tru-uat-auto_* ]]; then
+          echo "SUBFOLDER=tru-uat-auto" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == v* ]]; then
           echo "SUBFOLDER=prod" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-prod_* ]]; then
@@ -143,7 +150,7 @@ jobs:
     - name: Set Azure environment
       id: azure
       run: |
-          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto" ]]; then
               echo "azure_clientid=${{ secrets.AZURE_CLIENT_ID_UAT }}" >> $GITHUB_ENV
               echo "azure_tenantid=${{ secrets.AZURE_TENANT_ID }}" >> $GITHUB_ENV
               echo "azure_subscriptionid=${{ secrets.AZURE_SUBSCRIPTION_ID }}" >> $GITHUB_ENV
@@ -164,7 +171,7 @@ jobs:
     - name: Azure Keyvault
       id: keyvault
       run: |
-          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto" ]]; then
               echo "rg_name=${{ vars.UAT_RG }}" >> $GITHUB_ENV
               echo "aks_name=${{ vars.UAT_AKS }}" >> $GITHUB_ENV
               echo "keyvault_name=${{ vars.UAT_AKV }}" >> $GITHUB_ENV
@@ -185,7 +192,7 @@ jobs:
     - name: ACR Environment
       id: acr
       run: |
-          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto" ]]; then
               echo "registry_url=${{ secrets.UAT_REGISTRY_URL }}" >> $GITHUB_ENV
               echo "registry_username=${{ secrets.UAT_REGISTRY_USERNAME }}" >> $GITHUB_ENV
               echo "registry_password=${{ secrets.UAT_REGISTRY_PASSWORD }}" >> $GITHUB_ENV
@@ -200,10 +207,17 @@ jobs:
       uses: fjogeleit/yaml-update-action@main
       with:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
+<<<<<<< HEAD
         branch: ${{ vars.MANIFEST }}
         targetBranch: ${{ vars.MANIFEST }}
         commitUserName: infant-tr
         commitUserEmail: infant.rex@trumio.ai
+=======
+        branch: ${{ vars.BRANCH }}
+        targetBranch: ${{ vars.BRANCH }}
+        commitUserName: infant-tr
+        commitUserEmail: infant.rex@trumio.ai
+>>>>>>> tru-dev
         token: ${{ secrets.TAG_TOKEN }}
         description: 'Update deployment properties'
         message: 'Update deployment configurations'
@@ -220,10 +234,17 @@ jobs:
       uses: fjogeleit/yaml-update-action@main
       with:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
+<<<<<<< HEAD
         branch: ${{ vars.MANIFEST }}
         targetBranch: ${{ vars.MANIFEST }}
         commitUserName: infant-tr
         commitUserEmail: infant.rex@trumio.ai
+=======
+        branch: ${{ vars.BRANCH }}
+        targetBranch: ${{ vars.BRANCH }}
+        commitUserName: infant-tr
+        commitUserEmail: infant.rex@trumio.ai
+>>>>>>> tru-dev
         token: ${{ secrets.TAG_TOKEN }}
         description: 'Update deployment properties'
         message: 'Update deployment configurations'
@@ -241,10 +262,17 @@ jobs:
           valueFile: 'manifests/${{ env.FOLDER }}/service_user_be.yml'
           propertyPath: 'metadata.namespace'
           value: ${{ env.NAMESPACE }}
+<<<<<<< HEAD
           branch: ${{ vars.MANIFEST }}
           targetBranch: ${{ vars.MANIFEST }}
           commitUserName: infant-tr
           commitUserEmail: infant.rex@trumio.ai
+=======
+          branch: ${{ vars.BRANCH }}
+          targetBranch: ${{ vars.BRANCH }}
+          commitUserName: infant-tr
+          commitUserEmail: infant.rex@trumio.ai
+>>>>>>> tru-dev
           token: ${{ secrets.TAG_TOKEN }}
 
     - run: |
@@ -271,7 +299,7 @@ jobs:
 
     - name: Set secret name
       run: |
-         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" ]]; then
+         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto" ]]; then
             echo "secret=trumio-vault" >> $GITHUB_ENV
          else
             echo "secret=trumio-vault-prod" >> $GITHUB_ENV

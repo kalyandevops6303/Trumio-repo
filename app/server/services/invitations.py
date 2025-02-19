@@ -868,7 +868,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
     existing_client = await check_client(token['user_id'])
     organisation = await core_service.read_one(Collections.ORGANIZATION, data_filter={'org_slug_id': existing_client['org_slug_id']})
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email, 'is_deleted': False, 'account_status': enums.AccountStatus.ACTIVE})
-    role_details = await core_service.read_one(Collections.ROLES, data_filter={'_id': invitation_request.role_id})
+    role_details = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': invitation_request.role_id})
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
         data_filter={
