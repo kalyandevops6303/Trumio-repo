@@ -53,7 +53,7 @@ class Collections:
     PAYMENT_ORDER_TRANSACTIONS = 'payment_order_transactions'
     PAYMENT_ACCOUNTS = 'payment_accounts'
     PAYMENT_SETTINGS = 'payment_settings'
-    BASE_NOTIFICATIONS = 'base_notifications'
+    BASE_NOTIFICATIONS = 'base_notifications_md'
     EMAIL_NOTIFICATIONS = 'email_notifications'
     APP_NOTIFICATIONS = 'app_notifications'
     APP_CONFIGS = 'app_configs_md'
