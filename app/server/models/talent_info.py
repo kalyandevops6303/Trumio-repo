@@ -1,12 +1,13 @@
 from typing import Annotated, Optional
 
-from pydantic import Field, StringConstraints, field_validator
+from annotated_types import Len
+from pydantic import Field, StringConstraints
 
-from app.server.models import model_validators
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsUpdateAdditionInfoDB
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import FlexternsAvailabilityUpdate, UsersAvailabilityUpdate
+from app.server.utils.schema_util import ObjectId
 
 
 class CurrentResidency(BaseModel):
@@ -34,12 +35,12 @@ class Expertise(BaseModel):
 
 
 class ExpertiseUpdateRequest(BaseModel):
-    skills: list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]
-    tools: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    certificates: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    skills: Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=1, max_length=5)] = None
+    tools: Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=0, max_length=5)] = None
+    certificates: Optional[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]]] = None
 
-    _validate_skills = field_validator('skills', mode='before')(model_validators.list_validator(min_len=1, max_len=5))
-    _validate_tools = field_validator('tools', mode='before')(model_validators.list_validator(min_len=0, max_len=5))
+    _validate_skills: Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=1, max_length=5)] = None
+    _validate_tools: Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=0, max_length=5)] = None
 
 
 class EducationInstituteRequest(BaseModel):
@@ -131,7 +132,7 @@ class FlexternInfoUpdateRequest(BaseModel):
 
 
 class TalentInfoCreateDB(BaseModel):
-    user_id: str
+    user_id: ObjectId
     first_name: str = ''
     last_name: str = ''
     image_uri: Optional[str] = ''

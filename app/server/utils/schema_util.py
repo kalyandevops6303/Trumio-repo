@@ -1,7 +1,9 @@
 import inspect
-from typing import Optional, Union, get_args, get_origin
+from typing import Annotated, Optional, Union, get_args, get_origin
 
+from bson import ObjectId as _ObjectId
 from fastapi import Form
+from pydantic.functional_validators import AfterValidator
 from pydantic.v1.fields import ModelField
 
 from app.server.models.generic import BaseModel
@@ -49,3 +51,12 @@ def optional(*fields):
         return dec(cls)
 
     return dec
+
+
+def check_object_id(value: str) -> str:
+    if value and not _ObjectId.is_valid(value):
+        raise ValueError('Invalid ObjectId')
+    return value
+
+
+ObjectId = Annotated[str, AfterValidator(check_object_id)]

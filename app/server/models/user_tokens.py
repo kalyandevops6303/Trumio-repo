@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from app.server.models.generic import BaseModel
 from app.server.static import enums
+from app.server.utils.schema_util import ObjectId
 
 
 class UserTokensCreateSocialRequest(BaseModel):
@@ -10,7 +11,7 @@ class UserTokensCreateSocialRequest(BaseModel):
 
 
 class UserTokensCreateDB(BaseModel):
-    user_id: str
+    user_id: ObjectId
     user_type: enums.Role
     metadata: dict[str, Any]
     access_token: str = ''
@@ -22,7 +23,7 @@ class UserTokensCreateDB(BaseModel):
 
 # For creating a new token instance in REQUEST_TOKENS collections
 class RequestTokenCreateDB(BaseModel):
-    user_id: str
+    user_id: ObjectId
     user_type: enums.Role
     token: str
     token_type: enums.TokenType

@@ -4,6 +4,7 @@ from pydantic import Field
 
 from app.server.models.generic import BaseModel
 from app.server.static.enums import AvailabilityEnityType, Weekdays, Weekends
+from app.server.utils.schema_util import ObjectId
 
 
 class WeekDaysAvailability(BaseModel):
@@ -31,7 +32,7 @@ class UsersAvailabilityUpdate(BaseModel):
 
 
 class UsersAvailabilityCreateDB(BaseModel):
-    user_id: str
+    user_id: ObjectId
     entity: AvailabilityEnityType = AvailabilityEnityType.TALENT
     timezone: str
     weekdays_avl: Optional[WeekDaysAvailability] = []
@@ -49,7 +50,7 @@ class FlexternsAvailabilityUpdate(BaseModel):
 
 
 class FlexternsAvailabilityCreateDB(BaseModel):
-    user_id: str
+    user_id: ObjectId
     entity: AvailabilityEnityType = AvailabilityEnityType.TALENT
     timezone: str
 

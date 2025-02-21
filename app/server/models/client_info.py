@@ -1,14 +1,13 @@
 from typing import Annotated, Optional
 
-from bson import ObjectId
-from pydantic import StringConstraints, field_validator
-from pydantic.fields import Field
+from annotated_types import Len
+from pydantic import StringConstraints
 
-from app.server.models import model_validators
-from app.server.models.generic import BaseModel, PyObjectId
+from app.server.models.generic import BaseModel
 from app.server.models.talent_info import CurrentResidency, CurrentResidencyUpdateRequest, SocialLinks
 from app.server.models.users_availability import UsersAvailabilityUpdate
 from app.server.static.enums import CompanyStrength
+from app.server.utils.schema_util import ObjectId
 
 
 class Interest(BaseModel):
@@ -18,12 +17,12 @@ class Interest(BaseModel):
 
 
 class InterestUpdateRequest(BaseModel):
-    skills: Optional[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]]] = None
-    tools: Optional[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]]] = None
+    skills: Optional[Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=0, max_length=5)]] = None
+    tools: Optional[Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=0, max_length=5)]] = None
     area: Optional[Annotated[str, StringConstraints(min_length=0, max_length=24)]] = None
 
-    _validate_skills = field_validator('skills', mode='before')(model_validators.list_validator(min_len=0, max_len=5))
-    _validate_tools = field_validator('tools', mode='before')(model_validators.list_validator(min_len=0, max_len=5))
+    _validate_skills: Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=0, max_length=5)] = None
+    _validate_tools: Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=0, max_length=5)] = None
 
 
 class EducationInstituteRequest(BaseModel):
@@ -69,7 +68,7 @@ class ClientInfoUpdateRequest(BaseModel):
 
 
 class ClientInfoCreateDB(BaseModel):
-    user_id: str
+    user_id: ObjectId
     first_name: str
     last_name: str
     image_uri: str = ''  # optional string
@@ -88,11 +87,7 @@ class ClientInfoCreateDB(BaseModel):
     projects_listed_count: int = 0
     projects_worked_on_count: int = 0
     is_org_admin: bool = True
-    org_slug_id: str = Field(default_factory=PyObjectId)
-
-    @field_validator('org_slug_id', mode='before')
-    def validate_org_slug_id(cls, value: ObjectId) -> str:
-        return str(value) if isinstance(value, ObjectId) else value
+    org_slug_id: ObjectId
 
 
 class ClientInfoUpdateDB(BaseModel):
@@ -140,7 +135,7 @@ class OrganisationCreateDB(BaseModel):
     office_address: list[OfficeAddress]
     social_links: list[SocialLinks] = []
     sub_domain: str
-    org_slug_id: str
+    org_slug_id: ObjectId
 
 
 class OrganisationUpdateDB(BaseModel):
@@ -171,7 +166,7 @@ class ClientInfoUpdateRequestV2(BaseModel):
 
 
 class ClientInfoCreateDBV2(BaseModel):
-    user_id: str
+    user_id: ObjectId
     first_name: str
     last_name: str
     image_uri: str = ''
@@ -180,7 +175,7 @@ class ClientInfoCreateDBV2(BaseModel):
     projects_listed_count: int = 0
     projects_worked_on_count: int = 0
     is_org_admin: bool = True
-    org_slug_id: str
+    org_slug_id: ObjectId
     is_flextern: bool = True
     social_links: Optional[list[SocialLinks]] = []
 

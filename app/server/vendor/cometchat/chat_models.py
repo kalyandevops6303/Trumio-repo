@@ -50,8 +50,6 @@ class CometChatUserUpdateRequest(BaseModel):
     role: Optional[str] = None
     metadata: Optional[dict[str, Any]] = None
     tags: Optional[list[str]] = None
-    # TODO[pydantic]: The following keys were removed: `fields`.
-    # Check https://docs.pydantic.dev/dev-v2/migration/#changes-to-config for more information.
     model_config = ConfigDict(fields={'metadata': {'alias': 'metadata', 'extra': 'allow'}})
 
 

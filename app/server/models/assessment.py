@@ -3,12 +3,13 @@ from typing import Annotated, Any, Optional
 from pydantic import StringConstraints
 
 from app.server.models.generic import BaseModel
+from app.server.utils.schema_util import ObjectId
 
 
 class AssessmentCreateDB(BaseModel):
     candidate_name: str
     candidate_email: str
-    user_id: str
+    user_id: ObjectId
     assessments: list[dict[str, Any]] = []
     not_assessments: list[dict[str, Any]] = []
     exam_counter: int
@@ -30,7 +31,7 @@ class AssessmentAddRequest(BaseModel):
     report_id: int
     candidate_id: int
     assessment_id: int
-    expertise_id: str
+    expertise_id: ObjectId
     expertise_type: str
     invite_link: str
     name: str

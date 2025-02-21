@@ -6,6 +6,7 @@ from pydantic.fields import Field
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel, PyObjectId
 from app.server.static import enums
+from app.server.utils.schema_util import ObjectId
 
 
 class InvitedFor(BaseModel):
@@ -17,7 +18,7 @@ class InvitedFor(BaseModel):
 
 class InvitedBy(BaseModel):
     team_id: Optional[str] = ''
-    user_id: str
+    user_id: ObjectId
     entity: enums.Entity
 
 
@@ -73,7 +74,7 @@ class InvitationCreateRequest(BaseModel):
 
 class RequestFrom(BaseModel):
     entity: enums.Entity
-    user_id: str
+    user_id: ObjectId
     team_id: Optional[str] = ''
     org_slug_id: Optional[str] = ''
 
@@ -132,8 +133,8 @@ class ProjectFlexternInvitationRequest(BaseModel):
     email: EmailStr
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_PROJECT
     invitee_type: str = enums.Role.TALENT
-    project_id: str
-    role_id: str
+    project_id: ObjectId
+    role_id: ObjectId
 
 
 class DelegateInvitationRequest(BaseModel):
@@ -162,5 +163,5 @@ class FlexternProjectInvitationDB(BaseModel):
     invitee: Invitee
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_PROJECT
     org_slug_id: Optional[str] = ''
-    project_id: str
-    role_id: str
+    project_id: ObjectId
+    role_id: ObjectId

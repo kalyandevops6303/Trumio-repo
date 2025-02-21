@@ -5,6 +5,7 @@ from pydantic import StringConstraints
 from app.server.models.file_upload import Document
 from app.server.models.generic import BaseModel
 from app.server.static.enums import Gender
+from app.server.utils.schema_util import ObjectId
 
 
 class EducationalInstitueDB(BaseModel):
@@ -27,7 +28,7 @@ class UpdateEducationalInstitueDB(BaseModel):
 
 
 class TalentsAdditionInfoCreateDB(BaseModel):
-    user_id: str
+    user_id: ObjectId
     gender: Gender
     country: Annotated[str, StringConstraints(min_length=24, max_length=24)]
     identity_verification: Optional[Document] = {}

@@ -1,14 +1,14 @@
 from typing import Annotated, Optional
 
+from annotated_types import Len
 from fastapi import HTTPException, status
-from pydantic import Field, StringConstraints, field_validator, validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
-from app.server.models import model_validators
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import UsersAvailabilityUpdate
 from app.server.static import enums, localization
-from app.server.utils.schema_util import optional
+from app.server.utils.schema_util import ObjectId, optional
 
 
 class TeamInfoCreateRequest(BaseModel):
@@ -26,13 +26,13 @@ class TeamInfoCreateRequest(BaseModel):
     interests: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
     services: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
     languages_supported: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    tools: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    skills: list[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = Field(..., min_length=1, max_length=5)
+    tools: Annotated[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]], Len(min_length=1, max_length=5)] = None
+    skills: Annotated[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]], Len(min_length=1, max_length=5)]
     availability: Optional[UsersAvailabilityUpdate] = None
     creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
-    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
-    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
+    _validate_skills: Annotated[list[str], Len(min_length=1, max_length=5)]
+    _validate_tools: Annotated[list[str], Len(min_length=1, max_length=5)]
 
 
 class TeamInfoDraftCreateRequest(BaseModel):
@@ -72,8 +72,8 @@ class TeamInfoUpdateRequest(BaseModel):
     availability: Optional[UsersAvailabilityUpdate] = None
     creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
-    _validate_skills = field_validator('skills', mode='before')(model_validators.list_validator(min_len=1, max_len=5))
-    _validate_tools = field_validator('tools', mode='before')(model_validators.list_validator(min_len=1, max_len=5))
+    _validate_skills: Annotated[list[str], Len(min_length=1, max_length=5)]
+    _validate_tools: Annotated[list[str], Len(min_length=1, max_length=5)]
 
 
 class ClubInfoUpdateDB(BaseModel):
@@ -149,22 +149,16 @@ class ClubInfoCreateDraftDB(ClubInfoCreateDB):
 
 class TeamMemberInviteRequest(BaseModel):
     user_id: Optional[str] = ''
-    team_id: str
+    team_id: ObjectId
     message: str
     email: Optional[EmailStr] = None
     member_type: Optional[enums.TeamMemberType] = None
 
-    # TODO[pydantic]: We couldn't refactor the `validator`, please replace it by `field_validator` manually.
-    # Check https://docs.pydantic.dev/dev-v2/migration/#changes-to-validators for more information.
-    @field_validator('user_id', 'email')
-    def validate_user_id_or_email(cls, value, values):
-        # at least and only one of the two params allowed
-        exception = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ID_OR_EMAIL)
-        if not value and not values.get('email'):
-            raise exception
-        if value and values.get('email'):
-            raise exception
-        return value
+    @model_validator(mode='after')
+    def validate_user_id_or_email(self) -> 'TeamMemberInviteRequest':
+        if bool(self.user_id) == bool(self.email):  # Both present or both absent
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ID_OR_EMAIL)
+        return self
 
 
 class TeamInvites(BaseModel):
@@ -173,15 +167,15 @@ class TeamInvites(BaseModel):
 
 
 class TeamMemberDB(BaseModel):
-    user_id: str
-    team_id: str
+    user_id: ObjectId
+    team_id: ObjectId
     member_type: enums.TeamMemberType = enums.TeamMemberType.MEMBER
     is_deleted: bool = False
 
 
 class TeamMemberUpdateRequest(BaseModel):
-    user_id: str
-    team_id: str
+    user_id: ObjectId
+    team_id: ObjectId
     member_type: Optional[enums.TeamMemberType] = enums.TeamMemberType.MEMBER
     is_deleted: bool = False
 
@@ -216,8 +210,8 @@ class JoinRequest(BaseModel):
 
 
 class JoinRequestDB(BaseModel):
-    user_id: str
-    team_id: str
+    user_id: ObjectId
+    team_id: ObjectId
     # @audit-info maybe used in future
     is_project: bool
     project_id: Optional[str] = ''

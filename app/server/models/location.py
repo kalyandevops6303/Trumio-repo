@@ -3,6 +3,7 @@ from typing import Annotated, Optional
 from pydantic import StringConstraints
 
 from app.server.models.generic import BaseModel
+from app.server.utils.schema_util import ObjectId
 
 
 class CountryCreateRequest(BaseModel):
@@ -24,7 +25,7 @@ class CountryBatchCreateRequest(BaseModel):
 
 
 class StateCreateRequest(BaseModel):
-    country_id: str
+    country_id: ObjectId
     name: Annotated[str, StringConstraints(min_length=1, max_length=70, strip_whitespace=True)]
 
 
@@ -38,8 +39,8 @@ class StateBatchCreateRequest(BaseModel):
 
 
 class CityCreateRequest(BaseModel):
-    country_id: str
-    state_id: str
+    country_id: ObjectId
+    state_id: ObjectId
     name: Annotated[str, StringConstraints(min_length=1, max_length=100, strip_whitespace=True)]
 
 
@@ -70,8 +71,8 @@ class CountryUpdateDB(BaseModel):
 
 
 class StateCreateDB(BaseModel):
-    country_id: str
-    name: str
+    country_id: ObjectId
+    name: ObjectId
 
 
 class StateUpdateDB(BaseModel):
@@ -80,9 +81,9 @@ class StateUpdateDB(BaseModel):
 
 
 class CityCreateDB(BaseModel):
-    country_id: str
-    state_id: str
-    name: str
+    country_id: ObjectId
+    state_id: ObjectId
+    name: ObjectId
 
 
 class CityUpdateDB(BaseModel):
