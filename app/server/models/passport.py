@@ -13,26 +13,26 @@ class PassportCreateRequest(BaseModel):
 
 class PassportCreateDB(BaseModel):
     user_id: ObjectId
-    password: ObjectId
+    password: str
     user_type: Role
     version: str = 'v2'
 
 
 class PassportUpdateDB(BaseModel):
     user_id: ObjectId
-    password: ObjectId
+    password: str
     version: str = 'v2'
 
 
 class PassportUpdateRequest(BaseModel):
     user_id: ObjectId
-    password: ObjectId
+    password: str
 
 
 # NOTE: need to discuss use of otp instead of temp password for reset
 class PassportTempCreateDB(BaseModel):
     user_id: ObjectId
-    password: ObjectId
+    password: str
     user_type: Role
     is_used: bool = False
     expiry: int
