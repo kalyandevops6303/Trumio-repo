@@ -57,6 +57,6 @@ class DateTimeModelMixin(BaseModel):
     created_at: int = None
     updated_at: int = created_at
 
-    @field_validator('created_at', 'updated_at', mode='before')
+    @field_validator('created_at', 'updated_at')
     def default_datetime(cls, value: int) -> int:
         return value or date_utils.get_current_timestamp()
