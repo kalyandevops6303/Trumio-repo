@@ -23,7 +23,8 @@ class PhoneOtpCreateRequest(BaseModel):
 
     @model_validator(mode='after')
     def validate_phone(self):
-        return model_validators.validate_and_normalize_phone(self.phone, self.country_code)
+        model_validators.validate_and_normalize_phone(self.phone, self.country_code)
+        return self
 
 
 class PhoneOtpVerifyRequest(BaseModel):
