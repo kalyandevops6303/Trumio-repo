@@ -112,3 +112,8 @@ REDIS_DB = int(get_secret('RedisDb', 0))
 
 COOKIE_DOMAIN = get_secret('CookieDomain', 'tru-dev.trumio.ai')
 PROJECT_SERVICE_URL = get_secret('ProjectServiceUrl', 'https://tru-uat-api.trumio.ai/projectv2/api/v1')
+
+# Freshdesk
+FRESHDESK_TALENT_API_KEY = get_secret('FreshdeskTalentApiKey', '')
+FRESHDESK_CLIENT_API_KEY = get_secret('FreshdeskClientApiKey', '')
+FRESHDESK_API_URL = get_secret('FreshdeskApiUrl', '')
