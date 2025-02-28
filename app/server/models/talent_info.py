@@ -71,7 +71,7 @@ class TalentInfoCreateRequest(BaseModel):
     first_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = None
     last_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = None
     image_uri: Optional[str] = None
-    org_slug_id: Optional[str] = ''
+    org_slug_id: Optional[ObjectId] = ''
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -98,7 +98,7 @@ class TalentInfoUpdateRequest(BaseModel):
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document] = None
-    org_slug_id: Optional[str] = None
+    org_slug_id: Optional[ObjectId] = None
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -126,7 +126,7 @@ class FlexternInfoUpdateRequest(BaseModel):
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document] = None
-    org_slug_id: Optional[str] = None
+    org_slug_id: Optional[ObjectId] = None
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
@@ -156,7 +156,7 @@ class TalentInfoCreateDB(BaseModel):
 
 
 class FlexternTalentInfoDB(BaseModel):
-    user_id: Optional[str] = None
+    user_id: Optional[ObjectId] = None
     first_name: Optional[str] = ''
     last_name: Optional[str] = ''
     image_uri: Optional[str] = ''
@@ -176,7 +176,7 @@ class FlexternTalentInfoDB(BaseModel):
     rating: Optional[float] = 0.0
     projects_worked_on_count: Optional[int] = 0
     resume: Optional[Document] = {}
-    org_slug_id: Optional[str] = ''
+    org_slug_id: Optional[ObjectId] = ''
     other_educational_institutes: Optional[list[EducationInstitute]] = []
 
 
@@ -200,4 +200,4 @@ class TalentInfoUpdateDB(BaseModel):
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
     resume: Optional[Document] = None
-    org_slug_id: Optional[str] = None
+    org_slug_id: Optional[ObjectId] = None

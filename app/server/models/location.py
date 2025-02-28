@@ -30,7 +30,7 @@ class StateCreateRequest(BaseModel):
 
 
 class StateUpdateRequest(BaseModel):
-    country_id: Optional[str] = None
+    country_id: Optional[ObjectId] = None
     name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=70, strip_whitespace=True)]] = None
 
 
@@ -45,8 +45,8 @@ class CityCreateRequest(BaseModel):
 
 
 class CityUpdateRequest(BaseModel):
-    country_id: Optional[str] = None
-    state_id: Optional[str] = None
+    country_id: Optional[ObjectId] = None
+    state_id: Optional[ObjectId] = None
     name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=100, strip_whitespace=True)]] = None
 
 
@@ -76,7 +76,7 @@ class StateCreateDB(BaseModel):
 
 
 class StateUpdateDB(BaseModel):
-    country_id: Optional[str] = None
+    country_id: Optional[ObjectId] = None
     name: Optional[str] = None
 
 
@@ -87,6 +87,6 @@ class CityCreateDB(BaseModel):
 
 
 class CityUpdateDB(BaseModel):
-    country_id: Optional[str] = None
-    state_id: Optional[str] = None
+    country_id: Optional[ObjectId] = None
+    state_id: Optional[ObjectId] = None
     name: Optional[str] = None

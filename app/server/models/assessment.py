@@ -19,7 +19,7 @@ class AssessmentCreateDB(BaseModel):
 class AssessmentUpdateRequest(BaseModel):
     candidate_name: Optional[str] = None
     candidate_email: Optional[str] = None
-    user_id: Optional[str] = None
+    user_id: Optional[ObjectId] = None
     assessments: Optional[list[dict[str, Any]]] = None
     not_assessments: Optional[list[dict[str, Any]]] = None
     exam_counter: Optional[int] = None
@@ -31,7 +31,7 @@ class AssessmentAddRequest(BaseModel):
     report_id: int
     candidate_id: int
     assessment_id: int
-    expertise_id: ObjectId
+    expertise_id: str
     expertise_type: str
     invite_link: str
     name: str

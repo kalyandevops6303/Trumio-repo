@@ -2,10 +2,11 @@ from typing import Optional
 
 from app.server.models.generic import BaseModel
 from app.server.static import enums
+from app.server.utils.schema_util import ObjectId
 
 
 class ReferralFrom(BaseModel):
-    user_id: str = ''
+    user_id: ObjectId = ''
     # This field is default for the person who was referred.
     user_type: enums.Role = enums.Role.TALENT
 

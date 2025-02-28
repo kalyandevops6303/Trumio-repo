@@ -148,7 +148,7 @@ class ClubInfoCreateDraftDB(ClubInfoCreateDB):
 
 
 class TeamMemberInviteRequest(BaseModel):
-    user_id: Optional[str] = ''
+    user_id: Optional[ObjectId] = ''
     team_id: ObjectId
     message: str
     email: Optional[EmailStr] = None
@@ -191,7 +191,7 @@ class TeamMemberValidateLink(BaseModel):
 class TeamMemberUpdateInvite(BaseModel):
     token: str
     status: Optional[enums.InvitationStatus] = None
-    user_id: Optional[str] = None
+    user_id: Optional[ObjectId] = None
 
     @field_validator('status')
     @classmethod
@@ -203,10 +203,10 @@ class TeamMemberUpdateInvite(BaseModel):
 
 
 class JoinRequest(BaseModel):
-    team_id: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    team_id: Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]
     # @audit-info maybe used in future
     is_project: bool = False
-    project_id: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
+    project_id: Optional[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]] = None
 
 
 class JoinRequestDB(BaseModel):
@@ -214,5 +214,5 @@ class JoinRequestDB(BaseModel):
     team_id: ObjectId
     # @audit-info maybe used in future
     is_project: bool
-    project_id: Optional[str] = ''
+    project_id: Optional[ObjectId] = ''
     status: enums.TeamJoinRequestStatus = enums.TeamJoinRequestStatus.PENDING

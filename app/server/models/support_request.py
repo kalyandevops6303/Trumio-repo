@@ -13,7 +13,7 @@ from app.server.utils.schema_util import ObjectId
 class CreatedBy(BaseModel):
     entity_type: enums.Entity
     entity_id: ObjectId
-    team_member_id: Optional[str] = ''
+    team_member_id: Optional[ObjectId] = ''
 
 
 class SupportMetadata(BaseModel):
@@ -44,7 +44,7 @@ class SupportRequestCreateDB(BaseModel):
     description: str
     created_by: CreatedBy
     metadata: Optional[dict[str, Any]] = None
-    approval_id: str = ''
+    approval_id: ObjectId = ''
     missing_name: str = ''
 
 

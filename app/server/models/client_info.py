@@ -105,7 +105,7 @@ class ClientInfoUpdateDB(BaseModel):
     social_links: Optional[list[SocialLinks]] = None
     project_area_of_interest: Optional[Interest] = None
     currency_preference: Optional[str] = None
-    org_slug_id: Optional[str] = None
+    org_slug_id: Optional[ObjectId] = None
 
 
 class OfficeAddress(BaseModel):
@@ -147,7 +147,7 @@ class OrganisationUpdateDB(BaseModel):
     office_address: Optional[list[OfficeAddress]] = None
     social_links: Optional[list[SocialLinks]] = []
     sub_domain: Optional[str] = None
-    org_slug_id: Optional[str] = None
+    org_slug_id: Optional[ObjectId] = None
 
 
 class ClientInfoUpdateRequestV2(BaseModel):
@@ -186,5 +186,5 @@ class ClientInfoUpdateDBV2(BaseModel):
     image_uri: Optional[str] = None
     title: Optional[str] = None
     department: Optional[str] = None
-    org_slug_id: Optional[str] = None
+    org_slug_id: Optional[ObjectId] = None
     social_links: Optional[list[SocialLinks]] = []

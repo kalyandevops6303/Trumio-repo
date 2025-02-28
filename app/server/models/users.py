@@ -41,14 +41,14 @@ class UserUpdateRequest(BaseModel):
     phone: Optional[Annotated[str, StringConstraints(min_length=1, max_length=30, strip_whitespace=True)]] = None
     # --------------------
     # @audit-info This is temporary for now.
-    country_id: Optional[str] = None
+    country_id: Optional[ObjectId] = None
     # --------------------
     password: Optional[Annotated[str, StringConstraints(min_length=5, max_length=30, strip_whitespace=True)]] = None
     oauth_type: Optional[OAuthType] = None
     email_verified: Optional[bool] = None
     phone_verified: Optional[bool] = None
     checkpoint: Optional[Checkpoint] = None
-    app_roles: Optional[list[str]] = None
+    app_roles: Optional[list[ObjectId]] = None
     is_flextern: Optional[bool] = None
 
 
@@ -58,7 +58,7 @@ class UserCreateDB(BaseModel):
     phone: str = ''
     # --------------------
     # @audit-info This is temporary for now.
-    country_id: str = ''
+    country_id: ObjectId = ''
     # --------------------
     user_type: Role
     email_verified: bool = False
@@ -67,7 +67,7 @@ class UserCreateDB(BaseModel):
     oauth_type: OAuthType = OAuthType.NONE
     account_status: AccountStatus = AccountStatus.ACTIVE
     retry_count: int = 0
-    app_roles: list[str] = []
+    app_roles: list[ObjectId] = []
     is_flextern: bool = False
 
 
@@ -80,7 +80,7 @@ class UserUpdateDB(BaseModel):
     phone: Optional[str] = None
     # --------------------
     # @audit-info This is temporary for now.
-    country_id: Optional[str] = None
+    country_id: Optional[ObjectId] = None
     # --------------------
     password: Optional[str] = None
     oauth_type: Optional[OAuthType] = None
@@ -108,7 +108,7 @@ class ReportedByUser(BaseModel):
 
 
 class UserReportRequest(BaseModel):
-    user_id: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    user_id: Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]
     description: Annotated[str, StringConstraints(min_length=5, max_length=500)]
     # reason: list[UserReportReason]
 
