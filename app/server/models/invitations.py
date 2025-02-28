@@ -29,7 +29,7 @@ class InvitedByFlexternInvitation(InvitedBy):
 
 class Invitee(BaseModel):
     team_id: Optional[ObjectId] = ''
-    user_id: Optional[ObjectId] = ''
+    user_id: Optional[str] = ''  # user id can be an email or a user id
     entity: enums.Entity
     token: str
     email: Optional[EmailStr] = ''
