@@ -207,17 +207,10 @@ jobs:
       uses: fjogeleit/yaml-update-action@main
       with:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-<<<<<<< HEAD
-        branch: ${{ vars.MANIFEST }}
-        targetBranch: ${{ vars.MANIFEST }}
-        commitUserName: infant-tr
-        commitUserEmail: infant.rex@trumio.ai
-=======
         branch: ${{ vars.BRANCH }}
         targetBranch: ${{ vars.BRANCH }}
         commitUserName: infant-tr
         commitUserEmail: infant.rex@trumio.ai
->>>>>>> tru-dev
         token: ${{ secrets.TAG_TOKEN }}
         description: 'Update deployment properties'
         message: 'Update deployment configurations'
