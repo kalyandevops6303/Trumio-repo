@@ -36,7 +36,7 @@ async def create_skill(params: SkillsCreateRequest):
         HTTPException: If a skill with the same name already exists.
     """
 
-    skill = params.dict(exclude_none=True)
+    skill = params.model_dump(exclude_none=True)
 
     skill_exists = await core_service.read_one(Collections.SKILLS, data_filter={'name': params.name}, options={'_id': 1})
 
@@ -45,7 +45,7 @@ async def create_skill(params: SkillsCreateRequest):
 
     skill_to_create = SkillsCreateDB(**skill)
 
-    await core_service.create_one(Collections.SKILLS, skill_to_create)
+    await core_service.create_one(Collections.SKILLS, skill_to_create.model_dump())
 
     return {'message': 'Skill created successfully!'}
 
@@ -60,9 +60,9 @@ async def create_skill_batch(params: list[SkillsCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_skills = [skill.dict() for skill in params]
+    total_skills = [skill.model_dump() for skill in params]
     skills = json_utils.filter_duplicates(total_skills)
-    create_skills = [SkillsCreateDB(**skill).dict() for skill in skills]
+    create_skills = [SkillsCreateDB(**skill).model_dump() for skill in skills]
 
     update_queries = [core_service.update_query(data_filter=skill, update={'$set': skill}, upsert=True) for skill in create_skills]
 
@@ -128,7 +128,7 @@ async def update_skill(skill_id: str, params: SkillsUpdateRequest) -> dict[str, 
     if not skills_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SKILL_NOT_FOUND)
 
-    updated_skill = SkillsUpdateDB(name=params.name).dict(exclude_none=True)
+    updated_skill = SkillsUpdateDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.SKILLS, data_filter={'_id': skill_id}, update={'$set': updated_skill})
 
@@ -164,7 +164,7 @@ async def create_tool(params: ToolsCreateRequest) -> dict[str, Any]:
         HTTPException: If a tool with the same name already exists.
     """
 
-    tool = params.dict(exclude_none=True)
+    tool = params.model_dump(exclude_none=True)
 
     tool_exists = await core_service.read_one(Collections.TOOLS, data_filter={'name': params.name}, options={'_id': 1})
 
@@ -172,7 +172,7 @@ async def create_tool(params: ToolsCreateRequest) -> dict[str, Any]:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_TOOL_EXISTS)
 
     tool_to_create = ToolsCreateDB(**tool)
-    await core_service.create_one(Collections.TOOLS, tool_to_create)
+    await core_service.create_one(Collections.TOOLS, tool_to_create.model_dump())
 
     return {'message': 'Tool created successfully!'}
 
@@ -187,9 +187,9 @@ async def create_tool_batch(params: list[ToolsCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_tools = [tool.dict() for tool in params]
+    total_tools = [tool.model_dump() for tool in params]
     tools = json_utils.filter_duplicates(total_tools)
-    create_talent_roles = [ToolsCreateDB(**tool).dict() for tool in tools]
+    create_talent_roles = [ToolsCreateDB(**tool).model_dump() for tool in tools]
 
     update_queries = [core_service.update_query(data_filter=tool, update={'$set': tool}, upsert=True) for tool in create_talent_roles]
 
@@ -254,7 +254,7 @@ async def update_tool(tool_id: str, params: ToolsUpdateRequest) -> dict[str, Any
     if not tool_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TOOL_NOT_FOUND)
 
-    updated_tool = ToolsUpdateDB(name=params.name).dict(exclude_none=True)
+    updated_tool = ToolsUpdateDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.TOOLS, data_filter={'_id': tool_id}, update={'$set': updated_tool})
 
@@ -290,7 +290,7 @@ async def create_certificate(params: CertificateCreateRequest) -> dict[str, Any]
         HTTPException: If a certificate with the same name already exists.
     """
 
-    certificate = params.dict(exclude_none=True)
+    certificate = params.model_dump(exclude_none=True)
 
     certificate_exists = await core_service.read_one(Collections.CERTIFICATES, data_filter={'name': params.name}, options={'_id': 1})
 
@@ -298,7 +298,7 @@ async def create_certificate(params: CertificateCreateRequest) -> dict[str, Any]
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_CERTIFICATE_EXISTS)
 
     certificate_to_create = CertificateCreateDB(**certificate)
-    await core_service.create_one(Collections.CERTIFICATES, certificate_to_create)
+    await core_service.create_one(Collections.CERTIFICATES, certificate_to_create.model_dump())
 
     return {'message': 'Certificate created successfully!'}
 
@@ -313,9 +313,9 @@ async def create_certificate_batch(params: list[CertificateCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_certificates = [certificate.dict() for certificate in params]
+    total_certificates = [certificate.model_dump() for certificate in params]
     certificates = json_utils.filter_duplicates(total_certificates)
-    create_certificates = [CertificateCreateDB(**certificate).dict() for certificate in certificates]
+    create_certificates = [CertificateCreateDB(**certificate).model_dump() for certificate in certificates]
 
     update_queries = [core_service.update_query(data_filter=certificate, update={'$set': certificate}, upsert=True) for certificate in create_certificates]
 
@@ -374,7 +374,7 @@ async def update_certificate(certificate_id, params: CertificateUpdateRequest) -
     if not certificate_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CERTIFICATE_NOT_FOUND)
 
-    updated_certificate = CertificateUpdateDB(name=params.name).dict(exclude_none=True)
+    updated_certificate = CertificateUpdateDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.CERTIFICATES, data_filter={'_id': certificate_id}, update={'$set': updated_certificate})
 

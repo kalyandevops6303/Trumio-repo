@@ -30,9 +30,9 @@ async def create_super_admin(params: SuperAdminCreateRequest):
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             user_data = UserCreateDB(**admin_data)
-            user_data = await core_service.create_one(Collections.USERS, user_data, session=session)
+            user_data = await core_service.create_one(Collections.USERS, user_data.model_dump(), session=session)
             passport_data = PassportCreateDB(user_id=user_data['_id'], password=crypto_utils.hash_bcrypt(params.password), user_type=enums.Role.SUPER_ADMIN)
-            passport_data = await core_service.create_one(Collections.PASSPORT, passport_data, session=session)
+            passport_data = await core_service.create_one(Collections.PASSPORT, passport_data.model_dump(), session=session)
 
     return {'message': 'Super admin created successfully!'}
 
@@ -42,7 +42,7 @@ async def delete_super_admin(user_id: str) -> dict[str, Any]:
     if not user or user['is_deleted']:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_NOT_FOUND)
 
-    updated_user = UserUpdateDB(is_deleted=True).dict(exclude_none=True)
+    updated_user = UserUpdateDB(is_deleted=True).model_dump(exclude_none=True)
 
     await core_service.update_one(Collections.USERS, user_id, update={'$set': updated_user})
 

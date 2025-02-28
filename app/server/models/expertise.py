@@ -1,14 +1,16 @@
-from pydantic import constr
+from typing import Annotated
+
+from pydantic import StringConstraints
 
 from app.server.models.generic import BaseModel
 
 
 class SkillsCreateRequest(BaseModel):
-    name: constr(min_length=3, max_length=70, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=70, strip_whitespace=True)]
 
 
 class SkillsUpdateRequest(BaseModel):
-    name: constr(min_length=3, max_length=70, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=70, strip_whitespace=True)]
 
 
 class SkillsUpdateDB(BaseModel):
@@ -20,11 +22,11 @@ class SkillsCreateDB(BaseModel):
 
 
 class ToolsCreateRequest(BaseModel):
-    name: constr(min_length=3, max_length=70, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=70, strip_whitespace=True)]
 
 
 class ToolsUpdateRequest(BaseModel):
-    name: constr(min_length=3, max_length=70, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=70, strip_whitespace=True)]
 
 
 class ToolsUpdateDB(BaseModel):
@@ -36,11 +38,11 @@ class ToolsCreateDB(BaseModel):
 
 
 class CertificateCreateRequest(BaseModel):
-    name: constr(min_length=3, max_length=120, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=120, strip_whitespace=True)]
 
 
 class CertificateUpdateRequest(BaseModel):
-    name: constr(min_length=3, max_length=120, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=120, strip_whitespace=True)]
 
 
 class CertificateUpdateDB(BaseModel):

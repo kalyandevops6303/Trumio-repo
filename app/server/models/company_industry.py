@@ -1,14 +1,16 @@
-from pydantic import constr
+from typing import Annotated
+
+from pydantic import StringConstraints
 
 from app.server.models.generic import BaseModel
 
 
 class CompanyIndustryCreateRequest(BaseModel):
-    name: constr(min_length=3, max_length=50, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=50, strip_whitespace=True)]
 
 
 class CompanyIndustryUpdateRequest(BaseModel):
-    name: constr(min_length=3, max_length=50, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=50, strip_whitespace=True)]
 
 
 class CompanyIndustryCreateDB(BaseModel):

@@ -2,10 +2,11 @@ from typing import Any
 
 from app.server.models.generic import BaseModel
 from app.server.static import enums
+from app.server.utils.schema_util import ObjectId
 
 
 class User(BaseModel):
-    user_id: str = ''
+    user_id: ObjectId = ''
     user_type: enums.Entities
 
 

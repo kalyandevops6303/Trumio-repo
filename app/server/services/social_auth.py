@@ -155,4 +155,4 @@ async def create_ouath_user_data(email: str, oauth_type: str, email_verified: bo
         'account_status': AccountStatus.SIGN_UP,
     }
     user_data = UserCreateDB(**user_data)
-    return user_data.dict(exclude=None)
+    return user_data.model_dump(exclude=None)

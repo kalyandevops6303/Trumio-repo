@@ -2,10 +2,11 @@ from typing import Optional
 
 from app.server.models.generic import BaseModel
 from app.server.static import enums
+from app.server.utils.schema_util import ObjectId
 
 
 class ReferralFrom(BaseModel):
-    user_id: str = ''
+    user_id: ObjectId = ''
     # This field is default for the person who was referred.
     user_type: enums.Role = enums.Role.TALENT
 
@@ -19,7 +20,7 @@ class CreateReferralInvitationDB(BaseModel):
     referral_from: ReferralFrom
     referral_to: ReferralTo
     invitation_type: enums.ReferralInvitationType = enums.ReferralInvitationType.ORGANIC
-    redirect_url: Optional[str]
+    redirect_url: Optional[str] = None
 
 
 class CreateReferralConversionDB(BaseModel):

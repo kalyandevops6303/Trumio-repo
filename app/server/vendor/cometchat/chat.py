@@ -14,7 +14,7 @@ class CometChat:
         self._rest_client = RestClient(self._server)
 
     async def create_user(self, user_data: CometChatUserCreateRequest) -> dict[str, Any]:
-        user_data = user_data.dict(exclude_none=True)
+        user_data = user_data.model_dump(exclude_none=True)
         response = await self._rest_client.post(Endpoints.USERS, config=RequestConfig(body=user_data, headers=self._base_headers))
         if response.get('error'):
             logger.error(response.get('error'))
@@ -33,7 +33,7 @@ class CometChat:
         return response
 
     async def update_user(self, uid: str, user_data: CometChatUserUpdateRequest) -> dict[str, Any]:
-        user_data = user_data.dict(exclude_none=True)
+        user_data = user_data.model_dump(exclude_none=True)
         response = await self._rest_client.put(Endpoints.USER.value.format(uid=uid), config=RequestConfig(body=user_data, headers=self._base_headers))
         if response.get('error'):
             logger.error(response.get('error'))
@@ -52,7 +52,7 @@ class CometChat:
         return response
 
     async def create_group(self, group_data: GroupCreateRequest) -> dict[str, Any]:
-        group_data = group_data.dict(exclude_none=True)
+        group_data = group_data.model_dump(exclude_none=True)
         response = await self._rest_client.post(Endpoints.GROUPS, config=RequestConfig(body=group_data, headers=self._base_headers))
         if response.get('error'):
             logger.error(response.get('error'))
@@ -71,7 +71,7 @@ class CometChat:
         return response
 
     async def add_group_members(self, guid, members: MemberScopes = None) -> dict[str, Any]:
-        members = members.dict(exclude_none=True)
+        members = members.model_dump(exclude_none=True)
         response = await self._rest_client.post(Endpoints.GROUP_MEMBERS.value.format(guid=guid), config=RequestConfig(body=members, headers=self._base_headers))
         if response.get('error'):
             logger.error(response.get('error'))
