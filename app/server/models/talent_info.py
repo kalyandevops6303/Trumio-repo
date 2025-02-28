@@ -1,12 +1,13 @@
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import conint, constr, validator
+from annotated_types import Len
+from pydantic import Field, StringConstraints
 
-from app.server.models import model_validators
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsUpdateAdditionInfoDB
 from app.server.models.generic import BaseModel
 from app.server.models.users_availability import FlexternsAvailabilityUpdate, UsersAvailabilityUpdate
+from app.server.utils.schema_util import ObjectId
 
 
 class CurrentResidency(BaseModel):
@@ -19,12 +20,12 @@ class CurrentResidency(BaseModel):
 
 
 class CurrentResidencyUpdateRequest(BaseModel):
-    country: constr(min_length=24, max_length=24)
-    state: constr(min_length=24, max_length=24)
-    city: constr(min_length=24, max_length=24)
-    street_address: Optional[str]
-    house_number: Optional[str]
-    zip_code: Optional[str]
+    country: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    state: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    city: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    street_address: Optional[str] = None
+    house_number: Optional[str] = None
+    zip_code: Optional[str] = None
 
 
 class Expertise(BaseModel):
@@ -34,17 +35,17 @@ class Expertise(BaseModel):
 
 
 class ExpertiseUpdateRequest(BaseModel):
-    skills: list[constr(min_length=24, max_length=24)]
-    tools: Optional[list[constr(min_length=24, max_length=24)]]
-    certificates: Optional[list[constr(min_length=24, max_length=24)]]
+    skills: Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=1, max_length=5)] = None
+    tools: Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=0, max_length=5)] = None
+    certificates: Optional[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]]] = None
 
-    _validate_skills = validator('skills', allow_reuse=True)(model_validators.list_validator(min_len=1, max_len=5))
-    _validate_tools = validator('tools', allow_reuse=True)(model_validators.list_validator(min_len=0, max_len=5))
+    _validate_skills: Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=1, max_length=5)] = None
+    _validate_tools: Annotated[list[Annotated[str, StringConstraints(min_length=0, max_length=24)]], Len(min_length=0, max_length=5)] = None
 
 
 class EducationInstituteRequest(BaseModel):
-    institution: constr(min_length=24, max_length=24)
-    education: constr(min_length=24, max_length=24)
+    institution: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    education: Annotated[str, StringConstraints(min_length=24, max_length=24)]
 
 
 class EducationInstitute(BaseModel):
@@ -53,7 +54,7 @@ class EducationInstitute(BaseModel):
 
 
 class FlexternEducationInstitute(BaseModel):
-    institute_email: Optional[str]
+    institute_email: Optional[str] = None
     institute_email_verify: bool = False
     institution: str = ''
     education: str = ''
@@ -67,71 +68,71 @@ class SocialLinks(BaseModel):
 
 
 class TalentInfoCreateRequest(BaseModel):
-    first_name: Optional[constr(min_length=1, max_length=25)]
-    last_name: Optional[constr(min_length=1, max_length=25)]
-    image_uri: Optional[str]
-    org_slug_id: Optional[str] = ''
+    first_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = None
+    last_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = None
+    image_uri: Optional[str] = None
+    org_slug_id: Optional[ObjectId] = ''
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class TalentInfoUpdateRequest(BaseModel):
-    first_name: Optional[constr(min_length=1, max_length=25)]
-    last_name: Optional[constr(min_length=1, max_length=25)]
-    image_uri: Optional[str]
-    tagline: Optional[str]
-    role: Optional[constr(min_length=24, max_length=24)]
-    professional_intro: Optional[constr(max_length=500)]
-    current_residency: Optional[CurrentResidencyUpdateRequest]
-    expertise: Optional[ExpertiseUpdateRequest]
-    languages_speak: Optional[list[constr(min_length=24, max_length=24)]]
-    languages_write: Optional[list[constr(min_length=24, max_length=24)]]
-    languages_read: Optional[list[constr(min_length=24, max_length=24)]]
-    educational_institute: Optional[list[EducationInstituteRequest]]
-    currency_preference: Optional[constr(min_length=24, max_length=24)]
-    hourly_rate: Optional[float]
-    work_experience: Optional[conint(ge=0, le=1188)]
-    social_links: Optional[list[SocialLinks]]
-    availability: Optional[UsersAvailabilityUpdate]
-    additional_info: Optional[TalentsUpdateAdditionInfoDB]
+    first_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = None
+    last_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = None
+    image_uri: Optional[str] = None
+    tagline: Optional[str] = None
+    role: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
+    professional_intro: Optional[Annotated[str, StringConstraints(max_length=500)]] = None
+    current_residency: Optional[CurrentResidencyUpdateRequest] = None
+    expertise: Optional[ExpertiseUpdateRequest] = None
+    languages_speak: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    languages_write: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    languages_read: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    educational_institute: Optional[list[EducationInstituteRequest]] = None
+    currency_preference: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
+    hourly_rate: Optional[float] = None
+    work_experience: Optional[Annotated[int, Field(ge=0, le=1188)]] = None
+    social_links: Optional[list[SocialLinks]] = None
+    availability: Optional[UsersAvailabilityUpdate] = None
+    additional_info: Optional[TalentsUpdateAdditionInfoDB] = None
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
-    resume: Optional[Document]
-    org_slug_id: Optional[str]
+    resume: Optional[Document] = None
+    org_slug_id: Optional[ObjectId] = None
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class FlexternInfoUpdateRequest(BaseModel):
-    first_name: Optional[constr(min_length=1, max_length=25)]
-    last_name: Optional[constr(min_length=1, max_length=25)]
-    image_uri: Optional[str]
-    tagline: Optional[str]
-    role: Optional[constr(min_length=24, max_length=24)]
-    professional_intro: Optional[constr(max_length=500)]
-    current_residency: Optional[CurrentResidencyUpdateRequest]
-    expertise: Optional[ExpertiseUpdateRequest]
-    languages_speak: Optional[list[constr(min_length=24, max_length=24)]]
-    languages_write: Optional[list[constr(min_length=24, max_length=24)]]
-    languages_read: Optional[list[constr(min_length=24, max_length=24)]]
-    educational_institute: Optional[FlexternEducationInstitute]
-    currency_preference: Optional[constr(min_length=24, max_length=24)]
-    hourly_rate: Optional[float]
-    work_experience: Optional[conint(ge=0, le=1188)]
-    social_links: Optional[list[SocialLinks]]
-    availability: Optional[FlexternsAvailabilityUpdate]
-    additional_info: Optional[TalentsUpdateAdditionInfoDB]
-    other_educational_institutes: Optional[list[EducationInstituteRequest]]
+    first_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = None
+    last_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = None
+    image_uri: Optional[str] = None
+    tagline: Optional[str] = None
+    role: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
+    professional_intro: Optional[Annotated[str, StringConstraints(max_length=500)]] = None
+    current_residency: Optional[CurrentResidencyUpdateRequest] = None
+    expertise: Optional[ExpertiseUpdateRequest] = None
+    languages_speak: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    languages_write: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    languages_read: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    educational_institute: Optional[FlexternEducationInstitute] = None
+    currency_preference: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
+    hourly_rate: Optional[float] = None
+    work_experience: Optional[Annotated[int, Field(ge=0, le=1188)]] = None
+    social_links: Optional[list[SocialLinks]] = None
+    availability: Optional[FlexternsAvailabilityUpdate] = None
+    additional_info: Optional[TalentsUpdateAdditionInfoDB] = None
+    other_educational_institutes: Optional[list[EducationInstituteRequest]] = None
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
-    resume: Optional[Document]
-    org_slug_id: Optional[str]
+    resume: Optional[Document] = None
+    org_slug_id: Optional[ObjectId] = None
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class TalentInfoCreateDB(BaseModel):
-    user_id: str
+    user_id: ObjectId
     first_name: str = ''
     last_name: str = ''
     image_uri: Optional[str] = ''
@@ -155,7 +156,7 @@ class TalentInfoCreateDB(BaseModel):
 
 
 class FlexternTalentInfoDB(BaseModel):
-    user_id: Optional[str]
+    user_id: Optional[ObjectId] = None
     first_name: Optional[str] = ''
     last_name: Optional[str] = ''
     image_uri: Optional[str] = ''
@@ -175,28 +176,28 @@ class FlexternTalentInfoDB(BaseModel):
     rating: Optional[float] = 0.0
     projects_worked_on_count: Optional[int] = 0
     resume: Optional[Document] = {}
-    org_slug_id: Optional[str] = ''
+    org_slug_id: Optional[ObjectId] = ''
     other_educational_institutes: Optional[list[EducationInstitute]] = []
 
 
 class TalentInfoUpdateDB(BaseModel):
-    first_name: Optional[str]
-    last_name: Optional[str]
-    image_uri: Optional[str]
-    tagline: Optional[str]
-    role: Optional[str]
-    professional_intro: Optional[str]
-    current_residency: Optional[CurrentResidency]
-    expertise: Optional[Expertise]
-    languages_speak: Optional[list[str]]
-    languages_write: Optional[list[str]]
-    languages_read: Optional[list[str]]
-    educational_institute: Optional[list[EducationInstitute]]
-    currency_preference: Optional[str]
-    hourly_rate: Optional[float]
-    work_experience: Optional[int]
-    social_links: Optional[list[SocialLinks]]
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    image_uri: Optional[str] = None
+    tagline: Optional[str] = None
+    role: Optional[str] = None
+    professional_intro: Optional[str] = None
+    current_residency: Optional[CurrentResidency] = None
+    expertise: Optional[Expertise] = None
+    languages_speak: Optional[list[str]] = None
+    languages_write: Optional[list[str]] = None
+    languages_read: Optional[list[str]] = None
+    educational_institute: Optional[list[EducationInstitute]] = None
+    currency_preference: Optional[str] = None
+    hourly_rate: Optional[float] = None
+    work_experience: Optional[int] = None
+    social_links: Optional[list[SocialLinks]] = None
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
-    resume: Optional[Document]
-    org_slug_id: Optional[str]
+    resume: Optional[Document] = None
+    org_slug_id: Optional[ObjectId] = None

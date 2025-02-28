@@ -23,7 +23,7 @@ async def create_timezone(params: TimezoneCreateRequest):
         HTTPException: If a timezone with the same name already exists.
     """
 
-    timezone = params.dict(exclude_none=True)
+    timezone = params.model_dump(exclude_none=True)
 
     timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'name': params.name})
 
@@ -32,7 +32,7 @@ async def create_timezone(params: TimezoneCreateRequest):
 
     timezone = TimezoneCreateDB(**timezone)
 
-    await core_service.create_one(Collections.TIMEZONES, timezone)
+    await core_service.create_one(Collections.TIMEZONES, timezone.model_dump())
 
     return {'message': 'Timezone created successfully!'}
 
@@ -47,9 +47,9 @@ async def create_timezone_batch(params: list[TimezoneCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_timezones = [time.dict() for time in params]
+    total_timezones = [time.model_dump() for time in params]
     timezones = json_utils.filter_duplicates(total_timezones)
-    create_timezones = [TimezoneCreateDB(**timezone).dict() for timezone in timezones]
+    create_timezones = [TimezoneCreateDB(**timezone).model_dump() for timezone in timezones]
 
     update_queries = [core_service.update_query(data_filter=timezone_to_create, update={'$set': timezone_to_create}, upsert=True) for timezone_to_create in create_timezones]
     await core_service.bulk_write(Collections.TIMEZONES, update_queries)
@@ -96,14 +96,14 @@ async def update_timezone(timezone_id: str, params: TimezoneUpdateRequest) -> di
         HTTPException: If a timezone with the same name does not exist.
     """
 
-    timezone = params.dict(exclude_none=True)
+    timezone = params.model_dump(exclude_none=True)
 
     timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'_id': timezone_id})
 
     if not timezone_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TIMEZONE_NOT_FOUND)
 
-    timezone = TimezoneUpdateDB(**timezone).dict(exclude_none=True)
+    timezone = TimezoneUpdateDB(**timezone).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.TIMEZONES, data_filter={'_id': params.id}, update={'$set': timezone})
 

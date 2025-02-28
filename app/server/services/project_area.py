@@ -23,7 +23,7 @@ async def create_area(params: ProjectAreaCreateRequest):
         HTTPException: If a area with the same name already exists.
     """
 
-    area = params.dict(exclude_none=True)
+    area = params.model_dump(exclude_none=True)
 
     area_exists = await core_service.read_one(Collections.PROJECT_AREA, data_filter={'name': params.name})
 
@@ -32,7 +32,7 @@ async def create_area(params: ProjectAreaCreateRequest):
 
     area = ProjectAreaCreateDB(**area)
 
-    await core_service.create_one(Collections.PROJECT_AREA, area)
+    await core_service.create_one(Collections.PROJECT_AREA, area.model_dump())
 
     return {'message': 'Area created successfully!'}
 
@@ -47,9 +47,9 @@ async def create_area_batch(params: list[ProjectAreaCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_areas = [area.dict() for area in params]
+    total_areas = [area.model_dump() for area in params]
     areas = json_utils.filter_duplicates(total_areas)
-    create_talent_roles = [ProjectAreaCreateDB(**area).dict() for area in areas]
+    create_talent_roles = [ProjectAreaCreateDB(**area).model_dump() for area in areas]
 
     update_queries = [core_service.update_query(data_filter=area, update={'$set': area}, upsert=True) for area in create_talent_roles]
 
@@ -97,14 +97,14 @@ async def update_area(area_id: str, params: ProjectAreaUpdateRequest) -> dict[st
         HTTPException: If a area with the same name does not exist.
     """
 
-    area = params.dict(exclude_none=True)
+    area = params.model_dump(exclude_none=True)
 
     area_exists = await core_service.read_one(Collections.PROJECT_AREA, data_filter={'_id': area_id})
 
     if not area_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_AREA_NOT_FOUND)
 
-    area = ProjectAreaUpdateDB(name=params.name).dict(exclude_none=True)
+    area = ProjectAreaUpdateDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.PROJECT_AREA, data_filter={'_id': area_id}, update={'$set': area})
 

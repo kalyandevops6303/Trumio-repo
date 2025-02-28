@@ -5,6 +5,7 @@ from fastapi import APIRouter, Body, Depends, Query
 from app.server.models import team_info as team_models
 from app.server.services import team_member
 from app.server.static.enums import Role, TeamJoinRequestStatus, TeamMemberType
+from app.server.utils.schema_util import ObjectId
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
@@ -71,7 +72,7 @@ async def delete_member(update_team_member: team_models.TeamMemberUpdateRequest,
     Returns:
     - (dict[str, Any]): A dictionary containing the status of the deletion operation.
     """
-    update = team_models.TeamMemberDB(**update_team_member.dict())
+    update = team_models.TeamMemberDB(**update_team_member.model_dump())
     await team_member.delete_member(update, _token)
     return {'status': 'SUCCESS'}
 
@@ -156,7 +157,7 @@ async def get_alma_mater_talents(team_id: str, search_text: Optional[str] = None
 
 @router.post('/team/send-invitations', summary='Send invitations')
 async def send_invitations(
-    team_id: str = Query(),
+    team_id: ObjectId = Query(),
     talent_ids: list[str] = Body(default=[], description='Required for notifications.'),
     # redirect_url: str = Body(default=''),
     message: Optional[str] = Body(default=''),

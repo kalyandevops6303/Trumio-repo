@@ -1,42 +1,41 @@
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
-from pydantic import constr, root_validator
+from pydantic import StringConstraints, model_validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.static import enums
 from app.server.static.constants import ISSUE_TYPE_TO_APPROVAL_CONFIG
 from app.server.static.enums import ReportedEntityTypes, SupportIssueTypesChoices
+from app.server.utils.schema_util import ObjectId
 
 
 class CreatedBy(BaseModel):
     entity_type: enums.Entity
-    entity_id: str
-    team_member_id: Optional[str] = ''
+    entity_id: ObjectId
+    team_member_id: Optional[ObjectId] = ''
 
 
 class SupportMetadata(BaseModel):
     reported_entity_type: ReportedEntityTypes
-    reported_entity_id: str
+    reported_entity_id: ObjectId
 
 
 class SupportRequestCreateRequest(BaseModel):
     to_email: EmailStr
     cc_email: list[EmailStr]
-    description: constr(min_length=3, max_length=500, strip_whitespace=True)
+    description: Annotated[str, StringConstraints(min_length=3, max_length=500, strip_whitespace=True)]
     issue_type: str
     missing_name: str = ''
     support_metadata: SupportMetadata = None
 
-    @root_validator(pre=True)
-    def check_issue_type(cls, values):
-        issue_type, missing_name = values.get('issue_type'), values.get('missing_name')
-        support_metadata = values.get('support_metadata')
-        if missing_name and issue_type not in ISSUE_TYPE_TO_APPROVAL_CONFIG:
+    @model_validator(mode='after')
+    def check_issue_type(self) -> 'SupportRequestCreateRequest':
+        if self.missing_name and self.issue_type not in ISSUE_TYPE_TO_APPROVAL_CONFIG:
             raise ValueError(f'Invalid issue type. For missing name the issue types can be {list(ISSUE_TYPE_TO_APPROVAL_CONFIG.keys())}')
-        if issue_type == SupportIssueTypesChoices.REPORT.value and not support_metadata:
+        if self.issue_type == SupportIssueTypesChoices.REPORT.value and not self.support_metadata:
             raise ValueError('You need to add support metadata for issue of type report')
-        return values
+        return self
 
 
 class SupportRequestCreateDB(BaseModel):
@@ -45,14 +44,14 @@ class SupportRequestCreateDB(BaseModel):
     description: str
     created_by: CreatedBy
     metadata: Optional[dict[str, Any]] = None
-    approval_id: str = ''
+    approval_id: ObjectId = ''
     missing_name: str = ''
 
 
 class SupportRequestResponse(BaseModel):
     id: str
     missing_name: str
-    approval_status: Optional[str]
+    approval_status: Optional[str] = None
 
 
 class SupportIssueTypes(BaseModel):

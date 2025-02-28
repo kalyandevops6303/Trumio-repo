@@ -1,29 +1,29 @@
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import constr
+from pydantic import StringConstraints
 
 from app.server.models.generic import BaseModel
 
 
 class TimezoneCreateRequest(BaseModel):
-    name: constr(min_length=3, max_length=30, strip_whitespace=True)
+    name: Annotated[str, StringConstraints(min_length=3, max_length=30, strip_whitespace=True)]
     offset: int
-    offset_name: constr(min_length=3, max_length=20, strip_whitespace=True)
-    abbreviation: constr(min_length=3, max_length=10, strip_whitespace=True)
+    offset_name: Annotated[str, StringConstraints(min_length=3, max_length=20, strip_whitespace=True)]
+    abbreviation: Annotated[str, StringConstraints(min_length=3, max_length=10, strip_whitespace=True)]
 
 
 class TimezoneUpdateRequest(BaseModel):
-    name: Optional[constr(min_length=3, max_length=30, strip_whitespace=True)]
-    offset: Optional[int]
-    offset_name: Optional[constr(min_length=3, max_length=20, strip_whitespace=True)]
-    abbreviation: Optional[constr(min_length=3, max_length=10, strip_whitespace=True)]
+    name: Optional[Annotated[str, StringConstraints(min_length=3, max_length=30, strip_whitespace=True)]] = None
+    offset: Optional[int] = None
+    offset_name: Optional[Annotated[str, StringConstraints(min_length=3, max_length=20, strip_whitespace=True)]] = None
+    abbreviation: Optional[Annotated[str, StringConstraints(min_length=3, max_length=10, strip_whitespace=True)]] = None
 
 
 class TimezoneUpdateDB(BaseModel):
-    name: Optional[str]
-    offset: Optional[int]
-    offset_name: Optional[str]
-    abbreviation: Optional[str]
+    name: Optional[str] = None
+    offset: Optional[int] = None
+    offset_name: Optional[str] = None
+    abbreviation: Optional[str] = None
 
 
 class TimezoneCreateDB(BaseModel):

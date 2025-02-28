@@ -1,32 +1,35 @@
-from typing import Optional
+from typing import Annotated, Optional
 
-from pydantic import constr
+from pydantic import StringConstraints
 from pydantic.fields import Field
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel, PyObjectId
 from app.server.static import enums
+from app.server.utils.schema_util import ObjectId
 
 
 class InvitedFor(BaseModel):
-    project_id: Optional[str] = ''
-    team_id: Optional[str] = ''
+    project_id: Optional[ObjectId] = ''
+    team_id: Optional[ObjectId] = ''
     invitation_type: enums.InvitationType
     role: Optional[str] = ''
 
 
 class InvitedBy(BaseModel):
-    team_id: Optional[str] = ''
-    user_id: str
+    team_id: Optional[ObjectId] = ''
+    user_id: ObjectId
     entity: enums.Entity
+
 
 # subclass that extends InvitedBy model
 class InvitedByFlexternInvitation(InvitedBy):
-    delegate_user_id: Optional[str] = ''
+    delegate_user_id: Optional[ObjectId] = ''
+
 
 class Invitee(BaseModel):
-    team_id: Optional[str] = ''
-    user_id: Optional[str] = ''
+    team_id: Optional[ObjectId] = ''
+    user_id: Optional[str] = ''  # user id can be an email or a user id
     entity: enums.Entity
     token: str
     email: Optional[EmailStr] = ''
@@ -45,24 +48,24 @@ class InvitationCreateDB(BaseModel):
 
 
 class InvitedByRequest(BaseModel):
-    team_id: Optional[constr(min_length=24, max_length=24)]
+    team_id: Optional[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]] = None
 
 
 class InviteeRequest(BaseModel):
-    team_ids: Optional[list[constr(min_length=24, max_length=24)]]
-    user_ids: Optional[list[constr(min_length=24, max_length=24)]]
-    email_ids: Optional[list[EmailStr]]
+    team_ids: Optional[list[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]]] = None
+    user_ids: Optional[list[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]]] = None
+    email_ids: Optional[list[EmailStr]] = None
 
 
 class InvitedForRequest(BaseModel):
-    project_id: Optional[constr(min_length=24, max_length=24)]
-    team_id: Optional[constr(min_length=24, max_length=24)]
-    role: Optional[str]
+    project_id: Optional[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]] = None
+    team_id: Optional[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]] = None
+    role: Optional[str] = None
 
 
 class InvitationCreateRequest(BaseModel):
     invitation_type: enums.InvitationType
-    message: Optional[str]
+    message: Optional[str] = None
     redirect_url: str
     from_entity: InvitedByRequest
     to_entity: InviteeRequest
@@ -71,9 +74,9 @@ class InvitationCreateRequest(BaseModel):
 
 class RequestFrom(BaseModel):
     entity: enums.Entity
-    user_id: str
-    team_id: Optional[str] = ''
-    org_slug_id: Optional[str] = ''
+    user_id: ObjectId
+    team_id: Optional[ObjectId] = ''
+    org_slug_id: Optional[ObjectId] = ''
 
 
 class RequestsTo(BaseModel):
@@ -83,17 +86,17 @@ class RequestsTo(BaseModel):
 
 
 class RequestTo(BaseModel):
-    user_id: Optional[str] = ''
-    team_id: Optional[str] = ''
-    email_id: Optional[str] = ''
+    user_id: Optional[ObjectId] = ''
+    team_id: Optional[ObjectId] = ''
+    email_id: Optional[EmailStr] = ''
 
 
 # Only project_id would mean that the request has come from the client.
 # Only team_id would mean that the request has come as an invitation / join request.
 # Both project_id and team_id along with the role would mean that the request has come from a team for a specific role.
 class RequestFor(BaseModel):
-    project_id: Optional[str] = ''
-    team_id: Optional[str] = ''
+    project_id: Optional[ObjectId] = ''
+    team_id: Optional[ObjectId] = ''
     # Role is only provided when team is inviting a talent for a project
     # for a specific role.
     role: Optional[str] = ''
@@ -130,8 +133,8 @@ class ProjectFlexternInvitationRequest(BaseModel):
     email: EmailStr
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_PROJECT
     invitee_type: str = enums.Role.TALENT
-    project_id: str
-    role_id: str
+    project_id: ObjectId
+    role_id: ObjectId
 
 
 class DelegateInvitationRequest(BaseModel):
@@ -151,7 +154,7 @@ class FlexternInvitationDB(BaseModel):
     invited_by: InvitedByFlexternInvitation
     invitee: Invitee
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_TALENT
-    org_slug_id: Optional[str] = Field(default_factory=PyObjectId)
+    org_slug_id: Optional[ObjectId] = Field(default_factory=PyObjectId)
 
 
 class FlexternProjectInvitationDB(BaseModel):
@@ -159,6 +162,6 @@ class FlexternProjectInvitationDB(BaseModel):
     invited_by: InvitedBy
     invitee: Invitee
     invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_PROJECT
-    org_slug_id: Optional[str] = ''
-    project_id: str
-    role_id: str
+    org_slug_id: Optional[ObjectId] = ''
+    project_id: ObjectId
+    role_id: ObjectId

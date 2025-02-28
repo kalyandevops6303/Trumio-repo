@@ -82,7 +82,7 @@ async def create_one(collection_name: str, data: dict[str, Any], options: dict[s
     collection = mongo.get_collection(collection_name)
 
     # Parse and encode the data
-    data = CreateData.parse_obj(data)
+    data = CreateData.model_validate(data)
     data = jsonable_encoder(data)
 
     # Try to insert the data into the collection
@@ -126,7 +126,7 @@ async def create_one_time_series(collection_name: str, meta_data: dict[str, Any]
     data = {'metadata': meta_data}
     data['body'] = body
     # Parse and encode the data
-    data = CreateData.parse_obj(data)
+    data = CreateData.model_validate(data)
     data = jsonable_encoder(data)
     data['timestamp'] = date_utils.get_current_date()
     # Try to insert the data into the collection
@@ -165,7 +165,7 @@ async def create_many(collection_name: str, data: list[dict[str, Any]], session:
     collection = mongo.get_collection(collection_name)
 
     # Parse the data into a list of CreateData objects
-    data = [CreateData.parse_obj(indi_data) for indi_data in data]
+    data = [CreateData.model_validate(indi_data) for indi_data in data]
 
     # Convert the data to JSON-serializable format
     data = jsonable_encoder(data)

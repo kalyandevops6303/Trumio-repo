@@ -53,7 +53,7 @@ async def create_approval_for_support_request(user_email: EmailStr, missing_name
     approval = ApprovalCreateDB(
         user_email=user_email, method='POST', management=ISSUE_TYPE_TO_APPROVAL_CONFIG.get(issue_type)[1], path=ISSUE_TYPE_TO_APPROVAL_CONFIG.get(issue_type)[0], request_body={'name': missing_name}
     )
-    return await core_service.create_one(Collections.APPROVALS, approval)
+    return await core_service.create_one(Collections.APPROVALS, approval.model_dump())
 
 
 async def get_approval_count_by_status(enitity_id: str, issue_types: list[str]) -> dict[str, int]:

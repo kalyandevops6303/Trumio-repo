@@ -23,7 +23,7 @@ async def create_currency(params: CurrencyCreateRequest):
         HTTPException: If a currency with the same name already exists.
     """
 
-    currency = params.dict(exclude_none=True)
+    currency = params.model_dump(exclude_none=True)
 
     currency_exists = await core_service.read_one(Collections.CURRENCY, data_filter={'name': params.name})
 
@@ -32,7 +32,7 @@ async def create_currency(params: CurrencyCreateRequest):
 
     currency = CurrencyCreateDB(**currency)
 
-    await core_service.create_one(Collections.CURRENCY, currency)
+    await core_service.create_one(Collections.CURRENCY, currency.model_dump())
 
     return {'message': 'Currency created successfully!'}
 
@@ -47,9 +47,9 @@ async def create_currency_batch(params: list[CurrencyCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_currencies = [currency.dict() for currency in params]
+    total_currencies = [currency.model_dump() for currency in params]
     currrencies = json_utils.filter_duplicates(total_currencies)
-    create_talent_roles = [CurrencyCreateDB(**currency).dict() for currency in currrencies]
+    create_talent_roles = [CurrencyCreateDB(**currency).model_dump() for currency in currrencies]
 
     update_queries = [core_service.update_query(data_filter=currency, update={'$set': currency}, upsert=True) for currency in create_talent_roles]
 
@@ -102,16 +102,16 @@ async def update_currency(currency_id: str, params: CurrencyUpdateRequest) -> di
         HTTPException: If a currency with the same name does not exist.
     """
 
-    currency = params.dict(exclude_none=True)
+    currency = params.model_dump(exclude_none=True)
 
     currency_exists = await core_service.read_one(Collections.CURRENCY, data_filter={'_id': currency_id})
 
     if not currency_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CURRENCY_NOT_FOUND)
 
-    to_update = params.dict(exclude_none=True)
+    to_update = params.model_dump(exclude_none=True)
     del to_update['id']
-    currency = CurrencyUpdateDB(**to_update).dict(exclude_none=True)
+    currency = CurrencyUpdateDB(**to_update).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.CURRENCY, data_filter={'_id': currency_id}, update={'$set': currency})
 

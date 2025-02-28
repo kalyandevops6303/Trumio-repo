@@ -1,6 +1,6 @@
 from typing import Any, Optional
 
-from pydantic import Field
+from pydantic import ConfigDict, Field
 
 from app.server.models.generic import BaseModel, DateTimeModelMixin, DictWithObjectIdStr
 
@@ -13,9 +13,7 @@ class CreateData(DictWithObjectIdStr, DateTimeModelMixin):
     """
 
     is_deleted: bool = False
-
-    class Config:
-        extra = 'allow'
+    model_config = ConfigDict(extra='allow')
 
 
 class QueryData(BaseModel):

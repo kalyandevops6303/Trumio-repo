@@ -119,10 +119,10 @@ class Notification:
             path=path,
             from_entity=models.User(
                 user_id=from_entity_info[0]['_id'] if from_entity_info else '', user_type=from_entity_info[0]['user_type'] if from_entity_info else enums.Entities.SYSTEM.value
-            ).dict(),
-            to_entity=models.User(user_id=to_entity_info['_id'], user_type=to_entity_info['user_type']).dict(),
+            ).model_dump(),
+            to_entity=models.User(user_id=to_entity_info['_id'], user_type=to_entity_info['user_type']).model_dump(),
             metadata=metadata,
-        ).dict()
+        ).model_dump()
 
     def create_app_notification_payload(
         self, notification_type: str, notification_info: dict[str, Any], message: str, path: str, from_entity_info: dict[str, Any], to_entity_info: dict[str, Any], metadata: dict[str, Any]
@@ -138,11 +138,11 @@ class Notification:
             path=path,
             from_entity=models.User(
                 user_id=from_entity_info[0]['_id'] if from_entity_info else '', user_type=from_entity_info[0]['user_type'] if from_entity_info else enums.Entities.SYSTEM.value
-            ).dict(),
-            to_entity=models.User(user_id=to_entity_info['_id'], user_type=to_entity_info['user_type']).dict(),
+            ).model_dump(),
+            to_entity=models.User(user_id=to_entity_info['_id'], user_type=to_entity_info['user_type']).model_dump(),
             trigger_type=enums.TriggerType.MANUAL.value if from_entity_info else enums.TriggerType.AUTOMATED.value,
             metadata=metadata,
-        ).dict()
+        ).model_dump()
 
     def create_notifications_from_ids(
         self, to_entities_info: dict[str, Any], notification_info: dict[str, Any], email_message: str, email_path: str, app_message: str, app_path: str, from_entity_info: dict[str, Any]

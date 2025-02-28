@@ -23,7 +23,7 @@ async def create_service(params: ServiceUpdateRequest):
         HTTPException: If a service with the same name already exists.
     """
 
-    service = params.dict(exclude_none=True)
+    service = params.model_dump(exclude_none=True)
 
     service_exists = await core_service.read_one(Collections.SERVICES, data_filter={'name': params.name})
 
@@ -32,7 +32,7 @@ async def create_service(params: ServiceUpdateRequest):
 
     service = ServiceCreateDB(**service)
 
-    await core_service.create_one(Collections.SERVICES, service)
+    await core_service.create_one(Collections.SERVICES, service.model_dump())
 
     return {'message': 'service created successfully!'}
 
@@ -47,9 +47,9 @@ async def create_service_batch(params: list[ServiceUpdateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_services = [service.dict() for service in params]
+    total_services = [service.model_dump() for service in params]
     services = json_utils.filter_duplicates(total_services)
-    create_talent_roles = [ServiceCreateDB(**service).dict() for service in services]
+    create_talent_roles = [ServiceCreateDB(**service).model_dump() for service in services]
 
     update_queries = [core_service.update_query(data_filter=service, update={'$set': service}, upsert=True) for service in create_talent_roles]
 
@@ -97,14 +97,14 @@ async def update_service(service_id: str, params: ServiceCreateRequest) -> dict[
         HTTPException: If a service with the same name does not exist.
     """
 
-    service = params.dict(exclude_none=True)
+    service = params.model_dump(exclude_none=True)
 
     service_exists = await core_service.read_one(Collections.SERVICES, data_filter={'_id': service_id})
 
     if not service_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SERVICE_NOT_FOUND)
 
-    service = ServiceUpdateDB(name=params.name).dict(exclude_none=True)
+    service = ServiceUpdateDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.SERVICES, data_filter={'_id': service_id}, update={'$set': service})
 

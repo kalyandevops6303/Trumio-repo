@@ -36,7 +36,7 @@ async def create_country(params: CountryCreateRequest):
         HTTPException: If a country with the same name already exists.
     """
 
-    country = params.dict(exclude_none=True)
+    country = params.model_dump(exclude_none=True)
 
     country_exists = await core_service.read_one(Collections.COUNTRIES, data_filter={'name': params.name})
 
@@ -45,7 +45,7 @@ async def create_country(params: CountryCreateRequest):
 
     country = CountryCreateDB(**country)
 
-    await core_service.create_one(Collections.COUNTRIES, country)
+    await core_service.create_one(Collections.COUNTRIES, country.model_dump())
 
     return {'message': 'Country created successfully!'}
 
@@ -60,11 +60,11 @@ async def create_country_batch(params: list[CountryCreateRequest]):
     Returns:
         A list of dictionaries representing the created countries.
     """
-    total_countries = [country.dict() for country in params]
+    total_countries = [country.model_dump() for country in params]
     countries = json_utils.filter_duplicates(total_countries)
     # remove duplicate entries present in the request
 
-    create_countries = [CountryCreateDB(**country).dict() for country in countries]
+    create_countries = [CountryCreateDB(**country).model_dump() for country in countries]
 
     update_queries = [core_service.update_query(data_filter=country, update={'$set': country}, upsert=True) for country in create_countries]
 
@@ -148,9 +148,9 @@ async def update_country(country_id: str, params: CountryUpdateRequest) -> dict[
     if not country:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
-    to_update = params.dict(exclude_none=True)
+    to_update = params.model_dump(exclude_none=True)
     del to_update['id']
-    country = CountryUpdateDB(**to_update).dict(exclude_none=True)
+    country = CountryUpdateDB(**to_update).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.COUNTRIES, data_filter={'_id': country_id}, update={'$set': country})
 
@@ -201,9 +201,9 @@ async def create_state(params: StateCreateRequest):
     if not country_for_state:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
-    state = StateCreateDB(**params.dict(exclude_none=True))
+    state = StateCreateDB(**params.model_dump(exclude_none=True))
 
-    await core_service.create_one(Collections.STATES, state)
+    await core_service.create_one(Collections.STATES, state.model_dump())
 
     return {'message': 'State created successfully!'}
 
@@ -219,10 +219,10 @@ async def create_state_batch(params: list[StateCreateRequest]):
         A dictionary containing the result of the create operation.
         The keys of the dictionary are the IDs of the created states.
     """
-    total_sates = [state.dict() for state in params]
+    total_sates = [state.model_dump() for state in params]
     states = json_utils.filter_duplicates(total_sates)
 
-    states_create = [StateCreateDB(**state).dict() for state in states]
+    states_create = [StateCreateDB(**state).model_dump() for state in states]
     update_queries = [core_service.update_query(data_filter=state_to_create, update={'$set': state_to_create}, upsert=True) for state_to_create in states_create]
     await core_service.bulk_write(Collections.STATES, update_queries)
     return {'message': 'States created successfully!'}
@@ -304,9 +304,9 @@ async def update_state(state_id: str, params: StateUpdateRequest) -> dict[str, A
     if not state:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_STATE_NOT_FOUND)
 
-    to_update = params.dict(exclude_none=True)
+    to_update = params.model_dump(exclude_none=True)
     del to_update['id']
-    state = StateUpdateDB(**to_update).dict(exclude_none=True)
+    state = StateUpdateDB(**to_update).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.STATES, data_filter={'_id': state_id}, update={'$set': state})
 
@@ -366,9 +366,9 @@ async def create_city(params: CityCreateRequest):
     if state_for_city['country_id'] != params.country_id:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_STATE_NOT_FOUND)
 
-    city = CityCreateDB(**params.dict(exclude_none=True))
+    city = CityCreateDB(**params.model_dump(exclude_none=True))
 
-    await core_service.create_one(Collections.CITIES, city)
+    await core_service.create_one(Collections.CITIES, city.model_dump())
 
     return {'message': 'City created successfully!'}
 
@@ -384,10 +384,10 @@ async def create_city_batch(params: list[CityCreateRequest]):
         A dictionary containing the result of the create operation.
         The keys of the dictionary are the IDs of the created cities.
     """
-    total_cities = [city.dict() for city in params]
+    total_cities = [city.model_dump() for city in params]
     cities = json_utils.filter_duplicates(total_cities)
 
-    cities_create = [CityCreateDB(**city).dict() for city in cities]
+    cities_create = [CityCreateDB(**city).model_dump() for city in cities]
 
     update_queries = [core_service.update_query(data_filter=city_to_create, update={'$set': city_to_create}, upsert=True) for city_to_create in cities_create]
     await core_service.bulk_write(Collections.CITIES, update_queries)
@@ -475,8 +475,8 @@ async def update_city(city_id: str, params: CityUpdateRequest) -> dict[str, Any]
     if not city:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_CITY_NOT_FOUND)
 
-    to_update = params.dict(exclude_none=True)
-    city = CityUpdateDB(**to_update).dict(exclude_none=True)
+    to_update = params.model_dump(exclude_none=True)
+    city = CityUpdateDB(**to_update).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.CITIES, data_filter={'_id': city_id}, update={'$set': city})
 

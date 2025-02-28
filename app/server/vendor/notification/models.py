@@ -5,7 +5,7 @@ from app.server.static import enums
 
 
 class User(BaseModel):
-    user_id: str = ''
+    user_id: str = ''  # user id can be an email or a user id based on notification type
     user_type: enums.Entities
 
 
