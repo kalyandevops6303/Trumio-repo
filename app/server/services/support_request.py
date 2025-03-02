@@ -1,4 +1,3 @@
-import asyncio
 from typing import Any, Optional
 
 import app.server.database.core_data as core_service
@@ -7,8 +6,8 @@ from app.server.services import approval, validations
 from app.server.static import enums
 from app.server.static.collections import Collections
 from app.server.static.enums import FreshdeskTicketPriority, FreshdeskTicketStatus, SupportIssueTypesChoices
+from app.server.vendor import servicebus
 from app.server.vendor.freshdesk import FreshdeskClient, FreshDeskTicketCreateRequest
-from app.server.vendor.notification.master import Notification
 
 
 async def create_support_request(
@@ -54,8 +53,8 @@ async def create_support_request(
     if support_request_type == enums.SupportRequestType.EMAIL:
         if user['email'] in support_request.cc_email:
             support_request.cc_email.remove(user['email'])
-        notification = Notification('SUPPORT_QUERY_RECEIVED', to_entity_emails=[user['email']], to_cc_emails=support_request.cc_email, metadata={'issue_type': issue_name})
-        asyncio.create_task(notification.send_notifications(store_email_notification=False))
+        notification_data = {'notification_type': 'SUPPORT_QUERY_RECEIVED', 'to_entity_emails': [user['email']], 'to_cc_emails': support_request.cc_email, 'metadata': {'issue_type': issue_name}}
+        await servicebus.send_event_to_bus(notification_data)
 
     if support_request_type == enums.SupportRequestType.FRESHDESK:
         await FreshdeskClient(client_type=user['user_type']).create_ticket(
