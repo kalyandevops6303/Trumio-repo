@@ -1,6 +1,6 @@
 import base64
 
-from app.server.config.config import FRESHDESK_API_URL, FRESHDESK_CLIENT_API_KEY, FRESHDESK_TALENT_API_KEY
+from app.server.config.config import FRESHDESK_CLIENT_API_KEY, FRESHDESK_CLIENT_API_URL, FRESHDESK_TALENT_API_KEY, FRESHDESK_TALENT_API_URL
 from app.server.http_client.http_client import RequestConfig, RestClient
 from app.server.static.enums import Role
 from app.server.vendor.freshdesk.model import FreshDeskTicketCreateRequest
@@ -8,7 +8,7 @@ from app.server.vendor.freshdesk.model import FreshDeskTicketCreateRequest
 
 class FreshdeskClient:
     def __init__(self, client_type: Role):
-        self.base_url = FRESHDESK_API_URL
+        self.base_url = FRESHDESK_TALENT_API_URL if client_type == Role.TALENT else FRESHDESK_CLIENT_API_URL
         self.api_key = FRESHDESK_TALENT_API_KEY if client_type == Role.TALENT else FRESHDESK_CLIENT_API_KEY
         self.client = RestClient(base_url=self.base_url)
 
