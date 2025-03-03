@@ -14,6 +14,7 @@ class TokenType(str, Enum):
     RESET_PASSWORD = 'reset_password'
     REFRESH = 'refresh'
     SIGN_UP = 'sign_up'
+    FORGOT_PASSWORD = 'forgot_password'
 
 
 class Role(str, Enum):
@@ -420,3 +421,8 @@ class FeedbackStatus(str, Enum):
 class DefaultSocialLinks(str, Enum):
     LINKEDIN = 'linkedin'
     GITHUB = 'github'
+
+
+class EmailOtpType(str, Enum):
+    FORGOT_PASSWORD = 'FORGOT_PASSWORD'
+    SIGN_UP = 'SIGN_UP'
