@@ -3,6 +3,7 @@ from typing import Any
 
 from fastapi import HTTPException, status
 
+from app.server.config import config
 from app.server.database import core_data as core_service
 from app.server.models.file_upload import Document
 from app.server.services import auth_manager
@@ -10,6 +11,7 @@ from app.server.static import localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, file_utils
 from app.server.vendor import storage
+from app.server.vendor.client import redis_client
 
 
 async def get_profile_upload_url(filename: str, token: dict[str, Any]) -> dict[str, Any]:
@@ -170,7 +172,6 @@ async def remove_talent_resume(user_id: str, is_private: bool = True) -> dict[st
     except Exception as error:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
-
     return {'message': 'Resume deleted successfully'}
 
 
@@ -201,3 +202,23 @@ async def remove_flextern_identity_verification(user_id: str, is_private: bool =
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
     return {'message': 'Resume deleted successfully'}
+
+
+async def get_sas_token_for_container(container_name: str = config.AZURE_PUBLIC_BLOB_CONTAINER_NAME, expires_delta: timedelta = timedelta(minutes=config.ACCESS_TOKEN_VALIDITY)) -> str:
+    """
+    Generates a SAS token for a container.
+
+    Args:
+        container_name (str): The name of the container.
+        expires_delta (timedelta): The expiration time for the SAS token.
+
+    Returns:
+        str: The SAS token for the container.
+    """
+    storage_account_name = storage.get_storage_account_name()
+    cache_key = f'{storage_account_name}:{container_name}'
+    sas_token = redis_client.get(cache_key)
+    if not sas_token:
+        sas_token = await storage.get_container_sas_token(container_name, expires_delta)
+        redis_client.set(cache_key, sas_token, ex=expires_delta)
+    return sas_token

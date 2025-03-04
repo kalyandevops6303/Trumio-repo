@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse, urlunparse
 
-from azure.storage.blob import BlobClient, BlobSasPermissions, ContentSettings, generate_blob_sas
+from azure.storage.blob import BlobClient, BlobSasPermissions, ContainerSasPermissions, ContentSettings, generate_blob_sas, generate_container_sas
 from fastapi import HTTPException, UploadFile, status
 
 from app.server.config import config
@@ -57,6 +57,39 @@ async def _blob_sas(container_name: str, blob_name: str, expires_delta: timedelt
     except Exception as error:
         storage_logger.exception(error)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+
+
+async def get_container_sas_token(container_name: str, expires_delta: timedelta = timedelta(minutes=5)) -> str:
+    """
+    Generates a Shared Access Signature (SAS) token for the given container.
+
+    Args:
+        container_name (str): The name of the container.
+        expires_delta (timedelta, optional): The time delta for which the SAS token is valid. Default is 5 minutes.
+
+    Returns:
+        str: The generated SAS token for the container.
+    """
+    sas_expiry = datetime.now(timezone.utc) + expires_delta
+    try:
+        return generate_container_sas(
+            account_name=blob_service_client.account_name,
+            container_name=container_name,
+            account_key=blob_service_client.credential.account_key,
+            permission=ContainerSasPermissions(read=True),  # only allow read permission for the container
+            expiry=sas_expiry,
+        )
+
+    except Exception as error:
+        storage_logger.exception(error)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
+
+
+def get_storage_account_name() -> str:
+    """
+    Returns the name of the storage account.
+    """
+    return blob_service_client.account_name
 
 
 async def get_presigned_download_url(file_key: str, is_private: bool = True, expires_delta: timedelta = timedelta(minutes=5)) -> str:
@@ -316,4 +349,3 @@ async def remove_file(file_path: str, is_private: bool = True):
     except Exception as exc:
         storage_logger.exception(exc)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
