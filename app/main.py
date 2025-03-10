@@ -42,6 +42,7 @@ from app.server.routes.services import router as SERVICES_ROUTER
 from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
 from app.server.routes.static_role import router as ROLES_ROUTER
 from app.server.routes.support_request import router as SUPPORT_REQUEST_ROUTER
+from app.server.routes.support_request_v2 import router as SUPPORT_REQUEST_V2_ROUTER
 from app.server.routes.talent_onboarding import router as TALENT_ONBOARDING_ROUTER
 from app.server.routes.team import router as TEAM_ROUTER
 from app.server.routes.team_member import router as TEAM_MEMBER_ROUTER
@@ -82,6 +83,7 @@ app.include_router(FCM_ROUTER, tags=['FCM Flow'], prefix='/api/v1')
 app.include_router(LOCATION_DATA_ROUTER, tags=['Location Data'], prefix='/api/v1/static')
 app.include_router(LANGUAGE_DATA_ROUTER, tags=['Language Data'], prefix='/api/v1/static')
 app.include_router(SUPPORT_REQUEST_ROUTER, tags=['Support Request APIs'], prefix='/api/v1')
+app.include_router(SUPPORT_REQUEST_V2_ROUTER, tags=['Support Request APIs V2'], prefix='/api/v2')
 app.include_router(EDUCATION_INSTITUTE_ROUTER, tags=['Education & Institute Data'], prefix='/api/v1/static')
 app.include_router(EXPERTISE_ROUTER, tags=['Expertise Data'], prefix='/api/v1/static')
 app.include_router(TIMEZONE_ROUTER, tags=['Timezone Data'], prefix='/api/v1/static')
