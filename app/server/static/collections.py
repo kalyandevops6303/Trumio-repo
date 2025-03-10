@@ -82,7 +82,7 @@ class Collections:
     FLEXTERN_RECOGNITION = 'flextern_recognition'
     ANALYTICS_SUMMARY = 'analytics_summary'
     APP_ROLES = 'app_roles_md'
-    NOTE_CATEGORY = 'note_category'
+    NOTE_CATEGORY = 'note_category_md'
     DROPDOWN_CONFIG = 'dropdown_config_md'
     FEATURES = 'features_md'
     PERMISSIONS = 'permissions_md'
