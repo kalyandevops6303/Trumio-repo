@@ -92,7 +92,7 @@ def get_storage_account_name() -> str:
     return blob_service_client.account_name
 
 
-async def get_presigned_download_url(file_key: str, is_private: bool = True, expires_delta: timedelta = timedelta(minutes=5)) -> str:
+async def get_presigned_download_url(file_key: str, is_private: bool = True, expires_delta: timedelta = timedelta(minutes=5), generate_sas_token: bool = True) -> str:
     """
     Return a pre-signed URL for downloading a file.
 
@@ -125,7 +125,7 @@ async def get_presigned_download_url(file_key: str, is_private: bool = True, exp
         blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
 
         # Determine URL based on the privacy setting
-        if not is_private:
+        if not (is_private or generate_sas_token):
             blob_url = blob_client.url
         else:
             # Generate SAS token for private files

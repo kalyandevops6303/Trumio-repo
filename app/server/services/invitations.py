@@ -35,7 +35,7 @@ from app.server.services.validations import check_admin, check_client, check_del
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, token_util
-from app.server.vendor import servicebus
+from app.server.vendor import servicebus, storage
 from app.server.vendor.fcm import send as send_push_notification
 from app.server.vendor.notification.master import Notification
 
@@ -944,6 +944,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
         update={'$set': invitation_data.model_dump()},
         upsert=True,
     )
+    sender_image = await storage.get_presigned_download_url(existing_client['image_uri'], is_private=False, expires_delta=timedelta(days=constants.FLEXTERNSHIP_BLOB_EXPIRY_IN_DAYS))
     notification_data = {
         'notification_type': 'FLEXTERN_PROJECT_INVITATION',
         'from_entity_id': token['user_id'],
@@ -951,7 +952,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
         'template_keys': ['department_name', 'sender_image', 'sender_name', 'org_name', 'project_name', 'client_user_id'],
         'metadata': {
             'sender_name': existing_client['first_name'] + ' ' + existing_client['last_name'],
-            'sender_image': existing_client['image_uri'],
+            'sender_image': sender_image,
             'sender_type': token['user_type'],
             'project_id': invitation_request.project_id,
             'project_name': existing_project['details']['name'],
