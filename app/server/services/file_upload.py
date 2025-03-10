@@ -220,5 +220,5 @@ async def get_sas_token_for_container(container_name: str = config.AZURE_PUBLIC_
     sas_token = redis_client.get(cache_key)
     if not sas_token:
         sas_token = await storage.get_container_sas_token(container_name, expires_delta)
-        redis_client.set(cache_key, sas_token, ex=expires_delta)
+        redis_client.set(cache_key, sas_token, ex=expires_delta - timedelta(minutes=5) if expires_delta > timedelta(minutes=5) else expires_delta)
     return sas_token
