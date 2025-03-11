@@ -564,6 +564,7 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
 
     if await auth_manager.verify_flextern_talent(user_data=user_details) or await auth_manager.verify_flextern_client(user_data=user_details):
         user_details['is_blocked'] = await get_is_blocked_boolean_user(user_id, user_type, _token, org_slug_id)
+        user_details['is_tnc_accepted'] = await get_document_signature_status(user_id, user_type, enums.DocumentType.TERMS_AND_CONDITIONS)
 
     return user_details
 
@@ -589,6 +590,20 @@ async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _toke
         aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_talent_blocked_projects(token=_token))
     projects = await core_service.query_read(Collections.FLEXTERN_PROJECTS, aggregate_query)
     return len(projects) > 0
+
+
+async def get_document_signature_status(user_id: str, user_type: enums.Role, doc_type: enums.DocumentType) -> bool:
+    """
+    Get the document signature status for a given user.
+    """
+    existing_documents = await core_service.read_many(Collections.DOCUMENTS, data_filter={'doc_type': doc_type, 'entity': user_type}, sort={'created_at': -1})
+    if not existing_documents:
+        return False
+
+    document_signature = await core_service.read_one(
+        Collections.USER_DOCUMENT_SIGNATURES, data_filter={'signed_by.user_id': user_id, 'signed_by.user_type': user_type, 'doc_id': existing_documents[0]['_id'], 'doc_type': doc_type}
+    )
+    return bool(document_signature)
 
 
 async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:

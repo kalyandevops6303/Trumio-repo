@@ -4,6 +4,7 @@ class Collections:
     CLIENT_INFO = 'client_info'
     ALERTS = 'alerts'
     DOCUMENTS = 'documents_md'
+    USER_DOCUMENT_SIGNATURES = 'user_document_signatures'
     PROJECT_DOCUMENTS = 'project_documents'
     USER_AVAILABILITY = 'user_availability'
     PASSPORT = 'passports'

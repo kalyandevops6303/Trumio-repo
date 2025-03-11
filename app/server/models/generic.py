@@ -1,4 +1,4 @@
-from typing import Any, Optional, Union
+from typing import Annotated, Any, Optional, Union
 
 from bson.objectid import ObjectId
 from pydantic import BaseModel as PydanticBaseModel
@@ -54,9 +54,10 @@ class DictWithObjectIdStr(BaseModel):
 
 
 class DateTimeModelMixin(BaseModel):
-    created_at: int = None
-    updated_at: int = created_at
+    created_at: Annotated[int, Field(validate_default=True)] = 0
+    updated_at: Annotated[int, Field(validate_default=True)] = created_at
 
     @field_validator('created_at', 'updated_at')
+    @classmethod
     def default_datetime(cls, value: int) -> int:
         return value or date_utils.get_current_timestamp()
