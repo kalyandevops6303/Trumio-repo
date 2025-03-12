@@ -28,7 +28,7 @@ pipeline {
                         branchToCheckout = 'origin/tru-dev' // Override for tru-qa environment
                     }
                     echo "Checking out branch: ${branchToCheckout} for environment: ${params.ENVIRONMENT}"
-                    checkout([$class: 'GitSCM', 
+                    checkout([$class: 'GitSCM',
                         branches: [[name: "${branchToCheckout}"]],
                         // userRemoteConfigs: [[url: repoUrl, credentialsId: 'github_access']]
                     ])
@@ -56,7 +56,7 @@ pipeline {
 			case 'tru-qa':
                             filename = '/QA/tru-qa/env-tru-qa.txt'
                             break
-			
+
                         default:
                             error("Unknown environment: ${params.ENVIRONMENT}")
                     }
@@ -180,7 +180,7 @@ pipeline {
                 ENVIRONMENT=${params.ENVIRONMENT}
                 BRANCH=${params.BRANCH}
             """.stripIndent().trim()
- 
+
             currentBuild.description = "${paramsSubtitle}\n${paramsSummary}"
         }
      }

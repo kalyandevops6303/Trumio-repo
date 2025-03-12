@@ -77,6 +77,7 @@ async def delete_member(update_team_member: team_models.TeamMemberUpdateRequest,
     return {'status': 'SUCCESS'}
 
 
+# pylint: disable=too-many-arguments, too-many-positional-arguments
 @router.get('/team/members', summary='Gets all the members for a team.')
 async def get_team_members_handler(project_id: str, team_id: str, search_text: Optional[str] = None, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([Role.TALENT]))) -> dict[str, Any]:
     """

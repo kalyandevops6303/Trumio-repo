@@ -1,8 +1,8 @@
 name: user-ci
 
-on: 
+on:
   release:
-    types: 
+    types:
       - published
 
 env:
@@ -50,7 +50,7 @@ jobs:
       with:
         version: latest
         endpoint: builders
-      
+
     # login to the ACR
     - name: ACR Environment
       if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
@@ -66,7 +66,7 @@ jobs:
               echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
           fi
 
-    #build and push to ACR (method1)  for AKS runner  
+    #build and push to ACR (method1)  for AKS runner
     - name: Docker Login
       if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
       uses: azure/docker-login@v2

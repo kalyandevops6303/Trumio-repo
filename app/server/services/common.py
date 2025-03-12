@@ -8,6 +8,7 @@ from app.server.static import constants, enums
 from app.server.static.collections import Collections
 
 
+# pylint: disable=too-many-arguments, too-many-positional-arguments
 async def update_secondary_status(
     user_ids: list[str],
     existing_project: dict[str, Any],

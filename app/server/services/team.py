@@ -402,6 +402,6 @@ async def send_team_notification(talent: Optional[dict[str, Any]], team: dict[st
     }
     if team['team_type'] == enums.TeamType.CLUB:
         notification = Notification(notification_type='CLUB_CREATED_PENDING_APPROVAL', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
-    elif team['team_type'] == enums.TeamType.TEAM:
+    else:
         notification = Notification(notification_type='TEAM_CREATED', from_entity_id=token['user_id'], to_entity_ids=[token['user_id']], metadata={**custom_payload})
     notification.send_background_notifications()

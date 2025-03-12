@@ -76,7 +76,7 @@ def get_timestamp_from_given_time(time_to_be_updated: int, expires_delta: timede
     # Convert back to timestamp in milliseconds
     final_timestamp = int(final_datetime.timestamp() * 1000)
 
-    return (final_timestamp)
+    return final_timestamp
 
 
 def get_current_date_time() -> datetime.datetime:
