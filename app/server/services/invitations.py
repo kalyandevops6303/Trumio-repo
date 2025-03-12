@@ -789,9 +789,11 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         {
             'invitation_by_user_id': token['user_id'],
             'email_invited': invitation_request.email,
-            'user_type': enums.FlexternInvitationType.FLEXTERN_CLIENT
-            if invitation_request.invitation_type in [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
-            else enums.FlexternInvitationType.FLEXTERN_TALENT,
+            'user_type': (
+                enums.FlexternInvitationType.FLEXTERN_CLIENT
+                if invitation_request.invitation_type in [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
+                else enums.FlexternInvitationType.FLEXTERN_TALENT
+            ),
         },
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
@@ -994,9 +996,11 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
         {
             '$match': {
                 'invitation_type': {
-                    '$in': [enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
-                    if is_flextern
-                    else [enums.DelegateInvitationType.FULL_ACCESS, enums.DelegateInvitationType.PAYMENT_DELEGATE, enums.DelegateInvitationType.LEGAL_DELEGATE]
+                    '$in': (
+                        [enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
+                        if is_flextern
+                        else [enums.DelegateInvitationType.FULL_ACCESS, enums.DelegateInvitationType.PAYMENT_DELEGATE, enums.DelegateInvitationType.LEGAL_DELEGATE]
+                    )
                 }
             }
         },

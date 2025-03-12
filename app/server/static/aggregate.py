@@ -63,7 +63,7 @@ TALENT_INFO: list[dict[str, Any]] = [
     {'$unwind': {'path': '$educational_institute.education', 'preserveNullAndEmptyArrays': True}},
     {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
     {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
-    {'$addFields': {'educational_institute': {'$cond': [{'$eq': ['$educational_institute', [{}]]}, [], '$educational_institute']}}}
+    {'$addFields': {'educational_institute': {'$cond': [{'$eq': ['$educational_institute', [{}]]}, [], '$educational_institute']}}},
     # education ends
 ]
 TALENT_FLEXTERN_INFO: list[dict[str, Any]] = [
@@ -130,7 +130,7 @@ TALENT_FLEXTERN_INFO: list[dict[str, Any]] = [
     {'$unwind': {'path': '$other_educational_institutes.education', 'preserveNullAndEmptyArrays': True}},
     {'$group': {'_id': '$_id', 'other_educational_institutes': {'$push': '$other_educational_institutes'}, 'fields': {'$first': '$$ROOT'}}},
     {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'other_educational_institutes': '$other_educational_institutes'}]}}},
-    {'$addFields': {'other_educational_institutes': {'$cond': [{'$eq': ['$other_educational_institutes', [{}]]}, [], '$other_educational_institutes']}}}
+    {'$addFields': {'other_educational_institutes': {'$cond': [{'$eq': ['$other_educational_institutes', [{}]]}, [], '$other_educational_institutes']}}},
     # education ends
 ]
 
@@ -193,7 +193,7 @@ CLIENT_INFO: list[dict[str, Any]] = [
     # {'$unwind': {'path': '$educational_institute.education', 'preserveNullAndEmptyArrays': True}},
     {'$group': {'_id': '$_id', 'educational_institute': {'$push': '$educational_institute'}, 'fields': {'$first': '$$ROOT'}}},
     {'$replaceRoot': {'newRoot': {'$mergeObjects': ['$fields', {'educational_institute': '$educational_institute'}]}}},
-    {'$addFields': {'educational_institute': {'$cond': [{'$eq': ['$educational_institute', [{}]]}, [], '$educational_institute']}}}
+    {'$addFields': {'educational_institute': {'$cond': [{'$eq': ['$educational_institute', [{}]]}, [], '$educational_institute']}}},
     # education institutes ends
 ]
 

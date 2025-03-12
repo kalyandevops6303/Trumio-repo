@@ -71,6 +71,7 @@ async def get_request_handler(request_id: str, token=Depends(JWTAuthUser([enums.
     return {'data': data, 'status': 'SUCCESS'}
 
 
+# pylint: disable=too-many-arguments, too-many-positional-arguments
 @router.get('/requests', summary='Gets all requests')
 async def get_all_requests_handler(
     project_id: Optional[str] = None,

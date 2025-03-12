@@ -209,7 +209,7 @@ async def read_one(collection_name: str, data_filter: Union[dict[str, Any], str]
     return model or {}
 
 
-# pylint: disable=too-many-arguments
+# pylint: disable=too-many-arguments, too-many-positional-arguments
 async def read_many(
     collection_name: str, data_filter: dict[str, Any], options: dict[str, Any] = None, sort: dict[str, Any] = None, page: Optional[int] = None, page_size: Optional[int] = None
 ) -> list[dict[str, Any]]:
@@ -249,7 +249,7 @@ async def read_many(
     return await models.to_list(None)  # Return the list of retrieved documents
 
 
-# pylint: disable=too-many-arguments
+# pylint: disable=too-many-arguments, too-many-positional-arguments
 async def update_one(
     collection_name: str,
     record_id: str = None,
