@@ -436,3 +436,7 @@ class FreshdeskTicketStatus(int, Enum):
     PENDING = 3
     RESOLVED = 4
     CLOSED = 5
+
+
+class DocumentType(str, Enum):
+    TERMS_AND_CONDITIONS = 'TERMS_AND_CONDITIONS'

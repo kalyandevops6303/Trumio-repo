@@ -30,6 +30,7 @@ from app.server.routes.features import router as FEATURES
 from app.server.routes.file_upload import router as FILE_UPLOAD_ROUTER
 from app.server.routes.invitations import router as INVITATION_ROUTER
 from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
+from app.server.routes.legal import router as LEGAL_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.notifications import router as NOTIFICATIONS_ROUTER
 from app.server.routes.preferences import router as PREFERENCES_ROUTER
@@ -100,6 +101,7 @@ app.include_router(PERMISSIONS_ROUTER, tags=['Permissions APIs'], prefix='/api/v
 app.include_router(FEATURES, tags=['Features'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER_V2, tags=['Client Onboarding APIs V2'], prefix='/api/v2')
 app.include_router(REQUESTS_ROUTER_V2, tags=['Requests APIs V2'], prefix='/api/v2')
+app.include_router(LEGAL_ROUTER, tags=['Legal flow APIs'], prefix='/api/v1')
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)
