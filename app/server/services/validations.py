@@ -274,6 +274,7 @@ async def check_support_request(support_request_id: str):
 
     return support_request
 
+
 async def check_delegate(delegate_user_id: str, is_flextern: bool = True):
     """
     Check if a delegate exists for a given user/client ID.
@@ -287,8 +288,7 @@ async def check_delegate(delegate_user_id: str, is_flextern: bool = True):
     collection = Collections.FLEXTERN_INVITATION if is_flextern else Collections.DELEGATE_INVITATIONS
 
     existing_delegate = await core_service.read_one(
-            collection,
-            data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': delegate_user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE},
+        collection, data_filter={'user_status': enums.UserStatus.REGISTERED.value, 'invitee.user_id': delegate_user_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE}
     )
 
     if not existing_delegate:

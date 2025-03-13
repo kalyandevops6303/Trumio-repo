@@ -12,7 +12,7 @@ class SubscribeTopic(BaseModel):
     """
 
     token: str
-    old_token: Optional[str]
+    old_token: Optional[str] = None
 
 
 class UnSubscribeTopic(BaseModel):
@@ -35,8 +35,8 @@ class Notification(BaseModel):
     custom_payload: dict[str, str]
     title: str
     message: str
-    topic: Optional[str]
-    device_token: Optional[str]
+    topic: Optional[str] = None
+    device_token: Optional[str] = None
     is_topic: Optional[bool] = True
 
 

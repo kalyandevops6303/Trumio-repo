@@ -23,7 +23,7 @@ async def create_talent_role(params: CreateRoleRequest):
         HTTPException: If a talent role with the same name already exists.
     """
 
-    talent_role = params.dict(exclude_none=True)
+    talent_role = params.model_dump(exclude_none=True)
 
     talent_role_exists = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'name': params.name}, options={'_id': 1})
 
@@ -32,7 +32,7 @@ async def create_talent_role(params: CreateRoleRequest):
 
     talent_role = CreateRoleDB(**talent_role)
 
-    await core_service.create_one(Collections.TALENT_ROLES, talent_role)
+    await core_service.create_one(Collections.TALENT_ROLES, talent_role.model_dump())
 
     return {'message': 'Talent role created successfully!'}
 
@@ -48,9 +48,9 @@ async def create_talent_role_batch(params: list[CreateRoleRequest]):
         A dictionary containing the newly created talent role's information.
     """
 
-    total_roles = [role.dict() for role in params]
+    total_roles = [role.model_dump() for role in params]
     roles = json_utils.filter_duplicates(total_roles)
-    create_talent_roles = [CreateRoleDB(**talent_role).dict() for talent_role in roles]
+    create_talent_roles = [CreateRoleDB(**talent_role).model_dump() for talent_role in roles]
 
     update_queries = [core_service.update_query(data_filter=role, update={'$set': role}, upsert=True) for role in create_talent_roles]
 
@@ -76,9 +76,9 @@ async def get_all_talent_roles_paginated(page: int, page_size: int, search_query
         list[dict[str, Any]]: A list of roles data as dictionaries.
     """
     aggregate_query: list[dict[str, Any]] = (
-        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$project': constants.ROLE_DATA_FIELDS}, {'$sort': {'name': 1}}]
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}, 'is_deleted': False}}, {'$project': constants.ROLE_DATA_FIELDS}, {'$sort': {'name': 1}}]
         if search_query
-        else [{'$project': constants.ROLE_DATA_FIELDS}, {'$sort': {'name': 1}}]
+        else [{'$match': {'is_deleted': False}}, {'$project': constants.ROLE_DATA_FIELDS}, {'$sort': {'name': 1}}]
     )
     return await core_service.query_read(collection_name=Collections.TALENT_ROLES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
@@ -102,7 +102,7 @@ async def update_talent_role(talent_role_id: str, params: UpdateRoleRequest) -> 
     if not talent_role_exists:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_TALENT_ROLE_NOT_FOUND)
 
-    talent_role = UpdateRoleDB(name=params.name).dict(exclude_none=True)
+    talent_role = UpdateRoleDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.TALENT_ROLES, data_filter={'_id': params.id}, update={'$set': talent_role})
 

@@ -23,7 +23,7 @@ async def create_dispute_type(params: DisputeTypeUpdateRequest):
         HTTPException: If a dispute_type with the same name already exists.
     """
 
-    dispute_type = params.dict(exclude_none=True)
+    dispute_type = params.model_dump(exclude_none=True)
 
     dispute_type_exists = await core_service.read_one(Collections.DISPUTE_TYPE, data_filter={'name': params.name})
 
@@ -32,7 +32,7 @@ async def create_dispute_type(params: DisputeTypeUpdateRequest):
 
     dispute_type = DisputeTypeCreateDB(**dispute_type)
 
-    await core_service.create_one(Collections.DISPUTE_TYPE, dispute_type)
+    await core_service.create_one(Collections.DISPUTE_TYPE, dispute_type.model_dump())
 
     return {'message': 'dispute_type created successfully!'}
 
@@ -47,9 +47,9 @@ async def create_dispute_type_batch(params: list[DisputeTypeUpdateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_dispute_types = [dispute_type.dict() for dispute_type in params]
+    total_dispute_types = [dispute_type.model_dump() for dispute_type in params]
     dispute_types = json_utils.filter_duplicates(total_dispute_types)
-    create_dispute_types = [DisputeTypeCreateDB(**dispute_type).dict() for dispute_type in dispute_types]
+    create_dispute_types = [DisputeTypeCreateDB(**dispute_type).model_dump() for dispute_type in dispute_types]
 
     update_queries = [core_service.update_query(data_filter=dispute_type, update={'$set': dispute_type}, upsert=True) for dispute_type in create_dispute_types]
 
@@ -97,14 +97,14 @@ async def update_dispute_type(dispute_type_id: str, params: DisputeTypeCreateReq
         HTTPException: If a dispute_type with the same name does not exist.
     """
 
-    dispute_type = params.dict(exclude_none=True)
+    dispute_type = params.model_dump(exclude_none=True)
 
     dispute_type_exists = await core_service.read_one(Collections.DISPUTE_TYPE, data_filter={'_id': dispute_type_id})
 
     if not dispute_type_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_DISPUTE_TYPE_NOT_FOUND)
 
-    dispute_type = DisputeTypeUpdateDB(name=params.name).dict(exclude_none=True)
+    dispute_type = DisputeTypeUpdateDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.DISPUTE_TYPE, data_filter={'_id': dispute_type_id}, update={'$set': dispute_type})
 

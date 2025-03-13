@@ -180,7 +180,7 @@ async def send_all(title: str, message: str, topics: list[str] = [], device_toke
     if topics:
         for topic in topics:
             notification = {'topic': f'u{topic}', 'title': title, 'message': message, 'custom_payload': custom_payload}
-            notification = NotificationDB(**notification).dict()
+            notification = NotificationDB(**notification).model_dump()
             notifications.append(notification)
             push_messages.append(get_message(custom_payload, title, message, f'u{topic}'))
         await core_service.create_many(Collections.NOTIFICATIONS, notifications)

@@ -39,14 +39,14 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
     user_id = token['user_id']
 
     # Convert the params object to a dictionary, excluding None values
-    input_data = params.dict(exclude_none=True)
+    input_data = params.model_dump(exclude_none=True)
 
     # Check if talent info already exists for the user
     talent = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
 
     if params.first_name and params.last_name:
         # Create a UserUpdateDB object with PROFILE_DETAILS checkpoint
-        user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).dict(exclude_none=True)
+        user_update = UserUpdateDB(checkpoint=enums.Checkpoint.PROFILE_DETAILS).model_dump(exclude_none=True)
 
     # If image_uri is provided, verify the blob and generate a download URL
     if params.image_uri:
@@ -61,7 +61,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         if input_data.get('resume'):
             resume = await file_service.verify_project_files([Document(**input_data['resume'])])
             input_data['resume'] = resume[-1]
-        talent_to_create = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
+        talent_to_create = TalentInfoUpdateDB(**input_data).model_dump(exclude_none=True)
     else:
         input_data['user_id'] = user_id
     if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
@@ -69,12 +69,12 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         flexterns = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_id})
         input_data['org_slug_id'] = flexterns['org_slug_id']
         if talent:
-            talent_to_create = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
+            talent_to_create = FlexternTalentInfoDB(**input_data).model_dump(exclude_none=True, exclude_defaults=True)
         else:
-            talent_to_create = FlexternTalentInfoDB(**input_data).dict()
+            talent_to_create = FlexternTalentInfoDB(**input_data).model_dump()
     else:
         input_data['user_id'] = user_id
-        talent_to_create = TalentInfoCreateDB(**input_data).dict()
+        talent_to_create = TalentInfoCreateDB(**input_data).model_dump()
 
     # Start a transaction and update talent info in the database
     async with await core_service.get_session() as session:
@@ -153,7 +153,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     """
     # pylint: disable=too-many-boolean-expressions
     # Extract relevant data from the request parameters
-    input_data = params.dict(exclude_none=True)
+    input_data = params.model_dump(exclude_none=True)
     user_id = token['user_id']
 
     # Check if talent profile exists
@@ -179,9 +179,9 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
             change_additional_info = True
             additional_info_exists = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
             if additional_info_exists:
-                additional_info_data = TalentsUpdateAdditionInfoDB(**input_data['additional_info']).dict(exclude_none=True)
+                additional_info_data = TalentsUpdateAdditionInfoDB(**input_data['additional_info']).model_dump(exclude_none=True)
             else:
-                additional_info_data = TalentsAdditionInfoCreateDB(user_id=token['user_id'], **input_data['additional_info']).dict(exclude_none=True)
+                additional_info_data = TalentsAdditionInfoCreateDB(user_id=token['user_id'], **input_data['additional_info']).model_dump(exclude_none=True)
             del input_data['additional_info']
 
     # Process the availability data, if present
@@ -193,9 +193,9 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
         if availability_exists:
-            availability_data = UsersAvailabilityUpdateDB(**input_data['availability']).dict(exclude_none=True)
+            availability_data = UsersAvailabilityUpdateDB(**input_data['availability']).model_dump(exclude_none=True)
         else:
-            availability_data = UsersAvailabilityCreateDB(user_id=user_id, **input_data['availability']).dict(exclude_none=True)
+            availability_data = UsersAvailabilityCreateDB(user_id=user_id, **input_data['availability']).model_dump(exclude_none=True)
         del input_data['availability']
 
     if input_data.get('resume'):
@@ -220,7 +220,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
                     if test['hidden'] is False:
                         if 'expertise_id' in test:
                             expertises.append(test['expertise_id'])
-            updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
+            updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).model_dump(exclude_none=True)  # have to update the existing master list
             await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Update the expertise data for recommendation
@@ -234,14 +234,14 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         if user_exists:
             reccs = user_exists['recommendation_id']
             reccs.extend(expertises)
-            updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(reccs)).dict(exclude_none=True)  # have to update the existing master list
+            updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(reccs)).model_dump(exclude_none=True)  # have to update the existing master list
             await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Prepare the talent update data
     if await auth_manager.verify_flextern_talent(user_data=user_exists):
-        talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
+        talent_update = FlexternTalentInfoDB(**input_data).model_dump(exclude_none=True, exclude_defaults=True)
     else:
-        talent_update = TalentInfoUpdateDB(**input_data).dict(exclude_none=True)
+        talent_update = TalentInfoUpdateDB(**input_data).model_dump(exclude_none=True)
 
     # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:
@@ -278,7 +278,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
     """
     # pylint: disable=too-many-boolean-expressions
     # Extract relevant data from the request parameters
-    input_data = params.dict(exclude_none=True)
+    input_data = params.model_dump(exclude_none=True)
     user_id = token['user_id']
 
     # Check if talent profile exists
@@ -304,9 +304,9 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
             change_additional_info = True
             additional_info_exists = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
             if additional_info_exists:
-                additional_info_data = TalentsUpdateAdditionInfoDB(**input_data['additional_info']).dict(exclude_none=True)
+                additional_info_data = TalentsUpdateAdditionInfoDB(**input_data['additional_info']).model_dump(exclude_none=True)
             else:
-                additional_info_data = TalentsAdditionInfoCreateDB(user_id=token['user_id'], **input_data['additional_info']).dict(exclude_none=True)
+                additional_info_data = TalentsAdditionInfoCreateDB(user_id=token['user_id'], **input_data['additional_info']).model_dump(exclude_none=True)
             del input_data['additional_info']
 
     # Process the availability data, if present
@@ -317,9 +317,9 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
         if availability_exists:
-            availability_data = FlexternsAvailabilityUpdateDB(**input_data['availability']).dict(exclude_none=True)
+            availability_data = FlexternsAvailabilityUpdateDB(**input_data['availability']).model_dump(exclude_none=True)
         else:
-            availability_data = FlexternsAvailabilityCreateDB(user_id=user_id, **input_data['availability']).dict(exclude_none=True)
+            availability_data = FlexternsAvailabilityCreateDB(user_id=user_id, **input_data['availability']).model_dump(exclude_none=True)
         del input_data['availability']
 
     if input_data.get('resume'):
@@ -343,11 +343,11 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
                     if test['hidden'] is False:
                         if 'expertise_id' in test:
                             expertises.append(test['expertise_id'])
-            updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).dict(exclude_none=True)  # have to update the existing master list
+            updated_recommendation = AssessmentUpdateRequest(recommendation_id=set(expertises)).model_dump(exclude_none=True)  # have to update the existing master list
             await core_service.update_one(Collections.ASSESSED_CANDIDATES, data_filter={'user_id': user_id}, update={'$set': updated_recommendation})
 
     # Prepare the talent update data
-    talent_update = FlexternTalentInfoDB(**input_data).dict(exclude_none=True, exclude_defaults=True)
+    talent_update = FlexternTalentInfoDB(**input_data).model_dump(exclude_none=True, exclude_defaults=True)
     if talent_update.get('educational_institute') and talent_update.get('other_educational_institutes') is None:
         talent_update['other_educational_institutes'] = []
     if 'image_uri' not in talent_update:
@@ -564,6 +564,7 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
 
     if await auth_manager.verify_flextern_talent(user_data=user_details) or await auth_manager.verify_flextern_client(user_data=user_details):
         user_details['is_blocked'] = await get_is_blocked_boolean_user(user_id, user_type, _token, org_slug_id)
+        user_details['is_tnc_accepted'] = await get_document_signature_status(user_id, user_type, enums.DocumentType.TERMS_AND_CONDITIONS)
 
     return user_details
 
@@ -589,6 +590,20 @@ async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _toke
         aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_talent_blocked_projects(token=_token))
     projects = await core_service.query_read(Collections.FLEXTERN_PROJECTS, aggregate_query)
     return len(projects) > 0
+
+
+async def get_document_signature_status(user_id: str, user_type: enums.Role, doc_type: enums.DocumentType) -> bool:
+    """
+    Get the document signature status for a given user.
+    """
+    existing_documents = await core_service.read_many(Collections.DOCUMENTS, data_filter={'doc_type': doc_type, 'entity': user_type}, sort={'created_at': -1})
+    if not existing_documents:
+        return False
+
+    document_signature = await core_service.read_one(
+        Collections.USER_DOCUMENT_SIGNATURES, data_filter={'signed_by.user_id': user_id, 'signed_by.user_type': user_type, 'doc_id': existing_documents[0]['_id'], 'doc_type': doc_type}
+    )
+    return bool(document_signature)
 
 
 async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
@@ -728,7 +743,7 @@ async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[
     user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': params.user_id})
 
     # Create a dictionary from the report parameters and add reporter and user type information
-    params_dict = params.dict()
+    params_dict = params.model_dump()
     params_dict['reported_by'] = {'user_id': reporter_id, 'user_type': token['user_type']}
     params_dict['user_type'] = user_details['user_type']
 
@@ -736,7 +751,7 @@ async def report_user(token: dict[str, Any], params: UserReportRequest) -> dict[
     reported_user = UserReportDB(**params_dict)
 
     # Create a new reported user entry
-    await core_service.create_one(Collections.REPORTED_USERS, data=reported_user.dict())
+    await core_service.create_one(Collections.REPORTED_USERS, data=reported_user.model_dump())
 
     return {'message': 'User Reported Successfully'}
 

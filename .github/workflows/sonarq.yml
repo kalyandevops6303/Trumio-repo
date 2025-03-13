@@ -1,39 +1,40 @@
 name: SonarQube-Analysis
- 
+
 on:
   push:
     branches:
       - final/project-hackathon
       - tru-dev
-  # pull_request:
-  #   branches:
-  #     - main
- 
+  pull_request:
+    branches:
+      - final/project-hackathon
+      - tru-dev
+
 jobs:
   sonarqube-analysis:
     name: SonarQube Analysis
     runs-on: ubuntu-latest
- 
+
     steps:
       #Checking out repository
       - uses: actions/checkout@v4
         # with:
         #   fetch-depth: 0
         #   ref: pilot/project-hackathon
- 
+
       # Python environment
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: 3.9 
- 
+          python-version: 3.9
+
       #Dependencies installation
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt 
+          pip install -r requirements.txt
           pip install pysonar-scanner
- 
+
       # SonarCloud scan
       - name: SonarCloud Scan
         env:

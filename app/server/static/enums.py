@@ -304,6 +304,7 @@ class Event(str, Enum):
 
 class SupportRequestType(str, Enum):
     EMAIL = 'EMAIL'
+    FRESHDESK = 'FRESHDESK'
 
 
 class ApprovalType(str, Enum):
@@ -314,6 +315,7 @@ class ApprovalType(str, Enum):
 
 class DropdownConfigTypes(str, Enum):
     SUPPORT_ISSUE_TYPE = 'SUPPORT_ISSUE_TYPE'
+    SUPPORT_ISSUE_TYPE_FLEXTERNSHIP = 'SUPPORT_ISSUE_TYPE_FLEXTERNSHIP'
 
 
 class SecondaryStatusSection(str, Enum):
@@ -420,3 +422,21 @@ class FeedbackStatus(str, Enum):
 class DefaultSocialLinks(str, Enum):
     LINKEDIN = 'linkedin'
     GITHUB = 'github'
+
+
+class FreshdeskTicketPriority(int, Enum):
+    LOW = 1
+    MEDIUM = 2
+    HIGH = 3
+    URGENT = 4
+
+
+class FreshdeskTicketStatus(int, Enum):
+    OPEN = 2
+    PENDING = 3
+    RESOLVED = 4
+    CLOSED = 5
+
+
+class DocumentType(str, Enum):
+    TERMS_AND_CONDITIONS = 'TERMS_AND_CONDITIONS'

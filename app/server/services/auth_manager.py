@@ -163,7 +163,7 @@ async def create_email_otp_handler(request: EmailCreateRequest):
     otp_data = EmailOtpCreateDB(**otp_data)
 
     # Save the new OTP to the database.
-    await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
+    await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data.model_dump())
 
     notification_data = {'notification_type': 'EMAIL_OTP_VERIFICATION', 'to_entity_emails': [request.email], 'metadata': {'otp': otp, 'sender_name': 'Trumio'}}
 
@@ -273,7 +273,7 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
 
     if await verify_flextern_talent(user_data=existing_user) or await verify_flextern_client(user_data=existing_user):
         # Update the checkpoint to ACCOUNT_DETAILS.
-        user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value, account_status=AccountStatus.ACTIVE).dict(exclude_none=True)
+        user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value, account_status=AccountStatus.ACTIVE).model_dump(exclude_none=True)
     else:
         # Update the checkpoint to MOBILE_VERIFICATION.
         user_data_updated = UserUpdateDB(checkpoint=enums.Checkpoint.MOBILE_VERIFICATION.value).dict(exclude_none=True)
@@ -281,7 +281,7 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
     # Create the new password instance in the database for the user.
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            await core_service.create_one(Collections.PASSPORT, passport_data, session=session)
+            await core_service.create_one(Collections.PASSPORT, passport_data.model_dump(), session=session)
             user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'], update={'$set': user_data_updated})
 
     return {'message': 'Password created.', 'checkpoint': user_data_updated['checkpoint']}
@@ -341,7 +341,7 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
     otp_data = PhoneOtpCreateDB(**otp_data)
 
     # Create the new phone OTP in the database.
-    await core_service.create_one(Collections.PHONE_OTP_COLLECTION, otp_data)
+    await core_service.create_one(Collections.PHONE_OTP_COLLECTION, otp_data.model_dump())
 
     try:
         await send_sms(request.country_code + request.phone, f'{otp} is your mobile verification code for Trumio. Thank you for registering. (Valid for 5 minutes)')
@@ -399,7 +399,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
             phone_verified=True,
             checkpoint=enums.Checkpoint.CREATE_PASSWORD,
             account_status=AccountStatus.SIGN_UP,
-        ).dict(exclude_none=True)
+        ).model_dump(exclude_none=True)
     else:
 
         # Update the user data with the new checkpoint i.e ACCOUNT_DETAILS.
@@ -410,7 +410,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
             phone_verified=True,
             checkpoint=enums.Checkpoint.ACCOUNT_DETAILS.value,
             account_status=AccountStatus.ACTIVE,
-        ).dict(exclude_none=True)
+        ).model_dump(exclude_none=True)
     user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'], update={'$set': user_data_updated})
     # SIGN UP Event published to Event Bus
     asyncio.create_task(send_signup_event_message(user_data_updated))
@@ -449,9 +449,9 @@ async def delegate_sign_up(request: DelegateSignupCreateRequest, invitation_toke
             # Create the new password data with hashing.
             hashed_password = crypto_utils.hash_bcrypt(request.password)
             passport_data = {'user_id': user_created['_id'], 'password': hashed_password, 'user_type': enums.Role.CLIENT.value}
-            passport_data = PassportCreateDB(**passport_data).dict()
+            passport_data = PassportCreateDB(**passport_data).model_dump()
 
-            await core_service.create_one(Collections.PASSPORT, passport_data, session=session)
+            await core_service.create_one(Collections.PASSPORT, passport_data.model_dump(), session=session)
 
             await core_service.update_one(
                 Collections.DELEGATE_INVITATIONS,
@@ -522,7 +522,7 @@ async def create_user(
     if isinstance(app_access_role, str):
         access_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': app_access_role})
         user_data.app_roles = [access_role['_id']] if access_role else []
-    return_data = await core_service.create_one(Collections.USERS, user_data.dict(), session=session)
+    return_data = await core_service.create_one(Collections.USERS, user_data.model_dump(), session=session)
     return_data['checkpoint'] = user_data.checkpoint
     return return_data
 
@@ -560,7 +560,7 @@ async def create_tokens(user_id: str, user_type: enums.Role, token_type: enums.T
     }
 
     token_data_to_create = UserTokensCreateDB(**token_data)
-    token_data_create_result = await core_service.create_one(Collections.ACCESS_TOKENS, token_data_to_create, options=constants.ACCESS_TOKEN_FIELDS, session=session)
+    token_data_create_result = await core_service.create_one(Collections.ACCESS_TOKENS, token_data_to_create.model_dump(), options=constants.ACCESS_TOKEN_FIELDS, session=session)
     return token_data if session else token_data_create_result
 
 
@@ -589,7 +589,7 @@ async def create_reset_password_token(user_id: str, user_type: enums.Role, respo
     rp_token_data = RequestTokenCreateDB(**rp_token_data)
     response.set_cookie(key='access_token', value=rp_token_data.token, httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
 
-    await core_service.create_one(Collections.REQUEST_TOKENS, rp_token_data, options=constants.RESET_PASSWORD_TOKEN_FIELDS, session=session)
+    await core_service.create_one(Collections.REQUEST_TOKENS, rp_token_data.model_dump(), options=constants.RESET_PASSWORD_TOKEN_FIELDS, session=session)
     return {'user_id': rp_token_data.user_id, 'user_type': rp_token_data.user_type, 'token_type': rp_token_data.token_type, 'is_used': rp_token_data.is_used}
 
 
@@ -815,7 +815,7 @@ async def fp_create_email_otp(email: EmailStr):
     otp_data = EmailOtpCreateDB(**otp_data)
 
     # Create the new otp in the database
-    await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data)
+    await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data.model_dump())
 
     # Send the email to the user with the otp.
     # template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
@@ -953,7 +953,7 @@ async def fp_change_handler(request: ForgotPasswordChangeRequest, token_data: di
             # If passport data is not found, create it.
             if not passport_exists:
                 passport_data = PassportCreateDB(**passport_data, user_type=existing_user['user_type'])
-                passport_exists = await core_service.create_one(Collections.PASSPORT, passport_data, session=session)
+                passport_exists = await core_service.create_one(Collections.PASSPORT, passport_data.model_dump(), session=session)
                 # Update the checkpoint if the password is not created.
                 await core_service.update_one(
                     Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'checkpoint': enums.Checkpoint.MOBILE_VERIFICATION.value}}, session=session
@@ -1126,4 +1126,4 @@ async def get_app_component_permissions(user_id: str):
         parent_permission_path = perm['parent_permission_path']
         add_permission(nested_permissions, permission, parent_permission_path)
 
-    return dict(nested_permissions)
+    return nested_permissions

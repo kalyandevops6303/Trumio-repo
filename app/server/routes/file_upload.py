@@ -2,6 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 
+from app.server.config import config
 from app.server.services import file_upload
 from app.server.static import enums
 from app.server.utils.rate_limiting_util import RateLimiting
@@ -113,4 +114,13 @@ async def get_team_logo_upload_url(filename: str, _token=Depends(JWTAuthUser([en
     """
     data = await file_upload.get_team_logo_upload_url(filename, _token)
 
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/storage/sas-token', summary='Get SAS token for public blob container')
+async def get_sas_token_for_public_blob_container(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get SAS token for public blob container.
+    """
+    data = await file_upload.get_sas_token_for_container(config.AZURE_PUBLIC_BLOB_CONTAINER_NAME)
     return {'data': data, 'status': 'SUCCESS'}

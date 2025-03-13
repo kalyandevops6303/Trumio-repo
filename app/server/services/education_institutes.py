@@ -32,7 +32,7 @@ async def create_education_institute(params: InstituteCreateRequest):
         HTTPException: If a education institute with the same name already exists.
     """
 
-    education_institute = params.dict(exclude_none=True)
+    education_institute = params.model_dump(exclude_none=True)
 
     education_institute_exists = await core_service.read_one(Collections.EDUCATION_INSTITUTES, data_filter={'name': params.name}, options={'_id': 1})
 
@@ -41,7 +41,7 @@ async def create_education_institute(params: InstituteCreateRequest):
 
     education_institute_to_create = InstituteCreateDB(**education_institute)
 
-    await core_service.create_one(Collections.EDUCATION_INSTITUTES, education_institute_to_create)
+    await core_service.create_one(Collections.EDUCATION_INSTITUTES, education_institute_to_create.model_dump())
 
     return {'message': 'Education institute created successfully!'}
 
@@ -56,9 +56,9 @@ async def create_education_institute_batch(params: list[InstituteCreateRequest])
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_institutes = [institute.dict() for institute in params]
+    total_institutes = [institute.model_dump() for institute in params]
     institutes = json_utils.filter_duplicates(total_institutes)
-    create_institutes = [InstituteCreateDB(**institute).dict() for institute in institutes]
+    create_institutes = [InstituteCreateDB(**institute).model_dump() for institute in institutes]
 
     update_queries = [core_service.update_query(data_filter=institute, update={'$set': institute}, upsert=True) for institute in create_institutes]
 
@@ -90,9 +90,9 @@ async def get_all_education_institutes_paginated(page: int, page_size: int, sear
         list[dict[str, Any]]: A list of education institute data as dictionaries.
     """
     aggregate_query: list[dict[str, Any]] = (
-        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}}}, {'$sort': {'name': 1}}, {'$project': constants.EDUCATION_DATA_FIELDS}]
+        [{'$match': {'name': {'$regex': search_query, '$options': 'i'}, 'is_deleted': False}}, {'$sort': {'name': 1}}, {'$project': constants.EDUCATION_DATA_FIELDS}]
         if search_query
-        else [{'$sort': {'name': 1}}, {'$project': constants.EDUCATION_DATA_FIELDS}]
+        else [{'$match': {'is_deleted': False}}, {'$sort': {'name': 1}}, {'$project': constants.EDUCATION_DATA_FIELDS}]
     )
 
     return await core_service.query_read(collection_name=Collections.EDUCATION_INSTITUTES, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
@@ -118,7 +118,7 @@ async def update_education_institute(institute_id: str, params: InstituteUpdateR
     if not education_institute_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_INSTITUTE_NOT_FOUND)
 
-    updated_education_institute = InstituteUpdateDB(name=params.name).dict(exclude_none=True)
+    updated_education_institute = InstituteUpdateDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.EDUCATION_INSTITUTES, data_filter={'_id': institute_id}, update={'$set': updated_education_institute})
 
@@ -154,7 +154,7 @@ async def create_education(params: EducationCreateRequest):
         HTTPException: If a education  with the same name already exists.
     """
 
-    education = params.dict(exclude_none=True)
+    education = params.model_dump(exclude_none=True)
 
     education_exists = await core_service.read_one(Collections.EDUCATION, data_filter={'degree': params.degree}, options={'_id': 1})
 
@@ -162,7 +162,7 @@ async def create_education(params: EducationCreateRequest):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_EDUCATION_ALREADY_EXISTS)
 
     education_to_create = EducationCreateDB(**education)
-    await core_service.create_one(Collections.EDUCATION, education_to_create)
+    await core_service.create_one(Collections.EDUCATION, education_to_create.model_dump())
 
     return {'message': 'Education created successfully!'}
 
@@ -177,9 +177,9 @@ async def create_education_batch(params: list[EducationCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_educations = [education.dict() for education in params]
+    total_educations = [education.model_dump() for education in params]
     educations = json_utils.filter_duplicates(total_educations)
-    create_educations = [EducationCreateDB(**education).dict() for education in educations]
+    create_educations = [EducationCreateDB(**education).model_dump() for education in educations]
 
     update_queries = [core_service.update_query(data_filter=education, update={'$set': education}, upsert=True) for education in create_educations]
 
@@ -239,7 +239,7 @@ async def update_education(education_id: str, params: EducationUpdateRequest) ->
     if not education_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_EDUCATION_NOT_FOUND)
 
-    updated_education = EducationUpdateDB(degree=params.degree).dict(exclude_none=True)
+    updated_education = EducationUpdateDB(degree=params.degree).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.EDUCATION, data_filter={'_id': education_id}, update={'$set': updated_education})
 

@@ -4,7 +4,7 @@ on:
   workflow_run:
     workflows: ["user-ci"]
     # branches: [uat]
-    types: 
+    types:
       - completed
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
     if: |
        github.event.workflow_run.conclusion == 'success'
     runs-on: ${{ vars.RUNNER }}
-    
+
     steps:
     - name: Access Repository Tag Variable
       run: |
@@ -43,7 +43,7 @@ jobs:
             echo "FOLDER=prod" >> $GITHUB_ENV
          fi
 
-  ## Sharepoint tasks      
+  ## Sharepoint tasks
     - name: Get SharePoint Access Token
       id: get_token
       env:
@@ -54,7 +54,7 @@ jobs:
       run: |
           response=$(curl -X POST -H "Content-Type: application/x-www-form-urlencoded" -d "client_id=${{ env.CLIENT_ID }}&client_secret=${{ env.CLIENT_SECRET }}&grant_type=client_credentials&resource=https://graph.microsoft.com" "https://login.microsoftonline.com/${{ env.TENANT_ID }}/oauth2/token")
           echo "token=$(echo $response | jq -r '.access_token')" >> $GITHUB_ENV
-      
+
     - name: Retrieve Site ID
       id: get_site_id
       run: |
@@ -109,8 +109,8 @@ jobs:
         else
           echo "Error: Unrecognized environment tag format."
           exit 1
-        fi   
-        
+        fi
+
     - name: Fetch Download URL from SharePoint
       id: get_download_url
       run: |
@@ -120,7 +120,7 @@ jobs:
           download_url=$(echo $file_response | jq -r '."@microsoft.graph.downloadUrl"')
           echo "Download URL: $download_url"
           echo "download_url=$download_url" >> $GITHUB_ENV
-          
+
     - name: Display Download URL
       run: |
           echo "Download URL:"
@@ -134,11 +134,11 @@ jobs:
           fi
           curl -L "${{ env.download_url }}" --output secrets.txt
           echo "File downloaded successfully."
-    
+
 
     ########################## Keyvault-update ####################################
 
-    - name: Install Azure cli        
+    - name: Install Azure cli
       run: |
             sudo apt-get install ca-certificates curl apt-transport-https lsb-release gnupg
             curl -sL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor | sudo tee /etc/apt/trusted.gpg.d/microsoft.gpg > /dev/null
@@ -167,7 +167,7 @@ jobs:
       uses: azure/login@v2
       with:
         creds: '{"clientId":"${{ env.azure_clientid }}","clientSecret":"${{ env.azure_clientsecret }}","subscriptionId":"${{ env.azure_subscriptionid }}","tenantId":"${{ env.azure_tenantid }}"}'
-  
+
     - name: Azure Keyvault
       id: keyvault
       run: |
@@ -185,7 +185,7 @@ jobs:
 
     - name: Update Key Vault Secret
       run: |
-            az keyvault secret set --vault-name ${{ env.keyvault_name }} --name ${{ env.secret_name }} --value '${{ github.workspace }}/secrets.txt' 
+            az keyvault secret set --vault-name ${{ env.keyvault_name }} --name ${{ env.secret_name }} --value '${{ github.workspace }}/secrets.txt'
 
   ########################## Cluster Deployment ####################################
 
@@ -209,8 +209,8 @@ jobs:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
         branch: ${{ vars.BRANCH }}
         targetBranch: ${{ vars.BRANCH }}
-        commitUserName: infant-tr  
-        commitUserEmail: infant.rex@trumio.ai  
+        commitUserName: infant-tr
+        commitUserEmail: infant.rex@trumio.ai
         token: ${{ secrets.TAG_TOKEN }}
         description: 'Update deployment properties'
         message: 'Update deployment configurations'
@@ -219,7 +219,7 @@ jobs:
           {
             "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
             "metadata.namespace": "${{ env.NAMESPACE }}",
-            "spec.template.spec.nodeSelector.workload": "${{ vars.WORKLOAD }}"
+            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
           }
 
     - name: Update Deployment yaml for Site24x7
@@ -229,8 +229,8 @@ jobs:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
         branch: ${{ vars.BRANCH }}
         targetBranch: ${{ vars.BRANCH }}
-        commitUserName: infant-tr  
-        commitUserEmail: infant.rex@trumio.ai  
+        commitUserName: infant-tr
+        commitUserEmail: infant.rex@trumio.ai
         token: ${{ secrets.TAG_TOKEN }}
         description: 'Update deployment properties'
         message: 'Update deployment configurations'
@@ -239,7 +239,7 @@ jobs:
           {
             "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
             "metadata.namespace": "${{ env.NAMESPACE }}",
-            "spec.template.spec.nodeSelector.workload": "${{ vars.WORKLOAD }}"
+            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
           }
 
     - name: Update namespace using yaml-update-action
@@ -250,8 +250,8 @@ jobs:
           value: ${{ env.NAMESPACE }}
           branch: ${{ vars.BRANCH }}
           targetBranch: ${{ vars.BRANCH }}
-          commitUserName: infant-tr  
-          commitUserEmail: infant.rex@trumio.ai  
+          commitUserName: infant-tr
+          commitUserEmail: infant.rex@trumio.ai
           token: ${{ secrets.TAG_TOKEN }}
 
     - run: |
@@ -267,7 +267,7 @@ jobs:
       with:
         version: 'v1.28.2' # default is latest stable
       id: install
-    
+
     # to access ACR from runner
     - uses: Azure/k8s-create-secret@v4
       with:
@@ -283,17 +283,17 @@ jobs:
          else
             echo "secret=trumio-vault-prod" >> $GITHUB_ENV
          fi
-    
+
     # K8s secret
     - name: K8s secret
       run: |
           kubectl create secret generic ${{ env.secret }} --from-env-file=secrets.txt --dry-run=client -o yaml | kubectl apply -f - -n ${{ env.NAMESPACE }}
-      # echo "${{ secrets.ENV_UAT }}" > secrets.txt 
+      # echo "${{ secrets.ENV_UAT }}" > secrets.txt
 
     - name: Secret time-lapse
       run: sleep 30s
       shell: bash
-      
+
     ##to deploy on AKS
     - uses: Azure/k8s-deploy@v5
       with:

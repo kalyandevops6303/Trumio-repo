@@ -28,7 +28,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
     """
     user_id = token['user_id']
-    input_data = params.dict(exclude_none=True)
+    input_data = params.model_dump(exclude_none=True)
     client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
     delegate_aggregate_query = [
         {'$match': {'invitee.user_id': token['user_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
@@ -39,7 +39,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     delegate_invitation = await core_service.query_read(Collections.DELEGATE_INVITATIONS, delegate_aggregate_query)
     delegate_invitation = delegate_invitation[0] if delegate_invitation else None
     new_checkpoint = enums.Checkpoint.COMPLETE if delegate_invitation else enums.Checkpoint.PROFILE_DETAILS
-    user_update = UserUpdateDB(checkpoint=new_checkpoint).dict(exclude_none=True)
+    user_update = UserUpdateDB(checkpoint=new_checkpoint).model_dump(exclude_none=True)
     is_update = False
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
@@ -48,13 +48,13 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
         # input_data['image_uri'] = image_uri.replace(config.BLOB_BASE_URI, config.REDIRECTION_BLOB_BASE_URI)
 
     if client:
-        client_to_create = ClientInfoUpdateDB(**input_data).dict(exclude_none=True)
+        client_to_create = ClientInfoUpdateDB(**input_data).model_dump(exclude_none=True)
     else:
         input_data['user_id'] = user_id
         client_to_create = (
-            ClientInfoCreateDB(**input_data, is_org_admin=False, org_slug_id=delegate_invitation.get('client_details', {}).get('org_slug_id')).dict()
+            ClientInfoCreateDB(**input_data, is_org_admin=False, org_slug_id=delegate_invitation.get('client_details', {}).get('org_slug_id')).model_dump()
             if delegate_invitation
-            else ClientInfoCreateDB(**input_data).dict()
+            else ClientInfoCreateDB(**input_data).model_dump()
         )
         is_update = True
 
@@ -84,7 +84,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token: 
     Raises:
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
     """
-    input_data = params.dict(exclude_none=True)
+    input_data = params.model_dump(exclude_none=True)
     user_id = token['user_id']
 
     client_exists = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
@@ -120,13 +120,13 @@ async def update_client_profile_details(params: ClientInfoUpdateRequest, token: 
         change_availability = True
         availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
         if availability_exists:
-            availability_data = UsersAvailabilityUpdateDB(**input_data['availability']).dict(exclude_none=True)
+            availability_data = UsersAvailabilityUpdateDB(**input_data['availability']).model_dump(exclude_none=True)
         else:
-            availability_data = UsersAvailabilityCreateDB(user_id=user_id, **input_data['availability']).dict(exclude_none=True)
+            availability_data = UsersAvailabilityCreateDB(user_id=user_id, **input_data['availability']).model_dump(exclude_none=True)
             availability_data['entity'] = enums.ProfileType.CLIENT
         del input_data['availability']
 
-    client_update = ClientInfoUpdateDB(**input_data).dict(exclude_none=True)
+    client_update = ClientInfoUpdateDB(**input_data).model_dump(exclude_none=True)
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():

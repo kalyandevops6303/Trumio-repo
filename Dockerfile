@@ -18,7 +18,7 @@ RUN apt-get update \
         openssl=3.0.15-1~deb12u1 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
-    
+
 # Install setuptools
 RUN pip install --no-cache-dir \
     pip==23.3 \

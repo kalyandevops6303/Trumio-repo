@@ -1,4 +1,3 @@
-import asyncio
 from typing import Any, Optional
 
 import app.server.database.core_data as core_service
@@ -6,11 +5,14 @@ from app.server.models.support_request import CreatedBy, SupportRequestCreateDB,
 from app.server.services import approval, validations
 from app.server.static import enums
 from app.server.static.collections import Collections
-from app.server.static.enums import SupportIssueTypesChoices
-from app.server.vendor.notification.master import Notification
+from app.server.static.enums import FreshdeskTicketPriority, FreshdeskTicketStatus, SupportIssueTypesChoices
+from app.server.vendor import servicebus
+from app.server.vendor.freshdesk import FreshdeskClient, FreshDeskTicketCreateRequest
 
 
-async def create_support_request(support_request: SupportRequestCreateRequest, token: dict[str, Any], team_id: Optional[str] = None) -> dict[str, str]:
+async def create_support_request(
+    support_request: SupportRequestCreateRequest, token: dict[str, Any], team_id: Optional[str] = None, support_request_type: enums.SupportRequestType = enums.SupportRequestType.EMAIL
+) -> dict[str, str]:
     """
     Creates a support request along with approval and sends an email for support request received
 
@@ -33,7 +35,7 @@ async def create_support_request(support_request: SupportRequestCreateRequest, t
         approval_id = (await approval.create_approval_for_support_request(user['email'], support_request.missing_name, support_request.issue_type))['_id']
 
     support_request_data = {
-        'type': enums.SupportRequestType.EMAIL,
+        'type': support_request_type,
         'issue_type': support_request.issue_type,
         'description': support_request.description,
         'metadata': {'to_email': support_request.to_email, 'cc_email': support_request.cc_email},
@@ -42,15 +44,29 @@ async def create_support_request(support_request: SupportRequestCreateRequest, t
         'approval_id': approval_id,
     }
     if support_request.issue_type == SupportIssueTypesChoices.REPORT.value:
-        support_request_data['metadata'].update(support_request.support_metadata.dict())
+        support_request_data['metadata'].update(support_request.support_metadata.model_dump())
 
-    await core_service.create_one(Collections.SUPPORT_REQUESTS, SupportRequestCreateDB(**support_request_data))
+    await core_service.create_one(Collections.SUPPORT_REQUESTS, SupportRequestCreateDB(**support_request_data).model_dump())
 
-    issue_name = await get_issue_name_for_type(support_request.issue_type)
-    if user['email'] in support_request.cc_email:
-        support_request.cc_email.remove(user['email'])
-    notification = Notification('SUPPORT_QUERY_RECEIVED', to_entity_emails=[user['email']], to_cc_emails=support_request.cc_email, metadata={'issue_type': issue_name})
-    asyncio.create_task(notification.send_notifications(store_email_notification=False))
+    issue_name = await get_issue_name_for_type(support_request.issue_type, support_request_type)
+
+    if support_request_type == enums.SupportRequestType.EMAIL:
+        if user['email'] in support_request.cc_email:
+            support_request.cc_email.remove(user['email'])
+        notification_data = {'notification_type': 'SUPPORT_QUERY_RECEIVED', 'to_entity_emails': [user['email']], 'to_cc_emails': support_request.cc_email, 'metadata': {'issue_type': issue_name}}
+        await servicebus.send_event_to_bus(notification_data)
+
+    if support_request_type == enums.SupportRequestType.FRESHDESK:
+        await FreshdeskClient(client_type=user['user_type']).create_ticket(
+            FreshDeskTicketCreateRequest(
+                email=user['email'],
+                type=issue_name,
+                description=f'{support_request.description}\nMissing Name: {support_request.missing_name}' if support_request.missing_name else support_request.description,
+                subject=issue_name,
+                priority=FreshdeskTicketPriority.MEDIUM,
+                status=FreshdeskTicketStatus.OPEN,
+            )
+        )
 
     return {'status': 'SUCCESS', 'message': 'Support request has been created successfully!'}
 
@@ -119,25 +135,35 @@ async def get_support_request_count(token: dict[str, Any], team_id: Optional[str
     return {'education': education_institute_count, 'tools_and_skills': tools_and_skills_count}
 
 
-async def get_support_issue_types() -> list[dict[str, Any]]:
+async def get_support_issue_types(support_request_type: enums.SupportRequestType = enums.SupportRequestType.EMAIL) -> list[dict[str, Any]]:
     """
     Gets all issue types for support requests
 
     Returns:
         list[dict[str, Any]]: list of issue types for support requests
     """
-    issue_types = await core_service.read_one(Collections.DROPDOWN_CONFIG, data_filter={'type': enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE.value})
+    issue_types = await core_service.read_one(
+        Collections.DROPDOWN_CONFIG,
+        data_filter={
+            'type': enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE.value if support_request_type == enums.SupportRequestType.EMAIL else enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE_FLEXTERNSHIP.value
+        },
+    )
     return issue_types['data'] if issue_types else []
 
 
-async def get_issue_name_for_type(issue_type: str) -> str:
+async def get_issue_name_for_type(issue_type: str, support_request_type: enums.SupportRequestType = enums.SupportRequestType.EMAIL) -> str:
     """
     Gets the issue name for a particular issue type
 
     Returns:
         str: Issue name of the issue type
     """
-    issue_types = await core_service.read_one(Collections.DROPDOWN_CONFIG, data_filter={'type': enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE.value})
+    issue_types = await core_service.read_one(
+        Collections.DROPDOWN_CONFIG,
+        data_filter={
+            'type': enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE.value if support_request_type == enums.SupportRequestType.EMAIL else enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE_FLEXTERNSHIP.value
+        },
+    )
     for issue in issue_types['data']:
         if issue['type'] == issue_type:
             return issue['name']
@@ -167,7 +193,7 @@ async def get_support_requests_paginated(enitity_id: str, issue_types: list[str]
     support_requests = await core_service.query_read(collection_name=Collections.SUPPORT_REQUESTS, aggregate=aggregate_query, page=page, page_size=page_size, paging_data=True)
 
     support_requests_response = [
-        SupportRequestResponse(approval_status=support_request.get('approval', {}).get('status', None), id=str(support_request['_id']), missing_name=support_request['missing_name']).dict()
+        SupportRequestResponse(approval_status=support_request.get('approval', {}).get('status', None), id=str(support_request['_id']), missing_name=support_request['missing_name']).model_dump()
         for support_request in support_requests['data']
     ]
     support_requests['data'] = support_requests_response

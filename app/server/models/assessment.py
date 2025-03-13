@@ -1,14 +1,15 @@
-from typing import Any, Optional
+from typing import Annotated, Any, Optional
 
-from pydantic import constr
+from pydantic import StringConstraints
 
 from app.server.models.generic import BaseModel
+from app.server.utils.schema_util import ObjectId
 
 
 class AssessmentCreateDB(BaseModel):
     candidate_name: str
     candidate_email: str
-    user_id: str
+    user_id: ObjectId
     assessments: list[dict[str, Any]] = []
     not_assessments: list[dict[str, Any]] = []
     exam_counter: int
@@ -16,13 +17,13 @@ class AssessmentCreateDB(BaseModel):
 
 
 class AssessmentUpdateRequest(BaseModel):
-    candidate_name: Optional[str]
-    candidate_email: Optional[str]
-    user_id: Optional[str]
-    assessments: Optional[list[dict[str, Any]]]
-    not_assessments: Optional[list[dict[str, Any]]]
-    exam_counter: Optional[int]
-    recommendation_id: Optional[list[str]]
+    candidate_name: Optional[str] = None
+    candidate_email: Optional[str] = None
+    user_id: Optional[ObjectId] = None
+    assessments: Optional[list[dict[str, Any]]] = None
+    not_assessments: Optional[list[dict[str, Any]]] = None
+    exam_counter: Optional[int] = None
+    recommendation_id: Optional[list[str]] = None
 
 
 class AssessmentAddRequest(BaseModel):
@@ -38,15 +39,15 @@ class AssessmentAddRequest(BaseModel):
 
 
 class AssessmentIndividualUpdateRequest(BaseModel):
-    email: Optional[str]
-    report_id: Optional[int]
-    candidate_id: Optional[int]
-    assessment_id: Optional[int]
-    expertise_id: Optional[str]
-    expertise_type: Optional[str]
-    invite_link: Optional[str]
-    name: Optional[str]
-    status: Optional[str]
+    email: Optional[str] = None
+    report_id: Optional[int] = None
+    candidate_id: Optional[int] = None
+    assessment_id: Optional[int] = None
+    expertise_id: Optional[str] = None
+    expertise_type: Optional[str] = None
+    invite_link: Optional[str] = None
+    name: Optional[str] = None
+    status: Optional[str] = None
 
 
 class ResultAddRequest(BaseModel):
@@ -68,17 +69,17 @@ class ResultAddRequest(BaseModel):
 
 
 class ResultUpdateRequest(BaseModel):
-    assessment_grade: Optional[str]
-    hidden: Optional[bool]
-    retake_date: Optional[int]
-    assessment_id: Optional[int]
-    candidate_id: Optional[int]
-    completed_date: Optional[str]
-    cut_off: Optional[int]
-    invite_status: Optional[str]
-    offtab_count: Optional[int]
-    overall_percentage: Optional[float]
-    registration_fields: Optional[list[constr(min_length=24, max_length=24)]]
-    report_id: Optional[int]
-    report_link: Optional[str]
-    sections: Optional[list[constr(min_length=24, max_length=24)]]
+    assessment_grade: Optional[str] = None
+    hidden: Optional[bool] = None
+    retake_date: Optional[int] = None
+    assessment_id: Optional[int] = None
+    candidate_id: Optional[int] = None
+    completed_date: Optional[str] = None
+    cut_off: Optional[int] = None
+    invite_status: Optional[str] = None
+    offtab_count: Optional[int] = None
+    overall_percentage: Optional[float] = None
+    registration_fields: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    report_id: Optional[int] = None
+    report_link: Optional[str] = None
+    sections: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None

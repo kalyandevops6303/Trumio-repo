@@ -82,7 +82,7 @@ async def create_one(collection_name: str, data: dict[str, Any], options: dict[s
     collection = mongo.get_collection(collection_name)
 
     # Parse and encode the data
-    data = CreateData.parse_obj(data)
+    data = CreateData.model_validate(data)
     data = jsonable_encoder(data)
 
     # Try to insert the data into the collection
@@ -126,7 +126,7 @@ async def create_one_time_series(collection_name: str, meta_data: dict[str, Any]
     data = {'metadata': meta_data}
     data['body'] = body
     # Parse and encode the data
-    data = CreateData.parse_obj(data)
+    data = CreateData.model_validate(data)
     data = jsonable_encoder(data)
     data['timestamp'] = date_utils.get_current_date()
     # Try to insert the data into the collection
@@ -165,7 +165,7 @@ async def create_many(collection_name: str, data: list[dict[str, Any]], session:
     collection = mongo.get_collection(collection_name)
 
     # Parse the data into a list of CreateData objects
-    data = [CreateData.parse_obj(indi_data) for indi_data in data]
+    data = [CreateData.model_validate(indi_data) for indi_data in data]
 
     # Convert the data to JSON-serializable format
     data = jsonable_encoder(data)
@@ -209,7 +209,7 @@ async def read_one(collection_name: str, data_filter: Union[dict[str, Any], str]
     return model or {}
 
 
-# pylint: disable=too-many-arguments
+# pylint: disable=too-many-arguments, too-many-positional-arguments
 async def read_many(
     collection_name: str, data_filter: dict[str, Any], options: dict[str, Any] = None, sort: dict[str, Any] = None, page: Optional[int] = None, page_size: Optional[int] = None
 ) -> list[dict[str, Any]]:
@@ -249,7 +249,7 @@ async def read_many(
     return await models.to_list(None)  # Return the list of retrieved documents
 
 
-# pylint: disable=too-many-arguments
+# pylint: disable=too-many-arguments, too-many-positional-arguments
 async def update_one(
     collection_name: str,
     record_id: str = None,

@@ -23,7 +23,7 @@ async def create_language(params: LanguageCreateRequest):
         HTTPException: If a language with the same name already exists.
     """
 
-    language = params.dict(exclude_none=True)
+    language = params.model_dump(exclude_none=True)
 
     language_exists = await core_service.read_one(Collections.LANGUAGES, data_filter={'name': params.name})
 
@@ -32,7 +32,7 @@ async def create_language(params: LanguageCreateRequest):
 
     language = LanguageCreateDB(**language)
 
-    await core_service.create_one(Collections.LANGUAGES, language)
+    await core_service.create_one(Collections.LANGUAGES, language.model_dump())
 
     return {'message': 'Language created successfully!'}
 
@@ -47,9 +47,9 @@ async def create_language_batch(params: list[LanguageCreateRequest]):
     Returns:
         A dictionary containing the results of the create_many operation.
     """
-    total_languages = [language.dict() for language in params]
+    total_languages = [language.model_dump() for language in params]
     languages = json_utils.filter_duplicates(total_languages)
-    create_languages = [LanguageCreateDB(**language).dict() for language in languages]
+    create_languages = [LanguageCreateDB(**language).model_dump() for language in languages]
 
     update_queries = [core_service.update_query(data_filter=language, update={'$set': language}, upsert=True) for language in create_languages]
 
@@ -97,14 +97,14 @@ async def update_language(language_id: str, params: LanguageUpdateRequest) -> di
         HTTPException: If a language with the same name does not exist.
     """
 
-    language = params.dict(exclude_none=True)
+    language = params.model_dump(exclude_none=True)
 
     language_exists = await core_service.read_one(Collections.LANGUAGES, data_filter={'_id': language_id})
 
     if not language_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_LANGUAGE_NOT_FOUND)
 
-    language = LanguageUpdateDB(name=params.name).dict(exclude_none=True)
+    language = LanguageUpdateDB(name=params.name).model_dump(exclude_none=True)
 
     return await core_service.update_one(Collections.LANGUAGES, data_filter={'_id': language_id}, update={'$set': language})
 

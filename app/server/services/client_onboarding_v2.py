@@ -28,11 +28,11 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
         HTTPException: If the user is not found, is deleted, or if a client account already exists for the user.
     """
     user_id = token['user_id']
-    input_data = params.dict(exclude_none=True)
+    input_data = params.model_dump(exclude_none=True)
 
     # Format Input Data to transform linkedin url into social links
     if input_data.get('linkedin_url') is not None:
-        input_data['social_links'] = [SocialLinks(platform=enums.DefaultSocialLinks.LINKEDIN, url=input_data['linkedin_url']).dict(exclude_none=True)]
+        input_data['social_links'] = [SocialLinks(platform=enums.DefaultSocialLinks.LINKEDIN, url=input_data['linkedin_url']).model_dump(exclude_none=True)]
         input_data.pop('linkedin_url')
 
     client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
@@ -45,7 +45,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
     if not existing_timezone:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_TIMEZONE_NOT_FOUND)
 
-    user_update = UserUpdateDBV2(checkpoint=enums.Checkpoint.COMPLETE, timezone=input_data.pop('timezone', None)).dict(exclude_none=True)
+    user_update = UserUpdateDBV2(checkpoint=enums.Checkpoint.COMPLETE, timezone=input_data.pop('timezone', None)).model_dump(exclude_none=True)
 
     if params.image_uri:
         await storage.verify_blob(params.image_uri, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
@@ -53,10 +53,10 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
         input_data['image_uri'] = image_uri
 
     if client:
-        client_to_create = ClientInfoUpdateDBV2(**input_data).dict(exclude_none=True)
+        client_to_create = ClientInfoUpdateDBV2(**input_data).model_dump(exclude_none=True)
     else:
         input_data['user_id'] = user_id
-        client_to_create = ClientInfoCreateDBV2(**input_data, org_slug_id=flextern_invitation['org_slug_id']).dict(exclude={'social_links'})
+        client_to_create = ClientInfoCreateDBV2(**input_data, org_slug_id=flextern_invitation['org_slug_id']).model_dump(exclude={'social_links'})
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
@@ -88,7 +88,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequestV2, token
     Raises:
         HTTPException: If the user is not found, is deleted, or if a talent account already exists for the user.
     """
-    input_data = params.dict(exclude_none=True)
+    input_data = params.model_dump(exclude_none=True)
     user_id = token['user_id']
 
     client_exists = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
@@ -123,8 +123,8 @@ async def update_client_profile_details(params: ClientInfoUpdateRequestV2, token
     if 'office_address' in organisation_input_data:
         organisation_input_data['office_address'] = [organisation_input_data['office_address']]
 
-    client_update = ClientInfoUpdateDBV2(**client_input_data).dict(exclude_none=True, exclude_unset=True)
-    organisation_update = OrganisationUpdateDB(**organisation_input_data).dict(exclude_none=True, exclude_unset=True)
+    client_update = ClientInfoUpdateDBV2(**client_input_data).model_dump(exclude_none=True, exclude_unset=True)
+    organisation_update = OrganisationUpdateDB(**organisation_input_data).model_dump(exclude_none=True, exclude_unset=True)
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():

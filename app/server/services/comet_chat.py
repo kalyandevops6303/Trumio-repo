@@ -111,7 +111,7 @@ async def create_group(project_id: str) -> dict[str, Any]:
     group_members = {'admins': [project_details['client_user_id']], 'participants': workers}
 
     # Construct the group details
-    group_details = {'guid': project_details['_id'], 'name': project_details['details']['name'], 'metadata': metadata.dict(), 'members': group_members}
+    group_details = {'guid': project_details['_id'], 'name': project_details['details']['name'], 'metadata': metadata.model_dump(), 'members': group_members}
 
     # Create the group using Comet Chat API
     return await comet_chat_client.create_group(GroupCreateRequest(**group_details))

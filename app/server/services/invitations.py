@@ -35,7 +35,7 @@ from app.server.services.validations import check_admin, check_client, check_del
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, token_util
-from app.server.vendor import servicebus
+from app.server.vendor import servicebus, storage
 from app.server.vendor.fcm import send as send_push_notification
 from app.server.vendor.notification.master import Notification
 
@@ -192,11 +192,11 @@ async def create_requests_for_user_ids(params: CreateRequest, request_from: Requ
     for user_id in params.requests_to.user_ids:
         request_payload = CreateRequestDB(
             message=params.message,
-            request_from=request_from.dict(),
-            request_to=RequestTo(user_id=user_id).dict(),
-            request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).dict(),
+            request_from=request_from.model_dump(),
+            request_to=RequestTo(user_id=user_id).model_dump(),
+            request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).model_dump(),
             request_status=request_status,
-        ).dict()
+        ).model_dump()
         requests.append(request_payload)
 
     return requests
@@ -213,12 +213,12 @@ async def create_requests_for_team_ids(params: CreateRequest, request_from: Requ
             requests_payload = [
                 CreateRequestDB(
                     message=params.message,
-                    request_from=request_from.dict(),
-                    request_to=RequestTo(user_id=existing_team_member['user_id'], team_id=existing_team_member['team_id']).dict(),
-                    request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id).dict(),
+                    request_from=request_from.model_dump(),
+                    request_to=RequestTo(user_id=existing_team_member['user_id'], team_id=existing_team_member['team_id']).model_dump(),
+                    request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id).model_dump(),
                     request_type=enums.RequestType.JOIN.value if request_from.entity == enums.Entity.TALENT.value else enums.RequestType.INVITATION.value,
                     request_status=request_status,
-                ).dict()
+                ).model_dump()
                 for existing_team_member in existing_team_members
             ]
             requests.extend(requests_payload)
@@ -233,12 +233,12 @@ async def create_requests_for_email_ids(params: CreateRequest, request_from: Req
     for email_id in params.requests_to.email_ids:
         request_payload = CreateRequestDB(
             message=params.message,
-            request_from=request_from.dict(),
-            request_to=RequestTo(email_id=email_id).dict(),
-            request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).dict(),
+            request_from=request_from.model_dump(),
+            request_to=RequestTo(email_id=email_id).model_dump(),
+            request_for=RequestFor(team_id=params.request_for.team_id, project_id=params.request_for.project_id, role=params.request_for.role).model_dump(),
             user_status=enums.UserStatus.UNREGISTERED.value,
             request_status=request_status,
-        ).dict()
+        ).model_dump()
         registered_user = await core_service.read_one(Collections.USERS, data_filter={'email': email_id, 'checkpoint': enums.Checkpoint.COMPLETE.value, 'is_deleted': False})
         if registered_user:
             request_payload['request_to']['user_id'] = registered_user['_id']
@@ -648,17 +648,17 @@ def create_invitation_object(invitation_by: InvitedBy, invitation_to: Invitee, i
     # pylint: disable=too-many-arguments
     user_status = enums.UserStatus.REGISTERED if is_registered else enums.UserStatus.UNREGISTERED
     invitation = {
-        'invitation_for': invitation_for.dict(),
-        'invitation_by': invitation_by.dict(),
+        'invitation_for': invitation_for.model_dump(),
+        'invitation_by': invitation_by.model_dump(),
         'invitation_status': enums.InvitationStatus.PENDING,
-        'invitation_to': invitation_to.dict(),
+        'invitation_to': invitation_to.model_dump(),
         'user_status': user_status,
         'invitation_message': message,
         'redirect_url': redirect_url,
         'has_visited': False,
     }
     invitation = InvitationCreateDB(**invitation)
-    return invitation.dict()
+    return invitation.model_dump()
 
 
 async def add_team_member(user_id: str, team_id: str):
@@ -716,7 +716,7 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
     invitee = Invitee(entity=enums.Entity.CLIENT, user_id=invitation_request.email, token=invitation_token)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
     invitation_data = DelegateInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type)
-    await core_service.create_one(Collections.DELEGATE_INVITATIONS, invitation_data.dict())
+    await core_service.create_one(Collections.DELEGATE_INVITATIONS, invitation_data.model_dump())
 
     notification = Notification(
         'DELEGATE_INVITATION',
@@ -789,9 +789,11 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         {
             'invitation_by_user_id': token['user_id'],
             'email_invited': invitation_request.email,
-            'user_type': enums.FlexternInvitationType.FLEXTERN_CLIENT
-            if invitation_request.invitation_type in [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
-            else enums.FlexternInvitationType.FLEXTERN_TALENT,
+            'user_type': (
+                enums.FlexternInvitationType.FLEXTERN_CLIENT
+                if invitation_request.invitation_type in [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
+                else enums.FlexternInvitationType.FLEXTERN_TALENT
+            ),
         },
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
@@ -801,7 +803,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
         invited_by = InvitedBy(entity=enums.Entity.SUPER_ADMIN, user_id=existing_admin['_id'])
         invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
-        await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.dict())
+        await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.model_dump())
 
         notification = Notification(
             'FLEXTERN_INVITATION_CLIENT', to_entity_emails=[invitation_request.email], metadata={'name': existing_admin['name'], 'invitation_token': invitation_token, 'org_name': org['company_name']}
@@ -821,7 +823,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         invited_by = InvitedByFlexternInvitation(entity=enums.Entity.CLIENT, user_id=existing_client['user_id'])
 
     invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
-    await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.dict())
+    await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.model_dump())
 
     notification = Notification(
         'FLEXTERN_INVITATION' if invitation_request.invitation_type != enums.FlexternInvitationType.FLEXTERN_CLIENT else 'FLEXTERN_INVITATION_CLIENT',
@@ -868,7 +870,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
     existing_client = await check_client(token['user_id'])
     organisation = await core_service.read_one(Collections.ORGANIZATION, data_filter={'org_slug_id': existing_client['org_slug_id']})
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email, 'is_deleted': False, 'account_status': enums.AccountStatus.ACTIVE})
-    role_details = await core_service.read_one(Collections.ROLES, data_filter={'_id': invitation_request.role_id})
+    role_details = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': invitation_request.role_id})
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
         data_filter={
@@ -939,8 +941,12 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
                     raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_LEGAL_SERVICE_ERROR)
 
     await core_service.update_one(
-        Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': invitation_request.email, 'project_id': invitation_request.project_id}, update={'$set': invitation_data.dict()}, upsert=True
+        Collections.FLEXTERN_INVITATION,
+        data_filter={'invitee.email': invitation_request.email, 'project_id': invitation_request.project_id},
+        update={'$set': invitation_data.model_dump()},
+        upsert=True,
     )
+    sender_image = await storage.get_presigned_download_url(existing_client['image_uri'], is_private=False, expires_delta=timedelta(days=constants.FLEXTERNSHIP_BLOB_EXPIRY_IN_DAYS))
     notification_data = {
         'notification_type': 'FLEXTERN_PROJECT_INVITATION',
         'from_entity_id': token['user_id'],
@@ -948,7 +954,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
         'template_keys': ['department_name', 'sender_image', 'sender_name', 'org_name', 'project_name', 'client_user_id'],
         'metadata': {
             'sender_name': existing_client['first_name'] + ' ' + existing_client['last_name'],
-            'sender_image': existing_client['image_uri'],
+            'sender_image': sender_image,
             'sender_type': token['user_type'],
             'project_id': invitation_request.project_id,
             'project_name': existing_project['details']['name'],
@@ -990,9 +996,11 @@ async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_si
         {
             '$match': {
                 'invitation_type': {
-                    '$in': [enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
-                    if is_flextern
-                    else [enums.DelegateInvitationType.FULL_ACCESS, enums.DelegateInvitationType.PAYMENT_DELEGATE, enums.DelegateInvitationType.LEGAL_DELEGATE]
+                    '$in': (
+                        [enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
+                        if is_flextern
+                        else [enums.DelegateInvitationType.FULL_ACCESS, enums.DelegateInvitationType.PAYMENT_DELEGATE, enums.DelegateInvitationType.LEGAL_DELEGATE]
+                    )
                 }
             }
         },
