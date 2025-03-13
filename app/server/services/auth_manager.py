@@ -516,7 +516,6 @@ async def create_user(
             raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_EMAIL_IN_USE)
         else:
             return user_exists
-
     user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP, 'is_flextern': is_flextern}
     user_data = user_create_class(**user_data)
     user_data.checkpoint = checkpoint
