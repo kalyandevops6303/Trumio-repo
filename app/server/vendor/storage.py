@@ -108,6 +108,8 @@ async def get_presigned_download_url(file_key: str, is_private: bool = True, exp
     Returns:
         A string representing the pre-signed URL that can be used to download the file.
     """
+    if not file_key:
+        return ''
     container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
 
     try:
