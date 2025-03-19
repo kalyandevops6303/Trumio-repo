@@ -871,8 +871,8 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
 
     # Check if the user exists.
     if not existing_user:
-        # return f'OTP has been sent to {request.email}'
-        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_FORGOT_PASSWORD_EMAIL_NOT_FOUND)
+        return f'OTP has been sent to {request.email}'
+        # raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_FORGOT_PASSWORD_EMAIL_NOT_FOUND)
 
     if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
