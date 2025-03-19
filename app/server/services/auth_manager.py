@@ -817,14 +817,40 @@ async def fp_create_email_otp(email: EmailStr):
     # Create the new otp in the database
     await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data.model_dump())
 
+    fp_email_token = await create_fp_request_token(existing_user['_id'], existing_user['user_type'], email)
+
     # Send the email to the user with the otp.
     # template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
-    notification_data = {'notification_type': 'PASSWORD_RESET_REQUEST', 'to_entity_emails': [email], 'metadata': {'otp': otp, 'sender_name': 'Trumio'}}
+    notification_data = {'notification_type': 'PASSWORD_RESET_REQUEST', 'to_entity_emails': [email], 'metadata': {'otp': otp, 'sender_name': 'Trumio', 'forgot_password_token': fp_email_token}}
 
     await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
     # notification = Notification(notification_type='PASSWORD_RESET_REQUEST', to_entity_emails=[email], metadata={'otp': otp, 'sender_name': 'Trumio'})
     # notification.send_background_notifications()
     # await send_email([email], 'Trumio - Password Reset Request', template_body, is_html=True)
+
+
+async def create_fp_request_token(user_id: str, user_type: enums.Role, email: str):
+    """
+    Creates a new forgot password request token for the given user.
+    """
+    fp_email_token, expiration_time = token_util.create_jwt_token(
+        {'email_invited': email, 'user_type': user_type, 'existing_user_id': user_id}, expires_delta=timedelta(hours=1), token_type=enums.TokenType.FORGOT_PASSWORD
+    )
+
+    fp_token_data = {
+        'user_id': user_id,
+        'user_type': user_type,
+        'token': fp_email_token,
+        'token_type': enums.TokenType.FORGOT_PASSWORD,
+        'is_used': False,
+        'metadata': {'expiration_time': expiration_time},
+    }
+
+    fp_token_data = RequestTokenCreateDB(**fp_token_data)
+
+    await core_service.create_one(Collections.REQUEST_TOKENS, fp_token_data.model_dump())
+
+    return fp_email_token
 
 
 async def fp_creation_handler(request: ForgotPasswordCreateRequest):
@@ -845,8 +871,8 @@ async def fp_creation_handler(request: ForgotPasswordCreateRequest):
 
     # Check if the user exists.
     if not existing_user:
-        return f'OTP has been sent to {request.email}'
-        # raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_FORGOT_PASSWORD_EMAIL_NOT_FOUND)
+        # return f'OTP has been sent to {request.email}'
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_FORGOT_PASSWORD_EMAIL_NOT_FOUND)
 
     if existing_user['account_status'] == enums.AccountStatus.INACTIVE:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_ACCOUNT_INACTIVE)
