@@ -14,7 +14,7 @@ from app.server.models.users import EmailVerifyRequest, UserReportDB, UserReport
 from app.server.models.users_availability import FlexternsAvailabilityCreateDB, FlexternsAvailabilityUpdateDB, UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import auth_manager
 from app.server.services import file_upload as file_service
-from app.server.services import project_v2_aggregate, validations, validators_helper
+from app.server.services import validators_helper
 from app.server.services.legal_client import LegalClient
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
@@ -559,37 +559,12 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
             )
 
     if user_details['is_flextern'] is False:
-        user_details['is_blocked'] = False
         return user_details
 
     if await auth_manager.verify_flextern_talent(user_data=user_details) or await auth_manager.verify_flextern_client(user_data=user_details):
-        user_details['is_blocked'] = await get_is_blocked_boolean_user(user_id, user_type, _token, org_slug_id)
         user_details['is_tnc_accepted'] = await get_document_signature_status(user_id, user_type, enums.DocumentType.TERMS_AND_CONDITIONS)
 
     return user_details
-
-
-async def get_is_blocked_boolean_user(user_id: str, user_type: enums.Role, _token: dict[str, Any], org_slug_id: Optional[str] = None) -> bool:
-    aggregate_query: list[dict[str, Any]] = []
-
-    if user_type == enums.Role.CLIENT:
-        if not org_slug_id:
-            return False
-        client_delegate_user_ids = await validations.get_client_delegate_user_ids(user_id)
-        aggregate_query.append({'$match': {'org_slug_id': org_slug_id, 'client_user_id': {'$in': client_delegate_user_ids}, 'is_deleted': False}})
-        aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_client_blocked_projects(token=_token, org_slug_id=org_slug_id))
-    else:
-        talent_projects_query = {'members': {'$elemMatch': {'user_id': user_id}}}
-
-        talent_projects = await core_service.read_many(Collections.FLEXTERN_TEAM_INFO, data_filter=talent_projects_query)
-        talent_project_ids = [proj['project_id'] for proj in talent_projects]
-        if talent_project_ids:
-            aggregate_query.append({'$match': {'_id': {'$in': talent_project_ids}}})
-        else:
-            return False
-        aggregate_query.extend(await project_v2_aggregate.aggregate_query_for_talent_blocked_projects(token=_token))
-    projects = await core_service.query_read(Collections.FLEXTERN_PROJECTS, aggregate_query)
-    return len(projects) > 0
 
 
 async def get_document_signature_status(user_id: str, user_type: enums.Role, doc_type: enums.DocumentType) -> bool:

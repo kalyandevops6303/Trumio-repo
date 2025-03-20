@@ -144,7 +144,6 @@ TALENT_FLEXTERN_FIELDS = {
     'additional_info': ADDITIONAL_INFO,
     'app_roles': 1,
     'is_flextern': 1,
-    'is_blocked': 1,
 }
 
 CLIENT_FIELDS = {
@@ -164,7 +163,6 @@ CLIENT_FIELDS = {
     'app_roles': 1,
     'is_flextern': 1,
     'timezone': 1,
-    'is_blocked': 1,
 }
 
 TALENT_SUGGESTION_FIELDS = {
