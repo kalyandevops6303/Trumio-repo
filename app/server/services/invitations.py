@@ -801,7 +801,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     # for flextern client invitation
     if token['user_type'] == enums.Role.SUPER_ADMIN and existing_admin:
         invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
-        invited_by = InvitedBy(entity=enums.Entity.SUPER_ADMIN, user_id=existing_admin['_id'])
+        invited_by = InvitedByFlexternInvitation(entity=enums.Entity.SUPER_ADMIN, user_id=existing_admin['_id'])
         invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
         await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.model_dump())
 
