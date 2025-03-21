@@ -815,7 +815,7 @@ async def fp_create_email_otp(email: EmailStr):
     otp_data = EmailOtpCreateDB(**otp_data)
 
     # Create the new otp in the database
-    await core_service.create_one(Collections.EMAIL_OTP_COLLECTION, otp_data.model_dump())
+    await core_service.update_one(Collections.EMAIL_OTP_COLLECTION, data_filter={'email': email, 'is_used': False}, update={'$set': otp_data.model_dump()}, upsert=True)
 
     fp_email_token = await create_fp_request_token(existing_user['_id'], existing_user['user_type'], email)
 
