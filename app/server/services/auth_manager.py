@@ -521,7 +521,7 @@ async def create_user(
     if isinstance(app_access_role, str):
         access_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': app_access_role})
         user_data.app_roles = [access_role['_id']] if access_role else []
-    return_data = await core_service.update_one(Collections.USERS, data_filter={'email': email}, update={'$set': user_data.model_dump()}, session=session)
+    return_data = await core_service.update_one(Collections.USERS, data_filter={'email': email}, update={'$set': user_data.model_dump()}, session=session, upsert=True)
     return_data['checkpoint'] = user_data.checkpoint
     return return_data
 
