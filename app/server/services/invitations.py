@@ -30,6 +30,7 @@ from app.server.models.invitations import (
     RequestFrom,
     RequestTo,
 )
+from app.server.services.auth_manager import create_user
 from app.server.services.legal_client import LegalClient
 from app.server.services.validations import check_admin, check_client, check_delegate, check_flextern_project, check_project, check_talent, check_team, check_team_member, check_user, resolve_user
 from app.server.static import constants, enums, localization
@@ -965,6 +966,9 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
             'client_user_id': existing_client['user_id'],
         },
     }
+    await create_user(
+        invitation_request.email, enums.Role.TALENT, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=enums.FlexternInvitationType.FLEXTERN_TALENT
+    )
 
     await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
     return {'message': 'Invitation has been successfully sent.'}
