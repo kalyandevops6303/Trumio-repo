@@ -9,7 +9,6 @@ import bcrypt
 from fastapi import HTTPException, Response, status
 
 import app.server.database.core_data as core_service
-import app.server.services.comet_chat as comet_chat_service
 from app.server.config import config
 from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.custom_types import EmailStr
@@ -700,10 +699,6 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
 
     # Registering latest login date in the background
     asyncio.create_task(core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$set': {'last_login': date_utils.get_current_timestamp(), 'retry_count': 0}}))
-
-    chat_response = await comet_chat_service.create_user({'user_id': existing_user['_id'], 'user_type': existing_user['user_type']})
-    if not chat_response.get('error'):
-        token_data_response['comet_chat_token'] = chat_response['data']['authToken']
 
     flextern_exists = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': existing_user['_id'], 'is_deleted': False})
     org_slug_id = ''
