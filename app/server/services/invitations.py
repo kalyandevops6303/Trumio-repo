@@ -755,6 +755,9 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     org = await core_service.read_one(Collections.ORGANIZATION, data_filter={'company_name': invitation_request.org_name})
     org_slug_id = org['org_slug_id'] if org else ''
 
+    if not org_slug_id:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_ORGANISATION_NOT_FOUND)
+
     # regenerating existing invites
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION, data_filter={'invitation_type': invitation_request.invitation_type, 'invitee.user_id': invitation_request.email, 'user_status': enums.UserStatus.UNREGISTERED}
