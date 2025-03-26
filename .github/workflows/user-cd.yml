@@ -79,6 +79,11 @@ jobs:
           echo "NAMESPACE=tru-uat-auto" >> $GITHUB_ENV
           echo "Namespace set to: ${{ env.NAMESPACE }}"
 
+        elif [[ "${{ env.TAG }}" == tru-uat-at_* ]]; then
+          echo "FILENAME=env-tru-uat-at.txt" >> $GITHUB_ENV
+          echo "NAMESPACE=tru-uat-at" >> $GITHUB_ENV
+          echo "Namespace set to: ${{ env.NAMESPACE }}"
+
         elif [[ "${{ env.TAG }}" == v* ]]; then
           echo "FILENAME=env-prod.txt" >> $GITHUB_ENV
           echo "NAMESPACE=prod" >> $GITHUB_ENV
@@ -102,6 +107,8 @@ jobs:
           echo "SUBFOLDER=tru-uat" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-uat-auto_* ]]; then
           echo "SUBFOLDER=tru-uat-auto" >> $GITHUB_ENV
+        elif [[ "${{ env.TAG }}" == tru-uat-at_* ]]; then
+          echo "SUBFOLDER=tru-uat-at" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == v* ]]; then
           echo "SUBFOLDER=prod" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-prod_* ]]; then
