@@ -4,10 +4,10 @@ on:
   release:
     types:
       - published
-  # workflow_dispatch:
-  # push:
-  #   tags:
-  #     - 'tru-uat-at_v*'
+  workflow_dispatch:
+  push:
+    tags:
+      - 'tru-test_v*'
 
 env:
   IMAGE_NAME: user_management
@@ -60,7 +60,7 @@ jobs:
       if: ${{ vars.RELEASE_TYPE == 'roll-out' }}
       id: env
       run: |
-          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto" || "${{ vars.ENVIRONMENT }}" == "tru-uat-at"  ]]; then
+          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto" || "${{ vars.ENVIRONMENT }}" == "tru-test"  ]]; then
               echo "registry_url=${{ secrets.UAT_REGISTRY_URL }}" >> $GITHUB_ENV
               echo "registry_username=${{ secrets.UAT_REGISTRY_USERNAME }}" >> $GITHUB_ENV
               echo "registry_password=${{ secrets.UAT_REGISTRY_PASSWORD }}" >> $GITHUB_ENV
