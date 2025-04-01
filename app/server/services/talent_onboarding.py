@@ -14,7 +14,7 @@ from app.server.models.users import EmailVerifyRequest, UserReportDB, UserReport
 from app.server.models.users_availability import FlexternsAvailabilityCreateDB, FlexternsAvailabilityUpdateDB, UsersAvailabilityCreateDB, UsersAvailabilityUpdateDB
 from app.server.services import auth_manager
 from app.server.services import file_upload as file_service
-from app.server.services import validators_helper
+from app.server.services import legal, validators_helper
 from app.server.services.legal_client import LegalClient
 from app.server.static import aggregate, constants, enums, localization
 from app.server.static.collections import Collections
@@ -562,23 +562,11 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
         return user_details
 
     if await auth_manager.verify_flextern_talent(user_data=user_details) or await auth_manager.verify_flextern_client(user_data=user_details):
-        user_details['is_tnc_accepted'] = await get_document_signature_status(user_id, user_type, enums.DocumentType.TERMS_AND_CONDITIONS)
+        acceptance_status = await legal.get_document_data(user_type=user_type, user_id=user_id)
 
+        # Set is_tnc_accepted to true only if BOTH documents are accepted
+        user_details['is_tnc_accepted'] = acceptance_status.get(enums.DocumentType.TERMS_AND_CONDITIONS.value, False) and acceptance_status.get(enums.DocumentType.PRIVACY_POLICY.value, False)
     return user_details
-
-
-async def get_document_signature_status(user_id: str, user_type: enums.Role, doc_type: enums.DocumentType) -> bool:
-    """
-    Get the document signature status for a given user.
-    """
-    existing_documents = await core_service.read_many(Collections.DOCUMENTS, data_filter={'doc_type': doc_type, 'entity': user_type}, sort={'created_at': -1})
-    if not existing_documents:
-        return False
-
-    document_signature = await core_service.read_one(
-        Collections.USER_DOCUMENT_SIGNATURES, data_filter={'signed_by.user_id': user_id, 'signed_by.user_type': user_type, 'doc_id': existing_documents[0]['_id'], 'doc_type': doc_type}
-    )
-    return bool(document_signature)
 
 
 async def get_user_profile_percentage(user_id: str, user_type: enums.Role) -> dict[str, Any]:
