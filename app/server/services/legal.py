@@ -105,20 +105,4 @@ async def get_document_data(
 
     results = await core_service.query_read(Collections.DOCUMENTS, aggregate_query)
 
-    # If doc_type is None, format the response as a dictionary mapping document types to acceptance status
-    if doc_type is None:
-        acceptance_status = {}
-        # Initialize standard document types with default False values
-        acceptance_status[enums.DocumentType.TERMS_AND_CONDITIONS.value] = False
-        acceptance_status[enums.DocumentType.PRIVACY_POLICY.value] = False
-
-        # Update with actual acceptance status from results
-        for doc in results:
-            doc_type_value = doc.get('doc_type')
-            if doc_type_value:
-                acceptance_status[doc_type_value] = doc.get('accepted', False)
-
-        return acceptance_status
-
-    # If doc_type is provided, return the results directly
     return results
