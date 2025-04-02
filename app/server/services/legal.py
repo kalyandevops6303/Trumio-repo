@@ -19,8 +19,8 @@ async def accept_document(doc_type: enums.DocumentType, user_id: str, user_type:
     if doc_type not in [enums.DocumentType.TERMS_AND_CONDITIONS, enums.DocumentType.PRIVACY_POLICY]:
         raise ValueError('Acceptance is only supported for TERMS_AND_CONDITIONS or PRIVACY_POLICY')
 
-    target_document = await core_service.read_one(Collections.DOCUMENTS, data_filter={'doc_type': doc_type, 'entity': user_type})
-
+    target_documents = await core_service.read_many(Collections.DOCUMENTS, data_filter={'doc_type': doc_type, 'entity': user_type}, sort={'created_at': -1})
+    target_document = target_documents[0] if target_documents else None
     if not target_document:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f'Active {doc_type.value} document not found for user type {user_type.value}')
 

@@ -565,7 +565,7 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
         acceptance_status = await legal.get_document_data(user_type=user_type, user_id=user_id)
 
         # Set is_tnc_accepted to true only if BOTH documents are accepted
-        user_details['is_tnc_accepted'] = acceptance_status.get(enums.DocumentType.TERMS_AND_CONDITIONS.value, False) and acceptance_status.get(enums.DocumentType.PRIVACY_POLICY.value, False)
+        user_details['is_tnc_accepted'] = all(doc['accepted'] for doc in acceptance_status)
     return user_details
 
 
