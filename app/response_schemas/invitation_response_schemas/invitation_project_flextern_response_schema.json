@@ -1,0 +1,43 @@
+{
+"200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "message": "message': 'Invitation has been successfully sent."
+                    },
+                    "status": "SUCCESS"
+                  }
+            }
+        }
+    },
+    "422": {
+        "description": "Validation Error",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 422,
+                      "message": "Request validation error at (role_id): Value error, Invalid ObjectId: 0x7422d5439ae",
+                      "detail": [
+                        {
+                          "type": "value_error",
+                          "loc": [
+                            "body",
+                            "role_id"
+                          ],
+                          "msg": "Value error, Invalid ObjectId",
+                          "input": "SWE",
+                          "ctx": {
+                            "error": {}
+                          }
+                        }
+                      ]
+                    }
+                  }
+            }
+        }
+    }
+}

@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 
+from app.response_schemas import invitation
 from app.server.models.invitations import CreateRequest, DelegateInvitationRequest, FlexternInvitationRequest, ProjectFlexternInvitationRequest
 from app.server.services import invitations
 from app.server.static import enums
@@ -51,7 +52,7 @@ async def get_invitations(
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/invitation/delegate', summary='Send an invitation to a delegate.')
+@router.post('/invitation/delegate', summary='Send an invitation to a delegate.', responses=invitation.json_response_schemas['invitation_delegate_response_schema.json'])
 async def send_delegate_invitation(invitation_request: DelegateInvitationRequest, request: Request, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
     rate_limiting = RateLimiting(user_id=_token['user_id'], request=request)
     await rate_limiting.verify_rate_limit()
@@ -59,19 +60,19 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/invitation/flextern', summary='Send an invitation to a flextern.')
+@router.post('/invitation/flextern', summary='Send an invitation to a flextern.', responses=invitation.json_response_schemas['invitation_flextern_response_schema.json'])
 async def send_flextern_invitation(invitation_request: FlexternInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.SUPER_ADMIN]))):
     data = await invitations.send_flextern_invitation(invitation_request, _token)
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/invitation/project/flextern', summary='Send flextern invitations from CSV file')
+@router.post('/invitation/project/flextern', summary='Send flextern invitations from CSV file', responses=invitation.json_response_schemas['invitation_project_flextern_response_schema.json'])
 async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
     data = await invitations.send_project_flextern_invitations(invitation_request, _token)
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/invitation/delegate/status', summary='Lists all delegate invitations sent by the client')
+@router.get('/invitation/delegate/status', summary='Lists all delegate invitations sent by the client', responses=invitation.json_response_schemas['invitation_delegate_status_response_schema.json'])
 async def get_delegate_invitations(page: int = 1, page_size: int = 20, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     List all delegate invitations sent by the client.
