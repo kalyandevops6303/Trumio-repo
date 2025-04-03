@@ -743,6 +743,9 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     if existing_user:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
+    await create_user(
+        invitation_request.email, invitation_request.invitee_type, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=invitation_request.invitation_type
+    )
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION, data_filter={'invitation_type': invitation_request.invitation_type, 'invitee.user_id': invitation_request.email, 'user_status': enums.UserStatus.REGISTERED}
     )
