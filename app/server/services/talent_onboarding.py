@@ -350,8 +350,8 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
     talent_update = FlexternTalentInfoDB(**input_data).model_dump(exclude_none=True, exclude_defaults=True)
     if talent_update.get('educational_institute') and talent_update.get('other_educational_institutes') is None:
         talent_update['other_educational_institutes'] = []
-    if 'image_uri' not in talent_update:
-        talent_update['image_uri'] = input_data.get('image_uri', '')
+    if 'image_uri' not in talent_update and 'image_uri' in input_data:
+        talent_update['image_uri'] = input_data['image_uri']
     # Update the talent info and availability in the database transactionally
     async with await core_service.get_session() as session:
         async with session.start_transaction():
