@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -12,7 +12,7 @@ router = APIRouter()
 
 # Endpoint for accepting specific legal docs for a existing user
 @router.put('/user/accept', summary='Accept legal document for existing user')
-async def accept_document_existing_user(doc_type: enums.DocumentType, _token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT, Role.CLIENT]))) -> dict[str, Any]:
+async def accept_document_existing_user(doc_type: Optional[enums.DocumentType] = None, _token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT, Role.CLIENT]))) -> dict[str, Any]:
     """
     Allows an existing user (using a regular BEARER token) to accept
     a legal document such as Terms & Conditions or Privacy Policy.
@@ -25,25 +25,22 @@ async def accept_document_existing_user(doc_type: enums.DocumentType, _token: di
     Returns:
         dict[str, Any]: Success status and message
     """
-    await legal.accept_document(doc_type, _token['user_id'], _token['user_type'])
-    return {'status': 'SUCCESS', 'message': f'{doc_type.value} accepted successfully'}
+    message = await legal.accept_document(doc_type, _token['user_id'], _token['user_type'])
+    return {'status': 'SUCCESS', 'message': message}
 
 
 # Endpoint for accepting specific legal docs during sign-up
 @router.put('/accept', summary='Accept Terms & Conditions or Privacy Policy (Sign-up Flow)')
 async def accept_document_endpoint(
-    doc_type: enums.DocumentType, _token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT, Role.CLIENT], token_type=enums.TokenType.SIGN_UP))  # Require SIGN_UP token
+    doc_type: Optional[enums.DocumentType] = None, _token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT, Role.CLIENT], token_type=enums.TokenType.SIGN_UP))  # Require SIGN_UP token
 ) -> dict[str, Any]:
     """
     Allows a user during the sign-up flow (using a SIGN_UP token)
     to accept either the Terms & Conditions or the Privacy Policy.
     """
-    # Validate that only the specific types can be accepted via this endpoint
-    if doc_type not in [enums.DocumentType.TERMS_AND_CONDITIONS, enums.DocumentType.PRIVACY_POLICY]:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid document type for acceptance.')
 
-    await legal.accept_document(doc_type, _token['user_id'], _token['user_type'])
-    return {'status': 'SUCCESS', 'message': f'{doc_type.value} accepted successfully'}
+    message = await legal.accept_document(doc_type, _token['user_id'], _token['user_type'])
+    return {'status': 'SUCCESS', 'message': message}
 
 
 # Endpoint for checking acceptance status and getting document info

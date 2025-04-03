@@ -1,44 +1,55 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.logger.custom_logger import logger
 from app.server.models.legal import SignedBy, UserDocumentSignatureCreateDB
 from app.server.static import enums
 from app.server.static.collections import Collections
 from app.server.utils.date_utils import get_current_timestamp
 
 
-async def accept_document(doc_type: enums.DocumentType, user_id: str, user_type: enums.Role):
+# pylint: disable=too-many-locals
+async def accept_document(doc_type: Optional[enums.DocumentType], user_id: str, user_type: enums.Role):
     """
     Records the acceptance of a specific legal document (T&C or PP) by a user.
     Assumes only one relevant document exists per type/entity.
     Does NOT handle checkpoint updates.
     """
-    if doc_type not in [enums.DocumentType.TERMS_AND_CONDITIONS, enums.DocumentType.PRIVACY_POLICY]:
+    valid_doc_types = [enums.DocumentType.TERMS_AND_CONDITIONS, enums.DocumentType.PRIVACY_POLICY]
+
+    if doc_type and doc_type not in valid_doc_types:
         raise ValueError('Acceptance is only supported for TERMS_AND_CONDITIONS or PRIVACY_POLICY')
 
-    target_documents = await core_service.read_many(Collections.DOCUMENTS, data_filter={'doc_type': doc_type, 'entity': user_type}, sort={'created_at': -1})
-    target_document = target_documents[0] if target_documents else None
-    if not target_document:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f'Active {doc_type.value} document not found for user type {user_type.value}')
+    doc_types_to_check = [doc_type] if doc_type else valid_doc_types
 
-    target_doc_id = target_document['_id']
+    documents_filter = {'doc_type': {'$in': doc_types_to_check}, 'entity': user_type}
+    target_documents = await core_service.read_many(Collections.DOCUMENTS, data_filter=documents_filter, sort={'created_at': -1})
 
-    # Check if this specific document ID has already been signed by this user
-    existing_signature = await core_service.read_one(
-        Collections.USER_DOCUMENT_SIGNATURES, data_filter={'signed_by.user_id': user_id, 'signed_by.user_type': user_type, 'doc_id': target_doc_id, 'doc_type': doc_type}
-    )
+    if not target_documents:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Active {', '.join([d.value for d in doc_types_to_check])} document(s) not found for user type {user_type.value}")
 
-    if existing_signature:
-        logger.info(f'User {user_id} already accepted {doc_type.value} (doc_id: {target_doc_id})')
-        return
+    latest_documents = {}
+    for doc in target_documents:
+        if doc['doc_type'] not in latest_documents or doc['created_at'] > latest_documents[doc['doc_type']].get('created_at', 0):
+            latest_documents[doc['doc_type']] = doc  # Store the most recent one
 
-    # Create the signature record
+    doc_ids = [doc['_id'] for doc in latest_documents.values()]
+    existing_signatures = await core_service.read_many(Collections.USER_DOCUMENT_SIGNATURES, data_filter={'signed_by.user_id': user_id, 'signed_by.user_type': user_type, 'doc_id': {'$in': doc_ids}})
+
+    already_signed_ids = {sig['doc_id'] for sig in existing_signatures}
+    docs_to_sign = [doc for doc in latest_documents.values() if doc['_id'] not in already_signed_ids]
+
+    if not docs_to_sign:
+        return 'All required documents already accepted'
+
     signed_by = SignedBy(user_id=user_id, user_type=user_type)
-    user_document_signature = UserDocumentSignatureCreateDB(signed_by=signed_by, doc_id=target_doc_id, doc_type=doc_type, signed_at=get_current_timestamp())
-    await core_service.create_one(Collections.USER_DOCUMENT_SIGNATURES, user_document_signature.model_dump())
+    timestamp = get_current_timestamp()
+
+    signature_records = [UserDocumentSignatureCreateDB(signed_by=signed_by, doc_id=doc['_id'], doc_type=doc['doc_type'], signed_at=timestamp).model_dump() for doc in docs_to_sign]
+
+    await core_service.create_many(Collections.USER_DOCUMENT_SIGNATURES, signature_records)
+    return f"Successfully accepted {', '.join([doc['doc_type'] for doc in docs_to_sign])}"
 
 
 async def get_document_data(
