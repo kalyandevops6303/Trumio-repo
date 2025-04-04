@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: user-management-svc
-  namespace: tru-uat
+  namespace: tru-uat-at
 spec:
   selector:
     app: user-management

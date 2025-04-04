@@ -30,6 +30,7 @@ from app.server.models.invitations import (
     RequestFrom,
     RequestTo,
 )
+from app.server.services.auth_manager import create_user
 from app.server.services.legal_client import LegalClient
 from app.server.services.validations import check_admin, check_client, check_delegate, check_flextern_project, check_project, check_talent, check_team, check_team_member, check_user, resolve_user
 from app.server.static import constants, enums, localization
@@ -742,6 +743,9 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     if existing_user:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
+    await create_user(
+        invitation_request.email, invitation_request.invitee_type, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=invitation_request.invitation_type
+    )
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION, data_filter={'invitation_type': invitation_request.invitation_type, 'invitee.user_id': invitation_request.email, 'user_status': enums.UserStatus.REGISTERED}
     )
@@ -754,6 +758,9 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         existing_client = await check_client(token['user_id'])
     org = await core_service.read_one(Collections.ORGANIZATION, data_filter={'company_name': invitation_request.org_name})
     org_slug_id = org['org_slug_id'] if org else ''
+
+    if not org_slug_id:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_ORGANISATION_NOT_FOUND)
 
     # regenerating existing invites
     invitation_exists = await core_service.read_one(
@@ -965,6 +972,9 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
             'client_user_id': existing_client['user_id'],
         },
     }
+    await create_user(
+        invitation_request.email, enums.Role.TALENT, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=enums.FlexternInvitationType.FLEXTERN_TALENT
+    )
 
     await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
     return {'message': 'Invitation has been successfully sent.'}
