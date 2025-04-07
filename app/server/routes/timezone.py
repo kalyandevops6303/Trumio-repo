@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
+from app.response_schemas import timezone_data
 from app.server.models.timezone import TimezoneCreateRequest, TimezoneUpdateRequest
 from app.server.services import timezone
 from app.server.static.enums import Role
@@ -54,7 +55,7 @@ async def get_all_timezone() -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/timezone/paginated', summary='Gets all timezones in paginated form')
+@router.get('/timezone/paginated', summary='Gets all timezones in paginated form', responses=timezone_data.json_response_schemas['timezone_paginated_response_schema.json'])
 async def get_all_timezone_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Retrieves all timezones in a paginated form.

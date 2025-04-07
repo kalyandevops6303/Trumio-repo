@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
+from app.response_schemas import services_response
 from app.server.models.team_services import ServiceCreateRequest, ServiceUpdateRequest
 from app.server.services import services
 from app.server.static.enums import Role
@@ -54,7 +55,7 @@ async def get_all_service() -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/services/paginated', summary='Gets all services in paginated form')
+@router.get('/services/paginated', summary='Gets all services in paginated form', responses=services_response.json_response_schemas['services_paginated_response_schema.json'])
 async def get_all_service_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Retrieves all services in paginated form.

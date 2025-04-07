@@ -1,0 +1,42 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 122,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "648313539a03f542017cde0f",
+                          "name": "Accounting and Auditing Services"
+                        },
+                        {
+                          "_id": "648313539a03f542017cde10",
+                          "name": "Advertising and Marketing Services"
+                        },
+                        {
+                          "_id": "648313539a03f542017cde11",
+                          "name": "Aerospace and Defense"
+                        },
+                        {
+                          "_id": "648313539a03f542017cde12",
+                          "name": "Agriculture and Agribusiness"
+                        },
+                        {
+                          "_id": "648313539a03f542017cde13",
+                          "name": "Airline and Aviation"
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+            }
+        }
+    }
+}

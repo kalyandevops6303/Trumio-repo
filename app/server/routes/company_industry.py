@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
+from app.response_schemas import company_industry_data
 from app.server.models.company_industry import CompanyIndustryCreateRequest, CompanyIndustryUpdateRequest
 from app.server.services import company_industry
 from app.server.static.enums import Role
@@ -54,7 +55,7 @@ async def get_all_industry() -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/company-industry/paginated', summary='Gets all company industries in paginated form')
+@router.get('/company-industry/paginated', summary='Gets all company industries in paginated form', responses=company_industry_data.json_response_schemas['industry_paginated_response_schema.json'])
 async def get_all_industry_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Retrieves all company industries in paginated form.
