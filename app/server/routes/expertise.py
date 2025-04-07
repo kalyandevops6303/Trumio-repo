@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Body, Depends
 
+from app.response_schemas import expertise_data
 from app.server.models.expertise import CertificateCreateRequest, CertificateUpdateRequest, SkillsCreateRequest, SkillsUpdateRequest, ToolsCreateRequest, ToolsUpdateRequest
 from app.server.services import expertise
 from app.server.static.enums import Role
@@ -34,7 +35,7 @@ async def search_skills_by_name(skills: list[str] = Body(default=[]), _token=Dep
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/skills/paginated', summary='Gets all skills in paginated form')
+@router.get('/skills/paginated', summary='Gets all skills in paginated form', responses=expertise_data.json_response_schemas['skills_paginated_response_schema.json'])
 async def get_all_skills_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     data = await expertise.get_all_skills_paginated(page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}
@@ -76,7 +77,7 @@ async def get_all_tools() -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/tools/paginated', summary='Gets all tools in paginated form')
+@router.get('/tools/paginated', summary='Gets all tools in paginated form', responses=expertise_data.json_response_schemas['tools_paginated_response_schema.json'])
 async def get_all_tools_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     data = await expertise.get_all_tools_paginated(page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}

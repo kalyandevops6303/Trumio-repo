@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
+from app.response_schemas import education_institute_data
 from app.server.models.education_institutes import EducationCreateRequest, EducationUpdateRequest, InstituteCreateRequest, InstituteUpdateRequest
 from app.server.services import education_institutes
 from app.server.static.enums import Role
@@ -28,7 +29,7 @@ async def get_all_education_institutes() -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/institute/paginated', summary='Gets all education instute in paginated form')
+@router.get('/institute/paginated', summary='Gets all education instute in paginated form', responses=education_institute_data.json_response_schemas['institute_paginated_response_schema.json'])
 async def get_all_education_institutes_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     data = await education_institutes.get_all_education_institutes_paginated(page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}
@@ -64,7 +65,7 @@ async def get_all_education() -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/education/paginated', summary='Gets all education in paginated form')
+@router.get('/education/paginated', summary='Gets all education in paginated form', responses=education_institute_data.json_response_schemas['education_paginated_response_schema.json'])
 async def get_all_education_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     data = await education_institutes.get_all_education_paginated(page=page, page_size=page_size, search_query=search_query)
     return {'data': data, 'status': 'SUCCESS'}

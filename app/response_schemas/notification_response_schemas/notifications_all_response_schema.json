@@ -1,0 +1,77 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 26,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "6788ffdf20615b9be1636af8",
+                          "created_at": 1737031647712,
+                          "notification_type": "PROJECT_ACCEPTED_BY_TALENTS",
+                          "priority": 2,
+                          "message": "example message",
+                          "title": "example title",
+                          "status": "READ",
+                          "trigger_type": "MANUAL",
+                          "path": "example path"
+                        },
+                        {
+                          "_id": "6788ffd320615b9be1636aef",
+                          "created_at": 1737031635291,
+                          "notification_type": "PROJECT_ACCEPTED_BY_TALENTS",
+                          "priority": 2,
+                          "message": "example message",
+                          "title": "example title",
+                          "status": "READ",
+                          "trigger_type": "MANUAL",
+                          "path": "example path"
+                        },
+                        {
+                          "_id": "6788dd9a20615b9be1636ad5",
+                          "created_at": 1737022874141,
+                          "notification_type": "PROJECT_ACCEPTED_BY_TALENTS",
+                          "priority": 2,
+                          "message": "example message",
+                          "title": "example title",
+                          "status": "READ",
+                          "trigger_type": "MANUAL",
+                          "path": "example path"
+                        },
+                        {
+                          "_id": "6788dd9820615b9be1636acc",
+                          "created_at": 1737022872246,
+                          "notification_type": "PROJECT_ACCEPTED_BY_TALENTS",
+                          "priority": 2,
+                          "message": "example message",
+                          "title": "example title",
+                          "status": "READ",
+                          "trigger_type": "MANUAL",
+                          "path": "example path"
+                        },
+                        {
+                          "_id": "6788ba0320615b9be1636aad",
+                          "created_at": 1737013763786,
+                          "notification_type": "PROJECT_ACCEPTED_BY_TALENTS",
+                          "priority": 2,
+                          "message": "example message",
+                          "title": "example title",
+                          "status": "READ",
+                          "trigger_type": "MANUAL",
+                          "path": "example path"
+                        }
+                      ]
+                    }
+                  }
+                }
+            }
+        }
+}
