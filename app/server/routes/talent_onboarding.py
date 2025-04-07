@@ -29,7 +29,7 @@ async def get_flextern_status(_token=Depends(JWTAuthUser([enums.Role.TALENT]))) 
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.post('/flextern/institute/email/verify', summary='Verifies an OTP for email verification and creates a user in database')
+@router.post('/flextern/institute/email/verify', summary='Verifies an OTP for email verification and creates a user in database', deprecated=True)
 async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Verifies an OTP for email verification and creates a user in database.
@@ -64,7 +64,7 @@ async def create_talent_account(params: TalentInfoCreateRequest, _token=Depends(
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/talent/profile-details', summary='Updates a user profile details')
+@router.put('/talent/profile-details', summary='Updates a user profile details', deprecated=True)
 async def update_talent_profile_details(params: TalentInfoUpdateRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Update a talent's profile details.

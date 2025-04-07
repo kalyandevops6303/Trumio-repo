@@ -9,7 +9,7 @@ from app.server.utils.token_util import JWTAuthUser
 fcm_router = APIRouter()
 
 
-@fcm_router.post('/user/subscribe', summary='Subscribe to a topic. Called when user logs in')
+@fcm_router.post('/user/subscribe', summary='Subscribe to a topic. Called when user logs in', deprecated=True)
 async def subscribe(params: SubscribeTopic = Body(...), token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> ORJSONResponse:
     """
     Subscribes a registration token to an FCM topic. Also it Unsubscribes a
@@ -26,7 +26,7 @@ async def subscribe(params: SubscribeTopic = Body(...), token=Depends(JWTAuthUse
     return {'status': 'SUCCESS', 'data': data}
 
 
-@fcm_router.post('/user/unsubscribe', summary='UnSubscribe from a topic. Called when user logs out')
+@fcm_router.post('/user/unsubscribe', summary='UnSubscribe from a topic. Called when user logs out', deprecated=True)
 async def unsubscribe(params: UnSubscribeTopic = Body(...), token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> ORJSONResponse:
     """
     Unsubscribes a registration token from an FCM topic.
