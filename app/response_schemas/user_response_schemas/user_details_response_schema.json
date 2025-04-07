@@ -1,0 +1,86 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "_id": "6710beb143ecde456780616",
+                      "email": "example@yopmail.com",
+                      "user_type": "CLIENT",
+                      "phone_verified": true,
+                      "app_roles": [
+                        "FLEXTERN_CLIENT"
+                      ],
+                      "checkpoint": "COMPLETE",
+                      "email_verified": true,
+                      "country_code": "+91",
+                      "oauth_type": "none",
+                      "account_status": "ACTIVE",
+                      "phone": "9962232368",
+                      "is_flextern": true,
+                      "timezone": {
+                        "_id": "647934343434343434343434",
+                        "created_at": 1685713146729,
+                        "updated_at": 1685713146729,
+                        "is_deleted": false,
+                        "offset_name": "UTC+05:30",
+                        "abbreviation": "IST",
+                        "name": "Asia/Kolkata",
+                        "offset": 19800
+                      },
+                      "phone_country": {
+                        "code": "IN",
+                        "dial_code": "91",
+                        "name": "India"
+                      },
+                      "availability": {},
+                      "client_info": {
+                        "user_id": "647934343434343434343434",
+                        "department": "Engineering12s",
+                        "first_name": "Anuj",
+                        "image_uri": "https://example.jpg",
+                        "is_org_admin": true,
+                        "last_name": "Kumar",
+                        "org_slug_id": "647934343434343434343434",
+                        "projects_listed_count": 127,
+                        "title": "SDE123",
+                        "social_links": [
+                          {
+                            "platform": "linkedin",
+                            "url": "https://linkedin.com"
+                          }
+                        ],
+                        "company_industry": {},
+                        "office_address": {},
+                        "currency_preference": {},
+                        "project_area_of_interest": {
+                          "skills": [],
+                          "tools": [],
+                          "area": {}
+                        },
+                        "educational_institute": [],
+                        "company_name": "Automation"
+                      },
+                      "is_tnc_accepted": true
+                    },
+                    "status": "SUCCESS"
+                  }
+            }
+        }
+    },
+    "401": {
+        "description": "Unauthorized",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 401,
+                      "message": "Invalid access token"
+                    }
+                  }
+            }
+        }
+    }
+}

@@ -3,6 +3,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 
 import app.server.database.core_data as core_service
+from app.response_schemas import user
 from app.server.models.users import UserReportRequest
 from app.server.services import client_onboarding_v2, comet_chat, talent_onboarding
 from app.server.static import enums, localization
@@ -12,7 +13,7 @@ from app.server.utils.token_util import JWTAuthUser
 router = APIRouter()
 
 
-@router.get('/user/details', summary='Get user details')
+@router.get('/user/details', summary='Get user details', responses=user.json_response_schemas['user_details_response_schema.json'])
 async def get_user_details(org_slug_id: Optional[str] = None, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Get user details.
@@ -78,7 +79,7 @@ async def get_user_profile_percentage(_token=Depends(JWTAuthUser([enums.Role.TAL
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/flextern/profile-percentage', summary='Get flextern profile percentage')
+@router.get('/flextern/profile-percentage', summary='Get flextern profile percentage', responses=user.json_response_schemas['flextern_profile_percentage_response_schema.json'])
 async def get_flextern_profile_percentage(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Get flextern profile percentage.
@@ -100,7 +101,7 @@ async def get_flextern_profile_percentage(_token=Depends(JWTAuthUser([enums.Role
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/user/checkpoint/complete', summary='Set user checkpoint to complete')
+@router.post('/user/checkpoint/complete', summary='Set user checkpoint to complete', responses=user.json_response_schemas['user_checkpoint_complete_response_schema.json'])
 async def set_checkpoint_to_complete(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Set user checkpoint to complete.

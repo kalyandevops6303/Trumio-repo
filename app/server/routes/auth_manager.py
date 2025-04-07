@@ -2,6 +2,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Request, Response
 
+from app.response_schemas import forget_password, signin, signup
 from app.server.middlewares.headers import get_user_agent
 from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.otp_models import PhoneOtpCreateRequest, PhoneOtpVerifyRequest
@@ -18,7 +19,9 @@ forgot_password_router = APIRouter()
 permissions_router = APIRouter()
 
 
-@sign_up_router.post('/flextern/email/check', summary='Email verification for flextern invited talent/client')
+@sign_up_router.post(
+    '/flextern/email/check', summary='Email verification for flextern invited talent/client', responses=signup.json_response_schemas['signup_flextern_email_check_response_schema.json']
+)
 async def verify_email(request: Annotated[EmailCreateRequest, Body()], invitation_token: str, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Email verification for flextern invited talent and creates an user if email exists
@@ -86,7 +89,7 @@ async def create_new_password(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification')
+@sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification', responses=signup.json_response_schemas['signup_flextern_phone_create-otp_response_schema.json'])
 async def create_phone_otp(
     request_data: Annotated[PhoneOtpCreateRequest, Body()], request: Request, token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
 ) -> dict[str, Any]:
@@ -106,7 +109,7 @@ async def create_phone_otp(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification')
+@sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification', responses=signup.json_response_schemas['signup_flextern_phone_verify-otp_response_schema.json'])
 async def verify_phone_otp(
     request_data: Annotated[PhoneOtpVerifyRequest, Body()], request: Request, token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
 ) -> dict[str, Any]:
@@ -145,7 +148,7 @@ async def delegate_sign_up(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_in_router.post('/user/sign-in', summary='Signs in a user using email and password')
+@sign_in_router.post('/user/sign-in', summary='Signs in a user using email and password', responses=signin.json_response_schemas['user_signin_response_schemas.json'])
 async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], response: Response) -> dict[str, Any]:
     """
     This function handles the sign-in request for users with email and password.
@@ -162,7 +165,7 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_in_router.post('/user/logout', summary='Logs out a user')
+@sign_in_router.post('/user/logout', summary='Logs out a user', responses=signin.json_response_schemas['user_logout_response_schemas.json'])
 async def logout(response: Response, token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     This function handles the logout all sessions of a user
@@ -178,13 +181,15 @@ async def logout(response: Response, token=Depends(JWTAuthUser([enums.Role.TALEN
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_in_router.post('/auth/refresh', summary='Creates new access token for session maintenance')
+@sign_in_router.post('/auth/refresh', summary='Creates new access token for session maintenance', deprecated=True)
 async def refresh_access_token(refresh_token: str = Body(..., embed=True)) -> dict[str, Any]:
     data = await auth_manager.refresh_access_token(refresh_token)
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@forgot_password_router.post('/user/forgot-password/create', summary='Creates a forgot password request for a user using an OTP')
+@forgot_password_router.post(
+    '/user/forgot-password/create', summary='Creates a forgot password request for a user using an OTP', responses=forget_password.json_response_schemas['forgot_password_create_response_schemas.json']
+)
 async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest, Body()], ratelimit_request: Request) -> dict[str, Any]:
     """
     Creates a forgot password request for a user and returns a dictionary
@@ -202,7 +207,9 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
     return {'status': 'SUCCESS', 'data': data}
 
 
-@forgot_password_router.post('/user/forgot-password/verify', summary='Verifies a forgot password request using an OTP')
+@forgot_password_router.post(
+    '/user/forgot-password/verify', summary='Verifies a forgot password request using an OTP', responses=forget_password.json_response_schemas['forgot_password_verify_response_schemas.json']
+)
 async def forgot_password_verify(
     request: Annotated[ForgotPasswordVerifyRequest, Body()], ratelimit_request: Request, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]
 ) -> dict[str, Any]:
@@ -241,7 +248,7 @@ async def forgot_password_change(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@forgot_password_router.post('/user/reset-password', summary="Resets the user's password")
+@forgot_password_router.post('/user/reset-password', summary="Resets the user's password", deprecated=True)
 async def reset_password(request: Annotated[ResetPasswordRequest, Body()], ratelimit_request: Request, token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Handles the POST request to reset the user's password.

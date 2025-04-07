@@ -1,0 +1,58 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "example": {
+                                    "status": "SUCCESS",
+                                    "data": {
+                                        "message": "OTP sent to (+91) 863433203",
+                                        "checkpoint": "MOBILE_VERIFICATION"
+                                    }
+                                }
+                            }
+
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "422": {
+        "description": "Error",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 422,
+                      "message": "Request validation error at (body): Value error, The phone number +9186381245203 is invalid: 0x7db2f427340",
+                      "detail": [
+                        {
+                          "type": "value_error",
+                          "loc": [
+                            "body"
+                          ],
+                          "msg": "Value error, The phone number +9186386665203 is invalid",
+                          "input": {
+                            "country_code": "+91",
+                            "phone": "86381245203",
+                            "code": "5587",
+                            "country_id": "6479c2071183add75cda4db1"
+                          },
+                          "ctx": {
+                            "error": {}
+                          }
+                        }
+                      ]
+                    }
+                }
+            }
+        }
+    }
+}
