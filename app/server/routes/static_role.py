@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
+from app.response_schemas import roles
 from app.server.models.static_role import CreateRoleRequest, UpdateRoleRequest
 from app.server.services import static_role
 from app.server.static.enums import Role
@@ -53,7 +54,7 @@ async def get_all_talent_roles() -> list[dict[str, Any]]:
     return await static_role.get_all_talent_roles()
 
 
-@router.get('/talent-role/paginated', summary='Gets all talent roles in paginated form')
+@router.get('/talent-role/paginated', summary='Gets all talent roles in paginated form', responses=roles.json_response_schemas['talent-role_paginated_response_schema.json'])
 async def get_all_talent_roles_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Gets all talent roles in paginated form.

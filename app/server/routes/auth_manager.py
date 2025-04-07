@@ -2,7 +2,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Request, Response
 
-from app.response_schemas import forget_password, signin, signup
+from app.response_schemas import forget_password, permissions, signin, signup
 from app.server.middlewares.headers import get_user_agent
 from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.otp_models import PhoneOtpCreateRequest, PhoneOtpVerifyRequest
@@ -266,7 +266,9 @@ async def reset_password(request: Annotated[ResetPasswordRequest, Body()], ratel
     return {'status': 'SUCCESS', 'data': data}
 
 
-@permissions_router.get('/app-component-permissions', summary='Get app component permissions for app role')
+@permissions_router.get(
+    '/app-component-permissions', summary='Get app component permissions for app role', responses=permissions.json_response_schemas['app-component-permissions_response_schema.json']
+)
 async def get_app_component_permissions(token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Get app component permissions for app role

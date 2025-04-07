@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
+from app.response_schemas import location_data
 from app.server.models.location import (
     CityBatchCreateRequest,
     CityCreateRequest,
@@ -65,7 +66,7 @@ async def get_all_countries() -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/country/paginated', summary='Gets all countries in paginated form')
+@router.get('/country/paginated', summary='Gets all countries in paginated form', responses=location_data.json_response_schemas['country_paginated_response_schema.json'])
 async def get_all_countries_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Retrieves all countries in paginated form.
@@ -177,7 +178,9 @@ async def get_all_states(country_id: str) -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/state-by-id/paginated/{country_id}', summary='Gets all states in a country in paginated form')
+@router.get(
+    '/state-by-id/paginated/{country_id}', summary='Gets all states in a country in paginated form', responses=location_data.json_response_schemas['state-by-id_paginated_response_schema.json']
+)
 async def get_all_states_of_a_country_paginated(country_id: str, page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Gets all states in a country in paginated form.
@@ -292,7 +295,7 @@ async def get_all_cities(state_id: str) -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/city/paginated/{state_id}', summary='Gets all cities in a state in paginated form')
+@router.get('/city/paginated/{state_id}', summary='Gets all cities in a state in paginated form', responses=location_data.json_response_schemas['city_paginated_response_schema.json'])
 async def get_all_cities_of_a_state_paginated(state_id: str, page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Gets all cities in a state in paginated form.

@@ -1,0 +1,47 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 33,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "6479c620a93f95115d358bde",
+                          "country_id": "6479c2071183add75cda4d4c",
+                          "name": "Badakhshan"
+                        },
+                        {
+                          "_id": "6479c620a93f95115d358bdf",
+                          "country_id": "6479c2071183add75cda4d4c",
+                          "name": "Badghis"
+                        },
+                        {
+                          "_id": "6479c620a93f95115d358be0",
+                          "country_id": "6479c2071183add75cda4d4c",
+                          "name": "Baghlan"
+                        },
+                        {
+                          "_id": "6479c620a93f95115d358be1",
+                          "country_id": "6479c2071183add75cda4d4c",
+                          "name": "Balkh"
+                        },
+                        {
+                          "_id": "6479c620a93f95115d358be2",
+                          "country_id": "6479c2071183add75cda4d4c",
+                          "name": "Bamyan"
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+            }
+        }
+    }
+}

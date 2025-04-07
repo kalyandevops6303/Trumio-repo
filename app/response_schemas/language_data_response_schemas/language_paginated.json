@@ -1,0 +1,42 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 111,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "64831445a51384fb6948e6bc",
+                          "name": "Afrikaans"
+                        },
+                        {
+                          "_id": "64831445a51384fb6948e6a7",
+                          "name": "Algerian Spoken Arabic"
+                        },
+                        {
+                          "_id": "64831445a51384fb6948e6ac",
+                          "name": "Amharic"
+                        },
+                        {
+                          "_id": "64831445a51384fb6948e6c2",
+                          "name": "Assamese"
+                        },
+                        {
+                          "_id": "64831445a51384fb6948e6c8",
+                          "name": "Bamanankan"
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+            }
+        }
+    }
+}

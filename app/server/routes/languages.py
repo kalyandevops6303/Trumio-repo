@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
+from app.response_schemas import language_data
 from app.server.models.languages import LanguageCreateRequest, LanguageUpdateRequest
 from app.server.services import languages
 from app.server.static.enums import Role
@@ -54,7 +55,7 @@ async def get_all_language() -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/language/paginated', summary='Gets all language in paginated form')
+@router.get('/language/paginated', summary='Gets all language in paginated form', responses=language_data.json_response_schemas['language_paginated.json'])
 async def get_all_language_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Retrieves all languages in paginated form.
