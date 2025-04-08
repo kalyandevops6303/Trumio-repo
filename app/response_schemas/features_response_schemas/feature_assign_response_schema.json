@@ -1,0 +1,20 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                      "_id": "1234567890",
+                      "created_at": 1744104242361,
+                      "updated_at": 1744104242361,
+                      "is_deleted": false,
+                      "user_id": "1234567890",
+                      "feature_id": "1234567890"
+                    }
+                  }
+                }
+            }
+        }
+}

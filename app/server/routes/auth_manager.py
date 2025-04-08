@@ -70,7 +70,7 @@ async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], respo
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/password/create', summary='Creates a new password for a user')
+@sign_up_router.post('/user/password/create', summary='Creates a new password for a user', responses=signup.json_response_schemas['signup_password_create_response_schema.json'])
 async def create_new_password(
     request: Annotated[PassportCreateRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
 ) -> dict[str, Any]:
@@ -230,7 +230,7 @@ async def forgot_password_verify(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@forgot_password_router.post('/user/forgot-password/change', summary='Changes the password of a user')
+@forgot_password_router.post('/user/forgot-password/change', summary='Changes the password of a user', responses=forget_password.json_response_schemas['forgot_password_change_response_schemas.json'])
 async def forgot_password_change(
     request: Annotated[ForgotPasswordChangeRequest, Body()], token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT], enums.TokenType.RESET_PASSWORD))
 ) -> dict[str, Any]:

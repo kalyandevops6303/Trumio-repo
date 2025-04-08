@@ -1,0 +1,21 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                      "invitation_by_user_id": "123456789089",
+                      "email_invited": "example@example.com",
+                      "user_type": "FLEXTERN_TALENT",
+                      "token_type": "bearer",
+                      "iat": 1743756647,
+                      "exp": 1744361447,
+                      "user_status": "UNREGISTERED"
+                    }
+                  }
+                }
+            }
+        }
+}

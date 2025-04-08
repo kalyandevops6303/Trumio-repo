@@ -1,7 +1,7 @@
 from typing import Annotated, Optional
 
 from annotated_types import Len
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from app.server.models.generic import BaseModel
 from app.server.models.talent_info import CurrentResidency, CurrentResidencyUpdateRequest, SocialLinks
@@ -36,13 +36,13 @@ class EducationInstitute(BaseModel):
 
 
 class ClientInfoCreateRequest(BaseModel):
-    first_name: Annotated[str, StringConstraints(min_length=1, max_length=25)]
-    last_name: Annotated[str, StringConstraints(min_length=1, max_length=25)]
-    image_uri: Optional[str] = None
-    timezone: str
-    title: str
-    department: str
-    linkedin_url: Optional[str] = None
+    first_name: Annotated[str, StringConstraints(min_length=1, max_length=25)] = Field(..., description='First name of the user', examples=['John'])
+    last_name: Annotated[str, StringConstraints(min_length=1, max_length=25)] = Field(..., description='Last name of the user', examples=['Doe'])
+    image_uri: Optional[str] = Field(default=None, description='Image URI of the user', examples=['https://example.com/image.jpg'])
+    timezone: str = Field(..., description='Timezone of the user', examples=['Asia/Kolkata'])
+    title: str = Field(..., description='Title of the user', examples=['Software Engineer'])
+    department: str = Field(..., description='Department of the user', examples=['Engineering'])
+    linkedin_url: Optional[str] = Field(default=None, description='LinkedIn URL of the user', examples=['https://www.linkedin.com/in/john-doe'])
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 

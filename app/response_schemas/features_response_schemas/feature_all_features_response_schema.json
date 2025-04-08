@@ -1,0 +1,94 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": [
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "Dashboard Access",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "Analytics Reports",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "6705844aa607cc2a181689a8",
+                        "feature_name": "User Notifications",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "Admin Dashboard",
+                        "is_deleted": true
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "co-op",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "File Upload",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "API Access",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "Admin Panel Access",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "Advanced Search",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "Premium Content",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "Two-Factor Authentication",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "Customer Support",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "Payment",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "Ayesha Bot",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "code_analysis",
+                        "is_deleted": false
+                      },
+                      {
+                        "feature_id": "1234567890",
+                        "feature_name": "test_feature",
+                        "is_deleted": false
+                      }
+                    ]
+                  }
+                }
+            }
+        }
+}

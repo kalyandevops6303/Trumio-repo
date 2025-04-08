@@ -123,23 +123,25 @@ class CreateRequestDB(BaseModel):
 
 
 class FlexternInvitationRequest(BaseModel):
-    email: EmailStr
-    invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_TALENT
-    org_name: str
-    invitee_type: str = enums.Role.TALENT
+    email: EmailStr = Field(..., description='Email of the flextern to be invited', examples=['user@example.com'])
+    invitation_type: enums.FlexternInvitationType = Field(..., description='Type of invitation to be sent', examples=['FLEXTERN_TALENT'])
+    org_name: str = Field(..., description='Name of the organization to be invited', examples=['TRUMIO'])
+    invitee_type: str = Field(..., description='Type of invitee to be invited', examples=['TALENT'])
 
 
 class ProjectFlexternInvitationRequest(BaseModel):
-    email: EmailStr
-    invitation_type: enums.FlexternInvitationType = enums.FlexternInvitationType.FLEXTERN_PROJECT
-    invitee_type: str = enums.Role.TALENT
-    project_id: ObjectId
-    role_id: ObjectId
+    email: EmailStr = Field(..., description='Email of the flextern to be invited', examples=['user@example.com'])
+    invitation_type: enums.FlexternInvitationType = Field(..., description='Type of invitation to be sent', examples=['FLEXTERN_PROJECT'])
+    invitee_type: str = Field(..., description='Type of invitee to be invited', examples=['TALENT'])
+    project_id: ObjectId = Field(..., description='ID of the project to be invited', examples=['674c8739123418d7c834bf02'])
+    role_id: ObjectId = Field(..., description='ID of the role to be invited', examples=['6486a8e3e402d96bc5678d39'])
 
 
 class DelegateInvitationRequest(BaseModel):
-    email: EmailStr
-    invitation_type: enums.DelegateInvitationType = enums.DelegateInvitationType.FULL_ACCESS
+    email: EmailStr = Field(..., description='Email of the delegate to be invited', examples=['user@example.com'])
+    invitation_type: enums.DelegateInvitationType = Field(
+        default=enums.DelegateInvitationType.FULL_ACCESS, description='Type of invitation to be sent', examples=[enums.DelegateInvitationType.FULL_ACCESS.value]
+    )
 
 
 class DelegateInvitationDB(BaseModel):

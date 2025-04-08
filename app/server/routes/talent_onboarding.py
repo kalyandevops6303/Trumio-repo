@@ -78,7 +78,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, _token=
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/flextern/profile-details', summary='Updates a user profile details')
+@router.put('/flextern/profile-details', summary='Updates a user profile details', responses=talent_onboarding_response.json_response_schemas['flextern_profile_response_schema.json'])
 async def update_flextern_talent_profile_details(params: FlexternInfoUpdateRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Update a talent's profile details.
