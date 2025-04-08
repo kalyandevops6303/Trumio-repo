@@ -108,7 +108,7 @@ class ReportedByUser(BaseModel):
 
 
 class UserReportRequest(BaseModel):
-    user_id: Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]
+    user_id: ObjectId
     description: Annotated[str, StringConstraints(min_length=5, max_length=500)]
     # reason: list[UserReportReason]
 

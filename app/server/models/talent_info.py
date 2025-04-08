@@ -44,8 +44,8 @@ class ExpertiseUpdateRequest(BaseModel):
 
 
 class EducationInstituteRequest(BaseModel):
-    institution: Annotated[str, StringConstraints(min_length=24, max_length=24)]
-    education: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    institution: ObjectId
+    education: ObjectId
 
 
 class EducationInstitute(BaseModel):
@@ -108,24 +108,26 @@ class FlexternInfoUpdateRequest(BaseModel):
     last_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = Field(default=None, description='Last name of the user', examples=['Doe'])
     image_uri: Optional[str] = Field(default=None, description='Image URI of the user', examples=['https://example.com/image.jpg'])
     tagline: Optional[str] = Field(default=None, description='Tagline of the user', examples=['I am a software engineer'])
-    role: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = Field(default=None, description='Role of the user', examples=['Software Engineer'])
+    role: Optional[ObjectId] = Field(default=None, description='Role of the user', examples=['Software Engineer'])
     professional_intro: Optional[Annotated[str, StringConstraints(max_length=500)]] = Field(default=None, description='Professional introduction of the user', examples=['I am a software engineer'])
-    current_residency: Optional[CurrentResidencyUpdateRequest] = Field(default=None, description='Current residency of the user')
-    expertise: Optional[ExpertiseUpdateRequest] = Field(default=None, description='Expertise of the user')
-    languages_speak: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = Field(default=None, description='Languages spoken by the user')
-    languages_write: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = Field(default=None, description='Languages written by the user')
-    languages_read: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = Field(default=None, description='Languages read by the user')
-    educational_institute: Optional[FlexternEducationInstitute] = Field(default=None, description='Educational institute of the user')
-    currency_preference: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = Field(default=None, description='Currency preference of the user', examples=['USD'])
+    current_residency: Optional[CurrentResidencyUpdateRequest] = Field(default=None, description='Current residency of the user', examples=['India'])
+    expertise: Optional[ExpertiseUpdateRequest] = Field(default=None, description='Expertise of the user', examples=['Software Engineer'])
+    languages_speak: Optional[list[ObjectId]] = Field(default=None, description='Languages spoken by the user', examples=['English'])
+    languages_write: Optional[list[ObjectId]] = Field(default=None, description='Languages written by the user', examples=['English'])
+    languages_read: Optional[list[ObjectId]] = Field(default=None, description='Languages read by the user', examples=['English'])
+    educational_institute: Optional[FlexternEducationInstitute] = Field(default=None, description='Educational institute of the user', examples=['IIT'])
+    currency_preference: Optional[ObjectId] = Field(default=None, description='Currency preference of the user', examples=['USD'])
     hourly_rate: Optional[float] = Field(default=None, description='Hourly rate of the user', examples=[100])
     work_experience: Optional[Annotated[int, Field(ge=0, le=1188)]] = Field(default=None, description='Work experience of the user', examples=[10])
-    social_links: Optional[list[SocialLinks]] = Field(default=None, description='Social links of the user')
-    availability: Optional[FlexternsAvailabilityUpdate] = Field(default=None, description='Availability of the user')
-    additional_info: Optional[TalentsUpdateAdditionInfoDB] = Field(default=None, description='Additional information of the user')
-    other_educational_institutes: Optional[list[EducationInstituteRequest]] = Field(default=None, description='Other educational institutes of the user')
+    social_links: Optional[list[SocialLinks]] = Field(default=None, description='Social links of the user', examples=[{'platform': 'LinkedIn', 'url': 'https://www.linkedin.com/in/john-doe'}])
+    availability: Optional[FlexternsAvailabilityUpdate] = Field(default=None, description='Availability of the user', examples=['Available'])
+    additional_info: Optional[TalentsUpdateAdditionInfoDB] = Field(default=None, description='Additional information of the user', examples=[{'gender': 'Male', 'country': 'India'}])
+    other_educational_institutes: Optional[list[EducationInstituteRequest]] = Field(
+        default=None, description='Other educational institutes of the user', examples=[{'institution': 'IIT', 'education': 'Bachelor of Technology'}]
+    )
     # rating: Optional[float]
     # projects_worked_on_count: Optional[int]
-    resume: Optional[Document] = Field(default=None, description='Resume of the user')
+    resume: Optional[Document] = Field(default=None, description='Resume of the user', examples=['https://example.com/resume.pdf'])
     org_slug_id: Optional[ObjectId] = Field(default=None, description='Organization slug ID of the user', examples=['674c8739123418d7c834bf02'])
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)

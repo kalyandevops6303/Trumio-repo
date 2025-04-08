@@ -1,6 +1,5 @@
-from typing import Annotated, Optional
+from typing import Optional
 
-from pydantic import StringConstraints
 from pydantic.fields import Field
 
 from app.server.models.custom_types import EmailStr
@@ -48,18 +47,18 @@ class InvitationCreateDB(BaseModel):
 
 
 class InvitedByRequest(BaseModel):
-    team_id: Optional[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]] = None
+    team_id: Optional[ObjectId] = None
 
 
 class InviteeRequest(BaseModel):
-    team_ids: Optional[list[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]]] = None
-    user_ids: Optional[list[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]]] = None
+    team_ids: Optional[list[ObjectId]] = None
+    user_ids: Optional[list[ObjectId]] = None
     email_ids: Optional[list[EmailStr]] = None
 
 
 class InvitedForRequest(BaseModel):
-    project_id: Optional[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]] = None
-    team_id: Optional[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]] = None
+    project_id: Optional[ObjectId] = None
+    team_id: Optional[ObjectId] = None
     role: Optional[str] = None
 
 

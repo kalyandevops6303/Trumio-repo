@@ -26,7 +26,7 @@ class InterestUpdateRequest(BaseModel):
 
 
 class EducationInstituteRequest(BaseModel):
-    institution: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    institution: ObjectId
     # education: constr(min_length=24, max_length=24)
 
 
@@ -56,12 +56,12 @@ class ClientInfoUpdateRequest(BaseModel):
     educational_institute: Optional[list[EducationInstituteRequest]] = None
     title: Optional[str] = None
     company_tagline: Optional[str] = None
-    company_industry: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
+    company_industry: Optional[ObjectId] = None
     company_strength: Optional[CompanyStrength] = None
     office_address: Optional[CurrentResidencyUpdateRequest] = None
     social_links: Optional[list[SocialLinks]] = None
     project_area_of_interest: Optional[InterestUpdateRequest] = None
-    currency_preference: Optional[str] = None
+    currency_preference: Optional[ObjectId] = None
     availability: Optional[UsersAvailabilityUpdate] = None
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
@@ -109,18 +109,18 @@ class ClientInfoUpdateDB(BaseModel):
 
 
 class OfficeAddress(BaseModel):
-    country: Annotated[str, StringConstraints(min_length=24, max_length=24)]
-    state: Annotated[str, StringConstraints(min_length=24, max_length=24)]
-    city: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    country: ObjectId
+    state: ObjectId
+    city: ObjectId
     street_address: str = ''
     zip_code: str = ''
     building_number: str = ''
 
 
 class OfficeAddressUpdateRequest(BaseModel):
-    country: Annotated[str, StringConstraints(min_length=24, max_length=24)]
-    state: Annotated[str, StringConstraints(min_length=24, max_length=24)]
-    city: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    country: ObjectId
+    state: ObjectId
+    city: ObjectId
     street_address: Optional[str] = None
     building_number: Optional[str] = None
     zip_code: Optional[str] = None
@@ -159,7 +159,7 @@ class ClientInfoUpdateRequestV2(BaseModel):
     company_logo: Optional[str] = None
     title: Optional[str] = None
     company_tagline: Optional[str] = None
-    company_industry: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
+    company_industry: Optional[ObjectId] = None
     company_strength: Optional[CompanyStrength] = None
     office_address: Optional[OfficeAddressUpdateRequest] = None
     social_links: Optional[list[SocialLinks]] = None
