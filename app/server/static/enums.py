@@ -446,3 +446,8 @@ class FreshdeskTicketStatus(int, Enum):
 
 class DocumentType(str, Enum):
     TERMS_AND_CONDITIONS = 'TERMS_AND_CONDITIONS'
+    PRIVACY_POLICY = 'PRIVACY_POLICY'
+
+
+class DocumentStage(str, Enum):
+    ONBOARDING = 'ONBOARDING'
