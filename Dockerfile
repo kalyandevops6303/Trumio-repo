@@ -22,7 +22,8 @@ RUN apt-get update \
 # Install setuptools
 RUN pip install --no-cache-dir \
     pip==23.3 \
-    setuptools==70.0.0
+    setuptools==70.0.0 \
+    wheel==0.45.1
 
 COPY ./requirements.txt /code/requirements.txt
 
