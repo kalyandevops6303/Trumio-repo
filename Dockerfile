@@ -59,7 +59,7 @@ RUN set -ex \
 COPY ./app /code/app
 
 # add read, write and execute permission for /home
-RUN chmod -R 777 /home
+#RUN chmod -R 777 /home
 
 # Switch to the non-root user
 USER appuser
