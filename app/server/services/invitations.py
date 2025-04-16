@@ -940,12 +940,17 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
                         '$addToSet': {'members': {'user_id': existing_user['_id'], 'role_id': invitation_request.role_id}},
                     },
                     upsert=True,
+                    session=session,
                 )
                 legal_client = LegalClient()
                 legal_response = await legal_client.assign_workers(invitation_request.project_id, cookies={'access_token': token['access_token']})
                 if not legal_response or legal_response['status'] != 'SUCCESS':
                     await session.abort_transaction()
                     raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_LEGAL_SERVICE_ERROR)
+    else:
+        await create_user(
+            invitation_request.email, enums.Role.TALENT, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=enums.FlexternInvitationType.FLEXTERN_TALENT
+        )
 
     await core_service.update_one(
         Collections.FLEXTERN_INVITATION,
@@ -972,9 +977,6 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
             'client_user_id': existing_client['user_id'],
         },
     }
-    await create_user(
-        invitation_request.email, enums.Role.TALENT, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=enums.FlexternInvitationType.FLEXTERN_TALENT
-    )
 
     await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
     return {'message': 'Invitation has been successfully sent.'}

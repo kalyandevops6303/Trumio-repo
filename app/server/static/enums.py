@@ -22,6 +22,9 @@ class Role(str, Enum):
     TALENT = 'TALENT'
     CLIENT = 'CLIENT'
     ADMIN = 'ADMIN'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
+    PROJECT_ADVISOR = 'PROJECT_ADVISOR'
 
 
 class AccountStatus(str, Enum):

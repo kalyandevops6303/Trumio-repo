@@ -1,6 +1,6 @@
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 
 import app.server.database.core_data as core_service
 from app.server.models.users import UserReportRequest
@@ -131,3 +131,22 @@ async def report_user(params: UserReportRequest, _token=Depends(JWTAuthUser([enu
     data = await talent_onboarding.report_user(_token, params)
 
     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.post('/webhook-meeting-transcript')
+async def webhook_meeting_transcript(request: Request, x_read_signature: Optional[str] = Header(None, alias='X-Read-Signature')) -> dict[str, Any]:
+    """
+    Handle incoming webhook events related to payments.
+
+    Args:
+        request (Request): The incoming request object.
+
+    Returns:
+        dict: A dictionary containing a message indicating that the webhook has been received
+            and will be processed in the background.
+    """
+    # Get the raw body data from the request
+    webhook_data = await request.body()
+    print(webhook_data)
+    print(x_read_signature)
+    return {'message': 'Webhook even captured'}
