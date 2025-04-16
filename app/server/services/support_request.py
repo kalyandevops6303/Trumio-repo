@@ -48,7 +48,7 @@ async def create_support_request(
 
     await core_service.create_one(Collections.SUPPORT_REQUESTS, SupportRequestCreateDB(**support_request_data).model_dump())
 
-    issue_name = await get_issue_name_for_type(support_request.issue_type, support_request_type)
+    issue_name = await get_issue_name_for_type(support_request.issue_type, support_request_type, token['user_type'])
 
     if support_request_type == enums.SupportRequestType.EMAIL:
         if user['email'] in support_request.cc_email:
@@ -135,35 +135,37 @@ async def get_support_request_count(token: dict[str, Any], team_id: Optional[str
     return {'education': education_institute_count, 'tools_and_skills': tools_and_skills_count}
 
 
-async def get_support_issue_types(support_request_type: enums.SupportRequestType = enums.SupportRequestType.EMAIL) -> list[dict[str, Any]]:
+async def get_support_issue_types(support_request_type: enums.SupportRequestType = enums.SupportRequestType.EMAIL, entity_type: Optional[enums.Role] = None) -> list[dict[str, Any]]:
     """
     Gets all issue types for support requests
 
     Returns:
         list[dict[str, Any]]: list of issue types for support requests
     """
-    issue_types = await core_service.read_one(
-        Collections.DROPDOWN_CONFIG,
-        data_filter={
-            'type': enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE.value if support_request_type == enums.SupportRequestType.EMAIL else enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE_FLEXTERNSHIP.value
-        },
-    )
+    data_filter = {
+        'type': enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE.value if support_request_type == enums.SupportRequestType.EMAIL else enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE_FLEXTERNSHIP.value
+    }
+    if support_request_type == enums.SupportRequestType.FRESHDESK:
+        data_filter['entity'] = entity_type
+    issue_types = await core_service.read_one(Collections.DROPDOWN_CONFIG, data_filter=data_filter)
     return issue_types['data'] if issue_types else []
 
 
-async def get_issue_name_for_type(issue_type: str, support_request_type: enums.SupportRequestType = enums.SupportRequestType.EMAIL) -> str:
+async def get_issue_name_for_type(issue_type: str, support_request_type: enums.SupportRequestType = enums.SupportRequestType.EMAIL, entity_type: Optional[enums.Role] = None) -> str:
     """
     Gets the issue name for a particular issue type
 
     Returns:
         str: Issue name of the issue type
     """
-    issue_types = await core_service.read_one(
-        Collections.DROPDOWN_CONFIG,
-        data_filter={
-            'type': enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE.value if support_request_type == enums.SupportRequestType.EMAIL else enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE_FLEXTERNSHIP.value
-        },
-    )
+    data_filter = {
+        'type': enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE.value if support_request_type == enums.SupportRequestType.EMAIL else enums.DropdownConfigTypes.SUPPORT_ISSUE_TYPE_FLEXTERNSHIP.value
+    }
+    if support_request_type == enums.SupportRequestType.FRESHDESK:
+        data_filter['entity'] = entity_type
+
+    issue_types = await core_service.read_one(Collections.DROPDOWN_CONFIG, data_filter=data_filter)
+
     for issue in issue_types['data']:
         if issue['type'] == issue_type:
             return issue['name']
