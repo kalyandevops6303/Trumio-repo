@@ -6,20 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.organisation import OrganisationDetailsRequest, OrganisationUpdateDB
 from app.server.static import localization
 from app.server.static.collections import Collections
-from app.server.static.enums import Role
 from app.server.vendor import storage
-
-
-async def check_corporate_admin_privileges(user_id: str):
-    user_info = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
-    if not user_info:
-        raise HTTPException(status_code=404, detail=localization.EXCEPTION_USER_NOT_FOUND)
-
-    app_roles_db = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': user_info['app_roles']}})
-    app_roles = [app_role['name'] for app_role in app_roles_db]
-
-    if Role.CORPORATE_ADMIN not in app_roles:
-        raise HTTPException(status_code=403, detail=localization.EXCEPTION_USER_DOES_NOT_HAVE_CORPORATE_ADMIN_PRIVILEGES)
 
 
 async def validate_city_state_and_country_in_db(billing_address: Optional[dict[str, Any]] = None):
@@ -41,7 +28,6 @@ async def update_organisation_details(params: OrganisationDetailsRequest, token:
     user_id = token['user_id']
     input_data = params.model_dump(exclude_none=True)
     # Check if user has corporate admin privileges
-    await check_corporate_admin_privileges(user_id)
 
     client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
 
@@ -63,9 +49,8 @@ async def update_organisation_details(params: OrganisationDetailsRequest, token:
         company_logo = await storage.generate_download_url(params.company_logo, False)
         input_data['company_logo'] = company_logo
 
-    if client_info:
-        org_details_to_update = OrganisationUpdateDB(**input_data).model_dump(exclude_none=True, exclude_defaults=True)
-        org_details_to_update['org_slug_id'] = org_details['org_slug_id']
+    org_details_to_update = OrganisationUpdateDB(**input_data).model_dump(exclude_none=True, exclude_defaults=True)
+    org_details_to_update['org_slug_id'] = org_details['org_slug_id']
 
     if 'company_logo' not in org_details_to_update and 'company_logo' in input_data:
         org_details_to_update['company_logo'] = input_data['company_logo']
@@ -84,8 +69,6 @@ async def get_organisation_details(token: dict[str, Any]):
 
     if not client_info:
         raise HTTPException(status_code=404, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
-
-    await check_corporate_admin_privileges(user_id)
 
     aggregation: list[dict[str, Any]] = [
         {'$match': {'org_slug_id': client_info['org_slug_id']}},
