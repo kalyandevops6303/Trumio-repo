@@ -743,6 +743,12 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     if existing_user:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
+    org = await core_service.read_one(Collections.ORGANIZATION, data_filter={'company_name': invitation_request.org_name})
+    org_slug_id = org['org_slug_id'] if org else ''
+
+    if not org_slug_id:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_ORGANISATION_NOT_FOUND)
+
     await create_user(
         invitation_request.email, invitation_request.invitee_type, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=invitation_request.invitation_type
     )
@@ -756,11 +762,6 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         existing_admin = await check_admin(token['user_id'])
     else:
         existing_client = await check_client(token['user_id'])
-    org = await core_service.read_one(Collections.ORGANIZATION, data_filter={'company_name': invitation_request.org_name})
-    org_slug_id = org['org_slug_id'] if org else ''
-
-    if not org_slug_id:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_ORGANISATION_NOT_FOUND)
 
     # regenerating existing invites
     invitation_exists = await core_service.read_one(
