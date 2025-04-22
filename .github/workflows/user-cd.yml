@@ -216,6 +216,26 @@ jobs:
               echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
           fi
 
+    - name: Set nodeSelector value
+      run: |
+        case "${{ vars.ENVIRONMENT }}" in
+          tru-prod|tru-wipro)
+            echo "WORKLOAD=tru-wipro" >> $GITHUB_ENV
+            ;;
+          tru-uat|tru-uat-auto)
+            echo "WORKLOAD=tru-uat" >> $GITHUB_ENV
+            ;;
+          prod)
+            echo "WORKLOAD=application" >> $GITHUB_ENV
+            ;;
+          uat)
+            echo "WORKLOAD=uat" >> $GITHUB_ENV
+            ;;
+          *)
+            echo "Unknown environment: ${{ vars.ENVIRONMENT }}"
+            exit 1
+            ;;
+        esac
 # Update Image, namespace and nodeSelector using yaml-update-action
     - name: Update deployment yml with multiple fields
       uses: fjogeleit/yaml-update-action@main
@@ -233,7 +253,7 @@ jobs:
           {
             "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
             "metadata.namespace": "${{ env.NAMESPACE }}",
-            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
+            "spec.template.spec.nodeSelector.workload": "${{ env.WORKLOAD }}"
           }
 
     - name: Update Deployment yaml for Site24x7
@@ -253,7 +273,7 @@ jobs:
           {
             "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
             "metadata.namespace": "${{ env.NAMESPACE }}",
-            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
+            "spec.template.spec.nodeSelector.workload": "${{ env.WORKLOAD }}"
           }
 
     - name: Update namespace using yaml-update-action
