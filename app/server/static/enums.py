@@ -107,6 +107,8 @@ class Entity(str, Enum):
     TEAM = 'TEAM'
     CLUB = 'CLUB'
     SUPER_ADMIN = 'SUPER_ADMIN'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
 
 
 class TeamMemberStatusChange(str, Enum):
@@ -282,6 +284,8 @@ class Entities(str, Enum):
     SYSTEM = 'SYSTEM'
     ADMIN = 'ADMIN'
     OUTSIDER = 'OUTSIDER'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
 
 
 class NotificationFilter(int, Enum):
@@ -388,6 +392,8 @@ class FlexternInvitationType(str, Enum):
     FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
     FLEXTERN_CLIENT_DELEGATE = 'FLEXTERN_CLIENT_DELEGATE'
     FLEXTERN_PROJECT = 'FLEXTERN_PROJECT'
+    FLEXTERN_CORPORATE_ADMIN = 'FLEXTERN_CORPORATE_ADMIN'
+    FLEXTERN_DEPARTMENT_ADMIN = 'FLEXTERN_DEPARTMENT_ADMIN'
 
 
 class PermissionType(str, Enum):

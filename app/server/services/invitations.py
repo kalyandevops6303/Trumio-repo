@@ -799,7 +799,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
             'user_type': (
                 enums.FlexternInvitationType.FLEXTERN_CLIENT
                 if invitation_request.invitation_type in [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
-                else enums.FlexternInvitationType.FLEXTERN_TALENT
+                else invitation_request.invitation_type
             ),
         },
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
