@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: user-management
-  namespace: tru-uat
+  namespace: tru-uat-auto
 spec:
   replicas: 1
   selector:
@@ -19,7 +19,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: user-management
-          image: tracrdreus02.azurecr.io/user_management:tru-uat_v1.0.24
+          image: tracrdreus02.azurecr.io/user_management:tru-uat-auto_v0.0.22
           envFrom:
             - secretRef:
                 name: trumio-vault
