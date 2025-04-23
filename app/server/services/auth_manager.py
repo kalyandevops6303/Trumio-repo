@@ -65,7 +65,7 @@ async def verify_flextern_client(user_data: dict[str, Any]) -> bool:
 
 async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, response: Response, user_agent: dict[str, Any]) -> dict[str, Any]:
     # for invitation token to redirect to the appropriate screen
-    token_util.verify_jwt_token(invitation_token)
+    token_data = token_util.verify_jwt_token(invitation_token)
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             user_created = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
@@ -73,7 +73,7 @@ async def verify_email_handler(request: EmailCreateRequest, invitation_token: st
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
             if user_created['checkpoint'] in {enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE}:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVITATION_ACCEPTED)
-            token_data_response = await create_tokens(user_created['_id'], request.user_type, enums.TokenType.SIGN_UP, user_agent, session=session)
+            token_data_response = await create_tokens(user_created['_id'], token_data['user_type'], enums.TokenType.SIGN_UP, user_agent, session=session)
 
             await core_service.update_many(
                 collection_name=Collections.FLEXTERN_INVITATION,
