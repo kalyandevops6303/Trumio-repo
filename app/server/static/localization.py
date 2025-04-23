@@ -147,3 +147,4 @@ EXCEPTION_FLEXTERN_PROJECT_INVITE_ACCEPTED = 'Flextern invitation has already be
 EXCEPTION_FLEXTERN_PROJECT_INVITATION_ALREADY_SENT = 'Flextern invitation has already been sent'
 EXCEPTION_LEGAL_SERVICE_ERROR = 'Error assigning workers to the project'
 EXCEPTION_INVITATION_ACCEPTED = 'Flextern invitation has already been accepted'
+EXCEPTION_INVALID_INVITATION_TYPE = 'Invalid invitation type'

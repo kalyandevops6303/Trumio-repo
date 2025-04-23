@@ -793,17 +793,14 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
         return {'message': 'Invitation has been re-generated and has been successfully sent.'}
 
+    app_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': invitation_request.invitation_type})
+    if not app_role:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVALID_INVITATION_TYPE)
+
+    user_type = app_role['user_type']
+
     invitation_token, expiration_time = token_util.create_jwt_token(
-        {
-            'invitation_by_user_id': token['user_id'],
-            'email_invited': invitation_request.email,
-            'user_type': (
-                enums.FlexternInvitationType.FLEXTERN_CLIENT
-                if invitation_request.invitation_type in [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
-                else invitation_request.invitation_type
-            ),
-        },
-        expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
+        {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': user_type}, expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS)
     )
 
     # for flextern client invitation
