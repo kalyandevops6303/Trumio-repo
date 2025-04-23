@@ -487,7 +487,7 @@ async def send_email_for_team_invite(
     # )
     notification_data = {'notification_type': 'TEAM_INVITATION_REQUEST', 'to_entity_emails': [email], 'metadata': {'user_name': invitation_by, 'team_name': team_name}}
 
-    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+    await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
 
     # notification = Notification(notification_type='TEAM_INVITATION_REQUEST', to_entity_emails=[email], metadata={'user_name': invitation_by, 'team_name': team_name})
     # asyncio.create_task(notification.send_notifications())
@@ -851,7 +851,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
             'to_entity_emails': [client_user['email']],
             'metadata': {'delegate_email': delegate_info['email'], 'invitee_email': invitation_request.email},
         }
-        await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+        await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
 
     return {'message': 'Invitation has been successfully sent.'}
 
@@ -976,7 +976,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
         invitation_request.email, enums.Role.TALENT, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=enums.FlexternInvitationType.FLEXTERN_TALENT
     )
 
-    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+    await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
     return {'message': 'Invitation has been successfully sent.'}
 
 

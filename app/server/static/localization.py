@@ -147,3 +147,6 @@ EXCEPTION_FLEXTERN_PROJECT_INVITE_ACCEPTED = 'Flextern invitation has already be
 EXCEPTION_FLEXTERN_PROJECT_INVITATION_ALREADY_SENT = 'Flextern invitation has already been sent'
 EXCEPTION_LEGAL_SERVICE_ERROR = 'Error assigning workers to the project'
 EXCEPTION_USER_DOES_NOT_HAVE_CORPORATE_ADMIN_PRIVILEGES = 'User does not have corporate admin privileges'
+EXCEPTION_ORGANIZATION_ADMIN_INVITATION_ALREADY_SENT = 'Organization admin invitation has already been sent'
+EXCEPTION_USER_ALREADY_ONBOARDED = 'User already exists and onboarded to the platform'
+EXCEPTION_USER_ALREADY_INVITED_TO_ORG = 'User already invited to the org'

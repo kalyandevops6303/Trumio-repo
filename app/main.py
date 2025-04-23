@@ -34,6 +34,7 @@ from app.server.routes.legal import router as LEGAL_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.notifications import router as NOTIFICATIONS_ROUTER
 from app.server.routes.organisation import router as ORGANIZATION_ROUTER
+from app.server.routes.organisation_invitations import router as ORGANISATION_INVITATION_ROUTER
 from app.server.routes.preferences import router as PREFERENCES_ROUTER
 from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
 from app.server.routes.rating_tags import router as RATINGS_TAGS_ROUTER
@@ -104,6 +105,7 @@ app.include_router(CLIENT_ONBOARDING_ROUTER_V2, tags=['Client Onboarding APIs V2
 app.include_router(REQUESTS_ROUTER_V2, tags=['Requests APIs V2'], prefix='/api/v2')
 app.include_router(LEGAL_ROUTER, tags=['Legal flow APIs'], prefix='/api/v1')
 app.include_router(ORGANIZATION_ROUTER, tags=['Organisation APIs'], prefix='/api/v1')
+app.include_router(ORGANISATION_INVITATION_ROUTER, tags=['Organisation Invitation API'], prefix='/api/v1')
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)

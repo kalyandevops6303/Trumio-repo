@@ -7,6 +7,7 @@ from app.server.services import auth_manager, validators_helper
 from app.server.services.talent_onboarding import get_user_profile_percentage
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
+from app.server.utils.date_utils import get_current_timestamp
 
 
 async def check_user(user_id: str):
@@ -296,3 +297,88 @@ async def check_delegate(delegate_user_id: str, is_flextern: bool = True):
         return False
 
     return existing_delegate
+
+
+async def check_app_roles(app_roles: Any):
+    app_roles_from_db = await core_service.read_many(Collections.APP_ROLES, data_filter={'name': {'$in': list(app_roles)}})
+
+    if not app_roles_from_db or len(list(app_roles_from_db)) != len(list(app_roles)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid app role(s) in request')
+
+
+async def check_organisation(org_slug_id: str):
+    organisation = await core_service.read_one(collection_name=Collections.ORGANIZATION, data_filter={'org_slug_id': org_slug_id})
+
+    if not organisation:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Organisation not found')
+
+    return organisation
+
+
+async def check_corporate_admin_role_in_body(app_roles: list[str]):
+
+    for app_role in app_roles:
+        if app_role == enums.Role.CORPORATE_ADMIN.value:
+            return True
+
+    return False
+
+
+async def check_own_department_or_not_in_body(list_of_own_department_id: list[str], list_of_department_id: list[str]):
+    if not list_of_own_department_id:
+        # If the user doesn't belong to any departments, they cannot invite to any specific department.
+        return False
+
+    own_department_set = set(list_of_own_department_id)
+    request_department_set = set(list_of_department_id)
+
+    # Check if all department IDs in the request are a subset of the user's own departments
+    return request_department_set.issubset(own_department_set)
+
+
+async def check_user_already_onboarded(email: str):
+    """
+    Check if a user with the given email already exists and is onboarded to the platform.
+
+    Args:
+        email: The email address to check.
+
+    Raises:
+        HTTPException: If the user already exists and is onboarded.
+
+    Returns:
+        None
+    """
+    existing_user = await core_service.read_one(
+        Collections.USERS, data_filter={'email': email, 'checkpoint': {'$in': [enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE]}}
+    )
+
+    if existing_user:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ALREADY_ONBOARDED)
+
+    return await core_service.read_one(Collections.USERS, data_filter={'email': email})
+
+
+async def check_active_organisation_invitation(email: str):
+    """
+    Checks if an active (non-expired) organisation invitation exists for the given email.
+
+    Args:
+        email: The email address to check.
+
+    Raises:
+        HTTPException: If an active invitation is found.
+    """
+    existing_invitation = await core_service.read_one(Collections.ORGANIZATION_ADMIN_INVITATIONS, data_filter={'invitee.email': email})
+
+    if existing_invitation:
+        if get_current_timestamp() < existing_invitation['invitee']['token_expiry']:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                # Assuming a localization string exists or will be added
+                detail=localization.EXCEPTION_USER_ALREADY_INVITED_TO_ORG,
+            )
+        return existing_invitation
+    # Optionally return the invitation if needed elsewhere,
+    # but for just checking and raising, returning None implicitly is fine.
+    # return existing_invitation # Or return None

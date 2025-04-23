@@ -87,6 +87,9 @@ class InvitationType(str, Enum):
     PROJECT = 'PROJECT'
     TEAM = 'TEAM'
     PROJECT_TEAM = 'PROJECT_TEAM'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
+    PROJECT_ADVISORY = 'PROJECT_ADVISORY'
 
 
 class InvitationStatus(str, Enum):
@@ -389,6 +392,7 @@ class FlexternInvitationType(str, Enum):
     FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
     FLEXTERN_CLIENT_DELEGATE = 'FLEXTERN_CLIENT_DELEGATE'
     FLEXTERN_PROJECT = 'FLEXTERN_PROJECT'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
 
 
 class PermissionType(str, Enum):
@@ -455,3 +459,10 @@ class DocumentType(str, Enum):
 
 class DocumentStage(str, Enum):
     ONBOARDING = 'ONBOARDING'
+
+
+class OrganisationUserRole(str, Enum):
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
+    PROJECT_ADVISOR = 'PROJECT_ADVISOR'
+    USER = 'USER'
