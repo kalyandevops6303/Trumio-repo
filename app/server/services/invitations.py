@@ -487,7 +487,7 @@ async def send_email_for_team_invite(
     # )
     notification_data = {'notification_type': 'TEAM_INVITATION_REQUEST', 'to_entity_emails': [email], 'metadata': {'user_name': invitation_by, 'team_name': team_name}}
 
-    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+    await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
 
     # notification = Notification(notification_type='TEAM_INVITATION_REQUEST', to_entity_emails=[email], metadata={'user_name': invitation_by, 'team_name': team_name})
     # asyncio.create_task(notification.send_notifications())
@@ -793,17 +793,14 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
         return {'message': 'Invitation has been re-generated and has been successfully sent.'}
 
+    app_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': invitation_request.invitation_type})
+    if not app_role:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVALID_INVITATION_TYPE)
+
+    user_type = app_role['user_type']
+
     invitation_token, expiration_time = token_util.create_jwt_token(
-        {
-            'invitation_by_user_id': token['user_id'],
-            'email_invited': invitation_request.email,
-            'user_type': (
-                enums.FlexternInvitationType.FLEXTERN_CLIENT
-                if invitation_request.invitation_type in [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]
-                else enums.FlexternInvitationType.FLEXTERN_TALENT
-            ),
-        },
-        expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
+        {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': user_type}, expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS)
     )
 
     # for flextern client invitation
@@ -852,7 +849,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
             'to_entity_emails': [client_user['email']],
             'metadata': {'delegate_email': delegate_info['email'], 'invitee_email': invitation_request.email},
         }
-        await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+        await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
 
     return {'message': 'Invitation has been successfully sent.'}
 
@@ -941,12 +938,17 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
                         '$addToSet': {'members': {'user_id': existing_user['_id'], 'role_id': invitation_request.role_id}},
                     },
                     upsert=True,
+                    session=session,
                 )
                 legal_client = LegalClient()
                 legal_response = await legal_client.assign_workers(invitation_request.project_id, cookies={'access_token': token['access_token']})
                 if not legal_response or legal_response['status'] != 'SUCCESS':
                     await session.abort_transaction()
                     raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_LEGAL_SERVICE_ERROR)
+    else:
+        await create_user(
+            invitation_request.email, enums.Role.TALENT, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=enums.FlexternInvitationType.FLEXTERN_TALENT
+        )
 
     await core_service.update_one(
         Collections.FLEXTERN_INVITATION,
@@ -973,11 +975,8 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
             'client_user_id': existing_client['user_id'],
         },
     }
-    await create_user(
-        invitation_request.email, enums.Role.TALENT, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=enums.FlexternInvitationType.FLEXTERN_TALENT
-    )
 
-    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+    await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
     return {'message': 'Invitation has been successfully sent.'}
 
 

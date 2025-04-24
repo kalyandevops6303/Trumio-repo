@@ -1,0 +1,54 @@
+from typing import Optional
+
+from pydantic import Field
+
+from app.server.models.custom_types import EmailStr
+from app.server.models.generic import BaseModel, ObjectId
+from app.server.models.invitations import InvitedBy, OrgInvitee
+from app.server.static import enums
+
+
+class OrganisationAdminInvitationRequest(BaseModel):
+    emails_to_invite: list[EmailStr] = Field(..., description='List of emails to invite', examples=[['user1@gmail.com', 'user2@gmail.com']])
+
+
+class OrganisationAdminInvitationCreateDB(BaseModel):
+    user_status: enums.UserStatus = Field(default=enums.UserStatus.UNREGISTERED, description='User status', examples=[enums.UserStatus.UNREGISTERED.value])
+    invited_by: InvitedBy = Field(..., description='Invited by', examples=[InvitedBy(entity=enums.Entity.CLIENT, user_id='666666666666666666666666').model_dump()])
+    invitee: OrgInvitee = Field(
+        ...,
+        description='Invitee',
+        examples=[
+            OrgInvitee(
+                entity=enums.Entity.CLIENT, user_id='666666666666666666666666', app_role=enums.Role.DEPARTMENT_ADMIN, list_of_department_id=['666666666666666666666666', '666666666666666666666666']
+            ).model_dump()
+        ],
+    )
+    invitation_type: enums.InvitationType = Field(default=enums.FlexternInvitationType.CORPORATE_ADMIN, description='Invitation type', examples=[enums.InvitationType.CORPORATE_ADMIN.value])
+    org_slug_id: ObjectId = Field(..., description='Organisation slug id', examples=['666666666666666666666666'])
+
+
+class OrganisaationInvitationCheck(BaseModel):
+    email: EmailStr = Field(..., description='Email to check for Invitation', examples=['user@gmail.com'])
+
+
+class EmailRole(BaseModel):
+    email: EmailStr = Field(..., description='Email', examples=['user@gmail.com'])
+    app_role: enums.Role = Field(..., description='Role of the user', examples=[enums.Role.CORPORATE_ADMIN.value, enums.Role.DEPARTMENT_ADMIN.value, enums.Role.PROJECT_ADVISOR.value])
+    list_of_department_id: Optional[list[ObjectId]] = Field(
+        None, description='list of department id\'s of the department which the user is a part of', examples=[['666666666666666666666666', '666666666666666666666666']]
+    )
+
+
+class OrganisationUserInvitationRequest(BaseModel):
+    list_of_email_role: list[EmailRole] = Field(
+        ...,
+        description='List of emails with roles to invite',
+        examples=[
+            [
+                EmailRole(email='user1@gmail.com', app_role=enums.Role.CORPORATE_ADMIN),
+                EmailRole(email='user2@gmail.com', app_role=enums.Role.DEPARTMENT_ADMIN, list_of_department_id=['666666666666666666666666', '666666666666666666666666']),
+                EmailRole(email='user3@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, list_of_department_id=['666666666666666666666666', '666666666666666666666666']),
+            ]
+        ],
+    )

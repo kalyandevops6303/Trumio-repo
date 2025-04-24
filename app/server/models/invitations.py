@@ -36,6 +36,11 @@ class Invitee(BaseModel):
     token_expiry: Optional[int] = 0
 
 
+class OrgInvitee(Invitee):
+    app_role: enums.Role
+    list_of_department_id: Optional[list[ObjectId]] = None
+
+
 class InvitationCreateDB(BaseModel):
     user_status: enums.UserStatus
     invitation_status: enums.InvitationStatus
