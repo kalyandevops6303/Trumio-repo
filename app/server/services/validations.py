@@ -324,6 +324,17 @@ async def check_corporate_admin_role_in_body(app_roles: list[str]):
     return False
 
 
+async def check_corporate_admin_role_in_user(existing_user: dict[str, Any]):
+
+    app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user['app_roles']}})
+
+    for app_role in app_roles:
+        if app_role['name'] == enums.Role.CORPORATE_ADMIN.value:
+            return True
+
+    return False
+
+
 async def check_own_department_or_not_in_body(list_of_own_department_id: list[str], list_of_department_id: list[str]):
     if not list_of_own_department_id:
         # If the user doesn't belong to any departments, they cannot invite to any specific department.
@@ -382,3 +393,13 @@ async def check_active_organisation_invitation(email: str):
     # Optionally return the invitation if needed elsewhere,
     # but for just checking and raising, returning None implicitly is fine.
     # return existing_invitation # Or return None
+
+
+async def find_user_department_ids(user_id: str):
+    aggregate_query: list[dict[str, Any]] = [
+        {'assigned_user.entity_id': user_id, 'org_unit.type': 'department'},
+        {'$lookup': {'from': Collections.DEPARTMENTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}},
+        {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
+        {'$project': {'_id': 0, 'department_id': '$org_unit.unit_id'}},
+    ]
+    return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPES, aggregate_query)

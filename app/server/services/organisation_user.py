@@ -1,9 +1,13 @@
-from typing import Any
+from typing import Any, Optional
+
+from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
+from app.server.models.organisation_user import OrganisationUserFilter
 from app.server.services import validations
 from app.server.static import enums
 from app.server.static.collections import Collections
+from app.server.utils import date_utils
 
 
 async def toggle_user_status(user_id: str, _token: dict[str, Any]):
@@ -19,3 +23,388 @@ async def toggle_user_status(user_id: str, _token: dict[str, Any]):
     existing_user = await validations.check_user(user_id)
 
     return {'message': f'User status updated to {existing_user["account_status"].lower()} successfully'}
+
+
+async def get_department_and_project_advisory_users(org_slug_id: str, page: int = 1, page_size: int = 10, department_id_filters: Optional[list[dict[str, Any]]] = None):
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'org_slug_id': org_slug_id, 'invitation_type': {'$in': [enums.Role.DEPARTMENT_ADMIN, enums.Role.PROJECT_ADVISOR]}}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.email', 'foreignField': 'email', 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'client_info'}},
+        {
+            '$lookup': {
+                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'let': {'user_id': '$user_details._id'},
+                'pipeline': [
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {
+                        # Join with the DEPARTMENTS collection
+                        '$lookup': {'from': Collections.DEPARTMENTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
+                    },
+                    {
+                        # Unwind the department_details array (assuming one department per scope entry)
+                        '$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
+                    },
+                    {
+                        # Project the department details from the joined collection
+                        '$project': {'_id': 0, 'department_id': '$org_unit.unit_id', 'department_name': '$department_details.name'}  # Exclude the scope document ID  # Include the department name
+                    },
+                ],
+                'as': 'department_details',  # Rename the output array field
+            }
+        },
+        {
+            '$lookup': {
+                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'let': {'user_id': '$user_details._id'},
+                'pipeline': [
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {
+                        # Join with the DEPARTMENTS collection
+                        '$lookup': {'from': Collections.COHORTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
+                    },
+                    {
+                        # Unwind the department_details array (assuming one department per scope entry)
+                        '$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
+                    },
+                    {
+                        # Project the department details from the joined collection
+                        '$project': {'_id': 0, 'cohort_id': '$org_unit.unit_id', 'cohort_name': '$cohort_details.name'}  # Exclude the scope document ID  # Include the department name
+                    },
+                ],
+                'as': 'cohort_details',  # Rename the output array field
+            }
+        },
+        {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
+    ]
+    if department_id_filters:
+        # Extract the list of department IDs to filter by
+        department_ids_to_filter = [f['department_id'] for f in department_id_filters]
+        # Add a $match stage to filter documents where at least one department_id
+        # in the department_details array matches the provided filters.
+        aggregate_query.append({'$match': {'department_details.department_id': {'$in': department_ids_to_filter}}})
+
+    aggregate_query.extend(
+        [
+            {
+                '$project': {
+                    '_id': '$user_details._id',
+                    'date_added': '$created_at',
+                    'name': {'$concat': ['$client_info.first_name', ' ', '$client_info.last_name']},
+                    'email': '$user_details.email',
+                    'department_details': '$department_details',
+                    'cohort_details': '$cohort_details',
+                    'user_level': {
+                        '$cond': {
+                            'if': {'$eq': ['$invitation_type', enums.Role.DEPARTMENT_ADMIN.value]},
+                            'then': 'Department',
+                            'else': {
+                                '$cond': {
+                                    'if': {'$eq': ['$invitation_type', enums.Role.PROJECT_ADVISOR.value]},
+                                    'then': 'Project',
+                                    'else': '$invitation_type',  # Fallback to original value if neither matches (though the $match stage should prevent this)
+                                }
+                            },
+                        }
+                    },
+                    'role': '$invitation_type',
+                    'status': {
+                        '$cond': {
+                            'if': {
+                                # Check if user_details exists and checkpoint indicates signup completion
+                                '$and': [
+                                    {'$ifNull': ['$user_details', False]},  # Ensure user_details is not null
+                                    {'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                                ]
+                            },
+                            'then': '$user_details.account_status',  # User signed up, use their account status
+                            'else': {
+                                # User hasn't signed up, check invitation status based on expiry
+                                '$cond': {
+                                    'if': {'$gt': [date_utils.get_current_timestamp(), '$token_expiry']},  # Compare current time with token expiry
+                                    'then': 'expired',  # Invitation expired
+                                    'else': 'invitation sent',  # Invitation still valid
+                                }
+                            },
+                        }
+                    },
+                }
+            }
+        ]
+    )
+
+    return await core_service.query_read(Collections.ORGANIZATION_ADMIN_INVITATIONS, aggregate_query, page, page_size, paging_data=True)
+
+
+async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: int = 1, page_size: int = 10, department_id_filters: Optional[list[dict[str, Any]]] = None):
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'org_slug_id': org_slug_id, 'invitation_type': role_type}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.email', 'foreignField': 'email', 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'client_info'}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'talent_info'}},
+        {
+            '$lookup': {
+                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'let': {'user_id': '$user_details._id'},
+                'pipeline': [
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {
+                        # Join with the DEPARTMENTS collection
+                        '$lookup': {'from': Collections.DEPARTMENTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
+                    },
+                    {
+                        # Unwind the department_details array (assuming one department per scope entry)
+                        '$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
+                    },
+                    {
+                        # Project the department details from the joined collection
+                        '$project': {'_id': 0, 'department_id': '$org_unit.unit_id', 'department_name': '$department_details.name'}  # Exclude the scope document ID  # Include the department name
+                    },
+                ],
+                'as': 'department_details',  # Rename the output array field
+            }
+        },
+        {
+            '$lookup': {
+                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'let': {'user_id': '$user_details._id'},
+                'pipeline': [
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {
+                        # Join with the DEPARTMENTS collection
+                        '$lookup': {'from': Collections.COHORTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
+                    },
+                    {
+                        # Unwind the department_details array (assuming one department per scope entry)
+                        '$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
+                    },
+                    {
+                        # Project the department details from the joined collection
+                        '$project': {'_id': 0, 'cohort_id': '$org_unit.unit_id', 'cohort_name': '$cohort_details.name'}  # Exclude the scope document ID  # Include the department name
+                    },
+                ],
+                'as': 'cohort_details',  # Rename the output array field
+            }
+        },
+        {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
+        {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
+    ]
+    if department_id_filters:
+        # Extract the list of department IDs to filter by
+        department_ids_to_filter = [f['department_id'] for f in department_id_filters]
+        # Add a $match stage to filter documents where at least one department_id
+        # in the department_details array matches the provided filters.
+        aggregate_query.append({'$match': {'department_details.department_id': {'$in': department_ids_to_filter}}})
+    aggregate_query.extend(
+        [
+            {
+                '$project': {
+                    '_id': '$user_details._id',
+                    'date_added': '$created_at',
+                    'name': {
+                        '$cond': {
+                            'if': {'$eq': ['$user_details.user_type', enums.Role.CLIENT.value]},
+                            'then': {'$concat': ['$client_info.first_name', ' ', '$client_info.last_name']},
+                            'else': {
+                                '$cond': {
+                                    'if': {'$eq': ['$user_details.user_type', enums.Role.TALENT.value]},
+                                    'then': {'$concat': ['$talent_info.first_name', ' ', '$talent_info.last_name']},
+                                    'else': None,  # Default to null if user_type is neither client nor talent
+                                }
+                            },
+                        }
+                    },
+                    'email': '$user_details.email',
+                    'department_details': '$department_details',
+                    'cohort_details': '$cohort_details',
+                    'user_level': {
+                        '$cond': {
+                            'if': {'$eq': ['$invitation_type', enums.Role.DEPARTMENT_ADMIN.value]},
+                            'then': 'Department',
+                            'else': {
+                                '$cond': {
+                                    'if': {'$eq': ['$invitation_type', enums.Role.PROJECT_ADVISOR.value]},
+                                    'then': 'Project',
+                                    'else': '$invitation_type',  # Fallback to original value if neither matches (though the $match stage should prevent this)
+                                }
+                            },
+                        }
+                    },
+                    'role': '$invitation_type',
+                    'status': {
+                        '$cond': {
+                            'if': {
+                                # Check if user_details exists and checkpoint indicates signup completion
+                                '$and': [
+                                    {'$ifNull': ['$user_details', False]},  # Ensure user_details is not null
+                                    {'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                                ]
+                            },
+                            'then': '$user_details.account_status',  # User signed up, use their account status
+                            'else': {
+                                # User hasn't signed up, check invitation status based on expiry
+                                '$cond': {
+                                    'if': {'$gt': [date_utils.get_current_timestamp(), '$token_expiry']},  # Compare current time with token expiry
+                                    'then': 'expired',  # Invitation expired
+                                    'else': 'invitation sent',  # Invitation still valid
+                                }
+                            },
+                        }
+                    },
+                }
+            }
+        ]
+    )
+    return await core_service.query_read(Collections.ORGANIZATION_ADMIN_INVITATIONS, aggregate_query, page, page_size, paging_data=True)
+
+
+async def aggregate_user_details(user_id: str):
+    aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'_id': user_id}},
+        {'$lookup': {'from': Collections.ORGANIZATION_ADMIN_INVITATIONS, 'localField': 'email', 'foreignField': 'invitee.email', 'as': 'invitation_details'}},
+        {'$unwind': {'path': '$invitation_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'client_info'}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'talent_info'}},
+        {
+            '$lookup': {
+                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'let': {'user_id': '$_id'},
+                'pipeline': [
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {
+                        # Join with the DEPARTMENTS collection
+                        '$lookup': {'from': Collections.DEPARTMENTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
+                    },
+                    {
+                        # Unwind the department_details array (assuming one department per scope entry)
+                        '$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
+                    },
+                    {
+                        # Project the department details from the joined collection
+                        '$project': {'_id': 0, 'department_id': '$org_unit.unit_id', 'department_name': '$department_details.name'}  # Exclude the scope document ID  # Include the department name
+                    },
+                ],
+                'as': 'department_details',  # Rename the output array field
+            }
+        },
+        {
+            '$lookup': {
+                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'let': {'user_id': '$_id'},
+                'pipeline': [
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {
+                        # Join with the DEPARTMENTS collection
+                        '$lookup': {'from': Collections.COHORTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
+                    },
+                    {
+                        # Unwind the department_details array (assuming one department per scope entry)
+                        '$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
+                    },
+                    {
+                        # Project the department details from the joined collection
+                        '$project': {'_id': 0, 'cohort_id': '$org_unit.unit_id', 'cohort_name': '$cohort_details.name'}  # Exclude the scope document ID  # Include the department name
+                    },
+                ],
+                'as': 'cohort_details',  # Rename the output array field
+            }
+        },
+        {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
+        {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$project': {
+                '_id': '$_id',
+                'date_added': '$created_at',
+                'name': {
+                    '$cond': {
+                        'if': {'$eq': ['$user_type', enums.Role.CLIENT.value]},
+                        'then': {'$concat': ['$client_info.first_name', ' ', '$client_info.last_name']},
+                        'else': {
+                            '$cond': {
+                                'if': {'$eq': ['$user_details.user_type', enums.Role.TALENT.value]},
+                                'then': {'$concat': ['$talent_info.first_name', ' ', '$talent_info.last_name']},
+                                'else': None,  # Default to null if user_type is neither client nor talent
+                            }
+                        },
+                    }
+                },
+                'email': '$email',
+                'department_details': '$department_details',
+                'cohort_details': '$cohort_details',
+                'user_level': {
+                    '$cond': {
+                        'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.DEPARTMENT_ADMIN.value]},
+                        'then': 'Department',
+                        'else': {
+                            '$cond': {
+                                'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.PROJECT_ADVISOR.value]},
+                                'then': 'Project',
+                                'else': '$invitation_details.invitation_type',  # Fallback to original value if neither matches (though the $match stage should prevent this)
+                            }
+                        },
+                    }
+                },
+                'role': '$invitation_details.invitation_type',
+                'status': {
+                    '$cond': {
+                        'if': {
+                            # Check if user_details exists and checkpoint indicates signup completion
+                            '$and': [{'$in': ['$checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
+                        },
+                        'then': '$account_status',  # User signed up, use their account status
+                        'else': {
+                            # User hasn't signed up, check invitation status based on expiry
+                            '$cond': {
+                                'if': {'$gt': [date_utils.get_current_timestamp(), '$token_expiry']},  # Compare current time with token expiry
+                                'then': 'expired',  # Invitation expired
+                                'else': 'invitation sent',  # Invitation still valid
+                            }
+                        },
+                    }
+                },
+            }
+        },
+    ]
+    user_info = await core_service.query_read(Collections.USERS, aggregate_query)
+    return user_info[0]
+
+
+async def get_users_in_organisation(user_filter: OrganisationUserFilter, _token: dict[str, Any], page: int = 1, page_size: int = 10):
+    existing_client = await validations.check_client(_token['user_id'])
+    existing_user = await validations.check_user(existing_client['user_id'])
+    user_department_ids = await validations.find_user_department_ids(existing_user['_id'])
+    await validations.check_organisation(existing_client['org_slug_id'])
+
+    corporate_admin_bool = await validations.check_corporate_admin_role_in_user(existing_user)
+
+    if corporate_admin_bool:
+        if user_filter.role_type == enums.OrganisationUserRole.CORPORATE_USER.value:
+            return await get_department_and_project_advisory_users(existing_client['org_slug_id'], page, page_size)
+
+        return await get_corporate_admin_or_talent(existing_client['org_slug_id'], user_filter.role_type, page, page_size)
+
+    if user_filter.role_type == enums.OrganisationUserRole.CORPORATE_ADMIN.value:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have corporate admin role')
+    if user_filter.role_type == enums.OrganisationUserRole.CORPORATE_USER.value:
+        return await get_department_and_project_advisory_users(existing_client['org_slug_id'], page, page_size, user_department_ids)
+
+    return await get_corporate_admin_or_talent(existing_client['org_slug_id'], user_filter.role_type, page, page_size, user_department_ids)
+
+
+async def get_user_details(user_id: str, _token: dict[str, Any]):
+    existing_user = await validations.check_user(user_id)
+    existing_client = await validations.check_client(existing_user['user_id'])
+    await validations.check_organisation(existing_client['org_slug_id'])
+
+    corporate_admin_bool = await validations.check_corporate_admin_role_in_user(existing_user)
+
+    fetched_user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
+
+    check_corporate_admin_bool_fetched_user = await validations.check_corporate_admin_role_in_user(fetched_user_details)
+
+    if not corporate_admin_bool and check_corporate_admin_bool_fetched_user:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have corporate admin role')
+
+    user_details = await aggregate_user_details(user_id)
+    return user_details
