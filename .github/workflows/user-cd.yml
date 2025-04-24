@@ -216,6 +216,27 @@ jobs:
               echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
           fi
 
+    - name: Set nodeSelector value
+      run: |
+        case "${{ vars.ENVIRONMENT }}" in
+          tru-prod|tru-wipro)
+            echo "WORKLOAD=tru-wipro" >> $GITHUB_ENV
+            ;;
+          tru-uat|tru-uat-auto)
+            echo "WORKLOAD=tru-uat" >> $GITHUB_ENV
+            ;;
+          prod)
+            echo "WORKLOAD=application" >> $GITHUB_ENV
+            ;;
+          uat)
+            echo "WORKLOAD=uat" >> $GITHUB_ENV
+            ;;
+          *)
+            echo "Unknown environment: ${{ vars.ENVIRONMENT }}"
+            exit 1
+            ;;
+        esac
+        
 # Update Image, namespace and nodeSelector using yaml-update-action
     - name: Update deployment yml with multiple fields
       uses: fjogeleit/yaml-update-action@main
@@ -233,28 +254,28 @@ jobs:
           {
             "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
             "metadata.namespace": "${{ env.NAMESPACE }}",
-            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
+            "spec.template.spec.nodeSelector.workload": "${{ env.WORKLOAD }}"
           }
 
-    - name: Update Deployment yaml for Site24x7
-      if: ${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' }}
-      uses: fjogeleit/yaml-update-action@main
-      with:
-        valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
-        branch: ${{ vars.BRANCH }}
-        targetBranch: ${{ vars.BRANCH }}
-        commitUserName: infant-tr
-        commitUserEmail: infant.rex@trumio.ai
-        token: ${{ secrets.TAG_TOKEN }}
-        description: 'Update deployment properties'
-        message: 'Update deployment configurations'
-        title: 'Deployment Config Updates'
-        changes: |
-          {
-            "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
-            "metadata.namespace": "${{ env.NAMESPACE }}",
-            "spec.template.spec.nodeSelector.workload": "${{ vars.ENVIRONMENT }}"
-          }
+    # - name: Update Deployment yaml for Site24x7
+    #   if: ${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' }}
+    #   uses: fjogeleit/yaml-update-action@main
+    #   with:
+    #     valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
+    #     branch: ${{ vars.BRANCH }}
+    #     targetBranch: ${{ vars.BRANCH }}
+    #     commitUserName: infant-tr
+    #     commitUserEmail: infant.rex@trumio.ai
+    #     token: ${{ secrets.TAG_TOKEN }}
+    #     description: 'Update deployment properties'
+    #     message: 'Update deployment configurations'
+    #     title: 'Deployment Config Updates'
+    #     changes: |
+    #       {
+    #         "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
+    #         "metadata.namespace": "${{ env.NAMESPACE }}",
+    #         "spec.template.spec.nodeSelector.workload": "${{ env.WORKLOAD }}"
+    #       }
 
     - name: Update namespace using yaml-update-action
       uses: fjogeleit/yaml-update-action@main
@@ -314,7 +335,7 @@ jobs:
         action: deploy
         namespace: '${{ env.NAMESPACE }}'
         manifests: |
-          manifests/${{ env.FOLDER }}/${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' && 'deployment_user_be_site247.yml' || 'deployment_user_be.yml' }}
+          manifests/${{ env.FOLDER }}/deployment_user_be.yml
           manifests/${{ env.FOLDER }}/service_user_be.yml
 
     ##Docker Logout

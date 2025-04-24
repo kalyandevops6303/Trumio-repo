@@ -150,3 +150,5 @@ EXCEPTION_USER_DOES_NOT_HAVE_CORPORATE_ADMIN_PRIVILEGES = 'User does not have co
 EXCEPTION_ORGANIZATION_ADMIN_INVITATION_ALREADY_SENT = 'Organization admin invitation has already been sent'
 EXCEPTION_USER_ALREADY_ONBOARDED = 'User already exists and onboarded to the platform'
 EXCEPTION_USER_ALREADY_INVITED_TO_ORG = 'User already invited to the org'
+EXCEPTION_INVITATION_ACCEPTED = 'Flextern invitation has already been accepted'
+EXCEPTION_INVALID_INVITATION_TYPE = 'Invalid invitation type'

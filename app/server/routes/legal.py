@@ -32,7 +32,8 @@ async def accept_document_existing_user(doc_type: Optional[enums.DocumentType] =
 # Endpoint for accepting specific legal docs during sign-up
 @router.put('/accept', summary='Accept Terms & Conditions or Privacy Policy (Sign-up Flow)')
 async def accept_document_endpoint(
-    doc_type: Optional[enums.DocumentType] = None, _token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT, Role.CLIENT], token_type=enums.TokenType.SIGN_UP))  # Require SIGN_UP token
+    doc_type: Optional[enums.DocumentType] = None,
+    _token: dict[str, Any] = Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.CORPORATE_ADMIN, Role.DEPARTMENT_ADMIN], token_type=enums.TokenType.SIGN_UP)),  # Require SIGN_UP token
 ) -> dict[str, Any]:
     """
     Allows a user during the sign-up flow (using a SIGN_UP token)
