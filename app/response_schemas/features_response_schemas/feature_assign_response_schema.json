@@ -6,12 +6,12 @@
                 "example": {
                     "status": "SUCCESS",
                     "data": {
-                      "_id": "1234567890",
+                      "_id": "123456786628b54a8b8f66248b93769590",
                       "created_at": 1744104242361,
                       "updated_at": 1744104242361,
                       "is_deleted": false,
-                      "user_id": "1234567890",
-                      "feature_id": "1234567890"
+                      "user_id": "6628b54a8b8f66248b937695",
+                      "feature_id": "12346628b54a8b8f66248b937695567890"
                     }
                   }
                 }

@@ -30,7 +30,7 @@ async def get_profile_upload_url(filename: str, _token=Depends(JWTAuthUser([enum
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/talent/resume', deprecated=True)
+@router.get('/talent/resume')
 async def get_talent_resume_handler(filename: str, request: Request, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts Talent token.

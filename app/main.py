@@ -44,7 +44,8 @@ from app.server.routes.preferences import router as PREFERENCES_ROUTER
 # from app.server.routes.requests import router as REQUESTS_ROUTER
 from app.server.routes.requests import router_v2 as REQUESTS_ROUTER_V2
 from app.server.routes.services import router as SERVICES_ROUTER
-from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
+
+# from app.server.routes.social_auth import router as SOCIAL_AUTH_ROUTER
 from app.server.routes.static_role import router as ROLES_ROUTER
 
 # from app.server.routes.support_request import router as SUPPORT_REQUEST_ROUTER
@@ -74,7 +75,7 @@ GZIP_REQUEST_ROUTE = APIRouter(route_class=GzipRoute)
 app.include_router(GZIP_REQUEST_ROUTE)
 app.include_router(SIGN_UP_ROUTER, tags=['Sign Up Flow'], prefix='/api/v1')
 app.include_router(SIGN_IN_ROUTER, tags=['Sign In Flow'], prefix='/api/v1')
-app.include_router(SOCIAL_AUTH_ROUTER, tags=['Social Sign Up / Sign In Flow'], prefix='/api/v1')
+# app.include_router(SOCIAL_AUTH_ROUTER, tags=['Social Sign Up / Sign In Flow'], prefix='/api/v1')
 app.include_router(FORGOT_PASSWORD_ROUTER, tags=['Forgot Password Flow'], prefix='/api/v1')
 app.include_router(FILE_UPLOAD_ROUTER, tags=['File Upload'], prefix='/api/v1')
 app.include_router(USER_ROUTER, tags=['User'], prefix='/api/v1')

@@ -31,6 +31,6 @@ class DelegateSignupCreateRequest(BaseModel):
 class ValidateTokenRequest(BaseModel):
     request_token: str = Field(
         ...,
-        description='Validate where the user is logged in with a valid invitation token',
+        description='Validate whether the user is logged in with a valid invitation token',
         examples=['W9uX2JJcjIzMjIyQHlvcG1haWwlUk5fQ0xJRU5UIiwidG9rZW5fdHlwZSI6ImJlYXJlciIsImlhdCI6MTc0MzcxNTgzNSwiZXhwIjoM1fQ'],
     )

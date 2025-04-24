@@ -134,7 +134,7 @@ async def report_user(params: UserReportRequest, _token=Depends(JWTAuthUser([enu
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/webhook-meeting-transcript')
+@router.post('/webhook-meeting-transcript', deprecated=True)
 async def webhook_meeting_transcript(request: Request, x_read_signature: Optional[str] = Header(None, alias='X-Read-Signature')) -> dict[str, Any]:
     """
     Handle incoming webhook events related to payments.
