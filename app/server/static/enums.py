@@ -451,3 +451,13 @@ class DocumentType(str, Enum):
 
 class DocumentStage(str, Enum):
     ONBOARDING = 'ONBOARDING'
+
+
+class OrganizationUnitType(str, Enum):
+    DEPARTMENT = 'department'
+    COHORT = 'cohort'
+
+
+class OrganizationUnitStatus(str, Enum):
+    ACTIVE = 'ACTIVE'
+    INACTIVE = 'INACTIVE'
