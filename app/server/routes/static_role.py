@@ -11,7 +11,7 @@ from app.server.utils.token_util import JWTAuthUser
 router = APIRouter()
 
 
-@router.post('/talent-role', summary='Creates a new talent role')
+@router.post('/talent-role', summary='Creates a new talent role', deprecated=True)
 async def create_talent_role(params: CreateRoleRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
     """
     Creates a new talent role.
@@ -27,7 +27,7 @@ async def create_talent_role(params: CreateRoleRequest, _token=Depends(JWTAuthUs
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.post('/batch-talent-role', summary='Creates a new batch of talent roles')
+@router.post('/batch-talent-role', summary='Creates a new batch of talent roles', deprecated=True)
 async def create_talent_role_batch(params: list[CreateRoleRequest], _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
     """
     Creates a new batch of talent roles.
@@ -43,7 +43,7 @@ async def create_talent_role_batch(params: list[CreateRoleRequest], _token=Depen
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/talent-role', summary='Gets all talent roles')
+@router.get('/talent-role', summary='Gets all talent roles', deprecated=True)
 async def get_all_talent_roles() -> list[dict[str, Any]]:
     """
     Retrieves all talent roles.
@@ -71,7 +71,7 @@ async def get_all_talent_roles_paginated(page: int = 1, page_size: int = 10, sea
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/talent-role/{role_id}', summary='Updates a talent role')
+@router.put('/talent-role/{role_id}', summary='Updates a talent role', deprecated=True)
 async def update_talent_role(role_id: str, params: UpdateRoleRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
     """
     Updates a talent role.
@@ -88,7 +88,7 @@ async def update_talent_role(role_id: str, params: UpdateRoleRequest, _token=Dep
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.delete('/talent-role/{role_id}', summary='Deletes a talent role')
+@router.delete('/talent-role/{role_id}', summary='Deletes a talent role', deprecated=True)
 async def delete_talent_role(role_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
     """
     Deletes a talent role.

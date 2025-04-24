@@ -13,7 +13,7 @@ router = APIRouter()
 router_v2 = APIRouter()
 
 
-@router.post('/requests', summary='Creates new requests.')
+@router.post('/requests', summary='Creates new requests.', deprecated=True)
 async def create_requests_handler(params: CreateRequest, team_id: Optional[str] = None, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Creates new requests.
@@ -31,7 +31,7 @@ async def create_requests_handler(params: CreateRequest, team_id: Optional[str] 
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.put('/requests/{request_id}', summary='Accepts / Rejects a request by ID.')
+@router.put('/requests/{request_id}', summary='Accepts / Rejects a request by ID.', deprecated=True)
 async def update_request_handler(request_id: str, action: enums.RequestAction, team_id: Optional[str] = None, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts / Rejects a request by ID.
@@ -55,7 +55,7 @@ async def update_request_handler(request_id: str, action: enums.RequestAction, t
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/requests/{request_id}', summary='Gets a request by ID.')
+@router.get('/requests/{request_id}', summary='Gets a request by ID.', deprecated=True)
 async def get_request_handler(request_id: str, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Gets a request by ID.
@@ -73,7 +73,7 @@ async def get_request_handler(request_id: str, token=Depends(JWTAuthUser([enums.
 
 
 # pylint: disable=too-many-arguments, too-many-positional-arguments
-@router.get('/requests', summary='Gets all requests')
+@router.get('/requests', summary='Gets all requests', deprecated=True)
 async def get_all_requests_handler(
     project_id: Optional[str] = None,
     team_id: Optional[str] = None,

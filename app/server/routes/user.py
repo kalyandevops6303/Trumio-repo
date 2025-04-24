@@ -42,7 +42,7 @@ async def get_user_details(org_slug_id: Optional[str] = None, _token=Depends(JWT
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/user/comet-chat-details', summary='Get comet chat user details')
+@router.get('/user/comet-chat-details', summary='Get comet chat user details', deprecated=True)
 async def get_user_comet_chat_details(user_id: str) -> dict[str, Any]:
     """
     Retrieves the comet chat user details for the given user ID.
@@ -60,7 +60,7 @@ async def get_user_comet_chat_details(user_id: str) -> dict[str, Any]:
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/user/profile-percentage', summary='Get user profile percentage')
+@router.get('/user/profile-percentage', summary='Get user profile percentage', deprecated=True)
 async def get_user_profile_percentage(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Get user profile percentage.
@@ -117,7 +117,7 @@ async def set_checkpoint_to_complete(_token=Depends(JWTAuthUser([enums.Role.TALE
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/user/report', summary='Report a user')
+@router.post('/user/report', summary='Report a user', deprecated=True)
 async def report_user(params: UserReportRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Report a user.

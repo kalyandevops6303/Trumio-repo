@@ -12,7 +12,7 @@ from app.server.utils.token_util import JWTAuthUser
 router = APIRouter()
 
 
-@router.post('/request/send', summary='Sends requests to users.')
+@router.post('/request/send', summary='Sends requests to users.', deprecated=True)
 async def send_request_handler(params: CreateRequest, team_id: Optional[str] = None, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
 
     data = await invitations.send_request(params, team_id, token)
@@ -20,7 +20,7 @@ async def send_request_handler(params: CreateRequest, team_id: Optional[str] = N
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.put('/invitation/accept/{invitation_id}', summary='Accepts an invitation.')
+@router.put('/invitation/accept/{invitation_id}', summary='Accepts an invitation.', deprecated=True)
 async def accept_invitation(invitation_id: str, team_id: Optional[str] = None, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
 
     data = await invitations.accept_invitation(invitation_id, team_id, token)
@@ -28,7 +28,7 @@ async def accept_invitation(invitation_id: str, team_id: Optional[str] = None, t
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.delete('/invitation/reject/{invitation_id}', summary='Rejects an invitation.')
+@router.delete('/invitation/reject/{invitation_id}', summary='Rejects an invitation.', deprecated=True)
 async def reject_invitation(invitation_id: str, team_id: Optional[str] = None, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
 
     data = await invitations.reject_invitation(invitation_id, team_id, token)
@@ -36,13 +36,13 @@ async def reject_invitation(invitation_id: str, team_id: Optional[str] = None, t
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/invitation/{invitation_id}', summary='Get an invitation by ID.')
+@router.get('/invitation/{invitation_id}', summary='Get an invitation by ID.', deprecated=True)
 async def get_invitation_by_id(invitation_id: str, _token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     data = await invitations.get_invitation_by_id(invitation_id)
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/invitations/sent', summary='Gets all sent invitations.')
+@router.get('/invitations/sent', summary='Gets all sent invitations.', deprecated=True)
 async def get_invitations(
     project_id: Optional[str] = Query(None), team_id: Optional[str] = Query(None), page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))
 ) -> dict[str, Any]:
@@ -88,7 +88,7 @@ async def get_delegate_invitations(page: int = 1, page_size: int = 20, _token=De
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/invitation/delegate/bulk', summary='Send delegate invitations from CSV file')
+@router.post('/invitation/delegate/bulk', summary='Send delegate invitations from CSV file', deprecated=True)
 async def send_bulk_delegate_invitations(file: UploadFile = File(...), _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     data = await invitations.send_bulk_delegate_invitations(file, _token)
     return {'data': data, 'status': 'SUCCESS'}

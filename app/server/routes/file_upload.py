@@ -30,7 +30,7 @@ async def get_profile_upload_url(filename: str, _token=Depends(JWTAuthUser([enum
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/talent/resume')
+@router.get('/talent/resume', deprecated=True)
 async def get_talent_resume_handler(filename: str, request: Request, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts Talent token.
@@ -109,7 +109,7 @@ async def remove_flextern_resume_handler(token=Depends(JWTAuthUser([enums.Role.T
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/team/team-logo-url', summary='Get team logo image upload url')
+@router.get('/team/team-logo-url', summary='Get team logo image upload url', deprecated=True)
 async def get_team_logo_upload_url(filename: str, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Get team logo image upload url.

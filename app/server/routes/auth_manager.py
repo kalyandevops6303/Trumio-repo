@@ -37,7 +37,7 @@ async def verify_email(request: Annotated[EmailCreateRequest, Body()], invitatio
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification')
+@sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification', deprecated=True)
 async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> dict[str, Any]:
     """
     Creates a new OTP for email verification.
@@ -53,7 +53,7 @@ async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> di
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database')
+@sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database', deprecated=True)
 async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Verifies an OTP for email verification and creates a user in database.
@@ -129,7 +129,7 @@ async def verify_phone_otp(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/delegate/signup', summary='Signs up a client delegate through email and password')
+@sign_up_router.post('/user/delegate/signup', summary='Signs up a client delegate through email and password', deprecated=True)
 async def delegate_sign_up(
     request: Annotated[DelegateSignupCreateRequest, Body()], _invitation_token: str, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]
 ) -> dict[str, Any]:
@@ -284,7 +284,7 @@ async def get_app_component_permissions(token_data=Depends(JWTAuthUser([enums.Ro
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_in_router.post('/admin/sign-in', summary='Signs in a user using email and password')
+@sign_in_router.post('/admin/sign-in', summary='Signs in a user using email and password', deprecated=True)
 async def admin_sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], response: Response) -> dict[str, Any]:
     """
     This function handles the sign-in request for admin with email and password.
