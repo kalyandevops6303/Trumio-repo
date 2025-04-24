@@ -1,0 +1,42 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 687,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "6486a65e34730cac6a48042a",
+                          "name": ".NET Core"
+                        },
+                        {
+                          "_id": "658d4b65e1c01d91745d9729",
+                          "name": ".NET Developer"
+                        },
+                        {
+                          "_id": "6486a65e34730cac6a48042b",
+                          "name": ".NET Framework"
+                        },
+                        {
+                          "_id": "66cfff2809e5a8b4a9dac189",
+                          "name": "123skills34345"
+                        },
+                        {
+                          "_id": "654389faa60c648621a70761",
+                          "name": "3D Studio Max"
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+                }
+            }
+        }
+}

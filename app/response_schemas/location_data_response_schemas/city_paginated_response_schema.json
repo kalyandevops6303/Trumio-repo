@@ -1,0 +1,52 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 6,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "6479ed09fe992bcffe28a49b",
+                          "name": "Ashkāsham",
+                          "country_id": "6479c2071183add75cda4d4c",
+                          "state_id": "6479c620a93f95115d358bde"
+                        },
+                        {
+                          "_id": "6479ed09fe992bcffe28a49c",
+                          "name": "Fayzabad",
+                          "country_id": "6479c2071183add75cda4d4c",
+                          "state_id": "6479c620a93f95115d358bde"
+                        },
+                        {
+                          "_id": "6479ed09fe992bcffe28a49d",
+                          "name": "Jurm",
+                          "country_id": "6479c2071183add75cda4d4c",
+                          "state_id": "6479c620a93f95115d358bde"
+                        },
+                        {
+                          "_id": "6479ed09fe992bcffe28a49e",
+                          "name": "Khandūd",
+                          "country_id": "6479c2071183add75cda4d4c",
+                          "state_id": "6479c620a93f95115d358bde"
+                        },
+                        {
+                          "_id": "6479ed09fe992bcffe28a49f",
+                          "name": "Rāghistān",
+                          "country_id": "6479c2071183add75cda4d4c",
+                          "state_id": "6479c620a93f95115d358bde"
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+            }
+        }
+    }
+}

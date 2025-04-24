@@ -1,0 +1,14 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                        "message": "Client account created successfully"},
+                        "status": "SUCCESS"
+                    }
+                }
+            }
+        }
+}

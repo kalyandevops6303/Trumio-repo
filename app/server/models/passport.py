@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from pydantic import StringConstraints
+from pydantic import Field, StringConstraints
 
 from app.server.models.generic import BaseModel
 from app.server.static.enums import Role
@@ -8,7 +8,7 @@ from app.server.utils.schema_util import ObjectId
 
 
 class PassportCreateRequest(BaseModel):
-    password: Annotated[str, StringConstraints(min_length=5, max_length=30, strip_whitespace=True)]
+    password: Annotated[str, StringConstraints(min_length=5, max_length=30, strip_whitespace=True)] = Field(description='Password of the user', examples=['password123'])
 
 
 class PassportCreateDB(BaseModel):

@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Body, Depends
 
+from app.response_schemas import notification_response
 from app.server.services import notifications
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
@@ -9,7 +10,7 @@ from app.server.utils.token_util import JWTAuthUser
 router = APIRouter()
 
 
-@router.post('/notifications/all')
+@router.post('/notifications/all', responses=notification_response.json_response_schemas['notifications_all_response_schema.json'])
 async def list_all_notifications_handler(
     team_id: Optional[str] = None,
     priorities: list[enums.NotificationFilter] = Body([], embed=True),
@@ -36,7 +37,7 @@ async def list_all_notifications_handler(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/notifications/polling')
+@router.get('/notifications/polling', responses=notification_response.json_response_schemas['notifications_polling_response_schema.json'])
 async def notifications_polling_handler(team_id: Optional[str] = None, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Asynchronous function for polling notifications.
@@ -54,7 +55,7 @@ async def notifications_polling_handler(team_id: Optional[str] = None, token=Dep
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.put('/notifications/mark-as-read')
+@router.put('/notifications/mark-as-read', responses=notification_response.json_response_schemas['notifications_mark-as-read_response_schema.json'])
 async def notifications_mark_as_read_handler(notification_id: str, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Async function to mark a notification as read.
@@ -72,7 +73,7 @@ async def notifications_mark_as_read_handler(notification_id: str, token=Depends
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.put('/notifications/mark-all-as-read')
+@router.put('/notifications/mark-all-as-read', responses=notification_response.json_response_schemas['notifications_mark-all-as-read_response_schema.json'])
 async def notifications_mark_all_as_read_handler(team_id: Optional[str] = None, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
     An asynchronous function to mark all notifications as read.

@@ -1,0 +1,62 @@
+{
+    "200": {
+            "description": "Successful Response",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "data": {
+                          "metadata": {
+                            "current_page": 1,
+                            "page_size": 10,
+                            "total_records": 184,
+                            "has_next_page": true
+                          },
+                          "data": [
+                            {
+                              "_id": "6486a8e3e40456c5d28d36",
+                              "name": "AI Engineer"
+                            },
+                            {
+                              "_id": "6486767d96999bc5d28d37",
+                              "name": "AI Ethics Specialist"
+                            },
+                            {
+                              "_id": "6486a8e3e87896bc5d28d39",
+                              "name": "API Developer"
+                            },
+                            {
+                              "_id": "6486a8e3e98d96bc5d28d3a",
+                              "name": "API Product Manager"
+                            },
+                            {
+                              "_id": "6486a8e3e454596bc5d28d34",
+                              "name": "Agile Coach"
+                            },
+                            {
+                              "_id": "6486a8e56562d96bc5d28d35",
+                              "name": "Agile Product Owner"
+                            },
+                            {
+                              "_id": "6486a865633d96bc5d28d38",
+                              "name": "Algorithm Engineer"
+                            },
+                            {
+                              "_id": "6486a8e3e433d96bc5d28d3b",
+                              "name": "Application Developer"
+                            },
+                            {
+                              "_id": "6486a8e3e6789bc5d28d3c",
+                              "name": "Augmented Reality (AR) Developer"
+                            },
+                            {
+                              "_id": "6486a8e3e678d96bc5d28d3d",
+                              "name": "Automation Architect"
+                            }
+                          ]
+                        },
+                        "status": "SUCCESS"
+                      }
+                }
+            }
+        }
+}

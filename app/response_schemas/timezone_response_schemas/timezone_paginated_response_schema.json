@@ -1,0 +1,57 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 7,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "6479f0fafe992bcffe2ab7db",
+                          "offset": -32400,
+                          "offset_name": "UTC-09:00",
+                          "name": "America/Anchorage",
+                          "abbreviation": "AKST"
+                        },
+                        {
+                          "_id": "6479f0fafe992bcffe2ab7dd",
+                          "offset": -21600,
+                          "offset_name": "UTC-06:00",
+                          "name": "America/Chicago",
+                          "abbreviation": "CST"
+                        },
+                        {
+                          "_id": "6479f0fafe992bcffe2ab7de",
+                          "offset": -25200,
+                          "offset_name": "UTC-07:00",
+                          "name": "America/Denver",
+                          "abbreviation": "MST"
+                        },
+                        {
+                          "_id": "6479f0fafe992bcffe2ab7eb",
+                          "offset": -28800,
+                          "offset_name": "UTC-08:00",
+                          "name": "America/Los_Angeles",
+                          "abbreviation": "PST"
+                        },
+                        {
+                          "_id": "6479f0fafe992bcffe2ab7ee",
+                          "offset": -18000,
+                          "offset_name": "UTC-05:00",
+                          "name": "America/New_York",
+                          "abbreviation": "EST"
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+            }
+        }
+    }
+}

@@ -1,0 +1,57 @@
+{
+    "400": {
+        "description": "Error",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 400,
+                      "message": "User already exists on the platform with the provided email."
+                    }
+                  }
+            }
+        }
+    },
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "message": "Invitation has been successfully sent."
+                    },
+                    "status": "SUCCESS"
+                  }
+            }
+        }
+    },
+    "422": {
+        "description": "Validation Error",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 422,
+                      "message": "Request validation error at (invitation_type): Input should be 'FULL_ACCESS', 'PAYMENT_DELEGATE' or 'LEGAL_DELEGATE': 0x7422d538dfc",
+                      "detail": [
+                        {
+                          "type": "enum",
+                          "loc": [
+                            "body",
+                            "invitation_type"
+                          ],
+                          "msg": "Input should be 'FULL_ACCESS', 'PAYMENT_DELEGATE' or 'LEGAL_DELEGATE'",
+                          "input": "ACCESS",
+                          "ctx": {
+                            "expected": "'FULL_ACCESS', 'PAYMENT_DELEGATE' or 'LEGAL_DELEGATE'"
+                          }
+                        }
+                      ]
+                    }
+                  }
+            }
+        }
+    }
+}
