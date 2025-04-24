@@ -24,7 +24,7 @@ permissions_router = APIRouter()
 )
 async def verify_email(request: Annotated[EmailCreateRequest, Body()], invitation_token: str, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
-    Email verification for flextern invited talent and creates an user if email exists
+    Email verification for flextern invited talent
 
     ### Args:
     - **request**: The request object which contains the data required to verify.

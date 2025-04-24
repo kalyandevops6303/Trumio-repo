@@ -22,6 +22,9 @@ class Role(str, Enum):
     TALENT = 'TALENT'
     CLIENT = 'CLIENT'
     ADMIN = 'ADMIN'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
+    PROJECT_ADVISOR = 'PROJECT_ADVISOR'
 
 
 class AccountStatus(str, Enum):
@@ -104,6 +107,8 @@ class Entity(str, Enum):
     TEAM = 'TEAM'
     CLUB = 'CLUB'
     SUPER_ADMIN = 'SUPER_ADMIN'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
 
 
 class TeamMemberStatusChange(str, Enum):
@@ -279,6 +284,8 @@ class Entities(str, Enum):
     SYSTEM = 'SYSTEM'
     ADMIN = 'ADMIN'
     OUTSIDER = 'OUTSIDER'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
 
 
 class NotificationFilter(int, Enum):
@@ -385,6 +392,8 @@ class FlexternInvitationType(str, Enum):
     FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
     FLEXTERN_CLIENT_DELEGATE = 'FLEXTERN_CLIENT_DELEGATE'
     FLEXTERN_PROJECT = 'FLEXTERN_PROJECT'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
 
 
 class PermissionType(str, Enum):
@@ -446,3 +455,8 @@ class FreshdeskTicketStatus(int, Enum):
 
 class DocumentType(str, Enum):
     TERMS_AND_CONDITIONS = 'TERMS_AND_CONDITIONS'
+    PRIVACY_POLICY = 'PRIVACY_POLICY'
+
+
+class DocumentStage(str, Enum):
+    ONBOARDING = 'ONBOARDING'

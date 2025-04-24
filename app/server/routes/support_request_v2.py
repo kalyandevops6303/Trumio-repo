@@ -18,8 +18,8 @@ async def create_support_request(support_request_data: SupportRequestCreateReque
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/support-issue-types', summary='Returns issue types for support requests', responses=support_request_v2.json_response_schemas['support-issue-types_response_schema.json'])
-async def get_support_issue_types() -> dict[str, Any]:
+@router.get('/support-issue-types', summary='Returns issue types for support requests')
+async def get_support_issue_types(_token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT]))) -> dict[str, Any]:
 
-    data = await support_request.get_support_issue_types(support_request_type=SupportRequestType.FRESHDESK)
+    data = await support_request.get_support_issue_types(support_request_type=SupportRequestType.FRESHDESK, entity_type=_token['user_type'])
     return {'status': 'SUCCESS', 'data': data}
