@@ -239,7 +239,7 @@ async def create_requests(params: CreateRequest, team_id: Optional[str], token: 
                 #     to_entity_ids=[request['request_to']['user_id']],
                 #     metadata=create_request_metadata(sender_name, sender_image, sender_type, request, existing_project, custom_payload),
                 # )
-            await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+            await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
             # notification.send_background_notifications()
     else:
         message = 'No requests sent!'
@@ -397,7 +397,7 @@ async def accept_request(request_id: str, team_id: Optional[str], token: dict[st
         'metadata': {'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
     }
 
-    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+    await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
 
     # notification = Notification(
     #     notification_type=notification_type,
@@ -481,7 +481,7 @@ async def reject_request(request_id: str, team_id: Optional[str], token: dict[st
         'metadata': {'request_id': existing_request['_id'], 'talent_name': talent_name, 'team_name': team_name, 'project_name': project_name, 'switch_team_id': switch_team_id, 'entity': entity},
     }
 
-    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+    await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
 
     # notification = Notification(
     #     notification_type=notification_type,

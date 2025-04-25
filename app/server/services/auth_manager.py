@@ -3,7 +3,7 @@ import asyncio
 import uuid
 from collections import defaultdict
 from datetime import timedelta
-from typing import Any, Union
+from typing import Any, Optional, Union
 
 import bcrypt
 from fastapi import HTTPException, Response, status
@@ -13,10 +13,11 @@ import app.server.services.comet_chat as comet_chat_service
 from app.server.config import config
 from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.custom_types import EmailStr
+from app.server.models.generic import ObjectId
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
-from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDBV2, UserUpdateDB, UserUpdateDBV2
+from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, OrgUserCreateDB, ResetPasswordRequest, UserCreateDBV2, UserUpdateDB, UserUpdateDBV2
 from app.server.services.features import get_permitted_features_for_user
 from app.server.services.validations import check_delegate, check_user
 from app.server.static import constants, enums, localization
@@ -130,7 +131,7 @@ async def create_email_otp_handler(request: EmailCreateRequest):
 
     notification_data = {'notification_type': 'EMAIL_OTP_VERIFICATION', 'to_entity_emails': [request.email], 'metadata': {'otp': otp, 'sender_name': 'Trumio'}}
 
-    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+    await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
 
     # notification = Notification(notification_type='EMAIL_OTP_VERIFICATION', to_entity_emails=[request.email], metadata={'otp': otp, 'sender_name': 'Trumio'})
     # notification.send_background_notifications()
@@ -458,6 +459,30 @@ async def create_user(
     return return_data
 
 
+async def create_org_user(
+    email: str,
+    user_type: enums.Role,
+    email_verified: bool = False,
+    is_flextern: bool = False,
+    session: Any = None,
+    app_access_role: Union[str, None, bool] = None,
+    checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD,
+    list_of_department_id: Optional[list[ObjectId]] = None,
+):
+    user_create_class = OrgUserCreateDB
+
+    user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP, 'is_flextern': is_flextern}
+    user_data = user_create_class(**user_data)
+    user_data.checkpoint = checkpoint
+    if list_of_department_id:
+        user_data.list_of_department_id = list_of_department_id
+    if isinstance(app_access_role, str):
+        access_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': app_access_role})
+        user_data.app_roles = [access_role['_id']] if access_role else []
+
+    return core_service.update_query(Collections.USERS, data_filter={'email': email}, update={'$set': user_data.model_dump()}, upsert=True)
+
+
 async def create_tokens(user_id: str, user_type: enums.Role, token_type: enums.TokenType, user_agent: dict[str, Any], session: Any = None):
     """
     Create tokens for a given user ID and user type.
@@ -750,7 +775,7 @@ async def fp_create_email_otp(email: EmailStr):
     # template_body = await template_util.get_template('app/server/templates/email_otp.html', otp_code=otp)
     notification_data = {'notification_type': 'PASSWORD_RESET_REQUEST', 'to_entity_emails': [email], 'metadata': {'otp': otp, 'sender_name': 'Trumio', 'forgot_password_token': fp_email_token}}
 
-    await servicebus.send_event_to_bus(notification_data, config.AZURE_NOTIFICATION_TOPIC)
+    await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
     # notification = Notification(notification_type='PASSWORD_RESET_REQUEST', to_entity_emails=[email], metadata={'otp': otp, 'sender_name': 'Trumio'})
     # notification.send_background_notifications()
     # await send_email([email], 'Trumio - Password Reset Request', template_body, is_html=True)
@@ -1024,7 +1049,7 @@ async def send_signup_event_message(existing_user: dict[str, Any]):
         'created_at': date_utils.get_current_timestamp(),
         'event_data': [{'email_id': existing_user['email'], 'phone': existing_user['phone'], 'user_type': existing_user['user_type'], 'created_at': existing_user['created_at']}],
     }
-    await servicebus.send_event_to_bus(signup_data)
+    await servicebus.send_event_to_bus([signup_data])
 
 
 async def get_app_component_permissions(user_id: str):

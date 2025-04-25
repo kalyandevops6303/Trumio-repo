@@ -571,7 +571,7 @@ def update_query(record_id: str = None, data_filter: dict[str, Any] = None, upda
     return UpdateOne(filter=data_filter, update=update_data, upsert=upsert)
 
 
-async def bulk_write(collection_name: str, operations: list[Any]) -> list[dict[str, Any]]:
+async def bulk_write(collection_name: str, operations: list[Any], session: AsyncIOMotorClientSession = None) -> list[dict[str, Any]]:
     """
     Async function to perform bulk write operations on a collection.
 
@@ -587,4 +587,4 @@ async def bulk_write(collection_name: str, operations: list[Any]) -> list[dict[s
     collection = mongo.get_collection(collection_name)
 
     # Perform the bulk write operations on the collection
-    return await collection.bulk_write(operations)
+    return await collection.bulk_write(operations, session=session)

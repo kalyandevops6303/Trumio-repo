@@ -12,7 +12,7 @@ from app.server.vendor.client import servicebus_client
 azure_bus_logger = logger.bind(vendor='Azure-Service-Bus')
 
 
-async def send_event_to_bus(event_data: dict[str, Any], topic_name: str = config.AZURE_SERVICE_TOPIC):
+async def send_event_to_bus(event_data: list[dict[str, Any]], topic_name: str = config.AZURE_SERVICE_TOPIC):
     """
        Sends a Relevant Message based on Event Types to Service Bus Topic
     Args:
@@ -27,11 +27,10 @@ async def send_event_to_bus(event_data: dict[str, Any], topic_name: str = config
         # Create a sender for the topic
         sender = servicebus_client.get_topic_sender(topic_name)
 
-        # Create a message
-        message = ServiceBusMessage(json.dumps(event_data))
-        message.session_id = str(uuid.uuid4())
+        messages = [ServiceBusMessage(body=json.dumps(data), session_id=str(uuid.uuid4())) for data in event_data]
+
         # Send the message Sign up
-        sender.send_messages(message)
+        sender.send_messages(messages)
         logger.debug(f'Event sent to Service Bus Topic: {topic_name} with data: {event_data}')
         # Close the sender and client
 
