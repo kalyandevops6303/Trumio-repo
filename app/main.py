@@ -27,8 +27,7 @@ from app.server.routes.company_industry import router as COMPANY_INDUSTRY_ROUTER
 # from app.server.routes.dispute_type import router as DISPUTE_TYPE_ROUTER
 from app.server.routes.education_institutes import router as EDUCATION_INSTITUTE_ROUTER
 from app.server.routes.expertise import router as EXPERTISE_ROUTER
-
-# from app.server.routes.fcm import fcm_router as FCM_ROUTER
+from app.server.routes.fcm import fcm_router as FCM_ROUTER
 from app.server.routes.features import router as FEATURES
 from app.server.routes.file_upload import router as FILE_UPLOAD_ROUTER
 from app.server.routes.invitations import router as INVITATION_ROUTER
@@ -90,7 +89,7 @@ app.include_router(PREFERENCES_ROUTER, tags=['Preferences'], prefix='/api/v1')
 app.include_router(INVITATION_ROUTER, tags=['Invitation Flow'], prefix='/api/v1')
 # app.include_router(REQUESTS_ROUTER, tags=['Requests'], prefix='/api/v1')
 # app.include_router(REFERRALS_ROUTER, tags=['Referrals'], prefix='/api/v1')
-# app.include_router(FCM_ROUTER, tags=['FCM Flow'], prefix='/api/v1')
+app.include_router(FCM_ROUTER, tags=['FCM Flow'], prefix='/api/v1')
 app.include_router(LOCATION_DATA_ROUTER, tags=['Location Data'], prefix='/api/v1/static')
 app.include_router(LANGUAGE_DATA_ROUTER, tags=['Language Data'], prefix='/api/v1/static')
 # app.include_router(SUPPORT_REQUEST_ROUTER, tags=['Support Request APIs'], prefix='/api/v1')
