@@ -1,0 +1,43 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                      "user_id": "6710beb143ec567ffde0616",
+                      "user_type": "CLIENT",
+                      "access_token_expires": 1743844726141,
+                      "refresh_token_expires": 1743931126141,
+                      "checkpoint": "COMPLETE",
+                      "is_delegate": false,
+                      "allowed_features": [
+                        {
+                          "feature_id": "6748518bdeed7c323b48f72",
+                          "feature_name": "Ayesha Bot"
+                        }
+                      ],
+                      "app_roles": [
+                        "FLEXTERN_CLIENT"
+                      ]
+                    }
+                  }
+            }
+        }
+    },
+    "403": {
+        "description": "Error",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 403,
+                      "message": "{1, 'Incorrect username or password'}"
+                    }
+                }
+            }
+        }
+    }
+}

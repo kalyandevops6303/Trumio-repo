@@ -2,6 +2,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, Depends, Request, Response
 
+from app.response_schemas import forget_password, permissions, signin, signup
 from app.server.middlewares.headers import get_user_agent
 from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.otp_models import PhoneOtpCreateRequest, PhoneOtpVerifyRequest
@@ -18,7 +19,9 @@ forgot_password_router = APIRouter()
 permissions_router = APIRouter()
 
 
-@sign_up_router.post('/flextern/email/check', summary='Email verification for flextern invited talent/client')
+@sign_up_router.post(
+    '/flextern/email/check', summary='Email verification for flextern invited talent/client', responses=signup.json_response_schemas['signup_flextern_email_check_response_schema.json']
+)
 async def verify_email(request: Annotated[EmailCreateRequest, Body()], invitation_token: str, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Email verification for flextern invited talent
@@ -34,7 +37,7 @@ async def verify_email(request: Annotated[EmailCreateRequest, Body()], invitatio
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification')
+@sign_up_router.post('/user/email/create-otp', summary='Creates a new OTP for email verification', deprecated=True)
 async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> dict[str, Any]:
     """
     Creates a new OTP for email verification.
@@ -50,7 +53,7 @@ async def create_email_otp(request: Annotated[EmailCreateRequest, Body()]) -> di
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database')
+@sign_up_router.post('/user/email/verify-otp', summary='Verifies an OTP for email verification and creates a user in database', deprecated=True)
 async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]) -> dict[str, Any]:
     """
     Verifies an OTP for email verification and creates a user in database.
@@ -67,7 +70,7 @@ async def verify_email_otp(request: Annotated[EmailVerifyRequest, Body()], respo
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/password/create', summary='Creates a new password for a user')
+@sign_up_router.post('/user/password/create', summary='Creates a new password for a user', responses=signup.json_response_schemas['signup_password_create_response_schema.json'])
 async def create_new_password(
     request: Annotated[PassportCreateRequest, Body()], token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
 ) -> dict[str, Any]:
@@ -86,7 +89,7 @@ async def create_new_password(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification')
+@sign_up_router.post('/user/phone/create-otp', summary='Creates a new OTP for phone verification', responses=signup.json_response_schemas['signup_flextern_phone_create-otp_response_schema.json'])
 async def create_phone_otp(
     request_data: Annotated[PhoneOtpCreateRequest, Body()], request: Request, token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
 ) -> dict[str, Any]:
@@ -106,7 +109,7 @@ async def create_phone_otp(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification')
+@sign_up_router.post('/user/phone/verify-otp', summary='Verifies an OTP for phone verification', responses=signup.json_response_schemas['signup_flextern_phone_verify-otp_response_schema.json'])
 async def verify_phone_otp(
     request_data: Annotated[PhoneOtpVerifyRequest, Body()], request: Request, token=Depends(JWTAuthUser(access_levels=[enums.Role.TALENT, enums.Role.CLIENT], token_type=enums.TokenType.SIGN_UP))
 ) -> dict[str, Any]:
@@ -126,7 +129,7 @@ async def verify_phone_otp(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_up_router.post('/user/delegate/signup', summary='Signs up a client delegate through email and password')
+@sign_up_router.post('/user/delegate/signup', summary='Signs up a client delegate through email and password', deprecated=True)
 async def delegate_sign_up(
     request: Annotated[DelegateSignupCreateRequest, Body()], _invitation_token: str, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]
 ) -> dict[str, Any]:
@@ -145,7 +148,7 @@ async def delegate_sign_up(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_in_router.post('/user/sign-in', summary='Signs in a user using email and password')
+@sign_in_router.post('/user/sign-in', summary='Signs in a user using email and password', responses=signin.json_response_schemas['user_signin_response_schemas.json'])
 async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], response: Response) -> dict[str, Any]:
     """
     This function handles the sign-in request for users with email and password.
@@ -162,7 +165,7 @@ async def sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Anno
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_in_router.post('/user/logout', summary='Logs out a user')
+@sign_in_router.post('/user/logout', summary='Logs out a user', responses=signin.json_response_schemas['user_logout_response_schemas.json'])
 async def logout(response: Response, token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     This function handles the logout all sessions of a user
@@ -178,13 +181,15 @@ async def logout(response: Response, token=Depends(JWTAuthUser([enums.Role.TALEN
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_in_router.post('/auth/refresh', summary='Creates new access token for session maintenance')
+@sign_in_router.post('/auth/refresh', summary='Creates new access token for session maintenance', deprecated=True)
 async def refresh_access_token(refresh_token: str = Body(..., embed=True)) -> dict[str, Any]:
     data = await auth_manager.refresh_access_token(refresh_token)
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@forgot_password_router.post('/user/forgot-password/create', summary='Creates a forgot password request for a user using an OTP')
+@forgot_password_router.post(
+    '/user/forgot-password/create', summary='Creates a forgot password request for a user using an OTP', responses=forget_password.json_response_schemas['forgot_password_create_response_schemas.json']
+)
 async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest, Body()], ratelimit_request: Request) -> dict[str, Any]:
     """
     Creates a forgot password request for a user and returns a dictionary
@@ -202,7 +207,9 @@ async def forgot_password_create(request: Annotated[ForgotPasswordCreateRequest,
     return {'status': 'SUCCESS', 'data': data}
 
 
-@forgot_password_router.post('/user/forgot-password/verify', summary='Verifies a forgot password request using an OTP')
+@forgot_password_router.post(
+    '/user/forgot-password/verify', summary='Verifies a forgot password request using an OTP', responses=forget_password.json_response_schemas['forgot_password_verify_response_schemas.json']
+)
 async def forgot_password_verify(
     request: Annotated[ForgotPasswordVerifyRequest, Body()], ratelimit_request: Request, response: Response, user_agent: Annotated[dict[str, Any], Depends(get_user_agent)]
 ) -> dict[str, Any]:
@@ -223,7 +230,7 @@ async def forgot_password_verify(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@forgot_password_router.post('/user/forgot-password/change', summary='Changes the password of a user')
+@forgot_password_router.post('/user/forgot-password/change', summary='Changes the password of a user', responses=forget_password.json_response_schemas['forgot_password_change_response_schemas.json'])
 async def forgot_password_change(
     request: Annotated[ForgotPasswordChangeRequest, Body()], token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT], enums.TokenType.RESET_PASSWORD))
 ) -> dict[str, Any]:
@@ -241,7 +248,7 @@ async def forgot_password_change(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@forgot_password_router.post('/user/reset-password', summary="Resets the user's password")
+@forgot_password_router.post('/user/reset-password', summary="Resets the user's password", deprecated=True)
 async def reset_password(request: Annotated[ResetPasswordRequest, Body()], ratelimit_request: Request, token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Handles the POST request to reset the user's password.
@@ -259,7 +266,9 @@ async def reset_password(request: Annotated[ResetPasswordRequest, Body()], ratel
     return {'status': 'SUCCESS', 'data': data}
 
 
-@permissions_router.get('/app-component-permissions', summary='Get app component permissions for app role')
+@permissions_router.get(
+    '/app-component-permissions', summary='Get app component permissions for app role', responses=permissions.json_response_schemas['app-component-permissions_response_schema.json']
+)
 async def get_app_component_permissions(token_data=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Get app component permissions for app role
@@ -275,7 +284,7 @@ async def get_app_component_permissions(token_data=Depends(JWTAuthUser([enums.Ro
     return {'status': 'SUCCESS', 'data': data}
 
 
-@sign_in_router.post('/admin/sign-in', summary='Signs in a user using email and password')
+@sign_in_router.post('/admin/sign-in', summary='Signs in a user using email and password', deprecated=True)
 async def admin_sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], response: Response) -> dict[str, Any]:
     """
     This function handles the sign-in request for admin with email and password.

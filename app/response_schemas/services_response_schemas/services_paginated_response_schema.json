@@ -1,0 +1,42 @@
+{
+  "200": {
+      "description": "Successful Response",
+      "content": {
+          "application/json": {
+              "example": {
+                "data": {
+                  "metadata": {
+                    "current_page": 1,
+                    "page_size": 5,
+                    "total_records": 8,
+                    "has_next_page": true
+                  },
+                  "data": [
+                    {
+                      "_id": "64cce2bc2fae55f2dfd21af4",
+                      "name": "Business"
+                    },
+                    {
+                      "_id": "64cce2c42fae55f2dfd21af6",
+                      "name": "Engineering"
+                    },
+                    {
+                      "_id": "64cce2b52fae55f2dfd21af2",
+                      "name": "Hardware"
+                    },
+                    {
+                      "_id": "64cce2ef2fae55f2dfd21af8",
+                      "name": "Law"
+                    },
+                    {
+                      "_id": "64cce2ef2fae55f2dfd21af9",
+                      "name": "Medical"
+                    }
+                  ]
+                },
+                "status": "SUCCESS"
+              }
+          }
+      }
+  }
+}

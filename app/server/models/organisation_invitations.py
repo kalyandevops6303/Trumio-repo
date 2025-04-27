@@ -3,9 +3,10 @@ from typing import Optional
 from pydantic import Field
 
 from app.server.models.custom_types import EmailStr
-from app.server.models.generic import BaseModel, ObjectId
+from app.server.models.generic import BaseModel
 from app.server.models.invitations import InvitedBy, OrgInvitee
 from app.server.static import enums
+from app.server.utils.schema_util import ObjectId
 
 
 class OrganisationAdminInvitationRequest(BaseModel):
@@ -20,7 +21,11 @@ class OrganisationAdminInvitationCreateDB(BaseModel):
         description='Invitee',
         examples=[
             OrgInvitee(
-                entity=enums.Entity.CLIENT, user_id='666666666666666666666666', app_role=enums.Role.DEPARTMENT_ADMIN, list_of_department_id=['666666666666666666666666', '666666666666666666666666']
+                entity=enums.Entity.CLIENT,
+                user_id='666666666666666666666666',
+                app_role=enums.Role.DEPARTMENT_ADMIN,
+                list_of_department_id=['666666666666666666666666', '666666666666666666666666'],
+                token='666666666666666666666666',
             ).model_dump()
         ],
     )

@@ -2,6 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, Request
 
+from app.response_schemas import file_upload_response
 from app.server.config import config
 from app.server.services import file_upload
 from app.server.static import enums
@@ -11,7 +12,7 @@ from app.server.utils.token_util import JWTAuthUser
 router = APIRouter()
 
 
-@router.get('/user/profile/image-url', summary='Get profile image upload url')
+@router.get('/user/profile/image-url', summary='Get profile image upload url', responses=file_upload_response.json_response_schemas['profile_image-url-response_schema.json'])
 async def get_profile_upload_url(filename: str, _token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Get profile image upload url.
@@ -48,7 +49,7 @@ async def get_talent_resume_handler(filename: str, request: Request, token=Depen
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.delete('/talent/resume')
+@router.delete('/talent/resume', summary='Remove talent resume', responses=file_upload_response.json_response_schemas['talent_resume_delete_response_schema.json'])
 async def remove_talent_resume_handler(token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts Talent token. Removes the talent's resume from profile and cleans up from the blob storage.
@@ -65,7 +66,11 @@ async def remove_talent_resume_handler(token=Depends(JWTAuthUser([enums.Role.TAL
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/flextern/identity/verification', summary='Get flextern identity verification document')
+@router.get(
+    '/flextern/identity/verification',
+    summary='Get flextern identity verification document',
+    responses=file_upload_response.json_response_schemas['flextern_identity_verification_response_schema.json'],
+)
 async def get_flextern_resume_handler(filename: str, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts Flextern Talent token.
@@ -83,7 +88,11 @@ async def get_flextern_resume_handler(filename: str, token=Depends(JWTAuthUser([
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.delete('/flextern/identity/verification', summary='Removes flextern identity verification document')
+@router.delete(
+    '/flextern/identity/verification',
+    summary='Removes flextern identity verification document',
+    responses=file_upload_response.json_response_schemas['flextern_identity_verification_delete_response_schema.json'],
+)
 async def remove_flextern_resume_handler(token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts Talent token. Removes the talent's resume from profile and cleans up from the blob storage.
@@ -100,7 +109,7 @@ async def remove_flextern_resume_handler(token=Depends(JWTAuthUser([enums.Role.T
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/team/team-logo-url', summary='Get team logo image upload url')
+@router.get('/team/team-logo-url', summary='Get team logo image upload url', deprecated=True)
 async def get_team_logo_upload_url(filename: str, _token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Get team logo image upload url.
@@ -117,7 +126,7 @@ async def get_team_logo_upload_url(filename: str, _token=Depends(JWTAuthUser([en
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/storage/sas-token', summary='Get SAS token for public blob container')
+@router.get('/storage/sas-token', summary='Get SAS token for public blob container', responses=file_upload_response.json_response_schemas['sas_token_response_schema.json'])
 async def get_sas_token_for_public_blob_container(_token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Get SAS token for public blob container.

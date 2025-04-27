@@ -1,71 +1,59 @@
 from typing import Any, Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
-from app.server.models.location import (
-    CityBatchCreateRequest,
-    CityCreateRequest,
-    CityUpdateRequest,
-    CountryBatchCreateRequest,
-    CountryCreateRequest,
-    CountryUpdateRequest,
-    StateBatchCreateRequest,
-    StateCreateRequest,
-    StateUpdateRequest,
-)
+from app.response_schemas import location_data
 from app.server.services import location
-from app.server.static.enums import Role
-from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
 
 
-@router.post('/country', summary='Creates a new country')
-async def create_country(params: CountryCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Creates a new country.
+# @router.post('/country', summary='Creates a new country', deprecated=True)
+# async def create_country(params: CountryCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Creates a new country.
 
-    Args:
-        params (CountryCreateRequest): The parameters for creating a new country.
-        _token (Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))): The authentication token.
+#     Args:
+#         params (CountryCreateRequest): The parameters for creating a new country.
+#         _token (Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))): The authentication token.
 
-    Returns:
-        dict[str, Any]: A dictionary containing the status and data of the created country.
-    """
-    data = await location.create_country(params)
-    return {'status': 'SUCCESS', 'data': data}
-
-
-@router.post('/batch-country', summary='Creates a new batch of countries')
-async def create_country_batch(params: CountryBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Creates a new batch of countries.
-
-    Args:
-        params (CountryBatchCreateRequest): The batch of countries to create.
-        _token (Depends): The authentication token. Defaults to JWTAuthUser with roles Talent, Client, and Super Admin.
-
-    Returns:
-        dict[str, Any]: A dictionary containing the status and data of the operation.
-    """
-    countries = params.countries
-    data = await location.create_country_batch(countries)
-    return {'status': 'SUCCESS', 'data': data}
+#     Returns:
+#         dict[str, Any]: A dictionary containing the status and data of the created country.
+#     """
+#     data = await location.create_country(params)
+#     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/country', summary='Gets all countries')
-async def get_all_countries() -> dict[str, Any]:
-    """
-    Gets all countries.
+# @router.post('/batch-country', summary='Creates a new batch of countries', deprecated=True)
+# async def create_country_batch(params: CountryBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Creates a new batch of countries.
 
-    Returns:
-        dict[str, Any]: A dictionary containing the data and status of the request.
-    """
-    data = await location.get_all_countries()
-    return {'data': data, 'status': 'SUCCESS'}
+#     Args:
+#         params (CountryBatchCreateRequest): The batch of countries to create.
+#         _token (Depends): The authentication token. Defaults to JWTAuthUser with roles Talent, Client, and Super Admin.
+
+#     Returns:
+#         dict[str, Any]: A dictionary containing the status and data of the operation.
+#     """
+#     countries = params.countries
+#     data = await location.create_country_batch(countries)
+#     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/country/paginated', summary='Gets all countries in paginated form')
+# @router.get('/country', summary='Gets all countries', deprecated=True)
+# async def get_all_countries() -> dict[str, Any]:
+#     """
+#     Gets all countries.
+
+#     Returns:
+#         dict[str, Any]: A dictionary containing the data and status of the request.
+#     """
+#     data = await location.get_all_countries()
+#     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/country/paginated', summary='Gets all countries in paginated form', responses=location_data.json_response_schemas['country_paginated_response_schema.json'])
 async def get_all_countries_paginated(page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Retrieves all countries in paginated form.
@@ -82,102 +70,104 @@ async def get_all_countries_paginated(page: int = 1, page_size: int = 10, search
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/country/{country_name}', summary='Gets a country by its name')
-async def get_country_by_name(country_name: str) -> dict[str, Any]:
-    """
-    Gets a country by its name.
+# @router.get('/country/{country_name}', summary='Gets a country by its name', deprecated=True)
+# async def get_country_by_name(country_name: str) -> dict[str, Any]:
+#     """
+#     Gets a country by its name.
 
-    Args:
-        country_name (str): The name of the country.
+#     Args:
+#         country_name (str): The name of the country.
 
-    Returns:
-        dict[str, Any]: A dictionary containing the data of the country and its status.
-    """
-    data = await location.get_country_by_name(country_name)
-    return {'data': data, 'status': 'SUCCESS'}
-
-
-@router.put('/country/{country_id}', summary='Updates a country')
-async def update_country(country_id: str, params: CountryUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Updates a country.
-
-    Args:
-        country_id (str): The ID of the country to update.
-        params (CountryUpdateRequest): The updated information for the country.
-        _token: (Depends): The authentication token for the user making the request.
-
-    Returns:
-        dict[str, Any]: A dictionary containing the updated country data and the status of the update.
-    """
-    data = await location.update_country(country_id, params)
-    return {'data': data, 'status': 'SUCCESS'}
+#     Returns:
+#         dict[str, Any]: A dictionary containing the data of the country and its status.
+#     """
+#     data = await location.get_country_by_name(country_name)
+#     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.delete('/country/{country_id}', summary='Deletes a country')
-async def delete_country(country_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Deletes a country.
+# @router.put('/country/{country_id}', summary='Updates a country', deprecated=True)
+# async def update_country(country_id: str, params: CountryUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Updates a country.
 
-    Args:
-        country_id (str): The ID of the country to be deleted.
-        _token (Depends): The JWT authentication token for the user. Defaults to JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]).
+#     Args:
+#         country_id (str): The ID of the country to update.
+#         params (CountryUpdateRequest): The updated information for the country.
+#         _token: (Depends): The authentication token for the user making the request.
 
-    Returns:
-        dict[str, Any]: A dictionary containing the status and data of the deletion process.
-    """
-    data = await location.delete_country(country_id)
-    return {'status': 'SUCCESS', 'data': data}
-
-
-@router.post('/state', summary='Creates a new state')
-async def create_state(params: StateCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Creates a new state.
-
-    Args:
-        params (StateCreateRequest): The parameters for creating a state.
-        _token (Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))): The token for authentication.
-
-    Returns:
-        dict[str, Any]: The response containing the status and data.
-    """
-    data = await location.create_state(params)
-    return {'status': 'SUCCESS', 'data': data}
+#     Returns:
+#         dict[str, Any]: A dictionary containing the updated country data and the status of the update.
+#     """
+#     data = await location.update_country(country_id, params)
+#     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/batch-state', summary='Creates a new batch of states')
-async def create_state_batch(params: StateBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Creates a new batch of states.
+# @router.delete('/country/{country_id}', summary='Deletes a country', deprecated=True)
+# async def delete_country(country_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Deletes a country.
 
-    Args:
-        params (StateBatchCreateRequest): The parameters for creating the state batch.
-        _token (Any): The authentication token. Defaults to Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN])).
+#     Args:
+#         country_id (str): The ID of the country to be deleted.
+#         _token (Depends): The JWT authentication token for the user. Defaults to JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]).
 
-    Returns:
-        dict[str, Any]: A dictionary containing the status and data of the created state batch.
-    """
-    data = await location.create_state_batch(params.states)
-    return {'status': 'SUCCESS', 'data': data}
-
-
-@router.get('/state-by-id/{country_id}', summary='Gets all states in a country')
-async def get_all_states(country_id: str) -> dict[str, Any]:
-    """
-    Gets all states in a country.
-
-    Parameters:
-        country_id (str): The ID of the country.
-
-    Returns:
-        dict[str, Any]: A dictionary containing the data and the status of the operation.
-    """
-    data = await location.get_all_states_of_a_country(country_id)
-    return {'data': data, 'status': 'SUCCESS'}
+#     Returns:
+#         dict[str, Any]: A dictionary containing the status and data of the deletion process.
+#     """
+#     data = await location.delete_country(country_id)
+#     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/state-by-id/paginated/{country_id}', summary='Gets all states in a country in paginated form')
+# @router.post('/state', summary='Creates a new state', deprecated=True)
+# async def create_state(params: StateCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Creates a new state.
+
+#     Args:
+#         params (StateCreateRequest): The parameters for creating a state.
+#         _token (Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))): The token for authentication.
+
+#     Returns:
+#         dict[str, Any]: The response containing the status and data.
+#     """
+#     data = await location.create_state(params)
+#     return {'status': 'SUCCESS', 'data': data}
+
+
+# @router.post('/batch-state', summary='Creates a new batch of states', deprecated=True)
+# async def create_state_batch(params: StateBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Creates a new batch of states.
+
+#     Args:
+#         params (StateBatchCreateRequest): The parameters for creating the state batch.
+#         _token (Any): The authentication token. Defaults to Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN])).
+
+#     Returns:
+#         dict[str, Any]: A dictionary containing the status and data of the created state batch.
+#     """
+#     data = await location.create_state_batch(params.states)
+#     return {'status': 'SUCCESS', 'data': data}
+
+
+# @router.get('/state-by-id/{country_id}', summary='Gets all states in a country', deprecated=True)
+# async def get_all_states(country_id: str) -> dict[str, Any]:
+#     """
+#     Gets all states in a country.
+
+#     Parameters:
+#         country_id (str): The ID of the country.
+
+#     Returns:
+#         dict[str, Any]: A dictionary containing the data and the status of the operation.
+#     """
+#     data = await location.get_all_states_of_a_country(country_id)
+#     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get(
+    '/state-by-id/paginated/{country_id}', summary='Gets all states in a country in paginated form', responses=location_data.json_response_schemas['state-by-id_paginated_response_schema.json']
+)
 async def get_all_states_of_a_country_paginated(country_id: str, page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Gets all states in a country in paginated form.
@@ -195,104 +185,104 @@ async def get_all_states_of_a_country_paginated(country_id: str, page: int = 1, 
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/state-by-name/{country_name}/{state_name}', summary='Gets a state by its name')
-async def get_state_by_name(country_name: str, state_name: str) -> dict[str, Any]:
-    """
-    Gets a state by its name.
+# @router.get('/state-by-name/{country_name}/{state_name}', summary='Gets a state by its name', deprecated=True)
+# async def get_state_by_name(country_name: str, state_name: str) -> dict[str, Any]:
+#     """
+#     Gets a state by its name.
 
-    Args:
-        country_name (str): The name of the country.
-        state_name (str): The name of the state.
+#     Args:
+#         country_name (str): The name of the country.
+#         state_name (str): The name of the state.
 
-    Returns:
-        dict[str, Any]: A dictionary containing the state data and status.
+#     Returns:
+#         dict[str, Any]: A dictionary containing the state data and status.
 
-    """
-    data = await location.get_state_by_name(country_name, state_name)
-    return {'data': data, 'status': 'SUCCESS'}
-
-
-@router.put('/state/{state_id}', summary='Updates a state')
-async def update_state(state_id: str, params: StateUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Updates a state.
-
-    Args:
-        state_id (str): The ID of the state to be updated.
-        params (StateUpdateRequest): The updated state parameters.
-        _token (Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))): The authentication token.
-
-    Returns:
-        dict[str, Any]: A dictionary containing the updated state data and the status of the update.
-    """
-    data = await location.update_state(state_id, params)
-    return {'data': data, 'status': 'SUCCESS'}
+#     """
+#     data = await location.get_state_by_name(country_name, state_name)
+#     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.delete('/state/{state_id}', summary='Deletes a state')
-async def delete_state(state_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Deletes a state.
+# @router.put('/state/{state_id}', summary='Updates a state', deprecated=True)
+# async def update_state(state_id: str, params: StateUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Updates a state.
 
-    Args:
-        state_id (str): The ID of the state to delete.
-        _token (Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))): The authentication token.
+#     Args:
+#         state_id (str): The ID of the state to be updated.
+#         params (StateUpdateRequest): The updated state parameters.
+#         _token (Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))): The authentication token.
 
-    Returns:
-        dict[str, Any]: A dictionary containing the status and data of the deletion.
-    """
-    data = await location.delete_state(state_id)
-    return {'status': 'SUCCESS', 'data': data}
-
-
-@router.post('/city', summary='Creates a new city')
-async def create_city(params: CityCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Creates a new city.
-
-    Args:
-        params (CityCreateRequest): The parameters for creating a new city.
-        _token (Any, optional): The token for authentication. Defaults to Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN])).
-
-    Returns:
-        dict[str, Any]: A dictionary containing the status and data of the created city.
-    """
-    data = data = await location.create_city(params)
-    return {'status': 'SUCCESS', 'data': data}
+#     Returns:
+#         dict[str, Any]: A dictionary containing the updated state data and the status of the update.
+#     """
+#     data = await location.update_state(state_id, params)
+#     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.post('/batch-city', summary='Creates a new batch of cities')
-async def create_city_batch(params: CityBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Creates a new batch of cities.
+# @router.delete('/state/{state_id}', summary='Deletes a state', deprecated=True)
+# async def delete_state(state_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Deletes a state.
 
-    Parameters:
-        - params: An instance of the CityBatchCreateRequest class representing the parameters for creating the city batch.
-        - _token: An instance of the JWTAuthUser class representing the authentication token. Defaults to Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN])).
+#     Args:
+#         state_id (str): The ID of the state to delete.
+#         _token (Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))): The authentication token.
 
-    Returns:
-        - A dictionary with the keys 'status' and 'data'. The value of 'status' is set to 'SUCCESS' and the value of 'data' is the result of creating the city batch.
-    """
-    data = await location.create_city_batch(params.cities)
-    return {'status': 'SUCCESS', 'data': data}
-
-
-@router.get('/city/{state_id}', summary='Gets all cities in a state')
-async def get_all_cities(state_id: str) -> dict[str, Any]:
-    """
-    Gets all cities in a state.
-
-    Args:
-        state_id (str): The ID of the state.
-
-    Returns:
-        dict[str, Any]: A dictionary containing the data and the status of the operation.
-    """
-    data = await location.get_all_cities_of_a_state(state_id)
-    return {'data': data, 'status': 'SUCCESS'}
+#     Returns:
+#         dict[str, Any]: A dictionary containing the status and data of the deletion.
+#     """
+#     data = await location.delete_state(state_id)
+#     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/city/paginated/{state_id}', summary='Gets all cities in a state in paginated form')
+# @router.post('/city', summary='Creates a new city', deprecated=True)
+# async def create_city(params: CityCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Creates a new city.
+
+#     Args:
+#         params (CityCreateRequest): The parameters for creating a new city.
+#         _token (Any, optional): The token for authentication. Defaults to Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN])).
+
+#     Returns:
+#         dict[str, Any]: A dictionary containing the status and data of the created city.
+#     """
+#     data = data = await location.create_city(params)
+#     return {'status': 'SUCCESS', 'data': data}
+
+
+# @router.post('/batch-city', summary='Creates a new batch of cities', deprecated=True)
+# async def create_city_batch(params: CityBatchCreateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Creates a new batch of cities.
+
+#     Parameters:
+#         - params: An instance of the CityBatchCreateRequest class representing the parameters for creating the city batch.
+#         - _token: An instance of the JWTAuthUser class representing the authentication token. Defaults to Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN])).
+
+#     Returns:
+#         - A dictionary with the keys 'status' and 'data'. The value of 'status' is set to 'SUCCESS' and the value of 'data' is the result of creating the city batch.
+#     """
+#     data = await location.create_city_batch(params.cities)
+#     return {'status': 'SUCCESS', 'data': data}
+
+
+# @router.get('/city/{state_id}', summary='Gets all cities in a state', deprecated=True)
+# async def get_all_cities(state_id: str) -> dict[str, Any]:
+#     """
+#     Gets all cities in a state.
+
+#     Args:
+#         state_id (str): The ID of the state.
+
+#     Returns:
+#         dict[str, Any]: A dictionary containing the data and the status of the operation.
+#     """
+#     data = await location.get_all_cities_of_a_state(state_id)
+#     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/city/paginated/{state_id}', summary='Gets all cities in a state in paginated form', responses=location_data.json_response_schemas['city_paginated_response_schema.json'])
 async def get_all_cities_of_a_state_paginated(state_id: str, page: int = 1, page_size: int = 10, search_query: Optional[str] = None) -> dict[str, Any]:
     """
     Gets all cities in a state in paginated form.
@@ -310,51 +300,51 @@ async def get_all_cities_of_a_state_paginated(state_id: str, page: int = 1, page
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/city/{country_name}/{state_name}/{city_name}', summary='Gets a city by its country and state')
-async def get_city_by_name(country_name: str, state_name: str, city_name: str) -> dict[str, Any]:
-    """
-    Gets a city by its country and state.
+# @router.get('/city/{country_name}/{state_name}/{city_name}', summary='Gets a city by its country and state', deprecated=True)
+# async def get_city_by_name(country_name: str, state_name: str, city_name: str) -> dict[str, Any]:
+#     """
+#     Gets a city by its country and state.
 
-    Args:
-        country_name (str): The name of the country.
-        state_name (str): The name of the state.
-        city_name (str): The name of the city.
+#     Args:
+#         country_name (str): The name of the country.
+#         state_name (str): The name of the state.
+#         city_name (str): The name of the city.
 
-    Returns:
-        dict[str, Any]: A dictionary containing the data of the city and the status of the operation.
-    """
-    data = await location.get_city_by_name(country_name, state_name, city_name)
-    return {'data': data, 'status': 'SUCCESS'}
-
-
-@router.put('/city/{city_id}', summary='Updates a city')
-async def update_city(city_id: str, params: CityUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Updates a city.
-
-    Args:
-        city_id (str): The ID of the city to be updated.
-        params (CityUpdateRequest): The updated city parameters.
-        _token: The token used for authentication. Defaults to JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]).
-
-    Returns:
-        dict[str, Any]: A dictionary containing the updated city data and the status of the update.
-    """
-    data = await location.update_city(city_id, params)
-    return {'data': data, 'status': 'SUCCESS'}
+#     Returns:
+#         dict[str, Any]: A dictionary containing the data of the city and the status of the operation.
+#     """
+#     data = await location.get_city_by_name(country_name, state_name, city_name)
+#     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.delete('/city-by-id/{city_id}', summary='Deletes a city')
-async def delete_city(city_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
-    """
-    Deletes a city.
+# @router.put('/city/{city_id}', summary='Updates a city', deprecated=True)
+# async def update_city(city_id: str, params: CityUpdateRequest, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Updates a city.
 
-    Parameters:
-    - `city_id` (str): The ID of the city to be deleted.
-    - `_token` (Depends): The JWT authentication token. Defaults to `JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN])`.
+#     Args:
+#         city_id (str): The ID of the city to be updated.
+#         params (CityUpdateRequest): The updated city parameters.
+#         _token: The token used for authentication. Defaults to JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]).
 
-    Returns:
-    - `dict[str, Any]`: A dictionary containing the status and data of the deletion.
-    """
-    data = await location.delete_city(city_id)
-    return {'status': 'SUCCESS', 'data': data}
+#     Returns:
+#         dict[str, Any]: A dictionary containing the updated city data and the status of the update.
+#     """
+#     data = await location.update_city(city_id, params)
+#     return {'data': data, 'status': 'SUCCESS'}
+
+
+# @router.delete('/city-by-id/{city_id}', summary='Deletes a city', deprecated=True)
+# async def delete_city(city_id: str, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN]))) -> dict[str, Any]:
+#     """
+#     Deletes a city.
+
+#     Parameters:
+#     - `city_id` (str): The ID of the city to be deleted.
+#     - `_token` (Depends): The JWT authentication token. Defaults to `JWTAuthUser([Role.TALENT, Role.CLIENT, Role.SUPER_ADMIN])`.
+
+#     Returns:
+#     - `dict[str, Any]`: A dictionary containing the status and data of the deletion.
+#     """
+#     data = await location.delete_city(city_id)
+#     return {'status': 'SUCCESS', 'data': data}

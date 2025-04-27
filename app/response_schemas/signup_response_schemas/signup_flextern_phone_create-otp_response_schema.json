@@ -1,0 +1,16 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                        "message": "OTP sent to (+91) 8638123203",
+                        "checkpoint": "MOBILE_VERIFICATION"
+                    }
+                }
+            }
+        }
+    }
+}

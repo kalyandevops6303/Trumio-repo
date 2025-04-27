@@ -1,0 +1,16 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "upload_url": "https://example/example.jpg",
+                      "file_key": "example/example.jpg"
+                    },
+                    "status": "SUCCESS"
+                  }
+                }
+            }
+        }
+}

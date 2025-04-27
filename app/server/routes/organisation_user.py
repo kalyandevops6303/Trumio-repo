@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends
 from app.server.models.organisation_user import OrganisationUserFilter
 from app.server.services import organisation_user
 from app.server.static import enums
-from app.server.utils import JWTAuthUser
+from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
 

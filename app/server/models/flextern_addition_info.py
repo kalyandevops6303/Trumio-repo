@@ -1,6 +1,4 @@
-from typing import Annotated, Optional
-
-from pydantic import StringConstraints
+from typing import Optional
 
 from app.server.models.file_upload import Document
 from app.server.models.generic import BaseModel
@@ -12,8 +10,8 @@ class EducationalInstitueDB(BaseModel):
 
     institute_email: Optional[str] = None
     institute_email_verify: bool = False
-    institution: Annotated[str, StringConstraints(min_length=24, max_length=24)]
-    degree: Annotated[str, StringConstraints(min_length=24, max_length=24)]
+    institution: ObjectId
+    degree: ObjectId
     start_year: int
     grad_year: int
 
@@ -21,8 +19,8 @@ class EducationalInstitueDB(BaseModel):
 class UpdateEducationalInstitueDB(BaseModel):
     institute_email: Optional[str] = None
     institute_email_verify: Optional[bool] = None
-    institution: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
-    degree: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
+    institution: Optional[ObjectId] = None
+    degree: Optional[ObjectId] = None
     start_year: Optional[int] = None
     grad_year: Optional[int] = None
 
@@ -30,7 +28,7 @@ class UpdateEducationalInstitueDB(BaseModel):
 class TalentsAdditionInfoCreateDB(BaseModel):
     user_id: ObjectId
     gender: Gender
-    country: Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]
+    country: ObjectId
     identity_verification: Optional[Document] = {}
     org_slug_id: Optional[ObjectId] = ''
 
@@ -38,6 +36,6 @@ class TalentsAdditionInfoCreateDB(BaseModel):
 class TalentsUpdateAdditionInfoDB(BaseModel):
     user_id: Optional[ObjectId] = None
     gender: Optional[Gender] = None
-    country: Optional[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]] = None
+    country: Optional[ObjectId] = None
     identity_verification: Optional[Document] = None
     org_slug_id: Optional[ObjectId] = None

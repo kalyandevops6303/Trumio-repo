@@ -1,0 +1,42 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 2744,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "648317ae99d9a45dd6e9b0af",
+                          "name": "A.T. Still University"
+                        },
+                        {
+                          "_id": "65eea9177f0947c6f4f4afed",
+                          "name": "ABC Sample Institute"
+                        },
+                        {
+                          "_id": "65eed4267f0947c6f4f4b0bd",
+                          "name": "ABC institute of Technology"
+                        },
+                        {
+                          "_id": "6655b553279f1a84859849bc",
+                          "name": "ABCR Institute"
+                        },
+                        {
+                          "_id": "648317fe99d9a45dd6e9b783",
+                          "name": "AKS University"
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+                }
+            }
+        }
+}

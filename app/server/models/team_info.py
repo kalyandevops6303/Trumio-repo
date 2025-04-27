@@ -2,7 +2,7 @@ from typing import Annotated, Optional
 
 from annotated_types import Len
 from fastapi import HTTPException, status
-from pydantic import Field, StringConstraints, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
@@ -22,12 +22,12 @@ class TeamInfoCreateRequest(BaseModel):
     linked_in: Optional[str] = None
     university_webpage: Optional[str] = None
     introduction: str
-    education_institute: Optional[Annotated[str, StringConstraints(min_length=24, max_length=24)]] = None
-    interests: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    services: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    languages_supported: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    tools: Annotated[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]], Len(min_length=1, max_length=5)] = None
-    skills: Annotated[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]], Len(min_length=1, max_length=5)]
+    education_institute: Optional[ObjectId] = None
+    interests: Optional[list[ObjectId]] = None
+    services: Optional[list[ObjectId]] = None
+    languages_supported: Optional[list[ObjectId]] = None
+    tools: Optional[list[ObjectId]] = None
+    skills: Optional[list[ObjectId]] = None
     availability: Optional[UsersAvailabilityUpdate] = None
     creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
@@ -47,11 +47,11 @@ class TeamInfoDraftCreateRequest(BaseModel):
     university_webpage: Optional[str] = None
     introduction: Optional[str] = None
     education_institute: Optional[str] = None
-    interests: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    services: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    languages_supported: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    tools: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    skills: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    interests: Optional[list[ObjectId]] = None
+    services: Optional[list[ObjectId]] = None
+    languages_supported: Optional[list[ObjectId]] = None
+    tools: Optional[list[ObjectId]] = None
+    skills: Optional[list[ObjectId]] = None
     availability: Optional[UsersAvailabilityUpdate] = None
     creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
@@ -64,11 +64,11 @@ class TeamInfoUpdateRequest(BaseModel):
     introduction: Optional[str] = None
     linked_in: Optional[str] = None
     university_webpage: Optional[str] = None
-    services: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = Field(None, min_length=1, max_length=5)
-    languages_supported: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = Field(None, min_length=1, max_length=5)
-    interests: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = Field(None, min_length=1, max_length=5)
-    tools: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
-    skills: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    services: Optional[list[ObjectId]] = Field(None, min_length=1, max_length=5)
+    languages_supported: Optional[list[ObjectId]] = Field(None, min_length=1, max_length=5)
+    interests: Optional[list[ObjectId]] = Field(None, min_length=1, max_length=5)
+    tools: Optional[list[ObjectId]] = None
+    skills: Optional[list[ObjectId]] = None
     availability: Optional[UsersAvailabilityUpdate] = None
     creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
@@ -95,9 +95,9 @@ class TeamInfoCreateDB(BaseModel):
     team_type: enums.TeamType = enums.TeamType.TEAM
     introduction: str
     services: list[str]
-    languages_supported: list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]
-    tools: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = []
-    skills: list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]
+    languages_supported: list[ObjectId]
+    tools: Optional[list[ObjectId]] = []
+    skills: list[ObjectId]
     availability: UsersAvailabilityUpdate
     created_by: str
     rating: float = 0
@@ -115,9 +115,9 @@ class TeamInfoUpdateDB(BaseModel):
     tagline: Optional[str] = None
     introduction: Optional[str] = None
     services: Optional[list[str]] = None
-    languages_supported: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = Field(..., min_length=1, max_length=5)
-    tools: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = []
-    skills: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    languages_supported: Optional[list[ObjectId]] = Field(..., min_length=1, max_length=5)
+    tools: Optional[list[ObjectId]] = []
+    skills: Optional[list[ObjectId]] = None
     availability: Optional[UsersAvailabilityUpdate] = None
     creation_status: Optional[enums.TeamCreationStatus] = enums.TeamCreationStatus.SAVED
 
@@ -203,10 +203,10 @@ class TeamMemberUpdateInvite(BaseModel):
 
 
 class JoinRequest(BaseModel):
-    team_id: Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]
+    team_id: ObjectId
     # @audit-info maybe used in future
     is_project: bool = False
-    project_id: Optional[Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]] = None
+    project_id: Optional[ObjectId] = None
 
 
 class JoinRequestDB(BaseModel):

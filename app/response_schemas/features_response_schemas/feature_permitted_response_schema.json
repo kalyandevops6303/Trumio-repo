@@ -1,0 +1,22 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": [
+                      {
+                        "feature_id": "6628b54a8b8f66248b937695",
+                        "feature_name": "Ayesha Bot"
+                      },
+                      {
+                        "feature_id": "6628b54a8b86248b937695",
+                        "feature_name": "test_feature"
+                      }
+                    ]
+                  }
+                }
+            }
+        }
+}
