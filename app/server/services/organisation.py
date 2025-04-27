@@ -1,5 +1,6 @@
 from typing import Any, Optional
 
+from bson import ObjectId
 from fastapi import HTTPException
 
 import app.server.database.core_data as core_service
@@ -24,25 +25,20 @@ async def validate_city_state_and_country_in_db(billing_address: Optional[dict[s
         raise HTTPException(status_code=404, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
 
-async def update_organisation_details(params: OrganisationDetailsRequest, token: dict[str, Any]):
+async def update_organisation_details(params: OrganisationDetailsRequest, token: dict[str, Any], is_new_org: bool = False):
     user_id = token['user_id']
-    input_data = params.model_dump(exclude_none=True)
+    input_data = params.model_dump(exclude_unset=True)
     # Check if user has corporate admin privileges
+    if not is_new_org:
+        client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
+        if not client_info:
+            raise HTTPException(status_code=404, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
 
-    client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
-
-    if not client_info:
-        raise HTTPException(status_code=404, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
+        org_details = await core_service.read_one(Collections.ORGANIZATION, data_filter={'org_slug_id': client_info['org_slug_id']})
+        if not org_details:
+            raise HTTPException(status_code=404, detail=localization.EXCEPTION_ORGANISATION_NOT_FOUND)
 
     await validate_city_state_and_country_in_db(params.billing_address)
-
-    org_details = await core_service.read_one(Collections.ORGANIZATION, data_filter={'org_slug_id': client_info['org_slug_id']})
-
-    if not org_details:
-        raise HTTPException(status_code=404, detail=localization.EXCEPTION_ORGANISATION_NOT_FOUND)
-
-    if 'company_logo' in params:
-        input_data['company_logo'] = params.company_logo
 
     if params.company_logo:
         await storage.verify_blob(params.company_logo, ['image/jpg', 'image/jpeg', 'image/png', 'multipart/form-data'], False)
@@ -50,14 +46,16 @@ async def update_organisation_details(params: OrganisationDetailsRequest, token:
         input_data['company_logo'] = company_logo
 
     org_details_to_update = OrganisationUpdateDB(**input_data).model_dump(exclude_none=True, exclude_defaults=True)
-    org_details_to_update['org_slug_id'] = org_details['org_slug_id']
-
-    if 'company_logo' not in org_details_to_update and 'company_logo' in input_data:
-        org_details_to_update['company_logo'] = input_data['company_logo']
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            await core_service.update_one(Collections.ORGANIZATION, data_filter={'org_slug_id': client_info['org_slug_id']}, update={'$set': org_details_to_update}, session=session)
+            await core_service.update_one(
+                Collections.ORGANIZATION,
+                data_filter={'org_slug_id': client_info['org_slug_id'] if not is_new_org else str(ObjectId())},
+                update={'$set': org_details_to_update},
+                upsert=True,
+                session=session,
+            )
 
     return {'message': 'Organisation details updated successfully'}
 

@@ -1,59 +1,98 @@
 from collections import defaultdict
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
+from motor.motor_asyncio import AsyncIOMotorClientSession
 
 import app.server.database.core_data as core_service
-from app.server.models.organization_scope import AssignedEntity, CreateUserOrganizationScopeDB, OrganizationUnit
-from app.server.static import enums, localization
+from app.server.models.organization_scope import AssignedEntity, CreateUserOrganizationScopeDB
+from app.server.static import enums
 from app.server.static.collections import Collections
 
 
-async def _validate_org_unit_assignment(org_units: list[OrganizationUnit], assigned_to: AssignedEntity):
-    existing_user = await core_service.read_one(Collections.USERS, {'_id': assigned_to.entity_id})
-    if not existing_user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
+# pylint: disable=too-many-locals
+async def _bulk_validate_org_unit_assignments(assignments: dict[tuple[str, str], dict[str, Any]], session: Optional[AsyncIOMotorClientSession] = None):
+    entity_ids = [key[1] for key in assignments.keys()]
+    entity_types = list({key[0] for key in assignments.keys()})
 
+    existing_users = await core_service.read_many(Collections.USERS, {'_id': {'$in': entity_ids}})
+    existing_user_ids = {user['_id'] for user in existing_users}
+
+    missing_user_ids = set(entity_ids) - existing_user_ids
+    if missing_user_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f'Users not found for IDs: {", ".join(missing_user_ids)}')
+
+    # Collect all org_units together by type
     org_units_by_type = defaultdict(set)
-    for org_unit in org_units:
-        org_units_by_type[org_unit.unit_type].add(org_unit.unit_id)
+    for data in assignments.values():
+        for org_unit in data['org_units']:
+            org_units_by_type[org_unit.unit_type].add(org_unit.unit_id)
 
+    # Validate active org units
     existing_active_org_units = {}
     for unit_type, unit_ids in org_units_by_type.items():
         query = {'_id': {'$in': list(unit_ids)}, 'status': enums.OrganizationUnitStatus.ACTIVE}
-        results = await core_service.read_many(unit_type, query)
+        results = await core_service.read_many(unit_type, query, session=session)
         for result in results:
             existing_active_org_units[(unit_type, result['_id'])] = result
 
+    # Fetch all existing user org assignments
     existing_scope_query = {
-        'assigned_to.entity_id': assigned_to.entity_id,
-        'assigned_to.entity_type': assigned_to.entity_type,
+        'assigned_to.entity_id': {'$in': entity_ids},
+        'assigned_to.entity_type': {'$in': entity_types},
         'status': enums.OrganizationUnitStatus.ACTIVE,
-        '$or': [{'org_unit.unit_type': unit.unit_type, 'org_unit.unit_id': unit.unit_id} for unit in org_units],
+        '$or': [{'org_unit.unit_type': org_unit.unit_type, 'org_unit.unit_id': org_unit.unit_id} for data in assignments.values() for org_unit in data['org_units']],
     }
-    existing_scopes = await core_service.read_many(Collections.USER_ORGANIZATION_SCOPE, existing_scope_query)
-    existing_user_org_assignments = {(scope['org_unit']['unit_type'], scope['org_unit']['unit_id']) for scope in existing_scopes}
-    return existing_user_org_assignments, existing_active_org_units
+    existing_scopes = await core_service.read_many(Collections.USER_ORGANIZATION_SCOPE, existing_scope_query, session=session)
+
+    user_org_assignments_map = defaultdict(set)
+    for scope in existing_scopes:
+        key = (scope['assigned_to']['entity_type'], scope['assigned_to']['entity_id'])
+        user_org_assignments_map[key].add((scope['org_unit']['unit_type'], scope['org_unit']['unit_id']))
+
+    return existing_active_org_units, user_org_assignments_map
 
 
-async def create_user_org_assignments(
-    assigned_to: AssignedEntity, org_units: list[OrganizationUnit], org_slug_id: str, assigned_by: AssignedEntity = AssignedEntity(entity_type='SYSTEM', entity_id='')
-):
-    existing_user_org_assignments, existing_active_org_units = await _validate_org_unit_assignment(org_units, assigned_to)
+# pylint: disable=too-many-locals
+async def create_user_org_assignments_bulk(assignments: dict[tuple[str, str], dict[str, Any]], session: Optional[AsyncIOMotorClientSession] = None):
+    """
+    assignments: Dict[
+        (entity_type, entity_id),
+        {
+            "assigned_to": AssignedEntity,
+            "org_units": list[OrganizationUnit],
+            "assigned_by": AssignedEntity,
+            "org_slug_id": str
+        }
+    ]
+    """
+    existing_active_org_units, user_org_assignments_map = await _bulk_validate_org_unit_assignments(assignments, session)
 
     new_assignments = []
 
-    for org_unit in org_units:
-        org_unit_key = (org_unit.unit_type, org_unit.unit_id)
+    for (entity_type, entity_id), data in assignments.items():
+        org_units = data['org_units']
+        assigned_by = data['assigned_by']
+        org_slug_id = data['org_slug_id']
 
-        if org_unit_key not in existing_active_org_units:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f'{org_unit.unit_type} not found with id {org_unit.unit_id}')
+        for org_unit in org_units:
+            org_unit_key = (org_unit.unit_type, org_unit.unit_id)
 
-        if org_unit_key in existing_user_org_assignments:
-            continue
+            if org_unit_key not in existing_active_org_units:
+                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f'{org_unit.unit_type} not found with id {org_unit.unit_id}')
 
-        new_assignments.append(
-            CreateUserOrganizationScopeDB(assigned_to=assigned_to, org_unit=org_unit, assigned_by=assigned_by, status=enums.OrganizationUnitStatus.ACTIVE, org_slug_id=org_slug_id).model_dump()
-        )
+            if org_unit_key in user_org_assignments_map.get((entity_type, entity_id), set()):
+                continue
+
+            new_assignments.append(
+                CreateUserOrganizationScopeDB(
+                    assigned_to=AssignedEntity(entity_id=entity_id, entity_type=entity_type),
+                    org_unit=org_unit,
+                    assigned_by=assigned_by,
+                    status=enums.OrganizationUnitStatus.ACTIVE,
+                    org_slug_id=org_slug_id,
+                ).model_dump()
+            )
 
     if new_assignments:
-        await core_service.create_many(Collections.USER_ORGANIZATION_SCOPE, new_assignments)
+        await core_service.create_many(Collections.USER_ORGANIZATION_SCOPE, new_assignments, session=session)
