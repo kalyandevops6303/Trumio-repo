@@ -464,7 +464,6 @@ async def create_org_user(
     user_type: enums.Role,
     email_verified: bool = False,
     is_flextern: bool = False,
-    session: Any = None,
     app_access_role: Union[str, None, bool] = None,
     checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD,
     list_of_department_id: Optional[list[ObjectId]] = None,
@@ -480,7 +479,7 @@ async def create_org_user(
         access_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': app_access_role})
         user_data.app_roles = [access_role['_id']] if access_role else []
 
-    return core_service.update_query(Collections.USERS, data_filter={'email': email}, update={'$set': user_data.model_dump()}, upsert=True)
+    return core_service.update_query(data_filter={'email': email}, update={'$set': user_data.model_dump()}, upsert=True)
 
 
 async def create_tokens(user_id: str, user_type: enums.Role, token_type: enums.TokenType, user_agent: dict[str, Any], session: Any = None):
@@ -718,6 +717,10 @@ async def admin_sign_in_handler(params: EmailLoginRequest, user_agent: dict[str,
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_PASSWORD_INVALID)
 
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.BEARER, user_agent=user_agent)
+    response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
+    del token_data_response['access_token']
+    del token_data_response['refresh_token']
 
     return token_data_response
 
