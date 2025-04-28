@@ -22,12 +22,10 @@ class OrganisationAdminInvitationCreateDB(BaseModel):
         examples=[
             OrgInvitee(
                 entity=enums.Entity.CLIENT,
-                user_id='67dbc45dc5bace9f1a3457c3',
-                token='67dbc45dc5bace9f1a3457c3',
-                token_expiry=1719811200,
-                email='user@gmail.com',
+                user_id='666666666666666666666666',
                 app_role=enums.Role.DEPARTMENT_ADMIN,
-                list_of_department_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3'],
+                list_of_department_id=['666666666666666666666666', '666666666666666666666666'],
+                token='666666666666666666666666',
             ).model_dump()
         ],
     )

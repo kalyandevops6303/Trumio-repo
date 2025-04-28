@@ -211,7 +211,13 @@ async def read_one(collection_name: str, data_filter: Union[dict[str, Any], str]
 
 # pylint: disable=too-many-arguments, too-many-positional-arguments
 async def read_many(
-    collection_name: str, data_filter: dict[str, Any], options: dict[str, Any] = None, sort: dict[str, Any] = None, page: Optional[int] = None, page_size: Optional[int] = None
+    collection_name: str,
+    data_filter: dict[str, Any],
+    options: dict[str, Any] = None,
+    sort: dict[str, Any] = None,
+    page: Optional[int] = None,
+    page_size: Optional[int] = None,
+    session: Optional[AsyncIOMotorClientSession] = None,
 ) -> list[dict[str, Any]]:
     """
     Retrieve multiple documents from a database collection.
@@ -233,7 +239,7 @@ async def read_many(
         options = None
 
     # Retrieve the documents from the collection based on the filter and options
-    models = collection.find(data_filter, options)
+    models = collection.find(data_filter, options, session=session)
 
     if sort:
         sort_query = list(sort.items())

@@ -1,0 +1,103 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                      "DASHBOARD": {
+                        "PROJECTS": {
+                          "UPCOMING_PROJECTS": true,
+                          "ACTIVE_PROJECTS": true,
+                          "OPEN_PROJECTS": true,
+                          "WITHDRAWN_PROJECTS": true
+                        },
+                        "OPEN_LISTINGS": {
+                          "EXPIRED_LISTINGS": true,
+                          "RECOMMENDED_TEAMS": true
+                        },
+                        "ALERTS": true,
+                        "USER_DETAILS": {
+                          "TIME_ZONES": true,
+                          "ASSESSED_SKILLS": true,
+                          "TEAM_ASSOCIATIONS": true,
+                          "CERTIFICATES": true
+                        },
+                        "CREATES": {
+                          "HIRE_FLEXTERNS": true
+                        },
+                        "INVITES": {
+                          "PROJECT_INVITES": true
+                        },
+                        "USERDROPDOWN": {
+                          "TEAMS": true
+                        },
+                        "MODALS": {
+                          "PROFILE_SWITCH": true
+                        }
+                      },
+                      "MARKETPLACE": {
+                        "ALL_LISTINGS": true,
+                        "MY_LISTINGS": true,
+                        "TALENTS": true,
+                        "FILTERS": {
+                          "SKILLS": true,
+                          "TOOLS": true,
+                          "COMPANY_INDUSTRY": true,
+                          "STATUS": true,
+                          "TYPE": true
+                        },
+                        "VIEW_PROJECT": true
+                      },
+                      "PROJECT": {
+                        "ONGOING": true,
+                        "UPCOMING": true,
+                        "COMPLETED": true,
+                        "TERMINATED": true,
+                        "FILTERS": {
+                          "TYPE": true,
+                          "INVITED": true,
+                          "DEPARTMENT_NAME": true,
+                          "PROJECT_NAME": true,
+                          "STATUS": true,
+                          "TALENT_NAME": true
+                        }
+                      },
+                      "MY_TEAM": {
+                        "TEAMS": true,
+                        "TEAM_MEMBERS": true,
+                        "RECOMMENDED": true,
+                        "FAVOURITES": true,
+                        "CLIENTS": true
+                      },
+                      "PROJECT_DETAIL": {
+                        "MILESTONE": true,
+                        "RATING": true,
+                        "INFRASTRUCTURE": true,
+                        "TEAM": true,
+                        "BID": true,
+                        "PAYMENT": true,
+                        "PROJECT": true,
+                        "MILESTONE_PAYMENT": true
+                      },
+                      "ONBOARDING": {
+                        "ACCOUNT": true,
+                        "SOCIAL": true,
+                        "PAYMENT": true,
+                        "EDUCATION": true,
+                        "GET_HIRED": true,
+                        "XOBIN_HIRING": true,
+                        "PERSONAL": true
+                      },
+                      "NAVIGATIONS": {
+                        "MARKETPLACE": true,
+                        "DASHBOARD": true,
+                        "PROJECTS": true
+                      }
+                    }
+                  }
+                }
+            }
+        }
+}

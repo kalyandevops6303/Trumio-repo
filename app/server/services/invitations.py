@@ -940,11 +940,11 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
                     upsert=True,
                     session=session,
                 )
-                legal_client = LegalClient()
-                legal_response = await legal_client.assign_workers(invitation_request.project_id, cookies={'access_token': token['access_token']})
-                if not legal_response or legal_response['status'] != 'SUCCESS':
-                    await session.abort_transaction()
-                    raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_LEGAL_SERVICE_ERROR)
+        legal_client = LegalClient()
+        legal_response = await legal_client.assign_workers(invitation_request.project_id, cookies={'access_token': token['access_token']})
+        if not legal_response or legal_response['status'] != 'SUCCESS':
+            raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_LEGAL_SERVICE_ERROR)
+
     else:
         await create_user(
             invitation_request.email, enums.Role.TALENT, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=enums.FlexternInvitationType.FLEXTERN_TALENT

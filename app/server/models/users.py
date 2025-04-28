@@ -1,7 +1,7 @@
 from typing import Annotated, Optional
 
 from fastapi import HTTPException, status
-from pydantic import StringConstraints, field_validator
+from pydantic import Field, StringConstraints, field_validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
@@ -10,8 +10,8 @@ from app.server.utils.schema_util import ObjectId
 
 
 class EmailCreateRequest(BaseModel):
-    email: EmailStr
-    user_type: Role = Role.TALENT
+    email: EmailStr = Field(..., description='Email of the user to be created', examples=['user@example.com'])
+    user_type: Role = Field(default=Role.TALENT, description='Type of user to be created', examples=[Role.TALENT.value])
 
 
 class EmailVerifyRequest(BaseModel):
@@ -112,7 +112,7 @@ class ReportedByUser(BaseModel):
 
 
 class UserReportRequest(BaseModel):
-    user_id: Annotated[ObjectId, StringConstraints(min_length=24, max_length=24)]
+    user_id: ObjectId
     description: Annotated[str, StringConstraints(min_length=5, max_length=500)]
     # reason: list[UserReportReason]
 

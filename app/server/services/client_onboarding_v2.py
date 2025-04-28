@@ -117,7 +117,7 @@ async def update_client_profile_details(params: ClientInfoUpdateRequestV2, token
         image_uri = await storage.generate_download_url(params.image_uri, False)
         input_data['image_uri'] = image_uri
 
-    client_fields = ['title', 'first_name', 'last_name', 'image_uri', 'department', 'social_links']
+    client_fields = ['title', 'first_name', 'last_name', 'image_uri', 'department', 'social_links', 'corporate_name']
     client_input_data = {key: value for key, value in input_data.items() if key in client_fields}
     organisation_input_data = {key: value for key, value in input_data.items() if key not in client_fields}
     if 'office_address' in organisation_input_data:

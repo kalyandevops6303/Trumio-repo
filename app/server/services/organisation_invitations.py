@@ -7,8 +7,10 @@ import app.server.database.core_data as core_service
 from app.server.config import config
 from app.server.models.invitations import InvitedBy, OrgInvitee
 from app.server.models.organisation_invitations import OrganisaationInvitationCheck, OrganisationAdminInvitationCreateDB, OrganisationUserInvitationRequest
+from app.server.models.organization_scope import AssignedEntity, OrganizationUnit
 from app.server.services import validations
 from app.server.services.auth_manager import create_org_user
+from app.server.services.organization_scope import create_user_org_assignments_bulk
 from app.server.static import constants, enums
 from app.server.static.collections import Collections
 from app.server.utils import token_util
@@ -16,8 +18,8 @@ from app.server.utils.date_utils import get_current_timestamp
 from app.server.vendor import servicebus
 
 
-async def check_current_user_has_corporate_role(_token: dict[str, Any]):
-    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': _token['user_id']})
+async def check_current_user_has_corporate_role(user_id: str):
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
 
     if not existing_user or 'app_roles' not in existing_user:
         return False
@@ -28,19 +30,20 @@ async def check_current_user_has_corporate_role(_token: dict[str, Any]):
 
 
 # pylint: disable=too-many-branches
+# pylint: disable=too-many-locals
 async def invite_organisation_user(params: OrganisationUserInvitationRequest, _token):
     invitation_app_roles = {email_role.app_role for email_role in params.list_of_email_role}
     list_of_department_ids = []
     for email_role in params.list_of_email_role:
         if email_role.list_of_department_id:
             list_of_department_ids.extend(email_role.list_of_department_id)
-    existing_org = await validations.check_app_roles(invitation_app_roles)
+    await validations.check_app_roles(invitation_app_roles)
 
     existing_client = await validations.check_client(_token['user_id'])
+    existing_org = await validations.check_organisation(existing_client['org_slug_id'])
     existing_user = await validations.check_user(_token['user_id'])
-    await validations.check_organisation(existing_client['org_slug_id'])
 
-    check_corporate_admin_or_not = await check_current_user_has_corporate_role(_token['user_id'])
+    check_corporate_admin_or_not = await check_current_user_has_corporate_role(existing_user['_id'])
 
     # if the user is not a corporate admin
     if not check_corporate_admin_or_not:
@@ -48,7 +51,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
         if await validations.check_corporate_admin_role_in_body(list(invitation_app_roles)):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='You are not a corporate admin you are not able to invite corporate admin')
         # now check user is department admin then he/she can only invite user for their department only
-        if not await validations.check_own_department_or_not_in_body(existing_user['list_of_department_id'], list_of_department_ids):
+        if not await validations.check_own_department_or_not_in_body(existing_user['_id'], list_of_department_ids):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='You are a department admin you should only invite user for your department')
 
     invitation_operations = []
@@ -60,7 +63,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
         async with session.start_transaction():
             for email_role in params.list_of_email_role:
                 # check for a user who has already signed up
-                existing_user = await validations.check_user_already_onboarded(email_role.email)
+                existing_invitee_user = await validations.check_user_already_onboarded(email_role.email)
 
                 # now check for a existing invitation that hasn't expired on this email if it does then raise an error
                 if email_role.app_role != enums.Role.TALENT:
@@ -69,7 +72,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
                     await validations.check_talent_invited(email_role.email)
 
                 # now create the invitation
-                invitation_data = await _create_and_prepare_invitation(email_role, existing_client['org_slug_id'], _token['user_id'], existing_user)
+                invitation_data = await _create_and_prepare_invitation(email_role, existing_client['org_slug_id'], _token['user_id'], existing_invitee_user)
 
                 if email_role.app_role != enums.Role.TALENT:
                     invitation_operations.append(
@@ -84,12 +87,11 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
                         )
                     )
                 user_create_operations.append(
-                    create_org_user(
+                    await create_org_user(
                         email=email_role.email,
                         user_type=enums.Role.TALENT if email_role.app_role == enums.Role.TALENT else enums.Role.CLIENT,
                         app_access_role=email_role.app_role,
                         list_of_department_id=email_role.list_of_department_id,
-                        session=session,
                         checkpoint=enums.Checkpoint.MOBILE_VERIFICATION,
                         is_flextern=True,
                         email_verified=False,
@@ -111,6 +113,20 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
                 await core_service.bulk_write(Collections.FLEXTERN_INVITATION, talent_invite_operations, session=session)
             if user_create_operations:
                 await core_service.bulk_write(Collections.USERS, user_create_operations, session=session)
+
+    created_user_ids = await core_service.read_many(Collections.USERS, data_filter={'email': {'$in': [email_role.email for email_role in params.list_of_email_role]}})
+    email_to_user_map = {user['email']: user for user in created_user_ids}
+    user_org_assignments: dict[tuple[str, str], dict[str, Any]] = {}
+    for email_role in params.list_of_email_role:
+        if email_role.list_of_department_id:
+            user_org_assignments[(email_to_user_map[email_role.email]['user_type'], email_to_user_map[email_role.email]['_id'])] = {
+                'assigned_to': AssignedEntity(entity_id=email_to_user_map[email_role.email]['_id'], entity_type=email_to_user_map[email_role.email]['user_type']),
+                'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id) for department_id in email_role.list_of_department_id],
+                'assigned_by': AssignedEntity(entity_id=_token['user_id'], entity_type=_token['user_type']),
+                'org_slug_id': existing_client['org_slug_id'],
+            }
+    if user_org_assignments:
+        await create_user_org_assignments_bulk(user_org_assignments)
 
 
 async def resend_organisation_user_invitation(user_id: str, _token):

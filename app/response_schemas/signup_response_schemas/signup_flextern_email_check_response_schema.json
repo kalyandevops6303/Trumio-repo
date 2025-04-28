@@ -1,0 +1,48 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                      "user_id": "67ef9dbe18acf7e17b5a91111",
+                      "user_type": "TALENT",
+                      "access_token_expires": 1743758534738,
+                      "refresh_token_expires": 1743757034738,
+                      "checkpoint": "MOBILE_VERIFICATION",
+                      "is_flextern": true
+                    }
+                  }
+            }
+        }
+    },
+      "422": {
+          "description": "Validation Error",
+          "content": {
+              "application/json": {
+                  "example": {
+                      "status": "FAIL",
+                      "errorData": {
+                        "errorCode": 422,
+                        "message": "Request validation error at (user_type): Input should be 'SUPER_ADMIN', 'TALENT', 'CLIENT' or 'ADMIN': 0x7db2f401d60",
+                        "detail": [
+                          {
+                            "type": "enum",
+                            "loc": [
+                              "body",
+                              "user_type"
+                            ],
+                            "msg": "Input should be 'SUPER_ADMIN', 'TALENT', 'CLIENT' or 'ADMIN'",
+                            "input": "TALEN",
+                            "ctx": {
+                              "expected": "'SUPER_ADMIN', 'TALENT', 'CLIENT' or 'ADMIN'"
+                            }
+                          }
+                        ]
+                      }
+                    }
+              }
+          }
+      }
+}

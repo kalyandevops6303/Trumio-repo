@@ -33,13 +33,13 @@ async def get_department_and_project_advisory_users(org_slug_id: str, page: int 
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'client_info'}},
         {
             '$lookup': {
-                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$user_details._id'},
                 'pipeline': [
                     {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
-                        '$lookup': {'from': Collections.DEPARTMENTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
+                        '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
                     },
                     {
                         # Unwind the department_details array (assuming one department per scope entry)
@@ -55,13 +55,13 @@ async def get_department_and_project_advisory_users(org_slug_id: str, page: int 
         },
         {
             '$lookup': {
-                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$user_details._id'},
                 'pipeline': [
                     {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
-                        '$lookup': {'from': Collections.COHORTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
+                        '$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
                     },
                     {
                         # Unwind the department_details array (assuming one department per scope entry)
@@ -145,13 +145,13 @@ async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: 
         {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'talent_info'}},
         {
             '$lookup': {
-                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$user_details._id'},
                 'pipeline': [
                     {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
-                        '$lookup': {'from': Collections.DEPARTMENTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
+                        '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
                     },
                     {
                         # Unwind the department_details array (assuming one department per scope entry)
@@ -167,13 +167,13 @@ async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: 
         },
         {
             '$lookup': {
-                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$user_details._id'},
                 'pipeline': [
                     {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
-                        '$lookup': {'from': Collections.COHORTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
+                        '$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
                     },
                     {
                         # Unwind the department_details array (assuming one department per scope entry)
@@ -268,13 +268,13 @@ async def aggregate_user_details(user_id: str):
         {'$lookup': {'from': Collections.TALENT_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'talent_info'}},
         {
             '$lookup': {
-                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$_id'},
                 'pipeline': [
                     {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
-                        '$lookup': {'from': Collections.DEPARTMENTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
+                        '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
                     },
                     {
                         # Unwind the department_details array (assuming one department per scope entry)
@@ -290,13 +290,13 @@ async def aggregate_user_details(user_id: str):
         },
         {
             '$lookup': {
-                'from': Collections.USER_ORGANIZATION_SCOPES,
+                'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$_id'},
                 'pipeline': [
                     {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
-                        '$lookup': {'from': Collections.COHORTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
+                        '$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
                     },
                     {
                         # Unwind the department_details array (assuming one department per scope entry)

@@ -1,0 +1,42 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 1019,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "6628ba1bf6c4a074c121dd3c",
+                          "name": ".NET 4.5 and above"
+                        },
+                        {
+                          "_id": "6628b4aa8fd10e45ca235a44",
+                          "name": ".NET 4.5 and above"
+                        },
+                        {
+                          "_id": "6628b54a8b8f66248b937695",
+                          "name": ".NET 4.5 and above"
+                        },
+                        {
+                          "_id": "6628b7e1356bc40fe2beac1a",
+                          "name": ".NET 4.5 and above"
+                        },
+                        {
+                          "_id": "6628b923f8e22d996f72c150",
+                          "name": ".NET 4.5 and above"
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+                }
+            }
+        }
+}

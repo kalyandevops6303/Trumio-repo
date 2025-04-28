@@ -2,6 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
+from app.response_schemas import features_response
 from app.server.services import features
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
@@ -9,7 +10,7 @@ from app.server.utils.token_util import JWTAuthUser
 router = APIRouter()
 
 
-@router.post('/features/add', summary='Add a new feature')
+@router.post('/features/add', summary='Add a new feature', responses=features_response.json_response_schemas['feature_add_response_schema.json'])
 async def add_feature(feature_name: str, _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
     """
     Add a new feature to the system.
@@ -25,7 +26,7 @@ async def add_feature(feature_name: str, _token=Depends(JWTAuthUser([enums.Role.
     return {'status': 'SUCCESS', 'data': created_feature}
 
 
-@router.post('/features/assign', summary='Add a new feature mapping for a user')
+@router.post('/features/assign', summary='Add a new feature mapping for a user', responses=features_response.json_response_schemas['feature_assign_response_schema.json'])
 async def add_feature_user_mapping(email: str, feature_name: str, _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
     """
     Add a new feature mapping for a user.
@@ -41,7 +42,7 @@ async def add_feature_user_mapping(email: str, feature_name: str, _token=Depends
     return {'status': 'SUCCESS', 'data': created_mapping}
 
 
-@router.get('/features/permitted-features', summary='Returns a list of features the user can access')
+@router.get('/features/permitted-features', summary='Returns a list of features the user can access', responses=features_response.json_response_schemas['feature_permitted_response_schema.json'])
 async def get_permitted_features_for_user(org_slug_id: str = '', _token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))):
     """
     Fetch all permitted features for a given user.
@@ -51,7 +52,7 @@ async def get_permitted_features_for_user(org_slug_id: str = '', _token=Depends(
     return {'status': 'SUCCESS', 'data': permitted_features}
 
 
-@router.get('/features/all-features', summary='Returns a list of all features')
+@router.get('/features/all-features', summary='Returns a list of all features', responses=features_response.json_response_schemas['feature_all_features_response_schema.json'])
 async def get_all_features(_token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
     """
     Fetch all features.
@@ -60,7 +61,7 @@ async def get_all_features(_token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))
     return {'status': 'SUCCESS', 'data': all_features}
 
 
-@router.put('/features/update/{feature_name}', summary='Update a feature by name')
+@router.put('/features/update/{feature_name}', summary='Update a feature by name', responses=features_response.json_response_schemas['feature_update_feature_name_response_schema.json'])
 async def update_feature(feature_name: str, update_data: dict[str, Any], _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
     """
     Updates a feature by its name.

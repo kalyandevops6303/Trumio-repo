@@ -335,12 +335,15 @@ async def check_corporate_admin_role_in_user(existing_user: dict[str, Any]):
     return False
 
 
-async def check_own_department_or_not_in_body(list_of_own_department_id: list[str], list_of_department_id: list[str]):
-    if not list_of_own_department_id:
+async def check_own_department_or_not_in_body(user_id: str, list_of_department_id: list[str]):
+    assigned_department_ids = await core_service.read_many(
+        Collections.USER_ORGANIZATION_SCOPE, data_filter={'assigned_to.entity_id': user_id, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE}
+    )
+    if not assigned_department_ids:
         # If the user doesn't belong to any departments, they cannot invite to any specific department.
         return False
 
-    own_department_set = set(list_of_own_department_id)
+    own_department_set = {assigned_department['org_unit']['unit_id'] for assigned_department in assigned_department_ids}
     request_department_set = set(list_of_department_id)
 
     # Check if all department IDs in the request are a subset of the user's own departments
@@ -408,8 +411,8 @@ async def check_talent_invited(email: str):
 async def find_user_department_ids(user_id: str):
     aggregate_query: list[dict[str, Any]] = [
         {'assigned_user.entity_id': user_id, 'org_unit.type': 'department'},
-        {'$lookup': {'from': Collections.DEPARTMENTS, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}},
+        {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}},
         {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
         {'$project': {'_id': 0, 'department_id': '$org_unit.unit_id'}},
     ]
-    return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPES, aggregate_query)
+    return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query)
