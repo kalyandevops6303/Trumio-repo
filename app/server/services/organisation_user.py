@@ -3,7 +3,7 @@ from typing import Any, Optional
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.organisation_user import OrganisationUserFilter
+from app.server.models.organisation_user import OrganisationUserFilter, OrganisationUserUpdateRequest
 from app.server.services import validations
 from app.server.static import enums
 from app.server.static.collections import Collections
@@ -408,3 +408,28 @@ async def get_user_details(user_id: str, _token: dict[str, Any]):
 
     user_details = await aggregate_user_details(user_id)
     return user_details
+
+
+async def update_user_details(user_id: str, user_details: OrganisationUserUpdateRequest, _token: dict[str, Any]):
+    existing_user = await validations.check_user(user_id)
+    if existing_user['user_type'] != enums.Role.TALENT:
+        await validations.check_talent(existing_user['user_id'])
+    else:
+        await validations.check_client(existing_user['user_id'])
+    existing_client = await validations.check_client(existing_user['user_id'])
+    await validations.check_organisation(existing_client['org_slug_id'])
+    department_id = None
+    if user_details.department_id is not None:
+        department_id = user_details.department_id
+        user_details.department_id = None
+
+    user_update_data = user_details.model_dump(exclude_none=True)
+    if user_update_data.get('first_name') or user_update_data.get('last_name'):
+        if existing_user['user_type'] != enums.Role.TALENT:
+            await core_service.update_one(Collections.CLIENT_INFO, data_filter={'_id': existing_user['_id']}, update={'$set': user_update_data})
+        else:
+            await core_service.update_one(Collections.TALENT_INFO, data_filter={'_id': existing_user['_id']}, update={'$set': user_update_data})
+    if department_id:
+        await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update={'$set': {'department_id': [department_id]}})
+
+    return {'message': 'User details updated successfully'}

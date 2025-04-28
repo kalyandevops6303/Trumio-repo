@@ -395,6 +395,16 @@ async def check_active_organisation_invitation(email: str):
     # return existing_invitation # Or return None
 
 
+async def check_talent_invited(email: str):
+    existing_invitation = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': email})
+
+    if existing_invitation:
+        if get_current_timestamp() < existing_invitation['invitee']['token_expiry']:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ALREADY_INVITED_TO_ORG)
+
+    return existing_invitation
+
+
 async def find_user_department_ids(user_id: str):
     aggregate_query: list[dict[str, Any]] = [
         {'assigned_user.entity_id': user_id, 'org_unit.type': 'department'},
