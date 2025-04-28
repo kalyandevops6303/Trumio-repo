@@ -14,9 +14,11 @@ router = APIRouter()
 async def check_organisation_admin_invitation(params: OrganisaationInvitationCheck, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Check whether the email has invitation or not.
+
     Args:
         params: OrganisationAdminInvitationRequest
         _token: JWTAuthUser
+
     Returns:
         dict[str, Any]: A dictionary containing the status and data.
     """
@@ -28,9 +30,11 @@ async def check_organisation_admin_invitation(params: OrganisaationInvitationChe
 async def invite_organisation_user(params: OrganisationUserInvitationRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Invite Organisation User.
+
     Args:
         params: OrganisationUserInvitationRequest
         _token: JWTAuthUser
+
     Returns:
         dict[str, Any]: A dictionary containing the status and data.
     """
@@ -42,9 +46,11 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
 async def resend_organisation_user_invitation(user_id: str, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
     """
     Resend the invitation to the user.
+
     Args:
         user_id: str
         _token: JWTAuthUser
+
     Returns:
         dict[str, Any]: A dictionary containing the status and data.
     """

@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Request
 
 from app.response_schemas import file_upload_response
 from app.server.config import config
+from app.server.models.file_upload import ProcessBulkUploadRequest
 from app.server.services import file_upload
 from app.server.static import enums
 from app.server.utils.rate_limiting_util import RateLimiting
@@ -63,6 +64,37 @@ async def remove_talent_resume_handler(token=Depends(JWTAuthUser([enums.Role.TAL
 
     data = await file_upload.remove_talent_resume(token['user_id'], is_private=True)
 
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/invitation/organisation/bulk-upload')
+async def get_bulk_upload_url(filename: str, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Accepts Client token.
+
+    ### Args:
+    - **filename**: The filename of the file
+    - **token**: The token used for authentication.
+
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the status of the bulk upload.
+    """
+    data = await file_upload.get_bulk_upload_url(filename, 'invitation_organisation_bulk_upload', token['user_id'], True, 5)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.post('/invitation/organisation/bulk-upload/validation')
+async def get_bulk_upload_validation(bulk_upload_request: ProcessBulkUploadRequest, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Accepts Client token.
+
+    ### Args:
+    - **token**: The token used for authentication.
+
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the status of the bulk upload.
+    """
+    data = await file_upload.get_bulk_upload_validation(bulk_upload_request.file_key, token)
     return {'status': 'SUCCESS', 'data': data}
 
 

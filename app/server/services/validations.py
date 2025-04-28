@@ -383,7 +383,7 @@ async def check_active_organisation_invitation(email: str):
     Raises:
         HTTPException: If an active invitation is found.
     """
-    existing_invitation = await core_service.read_one(Collections.ORGANIZATION_ADMIN_INVITATIONS, data_filter={'invitee.email': email})
+    existing_invitation = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': email})
 
     if existing_invitation:
         if get_current_timestamp() < existing_invitation['invitee']['token_expiry']:

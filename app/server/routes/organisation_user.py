@@ -20,6 +20,14 @@ async def toggle_user_status(_token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
 async def get_users_in_organisation(user_filter: OrganisationUserFilter, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Get all users in an organisation.
+
+    Args:
+        user_filter: OrganisationUserFilter
+        page (int): page no
+        page (int): size of the page
+
+    Returns:
+        dict: list of users
     """
     data = await organisation_user.get_users_in_organisation(user_filter, _token, page, page_size)
     return {'data': data, 'status': 'SUCCESS'}

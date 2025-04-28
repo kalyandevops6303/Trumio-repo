@@ -187,7 +187,7 @@ async def generate_download_url(file_key: str, is_private: bool = True):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
 
 
-async def _upload_file_to_blob_storage(container_name: str, file_bytes: bytes, blob_name: str, content_type: str) -> str:
+async def upload_file_to_blob_storage(container_name: str, file_bytes: bytes, blob_name: str, content_type: str) -> str:
     """
     Uploads a file to Blob Storage container.
     Args:
@@ -231,7 +231,7 @@ async def upload_file(folder: str, file: UploadFile, is_private: bool = True) ->
         file_path = file_utils.get_temp_file_path(folder=folder, filename=file.filename)
 
         # Upload the file to blob storage and return the path of the uploaded file
-        return await _upload_file_to_blob_storage(container_name=container_name, file_bytes=file.file.read(), blob_name=file_path, content_type=file.content_type)
+        return await upload_file_to_blob_storage(container_name=container_name, file_bytes=file.file.read(), blob_name=file_path, content_type=file.content_type)
     except Exception as error:
         storage_logger.exception(error)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
@@ -292,10 +292,17 @@ async def verify_blob(file_key: str, allowed_content_types: list[str] = None, is
         properties = blob_client.get_blob_properties()
         content_type = properties.content_settings.content_type
         for allowed_type in allowed_content_types:
-            # Replace wildcard character with regex equivalent
-            pattern = '^' + allowed_type.replace('*', '.*') + '$'
-            if re.match(pattern, content_type):
-                return properties
+            # Check if the allowed type contains a wildcard
+            if '*' in allowed_type:
+                # Use regex matching for wildcards
+                pattern = '^' + allowed_type.replace('*', '.*') + '$'
+                if re.match(pattern, content_type):
+                    return properties
+            else:
+                # For exact types (like 'text/csv'), check if the content_type starts with it
+                # This handles cases like 'text/csv; charset=utf-8'
+                if content_type.startswith(allowed_type):
+                    return properties
     except Exception as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
 
@@ -351,3 +358,31 @@ async def remove_file(file_path: str, is_private: bool = True):
     except Exception as exc:
         storage_logger.exception(exc)
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+async def download_blob_content(file_key: str, is_private: bool = True) -> bytes:
+    """
+    Downloads the content of a blob.
+
+    Args:
+        file_key (str): The key of the blob to download.
+        is_private (bool, optional): Whether the blob is in the private container. Defaults to True.
+
+    Returns:
+        bytes: The content of the blob.
+
+    Raises:
+        HTTPException: If the blob cannot be found or an error occurs during download.
+    """
+    container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+    storage_logger.info(f"Attempting to download blob '{file_key}' from container '{container_name}'")
+    try:
+        blob_client = blob_service_client.get_blob_client(container=container_name, blob=file_key)
+        downloader = blob_client.download_blob()
+        content = downloader.readall()
+        storage_logger.info(f"Successfully downloaded blob '{file_key}' from container '{container_name}'")
+        return content
+    except Exception as error:  # Consider catching more specific Azure exceptions like ResourceNotFoundError
+        storage_logger.exception(f"Failed to download blob '{file_key}' from container '{container_name}': {error}")
+        # Map Azure specific errors to appropriate HTTP exceptions if needed
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f'Could not find or access file: {file_key}') from error

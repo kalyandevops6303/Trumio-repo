@@ -1,13 +1,16 @@
+import io
+import uuid
 from datetime import timedelta
 from typing import Any
 
+import pandas as pd
 from fastapi import HTTPException, status
 
 from app.server.config import config
 from app.server.database import core_data as core_service
-from app.server.models.file_upload import Document
-from app.server.services import auth_manager
-from app.server.static import localization
+from app.server.models.file_upload import Document, OrganizationBulkInvitationsFileKeys
+from app.server.services import auth_manager, validations
+from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, file_utils
 from app.server.vendor import storage
@@ -104,6 +107,317 @@ async def get_file_upload_url(filename: str, folder: str, unique_id: str, is_pri
     upload_url = await storage.generate_presigned_upload_url(file_key=filepath, is_private=is_private, expires_delta=expires_delta)
 
     return {'upload_url': upload_url, 'file_key': filepath}
+
+
+async def get_bulk_upload_url(filename: str, folder: str, unique_id: str, is_private: bool = True, expires_delta_in_min: int = 5) -> dict[str, Any]:
+    """
+    Generates a presigned upload URL for a bulk upload.
+
+    ### Args:
+    - **filename**: The name of the file to upload.
+    - **folder**: The folder where the file will be uploaded.
+    - **unique_id**: A unique identifier for the file.
+    - **is_private**: A flag indicating whether the uploaded file should be private. Defaults to True.
+    - **expires_delta_in_min**: The expiration time for the presigned URL in minutes. Defaults to 5.
+
+    Returns:
+        dict[str, Any]: A dictionary containing the generated upload URL and the file key.
+    """
+    existing_client = await validations.check_client(unique_id)
+    filepath = file_utils.get_temp_file_path(folder=f'{folder}/{existing_client["org_slug_id"]}/{unique_id}/', filename=filename)
+
+    expires_delta = timedelta(minutes=expires_delta_in_min)
+    upload_url = await storage.generate_presigned_upload_url(file_key=filepath, is_private=is_private, expires_delta=expires_delta)
+
+    return {'upload_url': upload_url, 'file_key': filepath}
+
+
+# Assuming these are correctly imported/available in the scope:
+# import app.server.database.core_data as core_service
+# from app.server.vendor import storage
+# from app.server.static.collections import Collections
+# from app.server.utils import date_utils, file_utils
+# from app.server.config import config # Needed if storage.upload_blob_content is implemented like download_blob_content
+
+# Placeholder for an assumed function to upload raw bytes content to storage.
+# If this doesn't exist, it needs to be implemented in `app/server/vendor/storage.py`
+# or replaced with the generate_presigned_upload_url + httpx PUT pattern.
+
+
+async def _download_and_parse_csv(file_key: str, is_private: bool = False) -> pd.DataFrame:
+    """Downloads CSV content from storage and parses it into a DataFrame."""
+    try:
+        csv_content_bytes = await storage.download_blob_content(file_key, is_private=is_private)
+        csv_file_like_object = io.BytesIO(csv_content_bytes)
+        df = pd.read_csv(csv_file_like_object)
+        if 'reason' not in df.columns:
+            df['reason'] = ''  # Initialize reason column if not present
+        df['reason'] = df['reason'].astype(str)  # Ensure reason column is string type
+        return df
+    except pd.errors.EmptyDataError:
+        # Return an empty DataFrame with a reason column if the CSV is empty
+        return pd.DataFrame(columns=['reason'])
+    except pd.errors.ParserError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'Invalid CSV format: {e}') from e
+    except Exception as e:
+        # Log unexpected errors
+        # logger.exception(f"Error downloading or parsing CSV {file_key}: {e}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f'Failed to read or parse the uploaded file: {e}') from e
+
+
+def _append_reason(existing_reason: str, new_reason: str) -> str:
+    """Appends a new reason to an existing reason string, handling empty cases."""
+    if pd.isna(existing_reason) or existing_reason.strip() == '':
+        return new_reason
+
+    return f'{existing_reason.strip()} {new_reason}'
+
+
+def _validate_email_column(df: pd.DataFrame) -> pd.DataFrame:
+    """Validates the 'email' column for presence and format."""
+    if 'Email' not in df.columns:
+        # If email column is missing entirely, mark all rows as invalid.
+        df['reason'] = df['reason'].apply(lambda x: _append_reason(x, 'Email column is missing.'))
+        return df  # No further email validation possible
+
+    # Convert to string and strip whitespace
+    df['Email'] = df['Email'].astype(str).str.strip()
+
+    # Condition 1: Email missing or empty
+    email_missing = df['Email'] == ''
+    df.loc[email_missing, 'reason'] = df.loc[email_missing, 'reason'].apply(lambda x: _append_reason(x, 'Email is missing.'))
+
+    # Condition 2: Email Format Validation (only for non-missing emails)
+    email_present = ~email_missing
+    if email_present.any():
+        email_regex = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+        invalid_email_format = email_present & ~df['Email'].str.match(email_regex, na=False)
+        df.loc[invalid_email_format, 'reason'] = df.loc[invalid_email_format, 'reason'].apply(lambda x: _append_reason(x, 'Invalid email format.'))
+    return df
+
+
+def _validate_name_column(df: pd.DataFrame, column_name: str, column_display_name: str) -> pd.DataFrame:
+    """Validates a name column (e.g., 'first_name', 'last_name') for presence and character set, ignoring NaN values."""
+    if column_name not in df.columns:
+        # If the column doesn't exist, we cannot validate it. Return early.
+        # Optionally, we could add a reason here if a missing column is considered an error for all rows.
+        # df['reason'] = df['reason'].apply(lambda x: _append_reason(x, f'{column_display_name} column is missing.'))
+        return df  # Skip validation if column doesn't exist
+
+    # Create masks for NaN and non-NaN values in the original column
+    is_na_mask = df[column_name].isna()
+    is_not_na_mask = ~is_na_mask
+
+    # Process only non-NaN values
+    if is_not_na_mask.any():
+        # Convert only non-NaN values to string and strip whitespace.
+        # Apply this transformation directly to the DataFrame slice.
+        df.loc[is_not_na_mask, column_name] = df.loc[is_not_na_mask, column_name].astype(str).str.strip()
+
+        name_regex = r"^[A-Za-z\s'-]+$"
+
+        # --- Validation on non-NaN values ---
+
+        # Check a: Empty or just whitespace (among non-NaN values)
+        # Create a boolean mask for rows that are not NaN AND are empty strings after stripping
+        name_empty_on_not_na = is_not_na_mask & (df[column_name] == '')
+        if name_empty_on_not_na.any():
+            # Apply the reason only to these specific rows
+            df.loc[name_empty_on_not_na, 'reason'] = df.loc[name_empty_on_not_na, 'reason'].apply(lambda x: _append_reason(x, f'{column_display_name} cannot be empty or just whitespace.'))
+
+        # Check b: Invalid characters (among non-NaN and non-empty values)
+        # Create a boolean mask for rows that are not NaN AND not empty after stripping
+        name_present_and_not_empty_on_not_na = is_not_na_mask & ~name_empty_on_not_na  # Reuse the empty check mask
+        if name_present_and_not_empty_on_not_na.any():
+            # Apply regex check only to these relevant rows' column values
+            # Note: Using .loc ensures we operate on the correct subset and avoid potential issues
+            invalid_chars_mask = name_present_and_not_empty_on_not_na & ~df.loc[name_present_and_not_empty_on_not_na, column_name].str.match(name_regex, na=False)
+
+            if invalid_chars_mask.any():
+                # Apply the reason only to rows with invalid characters (that were not NaN and not empty)
+                df.loc[invalid_chars_mask, 'reason'] = df.loc[invalid_chars_mask, 'reason'].apply(lambda x: _append_reason(x, f'{column_display_name} contains invalid characters.'))
+
+    # Rows where the original value was NaN are ignored by the masks above and won't have validation reasons added by this function.
+    return df
+
+
+async def _check_active_invitations(df: pd.DataFrame) -> pd.DataFrame:
+    """Checks for active invitations for potentially valid emails."""
+    # Identify rows initially considered valid (no reason yet) and have a present, non-empty email
+    # This focuses the DB query on relevant emails.
+    potentially_valid_invite_mask = (df['reason'] == '') & ('Email' in df.columns) & (df['Email'].astype(str).str.strip() != '')
+
+    unique_emails_to_check = []
+    if potentially_valid_invite_mask.any():
+        unique_emails_to_check = df.loc[potentially_valid_invite_mask, 'Email'].unique().tolist()
+        # Ensure emails are valid strings
+        unique_emails_to_check = [email for email in unique_emails_to_check if isinstance(email, str) and email.strip()]
+
+    if not unique_emails_to_check:
+        return df  # No emails to check
+
+    emails_with_active_invitations = set()
+    current_time = date_utils.get_current_timestamp()
+
+    # Query ORGANISATION invitations
+    org_invitations = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': {'$in': unique_emails_to_check}})
+    for inv in org_invitations:
+        invitee = inv.get('invitee', {})
+        if invitee.get('email') and invitee.get('token_expiry') and current_time < invitee['token_expiry']:
+            emails_with_active_invitations.add(invitee['email'])
+
+    # Query FLEXTERN invitations
+    try:
+        flextern_invitations = await core_service.read_many(Collections.FLEXTERN_INVITATIONS, data_filter={'invitee.email': {'$in': unique_emails_to_check}})
+        for inv in flextern_invitations:
+            invitee = inv.get('invitee', {})
+            if invitee.get('email') and invitee.get('token_expiry') and current_time < invitee['token_expiry']:
+                emails_with_active_invitations.add(invitee['email'])
+    except AttributeError:
+        # logger.warning("FLEXTERN_INVITATIONS collection not found or accessible.")
+        pass
+
+    # Apply reason for active invitations only to the potentially valid rows identified earlier
+    active_invitation_mask = potentially_valid_invite_mask & df['Email'].isin(emails_with_active_invitations)
+    df.loc[active_invitation_mask, 'reason'] = df.loc[active_invitation_mask, 'reason'].apply(lambda x: _append_reason(x, 'Active invitation already exists.'))
+
+    return df
+
+
+async def _check_existing_users(df: pd.DataFrame) -> pd.DataFrame:
+    """Checks for existing users based on emails."""
+    potentially_valid_user_mask = (df['reason'] == '') & ('Email' in df.columns) & (df['Email'].astype(str).str.strip() != '')
+
+    unique_emails_to_check = []
+    if potentially_valid_user_mask.any():
+        unique_emails_to_check = df.loc[potentially_valid_user_mask, 'Email'].unique().tolist()
+        unique_emails_to_check = [email for email in unique_emails_to_check if isinstance(email, str) and email.strip()]
+
+    if not unique_emails_to_check:
+        return df
+
+    existing_users = await core_service.read_many(
+        Collections.USERS,
+        data_filter={
+            'email': {'$in': unique_emails_to_check},
+            'checkpoint': {'$in': [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]},
+        },
+    )
+
+    emails_of_existing_users = {user['email'] for user in existing_users if 'email' in user}
+
+    # Apply reason for existing users only to the potentially valid rows identified earlier
+    existing_user_mask = potentially_valid_user_mask & df['Email'].isin(emails_of_existing_users)
+    df.loc[existing_user_mask, 'reason'] = df.loc[existing_user_mask, 'reason'].apply(lambda x: _append_reason(x, 'User already exists and has onboarded'))
+
+    return df
+
+
+async def _process_invalid_rows(invalid_rows_df: pd.DataFrame, is_private_report: bool = False, org_slug_id: str = None, unique_id: str = None) -> Any:
+    """Handles the processing of invalid rows: generating, uploading CSV report, and returning its file key."""
+    if invalid_rows_df.empty:
+        return None
+
+    try:
+        # Fill NaN values in specific columns with empty strings before saving
+
+        invalid_csv_buffer = io.StringIO()
+        invalid_rows_df.to_csv(invalid_csv_buffer, index=False)
+        invalid_csv_content_bytes = invalid_csv_buffer.getvalue().encode('utf-8')
+        invalid_csv_buffer.close()
+
+        report_uuid = uuid.uuid4()
+        invalid_file_key = f'invitation_organisation_bulk_upload/{org_slug_id}/{unique_id}/reports/bulk_upload_errors/{report_uuid}.csv'
+
+        container_name = config.AZURE_PRIVATE_BLOB_CONTAINER_NAME if is_private_report else config.AZURE_PUBLIC_BLOB_CONTAINER_NAME
+        # Use the internal function that accepts bytes directly
+        # The blob name (file_key) is already constructed above
+        await storage.upload_file_to_blob_storage(container_name=container_name, file_bytes=invalid_csv_content_bytes, blob_name=invalid_file_key, content_type='text/csv')
+
+        # Return the file key instead of the URL
+        return invalid_file_key
+
+    except Exception as e:
+        # logger.exception(f"Failed to process or upload invalid rows report: {e}")
+        # Decide if this failure should prevent the valid rows from being returned.
+        # Here, we raise an exception, halting the process.
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f'Failed to generate or upload the validation report: {e}') from e
+
+
+async def get_bulk_upload_validation(file_key: str, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Validates rows in a bulk upload CSV file, generates a report for invalid rows.
+
+    Args:
+        file_key (str): The key of the uploaded CSV file in blob storage.
+
+    Returns:
+        dict[str, Any]: {
+            'valid_rows': list[dict],
+            'invalid_rows_download_url': str | None
+        }
+
+    Raises:
+        HTTPException: For file access errors, invalid CSV format, or report generation issues.
+    """
+    # Configuration for report privacy
+    existing_client = await validations.check_client(token['user_id'])
+    try:
+        # 1. Verify Blob Exists and is CSV
+        await storage.verify_blob(file_key, ['text/csv'], is_private=True)  # Assuming original file has same privacy expectation as report
+
+        # 2. Download and Parse CSV
+        df = await _download_and_parse_csv(file_key, is_private=True)
+
+        # Handle completely empty CSV file after parsing
+        if df.empty and 'reason' not in df.columns:
+            return {'valid_rows': [], 'invalid_rows_download_url': None}
+
+        # 3. Apply Validations
+        df = _validate_email_column(df)
+        df = _validate_name_column(df, 'First Name', 'First name')
+        df = _validate_name_column(df, 'Last Name', 'Last name')
+        # Add other column validations here if needed
+        df['First Name'] = df['First Name'].fillna('').astype(str)
+        df['Last Name'] = df['Last Name'].fillna('').astype(str)
+
+        df = await _check_existing_users(df)
+        df = await _check_active_invitations(df)
+
+        # 4b. Check for Existing Users
+
+        # 5. Separate Valid and Invalid Rows
+        # Ensure 'reason' column exists and handle potential NaN/None before comparison
+        df['reason'] = df['reason'].fillna('').astype(str)
+
+        invalid_rows_mask = df['reason'] != ''
+        valid_rows_df = df[~invalid_rows_mask]
+        invalid_rows_df = df[invalid_rows_mask]
+
+        # 6. Process Invalid Rows and Get Report File Key
+        invalid_rows_file_key = await _process_invalid_rows(invalid_rows_df, is_private_report=True, org_slug_id=existing_client['org_slug_id'], unique_id=token['user_id'])
+
+        # 7. Generate Download URL if report exists
+        invalid_rows_download_url = None
+
+        if invalid_rows_file_key:
+            invalid_rows_download_url = await storage.get_presigned_download_url(file_key=invalid_rows_file_key, is_private=True, expires_delta=timedelta(hours=1))  # Or make configurable
+        org_bulk_file = OrganizationBulkInvitationsFileKeys(user_file_key=file_key, error_file_key=invalid_rows_file_key)
+        created_org_bulk_file = await core_service.create_one(Collections.ORGANIZATION_BULK_INVITATIONS_FILE_KEYS, data=org_bulk_file.model_dump())
+
+        # 8. Prepare Output
+        # Drop the helper 'reason' column from valid rows before returning
+        valid_rows = valid_rows_df.drop(columns=['reason'], errors='ignore').to_dict('records')
+
+        return {'valid_rows': valid_rows, 'invalid_rows_download_url': invalid_rows_download_url, 'org_bulk_file_id': created_org_bulk_file['_id']}
+
+    except HTTPException as http_exc:
+        # Re-raise exceptions related to file access, parsing, or report generation
+        raise http_exc
+    except Exception as e:
+        # Catch-all for unexpected errors during the validation process
+        # logger.exception(f"Unexpected error during bulk upload validation for file {file_key}: {e}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f'An unexpected error occurred during validation: {e}') from e
 
 
 async def get_flextern_file_upload_url(filename: str, folder: str, unique_id: str, is_private: bool = True, expires_delta_in_min: int = 5) -> dict[str, Any]:

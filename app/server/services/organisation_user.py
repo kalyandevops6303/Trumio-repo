@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.models.organisation_user import OrganisationUserFilter, OrganisationUserUpdateRequest
+from app.server.models.organization_scope import AssignedEntity, OrganizationUnit
 from app.server.services import validations
 from app.server.static import enums
 from app.server.static.collections import Collections
@@ -133,7 +134,7 @@ async def get_department_and_project_advisory_users(org_slug_id: str, page: int 
         ]
     )
 
-    return await core_service.query_read(Collections.ORGANIZATION_ADMIN_INVITATIONS, aggregate_query, page, page_size, paging_data=True)
+    return await core_service.query_read(Collections.FLEXTERN_INVITATION, aggregate_query, page, page_size, paging_data=True)
 
 
 async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: int = 1, page_size: int = 10, department_id_filters: Optional[list[dict[str, Any]]] = None):
@@ -256,13 +257,13 @@ async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: 
             }
         ]
     )
-    return await core_service.query_read(Collections.ORGANIZATION_ADMIN_INVITATIONS, aggregate_query, page, page_size, paging_data=True)
+    return await core_service.query_read(Collections.FLEXTERN_INVITATION, aggregate_query, page, page_size, paging_data=True)
 
 
 async def aggregate_user_details(user_id: str):
     aggregate_query: list[dict[str, Any]] = [
         {'$match': {'_id': user_id}},
-        {'$lookup': {'from': Collections.ORGANIZATION_ADMIN_INVITATIONS, 'localField': 'email', 'foreignField': 'invitee.email', 'as': 'invitation_details'}},
+        {'$lookup': {'from': Collections.FLEXTERN_INVITATION, 'localField': 'email', 'foreignField': 'invitee.email', 'as': 'invitation_details'}},
         {'$unwind': {'path': '$invitation_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'client_info'}},
         {'$lookup': {'from': Collections.TALENT_INFO, 'localField': '_id', 'foreignField': 'user_id', 'as': 'talent_info'}},
@@ -429,7 +430,13 @@ async def update_user_details(user_id: str, user_details: OrganisationUserUpdate
             await core_service.update_one(Collections.CLIENT_INFO, data_filter={'_id': existing_user['_id']}, update={'$set': user_update_data})
         else:
             await core_service.update_one(Collections.TALENT_INFO, data_filter={'_id': existing_user['_id']}, update={'$set': user_update_data})
+    user_org_assignments: dict[tuple[str, str], dict[str, Any]] = {}
     if department_id:
-        await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update={'$set': {'department_id': [department_id]}})
+        user_org_assignments[(existing_user['user_type'], existing_user['_id'])] = {
+            'assigned_to': AssignedEntity(entity_id=existing_user['_id'], entity_type=existing_user['user_type']),
+            'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
+            'assigned_by': AssignedEntity(entity_id=_token['user_id'], entity_type=_token['user_type']),
+            'org_slug_id': existing_client['org_slug_id'],
+        }
 
     return {'message': 'User details updated successfully'}
