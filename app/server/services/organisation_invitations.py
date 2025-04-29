@@ -97,7 +97,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
                     {
                         'notification_type': 'FLEXTERN_INVITATION' if email_role.app_role == enums.Role.FLEXTERN_TALENT else 'ORG_INVITATION',
                         'to_entity_emails': [email_role.email],
-                        'metadata': {'user_type': email_role.app_role, 'name': name, 'company_name': existing_org['company_name']},
+                        'metadata': {'user_type': email_role.app_role, 'name': name, 'company_name': existing_org['company_name'], 'invitation_token': invitation_data['invitee']['token']},
                     }
                 )
 
