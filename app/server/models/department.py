@@ -23,5 +23,5 @@ class DepartmentCreateDB(BaseModel):
 
 class DepartmentCreateRequest(BaseModel):
     department_name: Annotated[str, Len(1, 100)] = Field(..., description='The name of the department', example='Java')
-    department_identifier: Optional[Annotated[str, Len(1, 100)]] = Field(..., description='The identifier of the department', example='BFSI')
+    department_identifier: Optional[Annotated[str, Len(1, 100)]] = Field(None, description='The identifier of the department', example='BFSI')
     status: enums.DepartmentStatus = Field(default=enums.DepartmentStatus.ACTIVE, description='The status of the department', example='ACTIVE')
