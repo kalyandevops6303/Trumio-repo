@@ -25,4 +25,3 @@ class DepartmentCreateRequest(BaseModel):
     department_name: Annotated[str, Len(1, 100)] = Field(..., description='The name of the department', example='Java')
     department_identifier: Optional[Annotated[str, Len(1, 100)]] = Field(..., description='The identifier of the department', example='BFSI')
     status: enums.DepartmentStatus = Field(default=enums.DepartmentStatus.ACTIVE, description='The status of the department', example='ACTIVE')
-    org_slug_id: ObjectId = Field(..., description='The slug ID of the organization unit', example='6a00d9faacbe3df9b1e0583g')
