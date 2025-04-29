@@ -146,6 +146,8 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
     if talent_info_queries:
         await core_service.bulk_write(Collections.TALENT_INFO, talent_info_queries, session=session)
 
+    return {'message': 'Invitations sent successfully'}
+
 
 async def resend_organisation_user_invitation(user_id: str, _token):
     existing_client = await validations.check_client(_token['user_id'])
