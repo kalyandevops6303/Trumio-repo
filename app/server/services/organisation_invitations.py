@@ -26,7 +26,7 @@ async def check_current_user_has_corporate_role(user_id: str):
 
     app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user['app_roles']}, 'name': enums.FlexternInvitationType.CORPORATE_ADMIN.value})
 
-    return len(app_roles) > 0
+    return bool(app_roles)
 
 
 # pylint: disable=too-many-locals

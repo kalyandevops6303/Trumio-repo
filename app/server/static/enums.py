@@ -481,3 +481,8 @@ class OrganisationUserRole(str, Enum):
     DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
     PROJECT_ADVISOR = 'PROJECT_ADVISOR'
     CORPORATE_USER = 'CORPORATE_USER'
+
+
+class DepartmentStatus(str, Enum):
+    ACTIVE = 'ACTIVE'
+    INACTIVE = 'INACTIVE'
