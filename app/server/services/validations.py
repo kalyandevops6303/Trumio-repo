@@ -383,7 +383,7 @@ async def check_active_organisation_invitation(email: str):
     Raises:
         HTTPException: If an active invitation is found.
     """
-    existing_invitation = await core_service.read_one(Collections.ORGANIZATION_ADMIN_INVITATIONS, data_filter={'invitee.email': email})
+    existing_invitation = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': email})
 
     if existing_invitation:
         if get_current_timestamp() < existing_invitation['invitee']['token_expiry']:
@@ -396,6 +396,16 @@ async def check_active_organisation_invitation(email: str):
     # Optionally return the invitation if needed elsewhere,
     # but for just checking and raising, returning None implicitly is fine.
     # return existing_invitation # Or return None
+
+
+async def check_talent_invited(email: str):
+    existing_invitation = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': email})
+
+    if existing_invitation:
+        if get_current_timestamp() < existing_invitation['invitee']['token_expiry']:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_USER_ALREADY_INVITED_TO_ORG)
+
+    return existing_invitation
 
 
 async def find_user_department_ids(user_id: str):

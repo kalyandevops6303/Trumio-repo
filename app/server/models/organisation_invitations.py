@@ -15,7 +15,7 @@ class OrganisationAdminInvitationRequest(BaseModel):
 
 class OrganisationAdminInvitationCreateDB(BaseModel):
     user_status: enums.UserStatus = Field(default=enums.UserStatus.UNREGISTERED, description='User status', examples=[enums.UserStatus.UNREGISTERED.value])
-    invited_by: InvitedBy = Field(..., description='Invited by', examples=[InvitedBy(entity=enums.Entity.CLIENT, user_id='666666666666666666666666').model_dump()])
+    invited_by: InvitedBy = Field(..., description='Invited by', examples=[InvitedBy(entity=enums.Entity.CLIENT, user_id='67dbc45dc5bace9f1a3457c3').model_dump()])
     invitee: OrgInvitee = Field(
         ...,
         description='Invitee',
@@ -30,7 +30,8 @@ class OrganisationAdminInvitationCreateDB(BaseModel):
         ],
     )
     invitation_type: enums.InvitationType = Field(default=enums.FlexternInvitationType.CORPORATE_ADMIN, description='Invitation type', examples=[enums.InvitationType.CORPORATE_ADMIN.value])
-    org_slug_id: ObjectId = Field(..., description='Organisation slug id', examples=['666666666666666666666666'])
+    org_slug_id: ObjectId = Field(..., description='Organisation slug id', examples=['67dbc45dc5bace9f1a3457c3'])
+    bulk_upload_id: Optional[ObjectId] = Field(None, description='If the invitation is part of a bulk upload, the id of the bulk upload', examples=['67dbc45dc5bace9f1a3457c3'])
 
 
 class OrganisaationInvitationCheck(BaseModel):
@@ -39,10 +40,14 @@ class OrganisaationInvitationCheck(BaseModel):
 
 class EmailRole(BaseModel):
     email: EmailStr = Field(..., description='Email', examples=['user@gmail.com'])
-    app_role: enums.Role = Field(..., description='Role of the user', examples=[enums.Role.CORPORATE_ADMIN.value, enums.Role.DEPARTMENT_ADMIN.value, enums.Role.PROJECT_ADVISOR.value])
-    list_of_department_id: Optional[list[ObjectId]] = Field(
-        None, description='list of department id\'s of the department which the user is a part of', examples=[['666666666666666666666666', '666666666666666666666666']]
+    app_role: enums.Role = Field(
+        ..., description='Role of the user', examples=[enums.Role.CORPORATE_ADMIN.value, enums.Role.DEPARTMENT_ADMIN.value, enums.Role.PROJECT_ADVISOR.value, enums.Role.FLEXTERN_TALENT.value]
     )
+    list_of_department_id: Optional[list[ObjectId]] = Field(
+        None, description='list of department id\'s of the department which the user is a part of', examples=[['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']]
+    )
+    first_name: Optional[str] = Field(None, description='First name of the user', examples=['John'])
+    last_name: Optional[str] = Field(None, description='Last name of the user', examples=['Doe'])
 
 
 class OrganisationUserInvitationRequest(BaseModel):
@@ -52,8 +57,9 @@ class OrganisationUserInvitationRequest(BaseModel):
         examples=[
             [
                 EmailRole(email='user1@gmail.com', app_role=enums.Role.CORPORATE_ADMIN),
-                EmailRole(email='user2@gmail.com', app_role=enums.Role.DEPARTMENT_ADMIN, list_of_department_id=['666666666666666666666666', '666666666666666666666666']),
-                EmailRole(email='user3@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, list_of_department_id=['666666666666666666666666', '666666666666666666666666']),
+                EmailRole(email='user2@gmail.com', app_role=enums.Role.DEPARTMENT_ADMIN, list_of_department_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
+                EmailRole(email='user3@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, list_of_department_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
             ]
         ],
     )
+    bulk_upload_id: Optional[ObjectId] = Field(None, description='If the invitation is part of a bulk upload, the id of the bulk upload', examples=['67dbc45dc5bace9f1a3457c3'])
