@@ -1,3 +1,5 @@
+from typing import Any
+
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
@@ -60,32 +62,55 @@ async def create_department(params: DepartmentCreateRequest, token: JWTAuthUser)
 
 async def list_departments(token: JWTAuthUser):
     """
-    Lists all departments for a given organization.
+    Lists departments based on user role:
+    - Corporate Admin: All departments in their organization
+    - Department Admin: Only departments they are assigned to
 
     Args:
         token: The JWT token containing the user information.
 
     Returns:
-        A list of departments.
+        A list of departments appropriate to the user's role.
     """
     user_id = token['user_id']
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
     if not existing_user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='User not found')
 
+    # Check if user is a corporate admin
     is_corporate_admin = await validations.check_user_has_role(existing_user, enums.Role.CORPORATE_ADMIN)
-    if not is_corporate_admin:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Corporate Admin privileges')
+    is_department_admin = await validations.check_user_has_role(existing_user, enums.Role.DEPARTMENT_ADMIN)
 
-    client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
-    if not client_info:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Client information not found')
+    if not (is_corporate_admin or is_department_admin):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have required admin privileges')
 
-    org_slug_id = client_info['org_slug_id']
-    if not org_slug_id:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Organization slug ID not found')
+    # For corporate admin, show all departments in organization
+    if is_corporate_admin:
+        client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
+        if not client_info:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Client information not found')
 
-    departments = await core_service.read_many(Collections.DEPARTMENTS, data_filter={'org_slug_id': org_slug_id})
+        org_slug_id = client_info.get('org_slug_id')
+        if not org_slug_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Organization slug ID not found')
+
+        departments = await core_service.read_many(Collections.DEPARTMENTS, data_filter={'org_slug_id': org_slug_id})
+
+    # For department admin, show only assigned departments
+    else:
+        pipeline: list[dict[str, Any]] = [
+            {'$match': {'_id': user_id}},
+            {'$lookup': {'from': 'user_organization_scope', 'localField': '_id', 'foreignField': 'assigned_to.entity_id', 'as': 'userScopes'}},
+            {'$unwind': '$userScopes'},
+            {'$match': {'userScopes.org_unit.unit_type': 'department', 'userScopes.status': 'ACTIVE'}},
+            {'$lookup': {'from': 'department', 'localField': 'userScopes.org_unit.unit_id', 'foreignField': '_id', 'as': 'departmentDetailsArr'}},
+            {'$unwind': {'path': '$departmentDetailsArr', 'preserveNullAndEmptyArrays': True}},
+            {'$replaceRoot': {'newRoot': '$departmentDetailsArr'}},
+            {'$project': {'department_name': 1, 'department_identifier': 1, 'status': 1, '_id': 1}},
+        ]
+
+        departments = await core_service.query_read(Collections.USERS, aggregate=pipeline)
+
     if not departments:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='No departments found')
 

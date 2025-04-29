@@ -408,7 +408,7 @@ async def find_user_department_ids(user_id: str):
     return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query)
 
 
-async def check_user_has_role(existing_user: dict[str, Any], role_to_check: str):
+async def check_user_has_role(existing_user: dict[str, Any], role_to_check: enums.Role):
     """
     Check if a user has a specific app role.
 
