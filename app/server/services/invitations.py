@@ -749,6 +749,15 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     if not org_slug_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_ORGANISATION_NOT_FOUND)
 
+    if token['user_type'] == enums.Role.SUPER_ADMIN:
+        existing_admin = await check_admin(token['user_id'])
+    else:
+        existing_client = await check_client(token['user_id'])
+
+        # Verify client's organization matches the request organization
+        if existing_client['org_slug_id'] != org_slug_id:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ORGANIZATION_MISMATCH)
+
     await create_user(
         invitation_request.email, invitation_request.invitee_type, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=invitation_request.invitation_type
     )
