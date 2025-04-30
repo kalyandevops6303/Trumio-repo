@@ -10,9 +10,9 @@ from app.server.utils.token_util import JWTAuthUser
 router = APIRouter()
 
 
-@router.put('/organisation/user/status/toggle')
-async def toggle_user_status(_token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
-    data = await organisation_user.toggle_user_status(_token['user_id'], _token)
+@router.put('/organisation/user/{user_id}/status/toggle')
+async def toggle_user_status(user_id: str, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))):
+    data = await organisation_user.toggle_user_status(user_id, _token)
     return {'status': 'SUCCESS', 'data': data}
 
 

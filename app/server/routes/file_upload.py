@@ -70,6 +70,7 @@ async def remove_talent_resume_handler(token=Depends(JWTAuthUser([enums.Role.TAL
 @router.get('/invitation/organisation/bulk-upload')
 async def get_bulk_upload_url(filename: str, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
+    Get upload url for uploading organisation csv file.
     Accepts Client token.
 
     ### Args:
@@ -86,6 +87,7 @@ async def get_bulk_upload_url(filename: str, token=Depends(JWTAuthUser([enums.Ro
 @router.post('/invitation/organisation/bulk-upload/validation')
 async def get_bulk_upload_validation(bulk_upload_request: ProcessBulkUploadRequest, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
+    Validate the csv file uploaded returns valid rows and download url for the invalid rows with reason column
     Accepts Client token.
 
     ### Args:

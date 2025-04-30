@@ -31,12 +31,12 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
     """
     Invite Organisation User.
 
-    Args:
-        params: OrganisationUserInvitationRequest
-        _token: JWTAuthUser
+    ### Args:
+    - **params**: OrganisationUserInvitationRequest
+    - **_token**: JWTAuthUser
 
-    Returns:
-        dict[str, Any]: A dictionary containing the status and data.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the status and data.
     """
     data = await organisation_invitations.invite_organisation_user(params, _token)
     return {'status': 'SUCCESS', 'data': data}
@@ -47,12 +47,12 @@ async def resend_organisation_user_invitation(user_id: str, _token=Depends(JWTAu
     """
     Resend the invitation to the user.
 
-    Args:
-        user_id: str
-        _token: JWTAuthUser
+    ### Args:
+    - **user_id**: str
+    - **_token**: JWTAuthUser
 
-    Returns:
-        dict[str, Any]: A dictionary containing the status and data.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the status and data.
     """
     data = await organisation_invitations.resend_organisation_user_invitation(user_id, _token)
     return {'status': 'SUCCESS', 'data': data}
