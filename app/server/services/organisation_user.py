@@ -134,6 +134,7 @@ async def get_department_and_project_advisory_users(org_slug_id: str, page: int 
                             },
                         }
                     },
+                    'user_checkpoint': '$user_details.checkpoint',
                 }
             },
         ]
@@ -263,6 +264,7 @@ async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: 
                             },
                         }
                     },
+                    'user_checkpoint': '$user_details.checkpoint',
                 }
             },
         ]
@@ -379,6 +381,7 @@ async def aggregate_user_details(user_id: str):
                         },
                     }
                 },
+                'user_checkpoint': '$user_details.checkpoint',
             }
         },
     ]
@@ -410,7 +413,7 @@ async def get_users_in_organisation(user_filter: OrganisationUserFilter, _token:
 
 async def get_user_details(user_id: str, _token: dict[str, Any]):
     existing_user = await validations.check_user(user_id)
-    existing_client = await validations.check_client(existing_user['user_id'])
+    existing_client = await validations.check_client(existing_user['_id'])
     await validations.check_organisation(existing_client['org_slug_id'])
 
     corporate_admin_bool = await validations.check_corporate_admin_role_in_user(existing_user)
