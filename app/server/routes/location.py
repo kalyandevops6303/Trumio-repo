@@ -41,16 +41,16 @@ router = APIRouter()
 #     return {'status': 'SUCCESS', 'data': data}
 
 
-# @router.get('/country', summary='Gets all countries', deprecated=True)
-# async def get_all_countries() -> dict[str, Any]:
-#     """
-#     Gets all countries.
+@router.get('/country', summary='Gets all countries')
+async def get_all_countries() -> dict[str, Any]:
+    """
+    Gets all countries.
 
-#     Returns:
-#         dict[str, Any]: A dictionary containing the data and status of the request.
-#     """
-#     data = await location.get_all_countries()
-#     return {'data': data, 'status': 'SUCCESS'}
+    Returns:
+        dict[str, Any]: A dictionary containing the data and status of the request.
+    """
+    data = await location.get_all_countries()
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.get('/country/paginated', summary='Gets all countries in paginated form', responses=location_data.json_response_schemas['country_paginated_response_schema.json'])
