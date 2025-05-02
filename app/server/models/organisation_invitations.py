@@ -59,6 +59,7 @@ class OrganisationUserInvitationRequest(BaseModel):
                 EmailRole(email='user1@gmail.com', app_role=enums.Role.CORPORATE_ADMIN),
                 EmailRole(email='user2@gmail.com', app_role=enums.Role.DEPARTMENT_ADMIN, list_of_department_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
                 EmailRole(email='user3@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, list_of_department_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
+                EmailRole(email='user4@gmail.com', app_role=enums.Role.FLEXTERN_TALENT, list_of_department_id=['67dbc45dc5bace9f1a3457c3']),
             ]
         ],
     )

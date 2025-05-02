@@ -37,7 +37,7 @@ async def get_department_and_project_advisory_users(org_slug_id: str, page: int 
                 'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$user_details._id'},
                 'pipeline': [
-                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
                         '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
@@ -47,8 +47,12 @@ async def get_department_and_project_advisory_users(org_slug_id: str, page: int 
                         '$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
                     },
                     {
-                        # Project the department details from the joined collection
-                        '$project': {'_id': 0, 'department_id': '$org_unit.unit_id', 'department_name': '$department_details.name'}  # Exclude the scope document ID  # Include the department name
+                        '$project': {
+                            '_id': 0,
+                            'department_id': '$department_details._id',
+                            'department_name': '$department_details.department_name',
+                            'department_identifier': '$department_details.department_identifier',
+                        }
                     },
                 ],
                 'as': 'department_details',  # Rename the output array field
@@ -59,7 +63,7 @@ async def get_department_and_project_advisory_users(org_slug_id: str, page: int 
                 'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$user_details._id'},
                 'pipeline': [
-                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
                         '$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
@@ -87,6 +91,7 @@ async def get_department_and_project_advisory_users(org_slug_id: str, page: int 
 
     aggregate_query.extend(
         [
+            {'$addFields': {'current_timestamp': date_utils.get_current_timestamp()}},
             {
                 '$project': {
                     '_id': '$user_details._id',
@@ -122,15 +127,16 @@ async def get_department_and_project_advisory_users(org_slug_id: str, page: int 
                             'else': {
                                 # User hasn't signed up, check invitation status based on expiry
                                 '$cond': {
-                                    'if': {'$gt': [date_utils.get_current_timestamp(), '$token_expiry']},  # Compare current time with token expiry
+                                    'if': {'$gt': ['$current_timestamp', '$invitee.token_expiry']},  # Compare current time with token expiry
                                     'then': 'expired',  # Invitation expired
                                     'else': 'invitation sent',  # Invitation still valid
                                 }
                             },
                         }
                     },
+                    'user_checkpoint': '$user_details.checkpoint',
                 }
-            }
+            },
         ]
     )
 
@@ -139,9 +145,9 @@ async def get_department_and_project_advisory_users(org_slug_id: str, page: int 
 
 async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: int = 1, page_size: int = 10, department_id_filters: Optional[list[dict[str, Any]]] = None):
     aggregate_query: list[dict[str, Any]] = [
-        {'$match': {'org_slug_id': org_slug_id, 'invitation_type': role_type}},
+        {'$match': {'org_slug_id': org_slug_id, 'invitation_type': role_type, 'invitee.email': {'$ne': ''}}},
         {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.email', 'foreignField': 'email', 'as': 'user_details'}},
-        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': False}},
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'client_info'}},
         {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'talent_info'}},
         {
@@ -149,7 +155,7 @@ async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: 
                 'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$user_details._id'},
                 'pipeline': [
-                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
                         '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
@@ -159,8 +165,12 @@ async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: 
                         '$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
                     },
                     {
-                        # Project the department details from the joined collection
-                        '$project': {'_id': 0, 'department_id': '$org_unit.unit_id', 'department_name': '$department_details.name'}  # Exclude the scope document ID  # Include the department name
+                        '$project': {
+                            '_id': 0,
+                            'department_id': '$department_details._id',
+                            'department_name': '$department_details.department_name',
+                            'department_identifier': '$department_details.department_identifier',
+                        }
                     },
                 ],
                 'as': 'department_details',  # Rename the output array field
@@ -171,7 +181,7 @@ async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: 
                 'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$user_details._id'},
                 'pipeline': [
-                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
                         '$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
@@ -199,6 +209,7 @@ async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: 
         aggregate_query.append({'$match': {'department_details.department_id': {'$in': department_ids_to_filter}}})
     aggregate_query.extend(
         [
+            {'$addFields': {'current_timestamp': date_utils.get_current_timestamp()}},
             {
                 '$project': {
                     '_id': '$user_details._id',
@@ -246,15 +257,16 @@ async def get_corporate_admin_or_talent(org_slug_id: str, role_type: str, page: 
                             'else': {
                                 # User hasn't signed up, check invitation status based on expiry
                                 '$cond': {
-                                    'if': {'$gt': [date_utils.get_current_timestamp(), '$token_expiry']},  # Compare current time with token expiry
+                                    'if': {'$gt': ['$current_timestamp', '$invitee.token_expiry']},  # Compare current time with token expiry
                                     'then': 'expired',  # Invitation expired
                                     'else': 'invitation sent',  # Invitation still valid
                                 }
                             },
                         }
                     },
+                    'user_checkpoint': '$user_details.checkpoint',
                 }
-            }
+            },
         ]
     )
     return await core_service.query_read(Collections.FLEXTERN_INVITATION, aggregate_query, page, page_size, paging_data=True)
@@ -272,7 +284,7 @@ async def aggregate_user_details(user_id: str):
                 'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$_id'},
                 'pipeline': [
-                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
                         '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
@@ -282,8 +294,12 @@ async def aggregate_user_details(user_id: str):
                         '$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
                     },
                     {
-                        # Project the department details from the joined collection
-                        '$project': {'_id': 0, 'department_id': '$org_unit.unit_id', 'department_name': '$department_details.name'}  # Exclude the scope document ID  # Include the department name
+                        '$project': {
+                            '_id': 0,
+                            'department_id': '$department_details._id',
+                            'department_name': '$department_details.department_name',
+                            'department_identifier': '$department_details.department_identifier',
+                        }
                     },
                 ],
                 'as': 'department_details',  # Rename the output array field
@@ -294,7 +310,7 @@ async def aggregate_user_details(user_id: str):
                 'from': Collections.USER_ORGANIZATION_SCOPE,
                 'let': {'user_id': '$_id'},
                 'pipeline': [
-                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_user.entity_id']}, 'org_unit.type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                    {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
                     {
                         # Join with the DEPARTMENTS collection
                         '$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
@@ -313,6 +329,7 @@ async def aggregate_user_details(user_id: str):
         },
         {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
         {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'current_timestamp': date_utils.get_current_timestamp()}},
         {
             '$project': {
                 '_id': '$_id',
@@ -357,13 +374,14 @@ async def aggregate_user_details(user_id: str):
                         'else': {
                             # User hasn't signed up, check invitation status based on expiry
                             '$cond': {
-                                'if': {'$gt': [date_utils.get_current_timestamp(), '$token_expiry']},  # Compare current time with token expiry
+                                'if': {'$gt': ['$current_timestamp', '$invitee.token_expiry']},  # Compare current time with token expiry
                                 'then': 'expired',  # Invitation expired
                                 'else': 'invitation sent',  # Invitation still valid
                             }
                         },
                     }
                 },
+                'user_checkpoint': '$user_details.checkpoint',
             }
         },
     ]
@@ -395,7 +413,7 @@ async def get_users_in_organisation(user_filter: OrganisationUserFilter, _token:
 
 async def get_user_details(user_id: str, _token: dict[str, Any]):
     existing_user = await validations.check_user(user_id)
-    existing_client = await validations.check_client(existing_user['user_id'])
+    existing_client = await validations.check_client(existing_user['_id'])
     await validations.check_organisation(existing_client['org_slug_id'])
 
     corporate_admin_bool = await validations.check_corporate_admin_role_in_user(existing_user)

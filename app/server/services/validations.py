@@ -410,7 +410,7 @@ async def check_talent_invited(email: str):
 
 async def find_user_department_ids(user_id: str):
     aggregate_query: list[dict[str, Any]] = [
-        {'assigned_user.entity_id': user_id, 'org_unit.type': 'department'},
+        {'$match': {'assigned_user.entity_id': user_id, 'org_unit.type': 'department'}},
         {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}},
         {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
         {'$project': {'_id': 0, 'department_id': '$org_unit.unit_id'}},

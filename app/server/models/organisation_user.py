@@ -8,7 +8,17 @@ from app.server.utils.schema_util import ObjectId
 
 
 class OrganisationUserFilter(BaseModel):
-    role_type: enums.OrganisationUserRole = Field(..., description='Role type', examples=[enums.OrganisationUserRole.CORPORATE_ADMIN.value, enums.OrganisationUserRole.CORPORATE_USER.value])
+    role_type: enums.OrganisationUserRole = Field(
+        ...,
+        description='Role type',
+        examples=[
+            enums.OrganisationUserRole.CORPORATE_ADMIN.value,
+            enums.OrganisationUserRole.CORPORATE_USER.value,
+            enums.OrganisationUserRole.DEPARTMENT_ADMIN,
+            enums.OrganisationUserRole.PROJECT_ADVISOR,
+            enums.OrganisationUserRole.FLEXTERN_TALENT,
+        ],
+    )
 
 
 class OrganisationUserUpdateRequest(BaseModel):
