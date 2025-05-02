@@ -13,7 +13,7 @@ from app.server.models.talent_info import FlexternTalentInfoDB
 from app.server.services import validations
 from app.server.services.auth_manager import create_org_user
 from app.server.services.organization_scope import create_user_org_assignments_bulk
-from app.server.static import constants, enums
+from app.server.static import constants, enums, text_formatting
 from app.server.static.collections import Collections
 from app.server.utils import token_util
 from app.server.utils.date_utils import get_current_timestamp
@@ -92,13 +92,25 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
                         email_verified=False,
                     )
                 )
+                if email_role.list_of_department_id:
+                    departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': email_role.list_of_department_id}})
+                    department_names = [department['department_identifier'] for department in departments]
+                else:
+                    department_names = []
                 invitation_data_dump = invitation_data.model_dump(exclude_none=True)
                 name = existing_client['first_name'] + ' ' + existing_client['last_name']
                 email_to_send_notifications.append(
                     {
                         'notification_type': 'FLEXTERN_INVITATION' if email_role.app_role == enums.Role.FLEXTERN_TALENT else 'ORG_INVITATION',
                         'to_entity_emails': [email_role.email],
-                        'metadata': {'user_type': email_role.app_role, 'name': name, 'company_name': existing_org['company_name'], 'invitation_token': invitation_data_dump['invitee']['token']},
+                        'template_keys': ['department_name', 'user_type', 'name', 'company_name'],
+                        'metadata': {
+                            'user_type': text_formatting.role_to_text[email_role.app_role],
+                            'name': name,
+                            'company_name': existing_org['company_name'],
+                            'invitation_token': invitation_data_dump['invitee']['token'],
+                            'department_name': department_names[0] if department_names else '',
+                        },
                     }
                 )
 
