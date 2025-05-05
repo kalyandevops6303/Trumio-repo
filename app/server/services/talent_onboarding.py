@@ -76,6 +76,8 @@ async def create_talent_account(params: TalentInfoCreateRequest, token: dict[str
         input_data['user_id'] = user_id
         talent_to_create = TalentInfoCreateDB(**input_data).model_dump()
 
+    if 'image_uri' not in talent_to_create and 'image_uri' in input_data:
+        talent_to_create['image_uri'] = input_data['image_uri']
     # Start a transaction and update talent info in the database
     async with await core_service.get_session() as session:
         async with session.start_transaction():
