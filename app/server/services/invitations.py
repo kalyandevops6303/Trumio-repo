@@ -921,14 +921,6 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
     if current_role_count >= required_role_count:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='The capacity for this role in this project has been reached.')
 
-    # Determine invitee_type based on invitation_type
-    if invitation_request.invitation_type == enums.FlexternInvitationType.FLEXTERN_CLIENT:
-        invitee_type = enums.Role.CLIENT
-    elif invitation_request.invitation_type == enums.FlexternInvitationType.FLEXTERN_TALENT:
-        invitee_type = enums.Role.TALENT
-    else:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid invitation type')
-
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
         data_filter={
@@ -967,9 +959,9 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
     if existing_user:
-        invitee = Invitee(entity=invitee_type, user_id=existing_user['_id'], token=invitation_token, token_expiry=expiration_time, email=existing_user['email'])
+        invitee = Invitee(entity=invitation_request.invitee_type, user_id=existing_user['_id'], token=invitation_token, token_expiry=expiration_time, email=existing_user['email'])
     else:
-        invitee = Invitee(entity=invitee_type, email=invitation_request.email, token=invitation_token, token_expiry=expiration_time)
+        invitee = Invitee(entity=invitation_request.invitee_type, email=invitation_request.email, token=invitation_token, token_expiry=expiration_time)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=token['user_id'])
     invitation_data = FlexternProjectInvitationDB(
         invitee=invitee,
