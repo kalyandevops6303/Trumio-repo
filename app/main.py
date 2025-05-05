@@ -124,7 +124,12 @@ app.add_exception_handler(HTTPException, http_exception_handler)
 app.add_middleware(ExceptionHandlerMiddleware)
 app.add_middleware(RequestsTrackerMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
-app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
+if config.ALLOWED_ORIGINS:
+    allowed_origins = [origin.strip() for origin in config.ALLOWED_ORIGINS.split(',') if origin.strip()]
+else:
+    allowed_origins = ['*']
+print('ORIGINS', allowed_origins)
+app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
 
 
 @app.get('/docs', include_in_schema=False)
