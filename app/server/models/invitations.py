@@ -128,7 +128,7 @@ class CreateRequestDB(BaseModel):
 
 class FlexternInvitationRequest(BaseModel):
     email: EmailStr = Field(..., description='Email of the flextern to be invited', examples=['user@example.com'])
-    invitation_type: Literal[enums.FlexternInvitationType.FLEXTERN_TALENT, enums.FlexternInvitationType.FLEXTERN_CLIENT] = Field(
+    invitation_type: Literal[enums.FlexternInvitationType.FLEXTERN_TALENT, enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE] = Field(
         ..., description='Type of invitation to be sent', examples=['FLEXTERN_TALENT']
     )
     org_name: str = Field(..., description='Name of the organization to be invited', examples=['TRUMIO'])
