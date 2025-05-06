@@ -736,7 +736,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     Raises:
         HTTPException: If the email already exists as a client or talent.
     """
-    if invitation_request.invitation_type == enums.FlexternInvitationType.FLEXTERN_CLIENT:
+    if invitation_request.invitation_type in (enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE):
         invitee_type = enums.Role.CLIENT
     elif invitation_request.invitation_type == enums.FlexternInvitationType.FLEXTERN_TALENT:
         invitee_type = enums.Role.TALENT
