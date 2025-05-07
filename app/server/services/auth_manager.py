@@ -1108,3 +1108,25 @@ async def get_app_component_permissions(user_id: str):
         add_permission(nested_permissions, permission, parent_permission_path)
 
     return nested_permissions
+
+
+async def get_permission_labels(user_id: str):
+    """
+    Returns permission labels for an app role
+    Args:
+        user_id: The ID of the user.
+    Returns:
+        A dictionary containing the permission labels
+    """
+
+    existing_user = await check_user(user_id)
+    app_role_ids = existing_user.get('app_roles', [])
+    if not app_role_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='No app roles found for the user')
+
+    primary_app_role_id = app_role_ids[0]
+    primary_app_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'_id': primary_app_role_id})
+    if not primary_app_role:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='App role not found')
+
+    return primary_app_role.get('permission_labels', {})
