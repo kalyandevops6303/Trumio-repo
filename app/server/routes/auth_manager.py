@@ -284,7 +284,7 @@ async def get_app_component_permissions(token_data=Depends(JWTAuthUser([enums.Ro
     return {'status': 'SUCCESS', 'data': data}
 
 
-@permissions_router.post('/permission-labels', summary='Get permission labels')
+@permissions_router.get('/permission-labels', summary='Get permission labels')
 async def get_permission_labels(token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Get permission labels for an app role
