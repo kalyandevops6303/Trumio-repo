@@ -5,7 +5,7 @@ from fastapi import HTTPException
 
 import app.server.database.core_data as core_service
 from app.server.models.organisation import OrganisationDetailsRequest, OrganisationUpdateDB
-from app.server.static import localization
+from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
 
@@ -63,30 +63,44 @@ async def update_organisation_details(params: OrganisationDetailsRequest, token:
 async def get_organisation_details(token: dict[str, Any]):
     user_id = token['user_id']
 
-    client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id})
+    client_invitation = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION,
+        data_filter={
+            'invitee.user_id': user_id,
+            'invitation_type': {
+                '$in': [
+                    enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE,
+                    enums.FlexternInvitationType.FLEXTERN_CLIENT,
+                    enums.OrganisationUserRole.CORPORATE_ADMIN,
+                    enums.OrganisationUserRole.DEPARTMENT_ADMIN,
+                    enums.OrganisationUserRole.PROJECT_ADVISOR,
+                ]
+            },
+        },
+    )
 
-    if not client_info:
-        raise HTTPException(status_code=404, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
+    if not client_invitation:
+        raise HTTPException(status_code=404, detail='Client invitation not found')
 
     aggregation: list[dict[str, Any]] = [
-        {'$match': {'org_slug_id': client_info['org_slug_id']}},
+        {'$match': {'org_slug_id': client_invitation['org_slug_id']}},
         {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'billing_address.country', 'foreignField': '_id', 'as': 'billing_country_details'}},
-        {'$unwind': '$billing_country_details'},
+        {'$unwind': {'path': '$billing_country_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.STATES, 'localField': 'billing_address.state', 'foreignField': '_id', 'as': 'billing_state_details'}},
-        {'$unwind': '$billing_state_details'},
+        {'$unwind': {'path': '$billing_state_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.CITIES, 'localField': 'billing_address.city', 'foreignField': '_id', 'as': 'billing_city_details'}},
-        {'$unwind': '$billing_city_details'},
+        {'$unwind': {'path': '$billing_city_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.COMPANY_INDUSTRIES, 'localField': 'company_industry', 'foreignField': '_id', 'as': 'industry_details'}},
-        {'$unwind': '$industry_details'},
-        {'$unwind': '$office_address'},  # Unwind the office_address array
+        {'$unwind': {'path': '$industry_details', 'preserveNullAndEmptyArrays': True}},
+        {'$unwind': {'path': '$office_address', 'preserveNullAndEmptyArrays': True}},  # Unwind the office_address array
         {'$lookup': {'from': Collections.COUNTRIES, 'localField': 'office_address.country', 'foreignField': '_id', 'as': 'country_details'}},
-        {'$unwind': '$country_details'},
+        {'$unwind': {'path': '$country_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.STATES, 'localField': 'office_address.state', 'foreignField': '_id', 'as': 'state_details'}},
-        {'$unwind': '$state_details'},
+        {'$unwind': {'path': '$state_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.CITIES, 'localField': 'office_address.city', 'foreignField': '_id', 'as': 'city_details'}},
-        {'$unwind': '$city_details'},
+        {'$unwind': {'path': '$city_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.COMPANY_INDUSTRIES, 'localField': 'company_industry', 'foreignField': '_id', 'as': 'industry_details'}},
-        {'$unwind': '$industry_details'},
+        {'$unwind': {'path': '$industry_details', 'preserveNullAndEmptyArrays': True}},
         {
             '$project': {
                 '_id': 1,
