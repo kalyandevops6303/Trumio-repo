@@ -571,6 +571,7 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
                     'as': 'client_info',
                 }
             },
+            {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'client_info.company_name': '$org_info.company_name', 'admin_client_info.company_name': '$org_info.company_name', 'client_info.company_logo': '$org_info.company_logo'}},
             {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
