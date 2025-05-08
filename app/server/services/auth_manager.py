@@ -601,7 +601,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
     # Search for user's email in the "users" collection
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
     if not existing_user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
 
     await check_account_status_validation(existing_user)
 
@@ -619,8 +619,8 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
     response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
     user_data['is_flextern'] = True
     if not existing_passport or existing_user['checkpoint'] in [enums.Checkpoint.MOBILE_VERIFICATION.value, enums.Checkpoint.CREATE_PASSWORD.value]:
-        # return user_data
-        raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
+        return user_data
+        # raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
 
     # Check the password received from the user input and compare it with the one stored in the passport collection
     if existing_passport.get('version') == 'v1':
