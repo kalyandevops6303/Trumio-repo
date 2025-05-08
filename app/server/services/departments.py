@@ -2,6 +2,7 @@ from typing import Any
 
 import app.server.database.core_data as core_service
 from app.server.services import validations
+from app.server.static import enums
 from app.server.static.collections import Collections
 
 
@@ -11,15 +12,17 @@ async def get_all_departments_paginated(page: int = 1, page_size: int = 10, _tok
     is_corporate_admin = await validations.check_corporate_admin_role_in_user(existing_user)
     aggregate_query: list[dict[str, Any]] = []
     if is_corporate_admin:
-        aggregate_query = [{'$match': {'org_slug_id': existing_client['org_slug_id']}}]
+        aggregate_query = [{'$match': {'org_slug_id': existing_client['org_slug_id'], 'status': enums.OrganizationUnitStatus.ACTIVE}}]
     else:
         aggregate_query = [
             {
                 '$lookup': {
                     'from': Collections.USER_ORGANIZATION_SCOPE,
-                    'let': {'user_id': '$_id'},
+                    'let': {'user_id': f'{existing_user["_id"]}'},
                     'pipeline': [
-                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                        {
+                            '$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE}
+                        },  # Match user_id from the outer scope  # Filter by org_unit type
                         {
                             # Join with the DEPARTMENTS collection
                             '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
