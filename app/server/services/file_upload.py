@@ -402,7 +402,8 @@ async def get_bulk_upload_validation(file_key: str, token: dict[str, Any]) -> di
 
         if invalid_rows_file_key:
             invalid_rows_download_url = await storage.get_presigned_download_url(file_key=invalid_rows_file_key, is_private=True, expires_delta=timedelta(hours=1))  # Or make configurable
-        org_bulk_file = OrganizationBulkInvitationsFileKeys(user_file_key=file_key, error_file_key=invalid_rows_file_key)
+        invalid_rows = invalid_rows_df.to_dict('records')
+        org_bulk_file = OrganizationBulkInvitationsFileKeys(user_file_key=file_key, error_file_key=invalid_rows_file_key, user_id=token['user_id'], invalid_rows=invalid_rows)
         created_org_bulk_file = await core_service.create_one(Collections.ORGANIZATION_BULK_INVITATIONS_FILE_KEYS, data=org_bulk_file.model_dump())
 
         # 8. Prepare Output
@@ -418,6 +419,29 @@ async def get_bulk_upload_validation(file_key: str, token: dict[str, Any]) -> di
         # Catch-all for unexpected errors during the validation process
         # logger.exception(f"Unexpected error during bulk upload validation for file {file_key}: {e}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f'An unexpected error occurred during validation: {e}') from e
+
+
+# pylint: disable=all
+# flake8: noqa
+async def get_bulk_upload_file_invalid_rows_paginated(org_bulk_file_id: str, page: int = 1, page_size: int = 10, token: dict[str, Any] = None) -> dict[str, Any]:
+    """
+    Get the bulk upload file invalid rows paginated.
+    """
+    await validations.check_client(token['user_id'])
+    org_bulk_file = await core_service.read_one(Collections.ORGANIZATION_BULK_INVITATIONS_FILE_KEYS, data_filter={'_id': org_bulk_file_id})
+
+    if not org_bulk_file:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Organization bulk file not found')
+
+    if not org_bulk_file.get('invalid_rows'):
+        return {'invalid_rows': [], 'total_pages': 0}
+
+    if (page - 1) * page_size >= len(org_bulk_file['invalid_rows']):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Page number is out of range')
+
+    metadata = {'current_page': page, 'page_size': page_size, 'total_records': len(org_bulk_file['invalid_rows']), 'has_next_page': page * page_size < len(org_bulk_file['invalid_rows'])}
+
+    return {'invalid_rows': org_bulk_file['invalid_rows'][page_size * (page - 1) : page_size * page], 'metadata': metadata}
 
 
 async def get_flextern_file_upload_url(filename: str, folder: str, unique_id: str, is_private: bool = True, expires_delta_in_min: int = 5) -> dict[str, Any]:

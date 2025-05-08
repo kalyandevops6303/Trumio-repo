@@ -1,8 +1,9 @@
-from typing import Optional
+from typing import Any, Optional
 
 from pydantic import Field
 
 from app.server.models.generic import BaseModel
+from app.server.utils.schema_util import ObjectId
 
 
 class Document(BaseModel):
@@ -21,3 +22,5 @@ class ProcessBulkUploadRequest(BaseModel):
 class OrganizationBulkInvitationsFileKeys(BaseModel):
     user_file_key: str = Field(..., description='File key of the user file')
     error_file_key: str = Field(..., description='File key of the error file')
+    user_id: ObjectId = Field(..., description='User id of the user')
+    invalid_rows: list[dict[str, Any]] = Field(..., description='Invalid rows from the user file')
