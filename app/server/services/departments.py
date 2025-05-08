@@ -78,14 +78,12 @@ async def get_all_departments_paginated(user_id: ObjectId, page: int = 1, page_s
     if not existing_user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='User not found')
 
-    # Verify user has appropriate role
     is_corporate_admin = await validations.check_user_has_role(existing_user, enums.Role.CORPORATE_ADMIN)
     is_department_admin = await validations.check_user_has_role(existing_user, enums.Role.DEPARTMENT_ADMIN)
 
     if not (is_corporate_admin or is_department_admin):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have required admin privileges')
 
-    # Details pipeline - only include if requested
     details_pipeline_stages: list[dict[str, Any]] = []
     if include_details:
         details_pipeline_stages = [
@@ -150,7 +148,6 @@ async def get_all_departments_paginated(user_id: ObjectId, page: int = 1, page_s
     if include_details:
         base_projection['$project'].update({'department_admins': '$department_users', 'user_count': 1, 'talent_count': 1, 'project_count': 1})
 
-    # Initialize pipeline variable
     pipeline: list[dict[str, Any]] = []
 
     # For corporate admin, show all departments in organization
@@ -165,10 +162,10 @@ async def get_all_departments_paginated(user_id: ObjectId, page: int = 1, page_s
 
         pipeline = [{'$match': {'org_slug_id': org_slug_id}}]
 
-        # Query from the DEPARTMENTS collection
         collection = Collections.DEPARTMENTS
+
     else:
-        # For department admin, start from users collection
+        # For department admin, show only departments the admin is department admin is assigned to
         pipeline = [
             {'$match': {'_id': user_id}},
             {'$lookup': {'from': 'user_organization_scope', 'localField': '_id', 'foreignField': 'assigned_to.entity_id', 'as': 'user_scopes'}},
@@ -179,18 +176,14 @@ async def get_all_departments_paginated(user_id: ObjectId, page: int = 1, page_s
             {'$replaceRoot': {'newRoot': '$department_details_arr'}},
         ]
 
-        # Query from the USERS collection
         collection = Collections.USERS
 
-    # Add details pipeline if requested (common for both cases)
     if include_details:
         for stage in details_pipeline_stages:
             pipeline.append(stage)
 
-    # Add projection (common for both cases)
     pipeline.append(base_projection)
 
-    # Execute query with the appropriate collection
     return await core_service.query_read(collection, aggregate=pipeline, page=page, page_size=page_size, paging_data=True)
 
 
