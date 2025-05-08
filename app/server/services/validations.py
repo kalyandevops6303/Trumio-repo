@@ -335,6 +335,12 @@ async def check_corporate_admin_role_in_user(existing_user: dict[str, Any]):
     return False
 
 
+async def check_active_department(department_ids: set[str]):
+    departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': list(department_ids)}, 'status': enums.OrganizationUnitStatus.ACTIVE})
+    if not departments:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Department either active or not found')
+
+
 async def check_own_department_or_not_in_body(user_id: str, list_of_department_id: list[str]):
     assigned_department_ids = await core_service.read_many(
         Collections.USER_ORGANIZATION_SCOPE, data_filter={'assigned_to.entity_id': user_id, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE}
