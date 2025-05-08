@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from app.server.models.organisation_invitations import OrganisaationInvitationCheck, OrganisationUserInvitationRequest
-from app.server.services import organisation_invitations
+from app.server.services.org_admin import organisation_invitations
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
 

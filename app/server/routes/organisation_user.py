@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from app.server.models.organisation_user import OrganisationUserFilter, OrganisationUserUpdateRequest
-from app.server.services import organisation_user
+from app.server.services.org_admin import organisation_user
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
 
