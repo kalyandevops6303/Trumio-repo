@@ -22,7 +22,7 @@ from app.server.routes.auth_manager import sign_up_router as SIGN_UP_ROUTER
 from app.server.routes.client_onboarding import router as CLIENT_ONBOARDING_ROUTER
 from app.server.routes.client_onboarding_v2 import router as CLIENT_ONBOARDING_ROUTER_V2
 from app.server.routes.company_industry import router as COMPANY_INDUSTRY_ROUTER
-from app.server.routes.department import router as DEPARTMENT_ROUTER
+from app.server.routes.departments import router as DEPARTMENTS_ROUTER
 
 # from app.server.routes.currency import router as CURRENCY_ROUTER
 # from app.server.routes.dispute_type import router as DISPUTE_TYPE_ROUTER
@@ -115,7 +115,7 @@ app.include_router(LEGAL_ROUTER, tags=['Legal flow APIs'], prefix='/api/v1')
 app.include_router(ORGANIZATION_ROUTER, tags=['Organisation APIs'], prefix='/api/v1')
 app.include_router(ORGANISATION_INVITATION_ROUTER, tags=['Organisation Invitation API'], prefix='/api/v1')
 app.include_router(ORGANISATION_USER_ROUTER, tags=['Organisation User API'], prefix='/api/v1')
-app.include_router(DEPARTMENT_ROUTER, tags=['Department APIs'], prefix='/api/v1')
+app.include_router(DEPARTMENTS_ROUTER, tags=['Departments APIs'], prefix='/api/v1')
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(HTTPException, http_exception_handler)
@@ -124,7 +124,12 @@ app.add_exception_handler(HTTPException, http_exception_handler)
 app.add_middleware(ExceptionHandlerMiddleware)
 app.add_middleware(RequestsTrackerMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
-app.add_middleware(CORSMiddleware, allow_origins=['*'], allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
+if config.ALLOWED_ORIGINS:
+    allowed_origins = [origin.strip() for origin in config.ALLOWED_ORIGINS.split(',') if origin.strip()]
+else:
+    allowed_origins = ['*']
+print('ORIGINS', allowed_origins)
+app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
 
 
 @app.get('/docs', include_in_schema=False)

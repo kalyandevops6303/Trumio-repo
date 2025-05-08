@@ -474,7 +474,7 @@ async def create_org_user(
     user_data = user_create_class(**user_data)
     user_data.checkpoint = checkpoint
     if list_of_department_id:
-        user_data.list_of_department_id = list_of_department_id
+        user_data.department_id = list_of_department_id
     if isinstance(app_access_role, str):
         access_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': app_access_role})
         user_data.app_roles = [access_role['_id']] if access_role else []

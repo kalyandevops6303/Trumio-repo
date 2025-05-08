@@ -72,7 +72,7 @@ class UserCreateDB(BaseModel):
 
 
 class OrgUserCreateDB(UserCreateDB):
-    list_of_department_id: list[ObjectId] = []
+    department_id: list[ObjectId] = []
 
 
 class UserCreateDBV2(UserCreateDB):

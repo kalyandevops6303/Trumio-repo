@@ -12,3 +12,12 @@ class Document(BaseModel):
     # Calculating in the backend.
     size: int = Field(default=0, description='Size of the document in bytes', examples=[1024])
     created_at: int = Field(default=0, description='Creation time of the document in epoch time (milliseconds)', examples=[1728374885597])
+
+
+class ProcessBulkUploadRequest(BaseModel):
+    file_key: str
+
+
+class OrganizationBulkInvitationsFileKeys(BaseModel):
+    user_file_key: str = Field(..., description='File key of the user file')
+    error_file_key: str = Field(..., description='File key of the error file')

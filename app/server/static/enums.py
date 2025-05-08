@@ -26,6 +26,7 @@ class Role(str, Enum):
     FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
     DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
     PROJECT_ADVISOR = 'PROJECT_ADVISOR'
+    FLEXTERN_TALENT = 'FLEXTERN_TALENT'
 
 
 class AccountStatus(str, Enum):
@@ -481,6 +482,7 @@ class OrganisationUserRole(str, Enum):
     DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
     PROJECT_ADVISOR = 'PROJECT_ADVISOR'
     CORPORATE_USER = 'CORPORATE_USER'
+    FLEXTERN_TALENT = 'FLEXTERN_TALENT'
 
 
 class DepartmentStatus(str, Enum):

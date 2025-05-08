@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic.fields import Field
 
@@ -128,22 +128,22 @@ class CreateRequestDB(BaseModel):
 
 class FlexternInvitationRequest(BaseModel):
     email: EmailStr = Field(..., description='Email of the flextern to be invited', examples=['user@example.com'])
-    invitation_type: enums.FlexternInvitationType = Field(..., description='Type of invitation to be sent', examples=['FLEXTERN_TALENT'])
+    invitation_type: Literal[enums.FlexternInvitationType.FLEXTERN_TALENT, enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE] = Field(
+        ..., description='Type of invitation to be sent', examples=['FLEXTERN_TALENT']
+    )
     org_name: str = Field(..., description='Name of the organization to be invited', examples=['TRUMIO'])
-    invitee_type: str = Field(..., description='Type of invitee to be invited', examples=['TALENT'])
 
 
 class ProjectFlexternInvitationRequest(BaseModel):
     email: EmailStr = Field(..., description='Email of the flextern to be invited', examples=['user@example.com'])
-    invitation_type: enums.FlexternInvitationType = Field(..., description='Type of invitation to be sent', examples=['FLEXTERN_PROJECT'])
-    invitee_type: str = Field(..., description='Type of invitee to be invited', examples=['TALENT'])
+    invitation_type: Literal[enums.FlexternInvitationType.FLEXTERN_PROJECT] = Field(..., description='Type of invitation to be sent', examples=['FLEXTERN_PROJECT'])
     project_id: ObjectId = Field(..., description='ID of the project to be invited', examples=['674c8739123418d7c834bf02'])
     role_id: ObjectId = Field(..., description='ID of the role to be invited', examples=['6486a8e3e402d96bc5678d39'])
 
 
 class DelegateInvitationRequest(BaseModel):
     email: EmailStr = Field(..., description='Email of the delegate to be invited', examples=['user@example.com'])
-    invitation_type: enums.DelegateInvitationType = Field(
+    invitation_type: Literal[enums.DelegateInvitationType.FULL_ACCESS] = Field(
         default=enums.DelegateInvitationType.FULL_ACCESS, description='Type of invitation to be sent', examples=[enums.DelegateInvitationType.FULL_ACCESS.value]
     )
 

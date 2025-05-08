@@ -14,11 +14,13 @@ router = APIRouter()
 async def create_organisation(params: OrganisationCreateRequest, _token=Depends(JWTAuthUser([Role.SUPER_ADMIN]))) -> dict[str, Any]:
     """
     Create a new organisation.
-    Args:
-        params (OrganisationCreateRequest): The organisation details to create.
-        _token (JWTAuthUser): The authentication token.
-    Returns:
-        dict[str, Any]: The response data and status.
+
+    ### Args:
+    - **params**: OrganisationCreateRequest
+    - **_token**: JWTAuthUser
+
+    ### Returns:
+    - **dict[str, Any]**: The response data and status.
     """
     data = await organisation.update_organisation_details(OrganisationUpdateDB(**params.model_dump()), _token, is_new_org=True)
     return {'status': 'SUCCESS', 'data': data}
@@ -28,11 +30,13 @@ async def create_organisation(params: OrganisationCreateRequest, _token=Depends(
 async def update_organisation_details(params: OrganisationDetailsRequest, _token=Depends(JWTAuthUser([Role.CLIENT]))) -> dict[str, Any]:
     """
     Update the organisation details.
-    Args:
-        params (OrganisationDetailsRequest): The organisation details to update.
-        _token (JWTAuthUser): The authentication token.
-    Returns:
-        dict[str, Any]: The response data and status.
+
+    ### Args:
+    - **params**: OrganisationDetailsRequest
+    - **_token**: JWTAuthUser
+
+    ### Returns:
+    - **dict[str, Any]**: The response data and status.
     """
     data = await organisation.update_organisation_details(params, _token)
     return {'status': 'SUCCESS', 'data': data}
@@ -42,10 +46,12 @@ async def update_organisation_details(params: OrganisationDetailsRequest, _token
 async def get_organisation_details(_token=Depends(JWTAuthUser([Role.CLIENT]))) -> dict[str, Any]:
     """
     Get the organisation details.
-    Args:
-        _token (JWTAuthUser): The authentication token.
-    Returns:
-        dict[str, Any]: The response data and status.
+
+    ### Args:
+    - **_token**: JWTAuthUser
+
+    ### Returns:
+    - **dict[str, Any]**: The response data and status.
     """
     data = await organisation.get_organisation_details(_token)
     return {'status': 'SUCCESS', 'data': data}

@@ -1,20 +1,23 @@
 from datetime import timedelta
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.config import config
+from app.server.models.client_info import ClientInfoCreateDBV2
 from app.server.models.invitations import InvitedBy, OrgInvitee
 from app.server.models.organisation_invitations import OrganisaationInvitationCheck, OrganisationAdminInvitationCreateDB, OrganisationUserInvitationRequest
 from app.server.models.organization_scope import AssignedEntity, OrganizationUnit
+from app.server.models.talent_info import FlexternTalentInfoDB
 from app.server.services import validations
 from app.server.services.auth_manager import create_org_user
 from app.server.services.organization_scope import create_user_org_assignments_bulk
-from app.server.static import constants, enums
+from app.server.static import constants, enums, text_formatting
 from app.server.static.collections import Collections
 from app.server.utils import token_util
 from app.server.utils.date_utils import get_current_timestamp
+from app.server.utils.schema_util import ObjectId
 from app.server.vendor import servicebus
 
 
@@ -29,7 +32,9 @@ async def check_current_user_has_corporate_role(user_id: str):
     return bool(app_roles)
 
 
+# pylint: disable=too-many-branches
 # pylint: disable=too-many-locals
+# pylint: disable=too-many-statements
 async def invite_organisation_user(params: OrganisationUserInvitationRequest, _token):
     invitation_app_roles = {email_role.app_role for email_role in params.list_of_email_role}
     list_of_department_ids = []
@@ -56,7 +61,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
     invitation_operations = []
     user_create_operations = []
     email_to_send_notifications = []
-
+    # now let's work on the logic to send the invitation
     async with await core_service.get_session() as session:
         async with session.start_transaction():
             for email_role in params.list_of_email_role:
@@ -64,21 +69,22 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
                 existing_invitee_user = await validations.check_user_already_onboarded(email_role.email)
 
                 # now check for a existing invitation that hasn't expired on this email if it does then raise an error
+
                 await validations.check_active_organisation_invitation(email_role.email)
 
                 # now create the invitation
-                invitation_data = await _create_and_prepare_invitation(email_role, existing_client['org_slug_id'], _token['user_id'], existing_invitee_user)
+                invitation_data = await _create_and_prepare_invitation(email_role, existing_client['org_slug_id'], _token['user_id'], existing_invitee_user, params.bulk_upload_id)
 
                 invitation_operations.append(
                     core_service.update_query(
-                        data_filter={'invitee.email': email_role.email, 'org_slug_id': existing_client['org_slug_id']}, update={'$set': invitation_data.model_dump()}, upsert=True
+                        data_filter={'invitee.email': email_role.email, 'org_slug_id': existing_client['org_slug_id']}, update={'$set': invitation_data.model_dump(exclude_none=True)}, upsert=True
                     )
                 )
 
                 user_create_operations.append(
                     await create_org_user(
                         email=email_role.email,
-                        user_type=enums.Role.CLIENT,
+                        user_type=enums.Role.TALENT if email_role.app_role == enums.Role.FLEXTERN_TALENT else enums.Role.CLIENT,
                         app_access_role=email_role.app_role,
                         list_of_department_id=email_role.list_of_department_id,
                         checkpoint=enums.Checkpoint.MOBILE_VERIFICATION,
@@ -86,18 +92,33 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
                         email_verified=False,
                     )
                 )
+                if email_role.list_of_department_id:
+                    departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': email_role.list_of_department_id}})
+                    department_names = [department['department_identifier'] for department in departments]
+                else:
+                    department_names = []
+                invitation_data_dump = invitation_data.model_dump(exclude_none=True)
                 name = existing_client['first_name'] + ' ' + existing_client['last_name']
                 email_to_send_notifications.append(
                     {
-                        'notification_type': 'ORG_INVITATION',
+                        'notification_type': 'FLEXTERN_INVITATION' if email_role.app_role == enums.Role.FLEXTERN_TALENT else 'ORG_INVITATION',
                         'to_entity_emails': [email_role.email],
-                        'metadata': {'user_type': email_role.app_role, 'name': name, 'company_name': existing_org['company_name']},
+                        'template_keys': ['department_name', 'user_type', 'name', 'company_name'],
+                        'metadata': {
+                            'user_type': text_formatting.role_to_text[email_role.app_role],
+                            'name': name,
+                            'company_name': existing_org['company_name'],
+                            'invitation_token': invitation_data_dump['invitee']['token'],
+                            'department_name': department_names[0] if department_names else '',
+                        },
                     }
                 )
 
             await servicebus.send_event_to_bus(email_to_send_notifications, config.AZURE_NOTIFICATION_TOPIC)
-            await core_service.bulk_write(Collections.ORGANIZATION_ADMIN_INVITATIONS, invitation_operations, session=session)
-            await core_service.bulk_write(Collections.USERS, user_create_operations, session=session)
+            if invitation_operations:
+                await core_service.bulk_write(Collections.FLEXTERN_INVITATION, invitation_operations, session=session)
+            if user_create_operations:
+                await core_service.bulk_write(Collections.USERS, user_create_operations, session=session)
 
     created_user_ids = await core_service.read_many(Collections.USERS, data_filter={'email': {'$in': [email_role.email for email_role in params.list_of_email_role]}})
     email_to_user_map = {user['email']: user for user in created_user_ids}
@@ -110,8 +131,35 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
                 'assigned_by': AssignedEntity(entity_id=_token['user_id'], entity_type=_token['user_type']),
                 'org_slug_id': existing_client['org_slug_id'],
             }
+
     if user_org_assignments:
         await create_user_org_assignments_bulk(user_org_assignments)
+
+    client_info_queries: list[dict[str, Any]] = []
+    talent_info_queries: list[dict[str, Any]] = []
+
+    for email_role in params.list_of_email_role:
+        if email_role.app_role == enums.Role.FLEXTERN_TALENT:
+            if email_role.first_name or email_role.last_name:
+                talent_info = FlexternTalentInfoDB(
+                    user_id=email_to_user_map[email_role.email]['_id'], first_name=email_role.first_name, last_name=email_role.last_name, org_slug_id=existing_client['org_slug_id']
+                )
+                talent_info_dump = talent_info.model_dump(exclude_none=True)
+                talent_info_queries.append(core_service.update_query(data_filter={'user_id': email_to_user_map[email_role.email]['_id']}, update={'$set': talent_info_dump}, upsert=True))
+        else:
+            if email_role.first_name or email_role.last_name:
+                client_info = ClientInfoCreateDBV2(
+                    user_id=email_to_user_map[email_role.email]['_id'], first_name=email_role.first_name, last_name=email_role.last_name, org_slug_id=existing_client['org_slug_id']
+                )
+                client_info_dump = client_info.model_dump(exclude_none=True)
+                client_info_queries.append(core_service.update_query(data_filter={'user_id': email_to_user_map[email_role.email]['_id']}, update={'$set': client_info_dump}, upsert=True))
+
+    if client_info_queries:
+        await core_service.bulk_write(Collections.CLIENT_INFO, client_info_queries, session=session)
+    if talent_info_queries:
+        await core_service.bulk_write(Collections.TALENT_INFO, talent_info_queries, session=session)
+
+    return {'message': 'Invitations sent successfully'}
 
 
 async def resend_organisation_user_invitation(user_id: str, _token):
@@ -124,6 +172,7 @@ async def resend_organisation_user_invitation(user_id: str, _token):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='User has already signed up to the platform')
 
     # now check for the invitation has expired or not
+
     existing_invitation = await validations.check_active_organisation_invitation(existing_user['email'])
 
     if not existing_invitation:
@@ -135,12 +184,14 @@ async def resend_organisation_user_invitation(user_id: str, _token):
         existing_client['org_slug_id'],
         _token['user_id'],
         existing_user,
+        existing_invitation.get('bulk_upload_id'),
     )
     name = existing_client['first_name'] + existing_client['last_name']
 
-    await core_service.update_one(Collections.ORGANIZATION_ADMIN_INVITATIONS, data_filter={'invitee.email': existing_user['email']}, update={'$set': invitation_data.model_dump()})
+    await core_service.update_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': existing_user['email']}, update={'$set': invitation_data.model_dump(exclude_none=True)})
+
     notification_data = {
-        'notification_type': 'ORG_INVITATION',
+        'notification_type': 'FLEXTERN_INVITATION' if existing_user['user_type'] == enums.Role.TALENT else 'ORG_INVITATION',
         'to_entity_emails': [invitation_data['invitee']['email']],
         'metadata': {'user_type': invitation_data['invitation_type'], 'name': name, 'company_name': existing_org['company_name']},
     }
@@ -154,7 +205,7 @@ async def check_organisation_admin_invitation(params: OrganisaationInvitationChe
     existing_client = await validations.check_client(_token['user_id'])
     await validations.check_organisation(existing_client['org_slug_id'])
 
-    existing_invitation = await core_service.read_one(Collections.ORGANIZATION_ADMIN_INVITATIONS, data_filter={'invitee.email': params.email})
+    existing_invitation = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': params.email})
 
     if existing_invitation:
         invitation_type = existing_invitation['invitation_type']
@@ -167,16 +218,21 @@ async def check_organisation_admin_invitation(params: OrganisaationInvitationChe
     return {'message': 'No Invitation to this email or invitation expired'}
 
 
-async def _create_and_prepare_invitation(email_role: dict[str, Any], org_slug_id: str, token_user_id: str, existing_user: dict[str, Any]):
+async def _create_and_prepare_invitation(email_role: dict[str, Any], org_slug_id: str, token_user_id: str, existing_user: dict[str, Any], bulk_upload_id: Optional[ObjectId] = None):
     """Helper function to create JWT token and prepare invitation data."""
     invitation_token, expiration_time = token_util.create_jwt_token(
-        {'invitation_by_user_id': token_user_id, 'email_invited': email_role.email, 'invitation_type': email_role.app_role, 'user_type': enums.Role.CLIENT},
+        {
+            'invitation_by_user_id': token_user_id,
+            'email_invited': email_role.email,
+            'invitation_type': email_role.app_role,
+            'user_type': enums.Role.TALENT if email_role.app_role == enums.Role.TALENT else enums.Role.CLIENT,
+        },
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
 
     if existing_user:
         invitee = OrgInvitee(
-            entity=enums.Entity.CLIENT,
+            entity=enums.Entity.TALENT if email_role.app_role == enums.Role.TALENT else enums.Entity.CLIENT,
             user_id=existing_user['_id'],
             token=invitation_token,
             token_expiry=expiration_time,
@@ -186,7 +242,7 @@ async def _create_and_prepare_invitation(email_role: dict[str, Any], org_slug_id
         )
     else:
         invitee = OrgInvitee(
-            entity=enums.Entity.CLIENT,
+            entity=enums.Entity.CLIENT if email_role.app_role != enums.Role.TALENT else enums.Entity.TALENT,
             email=email_role.email,
             token=invitation_token,
             token_expiry=expiration_time,
@@ -197,7 +253,7 @@ async def _create_and_prepare_invitation(email_role: dict[str, Any], org_slug_id
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=token_user_id)
 
     invitation_data = OrganisationAdminInvitationCreateDB(
-        user_status=enums.UserStatus.UNREGISTERED, invited_by=invited_by, invitee=invitee, invitation_type=email_role.app_role, org_slug_id=org_slug_id
+        user_status=enums.UserStatus.UNREGISTERED, invited_by=invited_by, invitee=invitee, invitation_type=email_role.app_role, org_slug_id=org_slug_id, bulk_upload_id=bulk_upload_id
     )
 
     return invitation_data

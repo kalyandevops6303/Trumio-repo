@@ -1,0 +1,66 @@
+from typing import Any
+
+from fastapi import APIRouter, Depends
+
+from app.server.models.department import DepartmentCreateRequest
+from app.server.services import departments
+from app.server.static import enums
+from app.server.utils.schema_util import ObjectId
+from app.server.utils.token_util import JWTAuthUser
+
+router = APIRouter()
+
+
+@router.post('/departments/create', summary='Creates a new department')
+async def create_department(params: DepartmentCreateRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Creates a new department.
+
+    Args:
+    - params: The request parameters for creating the department.
+    - token: The authentication token for the user.
+
+    Returns:
+    - A dictionary containing the status and data of the created department.
+    """
+    user_id = _token['user_id']
+    data = await departments.create_department(params, user_id)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/departments/paginated', summary='Gets all departments in paginated form')
+async def get_all_departments_paginated(page: int = 1, page_size: int = 10, include_details: bool = True, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get all departments accessible to the user.
+
+    Args:
+        page: The page number to retrieve
+        page_size: The number of items per page
+        include_details: When True, includes details like department admins, talent counts and project counts
+
+    Returns:
+        A dictionary with status and departments data with pagination
+    """
+    user_id = _token['user_id']
+
+    # Pass all parameters to the department service function
+    data = await departments.get_all_departments_paginated(user_id=user_id, page=page, page_size=page_size, include_details=include_details)
+
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.put('/departments/toggle_status', summary='Toggles the status of a department')
+async def toggle_department_status(department_id: ObjectId, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Toggles the status of a department.
+
+    Args:
+    - department_id: The ID of the department to toggle the status of.
+    - token: The authentication token for the user.
+
+    Returns:
+    - A dictionary containing the status and data of the updated department.
+    """
+    user_id = _token['user_id']
+    data = await departments.toggle_department_status(department_id, user_id)
+    return {'status': 'SUCCESS', 'data': data}

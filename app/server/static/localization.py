@@ -152,4 +152,5 @@ EXCEPTION_USER_ALREADY_ONBOARDED = 'User already exists and onboarded to the pla
 EXCEPTION_USER_ALREADY_INVITED_TO_ORG = 'User already invited to the org'
 EXCEPTION_INVITATION_ACCEPTED = 'Flextern invitation has already been accepted'
 EXCEPTION_INVALID_INVITATION_TYPE = 'Invalid invitation type'
-EXCEPTION_DEPARTMENT_ALREADY_EXISTS = 'Department already exists'
+EXCEPTION_ORGANIZATION_MISMATCH = 'You cannot send invitations for organizations you don\'t belong to.'
+EXCEPTION_DEPARTMENT_ALREADY_EXISTS = 'This department already exits'

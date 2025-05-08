@@ -119,3 +119,5 @@ FRESHDESK_CLIENT_API_KEY = get_secret('FreshdeskClientApiKey', '')
 FRESHDESK_TALENT_API_URL = get_secret('FreshdeskTalentApiUrl', '')
 FRESHDESK_CLIENT_API_URL = get_secret('FreshdeskClientApiUrl', '')
 PORT = get_secret('Port', 8000)
+
+ALLOWED_ORIGINS = get_secret('AllowedOrigins', '')

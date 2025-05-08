@@ -695,10 +695,7 @@ async def send_delegate_invitation(invitation_request: DelegateInvitationRequest
     if existing_client['is_flextern']:
         organization = await core_service.read_one(Collections.ORGANIZATION, data_filter={'org_slug_id': existing_client['org_slug_id']})
         return await send_flextern_invitation(
-            FlexternInvitationRequest(
-                email=invitation_request.email, invitation_type=enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, invitee_type=enums.Role.CLIENT, org_name=organization['company_name']
-            ),
-            token=token,
+            FlexternInvitationRequest(email=invitation_request.email, invitation_type=enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE, org_name=organization['company_name']), token=token
         )
 
     # Check if a previous invitation has been sent that has not expired yet
@@ -739,6 +736,13 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     Raises:
         HTTPException: If the email already exists as a client or talent.
     """
+    if invitation_request.invitation_type in (enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE):
+        invitee_type = enums.Role.CLIENT
+    elif invitation_request.invitation_type == enums.FlexternInvitationType.FLEXTERN_TALENT:
+        invitee_type = enums.Role.TALENT
+    else:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid invitation type')
+
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email, 'is_deleted': False})
     if existing_user:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
@@ -749,9 +753,16 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     if not org_slug_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_ORGANISATION_NOT_FOUND)
 
-    await create_user(
-        invitation_request.email, invitation_request.invitee_type, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=invitation_request.invitation_type
-    )
+    if token['user_type'] == enums.Role.SUPER_ADMIN:
+        existing_admin = await check_admin(token['user_id'])
+    else:
+        existing_client = await check_client(token['user_id'])
+
+        # Verify client's organization matches the request organization
+        if existing_client['org_slug_id'] != org_slug_id:
+            raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ORGANIZATION_MISMATCH)
+
+    await create_user(invitation_request.email, invitee_type, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=invitation_request.invitation_type)
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION, data_filter={'invitation_type': invitation_request.invitation_type, 'invitee.user_id': invitation_request.email, 'user_status': enums.UserStatus.REGISTERED}
     )
@@ -773,7 +784,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
             {'invitation_by_user_id': token['user_id'], 'email_invited': invitation_request.email, 'user_type': invitation_request.invitation_type},
             expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
         )
-        invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
+        invitee = Invitee(entity=invitee_type, user_id=invitation_request.email, token=invitation_token)
         await core_service.update_one(
             Collections.FLEXTERN_INVITATION,
             data_filter={'invitee.user_id': invitation_request.email, 'invitation_type': invitation_request.invitation_type},
@@ -805,7 +816,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
     # for flextern client invitation
     if token['user_type'] == enums.Role.SUPER_ADMIN and existing_admin:
-        invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
+        invitee = Invitee(entity=invitee_type, user_id=invitation_request.email, token=invitation_token)
         invited_by = InvitedByFlexternInvitation(entity=enums.Entity.SUPER_ADMIN, user_id=existing_admin['_id'])
         invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
         await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.model_dump())
@@ -817,7 +828,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
 
         return {'message': 'Invitation has been successfully sent.'}
 
-    invitee = Invitee(entity=invitation_request.invitee_type, user_id=invitation_request.email, token=invitation_token)
+    invitee = Invitee(entity=invitee_type, user_id=invitation_request.email, token=invitation_token)
 
     # check if the client is a delegate
     is_delegate = await check_delegate(existing_client['user_id'])
@@ -872,10 +883,41 @@ async def check_invitee_project_acceptance(existing_user: dict[str, Any], projec
 
 async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, token: dict[str, Any]):
     existing_project = await check_flextern_project(invitation_request.project_id)
+    if not existing_project.get('roles'):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='No roles defined for this project')
+
+    role_details = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': invitation_request.role_id})
+    if not role_details:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid role ID')
+
+    assigned_role_ids = [role.get('role_id') for role in existing_project.get('roles', [])]
+    if invitation_request.role_id not in assigned_role_ids:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='This role is not assigned to this project')
+
     existing_client = await check_client(token['user_id'])
     organisation = await core_service.read_one(Collections.ORGANIZATION, data_filter={'org_slug_id': existing_client['org_slug_id']})
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email, 'is_deleted': False, 'account_status': enums.AccountStatus.ACTIVE})
-    role_details = await core_service.read_one(Collections.TALENT_ROLES, data_filter={'_id': invitation_request.role_id})
+
+    if existing_user and existing_user['user_type'] == enums.Role.CLIENT:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Client invitations are not allowed')
+
+    required_role_count = 0
+    for role in existing_project.get('roles', []):
+        if role.get('role_id') == invitation_request.role_id:
+            required_role_count = role.get('count', 0)
+            break
+
+    # Fetch current team members for the project
+    flextern_team_info = await core_service.read_one(Collections.FLEXTERN_TEAM_INFO, data_filter={'project_id': invitation_request.project_id, 'is_deleted': False})
+
+    current_role_count = 0
+    if flextern_team_info and 'members' in flextern_team_info:
+        current_role_count = sum(1 for member in flextern_team_info['members'] if member.get('role_id') == invitation_request.role_id)
+
+    # Check if the role capacity is reached
+    if current_role_count >= required_role_count:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='The capacity for this role in this project has been reached.')
+
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
         data_filter={
@@ -914,9 +956,9 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
     if existing_user:
-        invitee = Invitee(entity=invitation_request.invitee_type, user_id=existing_user['_id'], token=invitation_token, token_expiry=expiration_time, email=existing_user['email'])
+        invitee = Invitee(entity=enums.Role.TALENT, user_id=existing_user['_id'], token=invitation_token, token_expiry=expiration_time, email=existing_user['email'])
     else:
-        invitee = Invitee(entity=invitation_request.invitee_type, email=invitation_request.email, token=invitation_token, token_expiry=expiration_time)
+        invitee = Invitee(entity=enums.Role.TALENT, email=invitation_request.email, token=invitation_token, token_expiry=expiration_time)
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=token['user_id'])
     invitation_data = FlexternProjectInvitationDB(
         invitee=invitee,

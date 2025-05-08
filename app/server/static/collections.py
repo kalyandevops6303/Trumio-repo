@@ -110,6 +110,7 @@ class Collections:
     USER_ORGANIZATION_SCOPE = 'user_organization_scope'
     DEPARTMENT = 'department'
     COHORT = 'cohort'
+    ORGANIZATION_BULK_INVITATIONS_FILE_KEYS = 'org_bulk_invitations_file_keys'
     ORGANIZATION_ADMIN_INVITATIONS = 'org_admin_invitations'
     DEPARTMENTS = 'department'
     USER_ORGANIZATION_SCOPES = 'user_organization_scopes'
