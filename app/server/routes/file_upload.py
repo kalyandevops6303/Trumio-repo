@@ -84,7 +84,7 @@ async def get_bulk_upload_url(filename: str, token=Depends(JWTAuthUser([enums.Ro
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.post('/invitation/organisation/bulk-upload/validation')
+@router.post('/invitation/organisation/bulk-upload/validation', responses=file_upload_response.json_response_schemas['get_bulk_upload_validation_response_schema.json'])
 async def get_bulk_upload_validation(bulk_upload_request: ProcessBulkUploadRequest, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Validate the csv file uploaded returns valid rows and download url for the invalid rows with reason column
@@ -97,6 +97,25 @@ async def get_bulk_upload_validation(bulk_upload_request: ProcessBulkUploadReque
     - **dict[str, Any]**: A dictionary containing the status of the bulk upload.
     """
     data = await file_upload.get_bulk_upload_validation(bulk_upload_request.file_key, token)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get(
+    '/invitation/organisation/bulk-upload/{org_bulk_file_id}/invalid-rows/paginated',
+    responses=file_upload_response.json_response_schemas['get_bulk_upload_file_invalid_rows_paginated_response_schema.json'],
+)
+async def get_bulk_upload_file_invalid_rows_paginated(org_bulk_file_id: str, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get the bulk upload file.
+    Accepts Client token.
+
+    ### Args:
+    - **org_bulk_file_id**: The id of the bulk upload file.
+    - **page**: The page number.
+    - **page_size**: The page size.
+    - **token**: The token used for authentication.
+    """
+    data = await file_upload.get_bulk_upload_file_invalid_rows_paginated(org_bulk_file_id, page, page_size, token)
     return {'status': 'SUCCESS', 'data': data}
 
 
