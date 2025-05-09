@@ -40,7 +40,7 @@ router = APIRouter()
 #     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/talent-role', summary='Gets all talent roles', deprecated=True)
+@router.get('/talent-role', summary='Gets all talent roles')
 async def get_all_talent_roles() -> list[dict[str, Any]]:
     """
     Retrieves all talent roles.

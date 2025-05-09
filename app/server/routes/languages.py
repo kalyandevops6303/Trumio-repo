@@ -40,7 +40,7 @@ router = APIRouter()
 #     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/language/all', summary='Gets all languages', deprecated=True)
+@router.get('/language/all', summary='Gets all languages')
 async def get_all_language() -> dict[str, Any]:
     """
     Gets all languages.
