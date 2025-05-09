@@ -113,7 +113,7 @@ async def create_one_time_series(collection_name: str, meta_data: dict[str, Any]
         collection_name (str): The name of the collection.
         data (dict): The document to be inserted.
         options (dict[str, Any]): A dictionary of fields with value 1 or 0. 1 - to select, 0 - de-select.
-        session (AsyncIOMotorClientSession): The session to use for the insertion (default: None).
+        session (AsyncIOMotorClientSession): The se ssion to use for the insertion (default: None).
 
     Raises:
         HTTPException: If the document insertion fails.

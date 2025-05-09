@@ -41,7 +41,9 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
     for email_role in params.list_of_email_role:
         if email_role.list_of_department_id:
             list_of_department_ids.extend(email_role.list_of_department_id)
+    set_of_department_ids = set(list_of_department_ids)
     await validations.check_app_roles(invitation_app_roles)
+    await validations.check_active_department(set_of_department_ids)
 
     existing_client = await validations.check_client(_token['user_id'])
     existing_org = await validations.check_organisation(existing_client['org_slug_id'])

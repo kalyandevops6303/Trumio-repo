@@ -284,6 +284,21 @@ async def get_app_component_permissions(token_data=Depends(JWTAuthUser([enums.Ro
     return {'status': 'SUCCESS', 'data': data}
 
 
+@permissions_router.get('/permission-labels', summary='Get permission labels')
+async def get_permission_labels(token=Depends(JWTAuthUser([enums.Role.TALENT, enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get permission labels for an app role
+
+    ### Args:
+    - **token**: The JWT token used for authentication and authorization.
+    ### Returns:
+    - A dictionary containing the permission labels
+    """
+
+    data = await auth_manager.get_permission_labels(token['user_id'])
+    return {'status': 'SUCCESS', 'data': data}
+
+
 @sign_in_router.post('/admin/sign-in', summary='Signs in a user using email and password')
 async def admin_sign_in(params: Annotated[EmailLoginRequest, Body()], user_agent: Annotated[dict[str, Any], Depends(get_user_agent)], response: Response) -> dict[str, Any]:
     """

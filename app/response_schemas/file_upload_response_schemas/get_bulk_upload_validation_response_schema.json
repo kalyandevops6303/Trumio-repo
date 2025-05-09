@@ -1,0 +1,48 @@
+{
+    "200": {
+        "description": "Success. Returns validation results including valid rows, a download URL for invalid rows report, and a bulk file ID. If the input CSV is empty and has no 'reason' column initially, 'valid_rows' will be an empty list, 'invalid_rows_download_url' will be null, and 'org_bulk_file_id' will not be present in the data.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                        "valid_rows": [
+                            {
+                                "Email": "valid1@example.com",
+                                "First Name": "Jane",
+                                "Last Name": "Doe"
+                            },
+                            {
+                                "Email": "valid2@example.com",
+                                "First Name": "Peter",
+                                "Last Name": "Pan"
+                            }
+                        ],
+                        "invalid_rows_download_url": "https://example-storage.com/path/to/invalid_rows_report.csv?presigned_signature",
+                        "org_bulk_file_id": "670f73ad36b323cb75ecb75"
+                    },
+                    "status": "SUCCESS"
+                }
+            }
+        }
+    },
+    "404": {
+        "description": "Not Found. E.g., the specified file_key does not exist in storage.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "detail": "Blob file_key_example not found."
+                }
+            }
+        }
+    },
+    "500": {
+        "description": "Internal Server Error. An unexpected error occurred during validation.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "detail": "An unexpected error occurred during validation: specific error message"
+                }
+            }
+        }
+    }
+}

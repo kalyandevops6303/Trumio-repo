@@ -618,7 +618,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
     response.set_cookie(key='access_token', value=token_data_response['access_token'], httponly=True, max_age=config.ACCESS_TOKEN_VALIDITY * 60, secure=True, samesite='None')
     response.set_cookie(key='refresh_token', value=token_data_response['refresh_token'], httponly=True, max_age=config.REFRESH_TOKEN_VALIDITY * 60, secure=True, samesite='None')
     user_data['is_flextern'] = True
-    if not existing_passport or enums.Checkpoint.MOBILE_VERIFICATION.value == existing_user['checkpoint'] or enums.Checkpoint.CREATE_PASSWORD.value == existing_user['checkpoint']:
+    if not existing_passport or existing_user['checkpoint'] in [enums.Checkpoint.MOBILE_VERIFICATION.value, enums.Checkpoint.CREATE_PASSWORD.value]:
         return user_data
         # raise HTTPException(status.HTTP_425_TOO_EARLY, localization.EXCEPTION_PASSWORD_NOT_FOUND)
 
@@ -627,7 +627,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
         encrypted_password = crypto_utils.sha256(params.password)
         if encrypted_password != existing_passport['password']:
             await core_service.update_one(Collections.USERS, data_filter={'_id': existing_user['_id']}, update={'$inc': {'retry_count': 1}})
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
         new_password = crypto_utils.hash_bcrypt(params.password)
         await core_service.update_one(Collections.PASSPORT, data_filter={'user_id': existing_user['_id']}, update={'$set': {'password': new_password, 'version': 'v2'}})
     else:
@@ -642,7 +642,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
         if not has_pwd_matched:
             user = await core_service.read_one(Collections.USERS, data_filter={'_id': existing_user['_id']})
             await check_account_status_validation(user)
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail={user['retry_count'], localization.EXCEPTION_USERNAME_PASSWORD_INVALID})
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
 
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.BEARER, user_agent=user_agent)
 
@@ -1108,3 +1108,25 @@ async def get_app_component_permissions(user_id: str):
         add_permission(nested_permissions, permission, parent_permission_path)
 
     return nested_permissions
+
+
+async def get_permission_labels(user_id: str):
+    """
+    Returns permission labels for an app role
+    Args:
+        user_id: The ID of the user.
+    Returns:
+        A dictionary containing the permission labels
+    """
+
+    existing_user = await check_user(user_id)
+    app_role_ids = existing_user.get('app_roles', [])
+    if not app_role_ids:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='No app roles found for the user')
+
+    primary_app_role_id = app_role_ids[0]
+    primary_app_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'_id': primary_app_role_id})
+    if not primary_app_role:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='App role not found')
+
+    return primary_app_role.get('permission_labels', {})

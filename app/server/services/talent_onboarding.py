@@ -501,7 +501,29 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
                 '$lookup': {
                     'from': Collections.FLEXTERN_INVITATION,
                     'let': {'user_id': '$_id'},
-                    'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$invitee.user_id', '$$user_id']}, {'$eq': ['$invitation_type', enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]}]}}}],
+                    'pipeline': [
+                        {
+                            '$match': {
+                                '$expr': {
+                                    '$and': [
+                                        {'$eq': ['$invitee.user_id', '$$user_id']},
+                                        {
+                                            '$in': [
+                                                '$invitation_type',
+                                                [
+                                                    enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE,
+                                                    enums.FlexternInvitationType.FLEXTERN_CLIENT,
+                                                    enums.OrganisationUserRole.CORPORATE_ADMIN,
+                                                    enums.OrganisationUserRole.DEPARTMENT_ADMIN,
+                                                    enums.OrganisationUserRole.PROJECT_ADVISOR,
+                                                ],
+                                            ]
+                                        },
+                                    ]
+                                }
+                            }
+                        }
+                    ],
                     'as': 'flextern_invitation',
                 }
             },
@@ -535,13 +557,13 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
             {
                 '$lookup': {
                     'from': Collections.ORGANIZATION,
-                    'let': {'org_slug_id': '$client_info.org_slug_id'},
-                    'pipeline': [{'$match': {'$expr': {'$eq': ['$org_slug_id', '$$org_slug_id']}}}, {'$project': {'company_name': 1, '_id': 0}}],
+                    'let': {'org_slug_id': '$invitation.org_slug_id'},
+                    'pipeline': [{'$match': {'$expr': {'$eq': ['$org_slug_id', '$$org_slug_id']}}}, {'$project': {'company_name': 1, '_id': 0, 'company_logo': 1}}],
                     'as': 'org_info',
                 }
             },
             {'$unwind': {'path': '$org_info', 'preserveNullAndEmptyArrays': True}},
-            {'$addFields': {'client_info.company_name': '$org_info.company_name', 'admin_client_info.company_name': '$org_info.company_name'}},
+            {'$addFields': {'client_info.company_name': '$org_info.company_name', 'admin_client_info.company_name': '$org_info.company_name', 'client_info.company_logo': '$org_info.company_logo'}},
             {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
             {'$addFields': {'app_roles': {'$map': {'input': '$roles', 'as': 'role', 'in': '$$role.name'}}}},
