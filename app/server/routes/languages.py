@@ -40,16 +40,16 @@ router = APIRouter()
 #     return {'status': 'SUCCESS', 'data': data}
 
 
-# @router.get('/language/all', summary='Gets all languages', deprecated=True)
-# async def get_all_language() -> dict[str, Any]:
-#     """
-#     Gets all languages.
+@router.get('/language/all', summary='Gets all languages', deprecated=True)
+async def get_all_language() -> dict[str, Any]:
+    """
+    Gets all languages.
 
-#     Returns:
-#         dict[str, Any]: A dictionary containing the data and status of the request.
-#     """
-#     data = await languages.get_all_language()
-#     return {'data': data, 'status': 'SUCCESS'}
+    Returns:
+        dict[str, Any]: A dictionary containing the data and status of the request.
+    """
+    data = await languages.get_all_language()
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.get('/language/paginated', summary='Gets all language in paginated form', responses=language_data.json_response_schemas['language_paginated.json'])
