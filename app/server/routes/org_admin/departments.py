@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from app.server.services import departments
+from app.server.services.org_admin import departments
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
 

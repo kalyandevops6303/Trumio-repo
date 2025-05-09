@@ -7,29 +7,18 @@ import app.server.database.core_data as core_service
 from app.server.config import config
 from app.server.models.client_info import ClientInfoCreateDBV2
 from app.server.models.invitations import InvitedBy, OrgInvitee
-from app.server.models.organisation_invitations import OrganisaationInvitationCheck, OrganisationAdminInvitationCreateDB, OrganisationUserInvitationRequest
-from app.server.models.organization_scope import AssignedEntity, OrganizationUnit
+from app.server.models.org_admin.invitations import OrganisaationInvitationCheck, OrganisationAdminInvitationCreateDB, OrganisationUserInvitationRequest
+from app.server.models.org_admin.organization_scope import AssignedEntity, OrganizationUnit
 from app.server.models.talent_info import FlexternTalentInfoDB
 from app.server.services import validations
 from app.server.services.auth_manager import create_org_user
-from app.server.services.organization_scope import create_user_org_assignments_bulk
+from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
 from app.server.static import constants, enums, text_formatting
 from app.server.static.collections import Collections
 from app.server.utils import token_util
 from app.server.utils.date_utils import get_current_timestamp
 from app.server.utils.schema_util import ObjectId
 from app.server.vendor import servicebus
-
-
-async def check_current_user_has_corporate_role(user_id: str):
-    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
-
-    if not existing_user or 'app_roles' not in existing_user:
-        return False
-
-    app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user['app_roles']}, 'name': enums.FlexternInvitationType.CORPORATE_ADMIN.value})
-
-    return len(app_roles) > 0
 
 
 # pylint: disable=too-many-branches
@@ -49,7 +38,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, _t
     existing_org = await validations.check_organisation(existing_client['org_slug_id'])
     existing_user = await validations.check_user(_token['user_id'])
 
-    check_corporate_admin_or_not = await check_current_user_has_corporate_role(existing_user['_id'])
+    check_corporate_admin_or_not = await validations.check_current_user_has_corporate_role(existing_user['_id'])
 
     # if the user is not a corporate admin
     if not check_corporate_admin_or_not:

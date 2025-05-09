@@ -2,8 +2,8 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from app.server.models.organisation import OrganisationCreateRequest, OrganisationDetailsRequest, OrganisationUpdateDB
-from app.server.services import organisation
+from app.server.models.org_admin.organisation import OrganisationCreateRequest, OrganisationDetailsRequest, OrganisationUpdateDB
+from app.server.services.org_admin import organisation
 from app.server.static.enums import Role
 from app.server.utils.token_util import JWTAuthUser
 
