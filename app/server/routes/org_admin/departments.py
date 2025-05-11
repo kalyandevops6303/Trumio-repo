@@ -5,7 +5,6 @@ from fastapi import APIRouter, Depends
 from app.server.models.department import DepartmentCreateRequest
 from app.server.services.org_admin.departments import DepartmentService
 from app.server.static import enums
-from app.server.utils.schema_util import ObjectId
 from app.server.utils.token_util import JWTAuthUser
 
 router = APIRouter()
@@ -47,7 +46,7 @@ async def get_all_departments_paginated(page: int = 1, page_size: int = 10, incl
 
 
 @router.put('/departments/toggle_status', summary='Toggles the status of a department')
-async def toggle_department_status(department_id: ObjectId, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+async def toggle_department_status(department_id: str, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Toggles the status of a department.
 

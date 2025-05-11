@@ -15,13 +15,13 @@ class AssignedEntity(BaseModel):
 
 class DepartmentCreateDB(BaseModel):
     department_name: str
-    department_identifier: Optional[str] = ''
+    department_identifier: Optional[str] = None
     created_by: AssignedEntity
-    status: enums.DepartmentStatus
+    status: enums.OrganizationUnitStatus
     org_slug_id: ObjectId
 
 
 class DepartmentCreateRequest(BaseModel):
     department_name: Annotated[str, Len(1, 100)] = Field(..., description='The name of the department', example='Java')
     department_identifier: Optional[Annotated[str, Len(1, 100)]] = Field(None, description='The identifier of the department', example='BFSI')
-    status: enums.DepartmentStatus = Field(default=enums.DepartmentStatus.ACTIVE, description='The status of the department', example='ACTIVE')
+    status: enums.OrganizationUnitStatus = Field(default=enums.OrganizationUnitStatus.ACTIVE, description='The status of the department', example='ACTIVE')
