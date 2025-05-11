@@ -338,6 +338,11 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
     existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': existing_user['_id'], 'is_used': False})
     if not existing_otp:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
+
+    # Check if the phone number and country code match
+    if existing_otp['phone'] != request.phone or existing_otp['country_code'] != request.country_code:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Phone number or country code doesn't match the one used for OTP generation")
+
     if existing_otp['is_used']:
         return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
     if existing_otp['code'] != request.code:
@@ -601,7 +606,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
     # Search for user's email in the "users" collection
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
     if not existing_user:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
 
     await check_account_status_validation(existing_user)
 
