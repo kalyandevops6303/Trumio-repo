@@ -27,18 +27,16 @@ class OrganisationUserService:
         existing_payload_user = await validations.check_user(user_id)
         await validations.check_user_id_belongs_to_org(user_id, self.existing_entity['org_slug_id'])
 
+        is_corporate_admin = await validations.check_current_user_has_corporate_role(self.existing_entity['user_id'])
+
+        if not is_corporate_admin and toggle_status_request.org_unit_type == enums.OrganizationUnitType.ORGANISATION.value:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='You are not authorized to perform this action')
+
         if toggle_status_request.org_unit_type == enums.OrganizationUnitType.ORGANISATION.value:
             return await self.toggle_user_status(user_id, existing_payload_user)
 
-        is_corporate_admin = await validations.check_current_user_has_corporate_role(self.existing_entity['user_id'])
-
-        # check the org unit exists and then check whether the user is assigned to it
-        if toggle_status_request.org_unit_type == enums.OrganizationUnitType.DEPARTMENT.value:
-            if toggle_status_request.org_unit_id == self.existing_entity['_id']:
-                await validations.check_department(toggle_status_request.org_unit_id)
-        elif toggle_status_request.org_unit_type == enums.OrganizationUnitType.COHORT.value:
-            if toggle_status_request.org_unit_id == self.existing_entity['_id']:
-                await validations.check_cohort(toggle_status_request.org_unit_id)
+        if toggle_status_request.org_unit_id and toggle_status_request.org_unit_type:
+            await validations.check_org_unit_exists(toggle_status_request.org_unit_id, toggle_status_request.org_unit_type)
 
         if not is_corporate_admin:
             if toggle_status_request.org_unit_type == enums.OrganizationUnitType.DEPARTMENT.value:
@@ -46,7 +44,8 @@ class OrganisationUserService:
                     await validations.check_user_org_unit(
                         self.existing_entity['user_id'], toggle_status_request.org_unit_id, toggle_status_request.org_unit_type, f'You are not assigned to this {toggle_status_request.org_unit_type}'
                     )
-            # TODO: what will happen if in case for cohort
+
+            # will cohorts have a department id
         user_org_unit = {}
         if toggle_status_request.org_unit_type and toggle_status_request.org_unit_id:
             user_org_unit = await validations.check_user_org_unit(user_id, toggle_status_request.org_unit_id, toggle_status_request.org_unit_type)

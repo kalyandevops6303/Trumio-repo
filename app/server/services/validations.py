@@ -475,3 +475,13 @@ async def check_current_user_has_corporate_role(user_id: str):
     app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user['app_roles']}, 'name': enums.FlexternInvitationType.CORPORATE_ADMIN.value})
 
     return len(app_roles) > 0
+
+
+async def check_org_unit_exists(org_unit_id: str, org_unit_type: enums.OrganizationUnitType):
+
+    org_unit = await core_service.read_one(org_unit_type.value, data_filter={'_id': org_unit_id})
+
+    if not org_unit:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Organization unit not found')
+
+    return org_unit

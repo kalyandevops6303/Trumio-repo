@@ -11,5 +11,54 @@
                 }
             }
         }
+    },
+    "404":{
+        "description" :"Not Found",
+        "content" : {
+            "application/json" : {
+                "examples" : {
+                    "userNotFoundInOrg": {
+                        "value": {
+                            "status" : "FAILURE",
+                            "data" :{
+                                "message": "User not found"
+                            }
+                        }
+                    },
+                    "departmentNotFound": {
+                        "value": {
+                            "status" : "FAILURE",
+                            "data" :{
+                                "message": "Department not found"
+                            }
+                        }
+                    },
+                    "cohortNotFound": {
+                        "value": {
+                            "status" : "FAILURE",
+                            "data":{
+                                "message":"Cohort not found"
+                            }
+                        }
+                    },
+                    "userNotAssignedToDepartment": {
+                        "value": {
+                            "status":"FAILURE",
+                            "data" : {
+                                "message" :"User not assigned to this department"
+                            }
+                        }
+                    },
+                    "userNotAssignedToCohort": {
+                        "value": {
+                            "status":"FAILURE",
+                            "data": {
+                                "message" :"User not assigned to this cohort"
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
