@@ -56,10 +56,10 @@ async def get_all_education_institutes_paginated(page: int = 1, page_size: int =
 #     return {'status': 'SUCCESS', 'data': data}
 
 
-# @router.get('/education/all', summary='Gets all educations', deprecated=True)
-# async def get_all_education() -> dict[str, Any]:
-#     data = await education_institutes.get_all_education()
-#     return {'data': data, 'status': 'SUCCESS'}
+@router.get('/education/all', summary='Gets all educations')
+async def get_all_education() -> dict[str, Any]:
+    data = await education_institutes.get_all_education()
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.get('/education/paginated', summary='Gets all education in paginated form', responses=education_institute_data.json_response_schemas['education_paginated_response_schema.json'])
