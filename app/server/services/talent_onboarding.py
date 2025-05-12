@@ -382,6 +382,15 @@ async def set_checkpoint_to_complete(token: dict[str, Any]) -> dict[str, Any]:
         dict[str, Any]: A dictionary containing the message 'Checkpoint updated successfully'.
     """
     user_id = token['user_id']
+
+    if token['user_type'] != enums.Role.TALENT:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_INVALID_USER_TYPE)
+
+    user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
+
+    if user_details.get('checkpoint') == enums.Checkpoint.COMPLETE:
+        return {'message': 'Onboarding already completed'}
+
     user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
 
     user_details = await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
