@@ -484,3 +484,8 @@ class OrganisationUserRole(str, Enum):
     PROJECT_ADVISOR = 'PROJECT_ADVISOR'
     CORPORATE_USER = 'CORPORATE_USER'
     FLEXTERN_TALENT = 'FLEXTERN_TALENT'
+
+
+class CohortStatus(str, Enum):
+    ACTIVE = 'ACTIVE'
+    COMPLETED = 'COMPLETED'

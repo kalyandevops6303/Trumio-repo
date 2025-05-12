@@ -3,14 +3,16 @@ from typing import Any
 from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
-from app.server.models.cohort import CohortCreateDB, CohortCreationAndInvitationRequest
+from app.server.models.cohort import CohortCreateDB, CohortCreateRequest, CohortCreationAndInvitationRequest
 from app.server.models.organisation_invitations import EmailRole, OrganisationUserInvitationRequest
 from app.server.models.organization_scope import OrganizationUnit
 from app.server.services import validations
+from app.server.services.org_admin.aggregation import get_cohort_list_aggregation_query, get_department_scope_aggregation_query
 from app.server.services.org_admin.organisation_invitations import invite_organisation_user
 from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
 from app.server.static import enums
 from app.server.static.collections import Collections
+from app.server.utils import date_utils
 
 
 async def _validate_cohort_data(create_requests: list[CohortCreateDB], user_id: str) -> list[CohortCreateDB]:
@@ -97,7 +99,7 @@ async def _validate_users_for_cohort_assignment(existing_user_ids: list[str]):
 
 
 async def _validate_client_cohort_access(existing_client: dict[str, Any], cohort_ids: list[str]):
-    if enums.Role.CLIENT in existing_client['app_roles']:
+    if enums.Role.CORPORATE_ADMIN in existing_client['app_roles']:
         return True
     existing_cohorts = await core_service.read_many(Collections.COHORT, {'_id': {'$in': cohort_ids}})
     if len(existing_cohorts) != len(set(cohort_ids)):
@@ -133,13 +135,17 @@ async def cohort_creation_and_invitation(request: CohortCreationAndInvitationReq
     try:
         newly_created_cohort_ids = []
         existing_client = await validations.check_client_with_app_roles(user_id)
-        cohorts_to_create = [cohort for cohort in request.cohort_list if isinstance(cohort, CohortCreateDB)]
+        cohorts_to_create = [
+            CohortCreateDB(**cohort.model_dump(), created_by={'entity_type': enums.Role.CLIENT, 'entity_id': existing_client['user_id']}, org_slug_id=existing_client['org_slug_id'])
+            for cohort in request.cohort_list
+            if isinstance(cohort, CohortCreateRequest)
+        ]
         newly_created_cohort_ids = await _create_cohorts(cohorts_to_create, user_id) if cohorts_to_create else []
 
         if not request.list_of_email_role and not request.user_ids_to_assign:
             return {'message': 'Cohorts created successfully'}
 
-        cohorts_to_invite = [cohort for cohort in request.cohort_list if not isinstance(cohort, CohortCreateDB)] + newly_created_cohort_ids
+        cohorts_to_invite = [cohort for cohort in request.cohort_list if not isinstance(cohort, CohortCreateRequest)] + newly_created_cohort_ids
         await _validate_client_cohort_access(existing_client, cohorts_to_invite)
 
         if request.user_ids_to_assign:
@@ -169,3 +175,15 @@ async def cohort_creation_and_invitation(request: CohortCreationAndInvitationReq
     except Exception as e:
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)) from e
     return {'message': 'Cohorts created and users invited successfully'}
+
+
+async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE):
+    existing_client = await validations.check_client_with_app_roles(user_id)
+    aggregation_query: list[dict[str, Any]] = [{'$match': {'org_slug_id': existing_client['org_slug_id']}}]
+
+    if enums.Role.DEPARTMENT_ADMIN in existing_client['app_roles']:
+        aggregation_query.extend(get_department_scope_aggregation_query(user_id))
+    current_timestamp = date_utils.get_current_timestamp()
+    aggregation_query.extend(get_cohort_list_aggregation_query(current_timestamp, cohort_status))
+    cohorts = await core_service.query_read_all(Collections.COHORT, aggregation_query)
+    return cohorts

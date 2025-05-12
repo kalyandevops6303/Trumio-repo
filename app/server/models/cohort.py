@@ -5,12 +5,13 @@ from pydantic import Field, field_validator, model_validator
 
 from app.server.models.generic import BaseModel
 from app.server.models.organisation_invitations import EmailRoleBase
+from app.server.models.organization_scope import AssignedEntity
 from app.server.static import enums
 from app.server.utils.date_utils import get_current_timestamp
 from app.server.utils.schema_util import ObjectId
 
 
-class CohortCreateDB(BaseModel):
+class CohortCreateRequest(BaseModel):
     name: Annotated[str, Len(1, 100)] = Field(..., description='The name of the cohort', examples=['Cohort 1'])
     start_date: Annotated[int, Ge(0)] = Field(..., description='The start date of the cohort', examples=[1747128955000])
     end_date: Annotated[int, Ge(0)] = Field(..., description='The end date of the cohort', examples=[1747128955000])
@@ -19,7 +20,6 @@ class CohortCreateDB(BaseModel):
     pre_assessment: ObjectId = Field(..., description='The pre-assessment for the cohort', examples=['6a8888888888888888888888'])
     post_assessment: ObjectId = Field(..., description='The post-assessment for the cohort', examples=['6a8888888888888888888888'])
     department_id: ObjectId = Field(..., description='The department id for the cohort', examples=['6a8888888888888888888888'])
-    org_slug_id: str = Field(..., description='The org slug id for the cohort', examples=['6a8888888888888888888888'])
 
     @model_validator(mode='after')
     def validate_cohort_dates(self):
@@ -34,12 +34,25 @@ class CohortCreateDB(BaseModel):
         return value
 
 
+class CohortCreateDB(BaseModel):
+    name: Annotated[str, Len(1, 100)] = Field(..., description='The name of the cohort', examples=['Cohort 1'])
+    start_date: Annotated[int, Ge(0)] = Field(..., description='The start date of the cohort', examples=[1747128955000])
+    end_date: Annotated[int, Ge(0)] = Field(..., description='The end date of the cohort', examples=[1747128955000])
+    status: enums.OrganizationUnitStatus = Field(default=enums.OrganizationUnitStatus.ACTIVE, description='The status of the cohort', examples=[enums.OrganizationUnitStatus.ACTIVE.value])
+    skills: Annotated[list[ObjectId], Len(1, 100)] = Field(..., description='The skills required for the cohort', examples=[['6a8888888888888888888888']])
+    pre_assessment: ObjectId = Field(..., description='The pre-assessment for the cohort', examples=['6a8888888888888888888888'])
+    post_assessment: ObjectId = Field(..., description='The post-assessment for the cohort', examples=['6a8888888888888888888888'])
+    created_by: AssignedEntity = Field(..., description='User who created the cohort', examples=[{'entity_id': '6a8888888888888888888888', 'entity_type': enums.Role.CLIENT}])
+    department_id: ObjectId = Field(..., description='The department id for the cohort', examples=['6a8888888888888888888888'])
+    org_slug_id: str = Field(..., description='The org slug id for the cohort', examples=['6a8888888888888888888888'])
+
+
 class EmailRoleCohort(EmailRoleBase):
     app_role: Literal[enums.Role.PROJECT_ADVISOR, enums.Role.FLEXTERN_TALENT] = Field(..., description='The role of the user', examples=[enums.Role.PROJECT_ADVISOR, enums.Role.FLEXTERN_TALENT])
 
 
 class CohortCreationAndInvitationRequest(BaseModel):
-    cohort_list: list[CohortCreateDB | ObjectId] = Field(
+    cohort_list: list[CohortCreateRequest | ObjectId] = Field(
         ...,
         description='The list of cohort create Request or cohort id to create and invite users to',
         examples=[
@@ -53,7 +66,6 @@ class CohortCreationAndInvitationRequest(BaseModel):
                     'pre_assessment': '6a8888888888888888888888',
                     'post_assessment': '6a8888888888888888888888',
                     'department_id': '6a8888888888888888888888',
-                    'org_slug_id': '6a8888888888888888888888',
                 },
                 '6a8888888888888888888888',
             ]
