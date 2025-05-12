@@ -112,7 +112,8 @@ app.include_router(FEATURES, tags=['Features'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER_V2, tags=['Client Onboarding APIs V2'], prefix='/api/v2')
 app.include_router(REQUESTS_ROUTER_V2, tags=['Requests APIs V2'], prefix='/api/v2')
 app.include_router(LEGAL_ROUTER, tags=['Legal flow APIs'], prefix='/api/v1')
-# Org Admin APIs
+
+# Organization Admin APIs
 app.include_router(ORGANIZATION_ROUTER, tags=['[Org Admin] Organisation APIs'], prefix='/api/v1')
 app.include_router(ORGANISATION_INVITATION_ROUTER, tags=['[Org Admin] Organisation Invitation API'], prefix='/api/v1')
 app.include_router(ORGANISATION_USER_ROUTER, tags=['[Org Admin] Organisation User API'], prefix='/api/v1')
@@ -125,11 +126,12 @@ app.add_exception_handler(HTTPException, http_exception_handler)
 app.add_middleware(ExceptionHandlerMiddleware)
 app.add_middleware(RequestsTrackerMiddleware)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+
 if config.ALLOWED_ORIGINS:
     allowed_origins = [origin.strip() for origin in config.ALLOWED_ORIGINS.split(',') if origin.strip()]
 else:
     allowed_origins = ['*']
-print('ORIGINS', allowed_origins)
+
 app.add_middleware(CORSMiddleware, allow_origins=allowed_origins, allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
 
 
