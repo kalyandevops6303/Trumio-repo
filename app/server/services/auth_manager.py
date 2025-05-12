@@ -606,7 +606,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
     # Search for user's email in the "users" collection
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
     if not existing_user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
 
     await check_account_status_validation(existing_user)
 
