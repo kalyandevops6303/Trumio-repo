@@ -43,7 +43,10 @@ async def _bulk_validate_org_unit_assignments(assignments: dict[tuple[str, str],
         'status': enums.OrganizationUnitStatus.ACTIVE,
         '$or': [{'org_unit.unit_type': org_unit.unit_type, 'org_unit.unit_id': org_unit.unit_id} for data in assignments.values() for org_unit in data['org_units']],
     }
-    existing_scopes = await core_service.read_many(Collections.USER_ORGANIZATION_SCOPE, existing_scope_query, session=session)
+    if existing_scope_query['$or']:
+        existing_scopes = await core_service.read_many(Collections.USER_ORGANIZATION_SCOPE, existing_scope_query, session=session)
+    else:
+        existing_scopes = []
 
     user_org_assignments_map = defaultdict(set)
     for scope in existing_scopes:

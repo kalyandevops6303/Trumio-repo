@@ -115,11 +115,13 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
                         email_verified=False,
                     )
                 )
+                department_names, cohort_names = [], []
                 if email_role.list_of_department_id:
                     departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': email_role.list_of_department_id}})
                     department_names = [department['department_identifier'] for department in departments]
-                else:
-                    department_names = []
+                if email_role.list_of_cohort_id:
+                    cohorts = await core_service.read_many(Collections.COHORT, data_filter={'_id': {'$in': email_role.list_of_cohort_id}})
+                    cohort_names = [cohort['name'] for cohort in cohorts]
                 invitation_data_dump = invitation_data.model_dump(exclude_none=True)
                 name = existing_client['first_name'] + ' ' + existing_client['last_name']
                 email_to_send_notifications.append(
@@ -133,6 +135,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
                             'company_name': existing_org['company_name'],
                             'invitation_token': invitation_data_dump['invitee']['token'],
                             'department_name': department_names[0] if department_names else '',
+                            'cohort_name': cohort_names[0] if cohort_names else '',
                         },
                     }
                 )
