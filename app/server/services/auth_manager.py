@@ -3,7 +3,7 @@ import asyncio
 import uuid
 from collections import defaultdict
 from datetime import timedelta
-from typing import Any, Optional, Union
+from typing import Any, Union
 
 import bcrypt
 from fastapi import HTTPException, Response, status
@@ -13,55 +13,18 @@ import app.server.services.comet_chat as comet_chat_service
 from app.server.config import config
 from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.custom_types import EmailStr
-from app.server.models.generic import ObjectId
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
 from app.server.models.passport import PassportCreateDB, PassportCreateRequest, PassportUpdateDB
 from app.server.models.user_tokens import RequestTokenCreateDB, UserTokensCreateDB
-from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, OrgUserCreateDB, ResetPasswordRequest, UserCreateDBV2, UserUpdateDB, UserUpdateDBV2
+from app.server.models.users import EmailCreateRequest, EmailVerifyRequest, ResetPasswordRequest, UserCreateDBV2, UserUpdateDB, UserUpdateDBV2
 from app.server.services.features import get_permitted_features_for_user
-from app.server.services.validations import check_delegate, check_user
+from app.server.services.validations import check_delegate, check_user, verify_flextern_talent
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import AccountStatus, Checkpoint, TokenType
 from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
 from app.server.vendor import servicebus
 from app.server.vendor.sms import send_sms
-
-
-async def verify_flextern_talent(user_data: dict[str, Any]) -> bool:
-    return user_data['is_flextern'] and user_data['user_type'] == enums.Role.TALENT
-
-
-async def verify_flextern_talent_by_email(user_email: str) -> bool:
-    flextern = await core_service.read_one(
-        Collections.FLEXTERN_INVITATION,
-        data_filter={
-            '$or': [{'invitee.user_id': user_email}, {'invitee.email': user_email}],
-            'is_deleted': False,
-            'invitation_type': {'$in': [enums.FlexternInvitationType.FLEXTERN_TALENT, enums.FlexternInvitationType.FLEXTERN_PROJECT]},
-        },
-    )
-    if flextern:
-        return True
-    return False
-
-
-async def verify_flextern_client_by_email(user_email: str) -> bool:
-    flextern = await core_service.read_one(
-        Collections.FLEXTERN_INVITATION,
-        data_filter={
-            'invitee.user_id': user_email,
-            'is_deleted': False,
-            'invitation_type': {'$in': [enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE]},
-        },
-    )
-    if flextern:
-        return flextern.get('invitation_type', True)
-    return False
-
-
-async def verify_flextern_client(user_data: dict[str, Any]) -> bool:
-    return user_data['is_flextern'] and user_data['user_type'] == enums.Role.CLIENT
 
 
 async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, response: Response, user_agent: dict[str, Any]) -> dict[str, Any]:
@@ -460,21 +423,12 @@ async def create_user(
 
 
 async def create_org_user(
-    email: str,
-    user_type: enums.Role,
-    email_verified: bool = False,
-    is_flextern: bool = False,
-    app_access_role: Union[str, None, bool] = None,
-    checkpoint: Checkpoint = Checkpoint.CREATE_PASSWORD,
-    list_of_department_id: Optional[list[ObjectId]] = None,
+    email: str, user_type: enums.Role, email_verified: bool = False, is_flextern: bool = True, app_access_role: Union[str, None, bool] = None, checkpoint: Checkpoint = Checkpoint.MOBILE_VERIFICATION
 ):
-    user_create_class = OrgUserCreateDB
 
     user_data = {'email': email, 'user_type': user_type, 'email_verified': email_verified, 'account_status': enums.AccountStatus.SIGN_UP, 'is_flextern': is_flextern}
-    user_data = user_create_class(**user_data)
+    user_data = UserCreateDBV2(**user_data)
     user_data.checkpoint = checkpoint
-    if list_of_department_id:
-        user_data.department_id = list_of_department_id
     if isinstance(app_access_role, str):
         access_role = await core_service.read_one(Collections.APP_ROLES, data_filter={'name': app_access_role})
         user_data.app_roles = [access_role['_id']] if access_role else []

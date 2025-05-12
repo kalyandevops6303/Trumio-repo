@@ -71,10 +71,6 @@ class UserCreateDB(BaseModel):
     is_flextern: bool = False
 
 
-class OrgUserCreateDB(UserCreateDB):
-    department_id: list[ObjectId] = []
-
-
 class UserCreateDBV2(UserCreateDB):
     timezone: Optional[str] = None
 

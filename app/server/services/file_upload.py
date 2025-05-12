@@ -9,7 +9,7 @@ from fastapi import HTTPException, status
 from app.server.config import config
 from app.server.database import core_data as core_service
 from app.server.models.file_upload import Document, OrganizationBulkInvitationsFileKeys
-from app.server.services import auth_manager, validations
+from app.server.services import validations
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils import date_utils, file_utils
@@ -421,7 +421,6 @@ async def get_bulk_upload_validation(file_key: str, token: dict[str, Any]) -> di
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f'An unexpected error occurred during validation: {e}') from e
 
 
-# pylint: disable=all
 # flake8: noqa
 async def get_bulk_upload_file_invalid_rows_paginated(org_bulk_file_id: str, page: int = 1, page_size: int = 10, token: dict[str, Any] = None) -> dict[str, Any]:
     """
@@ -526,7 +525,7 @@ async def remove_flextern_identity_verification(user_id: str, is_private: bool =
     """
 
     try:
-        if await auth_manager.verify_flextern_talent_by_email(user_email=user_id):
+        if await validations.verify_flextern_talent_by_email(user_email=user_id):
             talent_info = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, options={'identity_verification': 1})
             if 'identity_verification' not in talent_info:
                 return {'message': 'Identity verification document doesn\'t exist'}

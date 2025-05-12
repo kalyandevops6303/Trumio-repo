@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
@@ -46,8 +46,24 @@ class EmailRole(BaseModel):
     list_of_department_id: Optional[list[ObjectId]] = Field(
         None, description='list of department id\'s of the department which the user is a part of', examples=[['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']]
     )
+    list_of_cohort_id: Optional[list[ObjectId]] = Field(
+        None, description='list of cohort id\'s of the cohort which the user is a part of', examples=[['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']]
+    )
     first_name: Optional[str] = Field(None, description='First name of the user', examples=['John'])
     last_name: Optional[str] = Field(None, description='Last name of the user', examples=['Doe'])
+
+    @model_validator(mode='after')
+    def validate_role_org_id_match(self):
+        if self.list_of_department_id and self.list_of_cohort_id:
+            raise ValueError('Cannot assign both department and cohort to a user')
+        if self.app_role == enums.Role.DEPARTMENT_ADMIN and not self.list_of_department_id:
+            raise ValueError(f'list_of_department_id is required for {self.app_role.value} role')
+        if self.app_role == enums.Role.PROJECT_ADVISOR and not self.list_of_cohort_id:
+            raise ValueError(f'list_of_cohort_id is required for {self.app_role.value} role')
+        if self.app_role == enums.Role.CORPORATE_ADMIN and (self.list_of_department_id or self.list_of_cohort_id):
+            raise ValueError(f'list_of_department_id and list_of_cohort_id are not required for {self.app_role.value} role')
+
+        return self
 
 
 class OrganisationUserInvitationRequest(BaseModel):
@@ -58,7 +74,7 @@ class OrganisationUserInvitationRequest(BaseModel):
             [
                 EmailRole(email='user1@gmail.com', app_role=enums.Role.CORPORATE_ADMIN),
                 EmailRole(email='user2@gmail.com', app_role=enums.Role.DEPARTMENT_ADMIN, list_of_department_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
-                EmailRole(email='user3@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, list_of_department_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
+                EmailRole(email='user3@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, list_of_cohort_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
                 EmailRole(email='user4@gmail.com', app_role=enums.Role.FLEXTERN_TALENT, list_of_department_id=['67dbc45dc5bace9f1a3457c3']),
             ]
         ],
