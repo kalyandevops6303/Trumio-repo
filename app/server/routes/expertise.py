@@ -20,10 +20,10 @@ router = APIRouter()
 #     return {'status': 'SUCCESS', 'data': data}
 
 
-# @router.get('/skills/all', summary='Gets all skills', deprecated=True)
-# async def get_all_institute() -> dict[str, Any]:
-#     data = await expertise.get_all_skills()
-#     return {'data': data, 'status': 'SUCCESS'}
+@router.get('/skills/all', summary='Gets all skills')
+async def get_all_institute() -> dict[str, Any]:
+    data = await expertise.get_all_skills()
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 # @router.post('/skills/search-by-name', summary='Searches skills by name', deprecated=True)
@@ -68,10 +68,10 @@ async def get_all_skills_paginated(page: int = 1, page_size: int = 10, search_qu
 #     return {'data': data, 'status': 'SUCCESS'}
 
 
-# @router.get('/tools/all', summary='Gets all tools', deprecated=True)
-# async def get_all_tools() -> dict[str, Any]:
-#     data = await expertise.get_all_tools()
-#     return {'data': data, 'status': 'SUCCESS'}
+@router.get('/tools/all', summary='Gets all tools')
+async def get_all_tools() -> dict[str, Any]:
+    data = await expertise.get_all_tools()
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.get('/tools/paginated', summary='Gets all tools in paginated form', responses=expertise_data.json_response_schemas['tools_paginated_response_schema.json'])
