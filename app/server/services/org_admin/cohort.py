@@ -184,6 +184,30 @@ async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enu
     if enums.Role.DEPARTMENT_ADMIN in existing_client['app_roles']:
         aggregation_query.extend(get_department_scope_aggregation_query(user_id))
     current_timestamp = date_utils.get_current_timestamp()
-    aggregation_query.extend(get_cohort_list_aggregation_query(current_timestamp, cohort_status))
+    cohort_status_list = [enums.CohortStatus.ACTIVE, enums.CohortStatus.INACTIVE] if cohort_status == enums.CohortStatus.ACTIVE else [cohort_status]
+
+    aggregation_query.extend(get_cohort_list_aggregation_query(current_timestamp, cohort_status_list))
     cohorts = await core_service.query_read_all(Collections.COHORT, aggregation_query)
     return cohorts
+
+
+async def toggle_cohort_status(cohort_id: str, user_id: str):
+    existing_client = await validations.check_client_with_app_roles(user_id)
+    existing_cohort = await core_service.read_one(Collections.COHORT, {'_id': cohort_id})
+    if not existing_cohort:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'Cohort with id {cohort_id} not found')
+    if enums.Role.DEPARTMENT_ADMIN in existing_client['app_roles']:
+        user_org_department_scopes = await core_service.read_many(
+            Collections.USER_ORGANIZATION_SCOPE,
+            {'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT, 'assigned_to.entity_id': existing_client['user_id'], 'is_deleted': False, 'status': enums.OrganizationUnitStatus.ACTIVE},
+        )
+        user_org_department_ids = {user_org_scope['org_unit']['unit_id'] for user_org_scope in user_org_department_scopes}
+        if existing_cohort['department_id'] not in user_org_department_ids:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Client does not have access to this cohort')
+    current_timestamp = date_utils.get_current_timestamp()
+    if existing_cohort['end_date'] < current_timestamp:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Cannot toggle status of a completed cohort')
+    await core_service.update_one(
+        Collections.COHORT, record_id=cohort_id, update={'$set': {'status': enums.CohortStatus.INACTIVE if existing_cohort['status'] == enums.CohortStatus.ACTIVE else enums.CohortStatus.ACTIVE}}
+    )
+    return {'message': 'Cohort status toggled successfully'}

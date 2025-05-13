@@ -20,3 +20,9 @@ async def create_and_invite(request: CohortCreationAndInvitationRequest, token=D
 async def get_cohorts_list(cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     data = await cohort.get_cohorts_list(token['user_id'], cohort_status)
     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/cohort/status/toggle', summary='Toggles the status of a cohort')
+async def toggle_cohort_status(cohort_id: str, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    data = await cohort.toggle_cohort_status(cohort_id, token['user_id'])
+    return {'data': data, 'status': 'SUCCESS'}

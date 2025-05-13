@@ -489,3 +489,4 @@ class OrganisationUserRole(str, Enum):
 class CohortStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     COMPLETED = 'COMPLETED'
+    INACTIVE = 'INACTIVE'

@@ -31,7 +31,7 @@ def get_department_scope_aggregation_query(user_id: str):
     ]
 
 
-def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE):
+def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status_list: list[enums.CohortStatus]):
     return [
         {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'department_id', 'foreignField': '_id', 'as': 'department_details'}},
         {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
@@ -104,11 +104,11 @@ def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status
         {'$unwind': {'path': '$created_by_user_details', 'preserveNullAndEmptyArrays': True}},
         {
             '$addFields': {
-                'status': {'$cond': {'if': {'$lte': ['$end_date', current_date_timestamp]}, 'then': enums.CohortStatus.COMPLETED, 'else': enums.CohortStatus.ACTIVE}},
+                'status': {'$cond': {'if': {'$lte': ['$end_date', current_date_timestamp]}, 'then': enums.CohortStatus.COMPLETED, 'else': '$status'}},
                 'total_universities': {'$arrayElemAt': [{'$ifNull': ['$talents_stats.universities_count', []]}, 0]},
             }
         },
-        {'$match': {'$expr': {'$eq': ['$status', cohort_status]}}},
+        {'$match': {'$expr': {'$in': ['$status', cohort_status_list]}}},
         {'$lookup': {'from': Collections.FLEXTERN_TEAM_INFO, 'localField': '_id', 'foreignField': 'cohort_id', 'as': 'team_details'}},
         {
             '$project': {
