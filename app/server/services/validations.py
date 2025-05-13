@@ -546,3 +546,35 @@ async def verify_flextern_client_by_email(user_email: str) -> bool:
 
 async def verify_flextern_client(user_data: dict[str, Any]) -> bool:
     return user_data['is_flextern'] and user_data['user_type'] == enums.Role.CLIENT
+
+
+async def check_client_with_app_roles(client_id: str):
+    """
+    Check if a client exists for a given client ID and fetch the app roles
+
+    Args:
+        client_id: The ID of the client.
+    Returns:
+        The existing client information if found.
+    """
+    client_aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'user_id': client_id, 'is_deleted': False}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'user_id', 'foreignField': '_id', 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': False}},
+        {
+            '$lookup': {
+                'from': Collections.APP_ROLES,
+                'let': {'app_roles': {'$ifNull': ['$user_details.app_roles', []]}},
+                'pipeline': [{'$match': {'$expr': {'$in': ['$_id', '$$app_roles']}}}, {'$project': {'name': 1, '_id': 0}}],
+                'as': 'app_roles',
+            }
+        },
+    ]
+    existing_client = await core_service.query_read(Collections.CLIENT_INFO, client_aggregate_query)
+    if not existing_client:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_CLIENT_NOT_FOUND)
+    existing_client = existing_client[0]
+    if not existing_client['app_roles']:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Client has no app roles')
+    existing_client['app_roles'] = [app_role['name'] for app_role in existing_client.get('app_roles', [])]
+    return existing_client

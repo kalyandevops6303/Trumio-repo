@@ -1,7 +1,13 @@
 from typing import Any
 
+from fastapi import HTTPException, status
+
 import app.server.database.core_data as core_service
+from app.server.models.invitations import CreatedBy
+from app.server.models.org_admin.department import DepartmentCreateAndInvitationRequest, DepartmentCreateDB, DepartmentCreateRequestDB
+from app.server.models.org_admin.invitations import EmailRole, OrganisationUserInvitationRequest
 from app.server.services import validations
+from app.server.services.org_admin.invitations import invite_organisation_user
 from app.server.static import enums
 from app.server.static.collections import Collections
 
@@ -52,3 +58,56 @@ async def get_all_departments_paginated(page: int = 1, page_size: int = 10, _tok
         ]
 
     return await core_service.query_read(Collections.DEPARTMENT, aggregate_query, page, page_size, paging_data=True)
+
+
+async def _validate_create_department_request(department_list: list[DepartmentCreateRequestDB], existing_client: dict[str, Any]):
+    existing_departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'name': {'$in': [department.department_name for department in department_list]}})
+
+    if existing_departments:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Departments already exists')
+
+    return [
+        DepartmentCreateDB(
+            department_name=department.department_name,
+            department_identifier=department.department_identifier,
+            org_slug_id=existing_client['org_slug_id'],
+            created_by=CreatedBy(entity_id=existing_client['user_id'], entity_type=enums.Role.CLIENT).model_dump(),
+        ).model_dump(exclude_none=True)
+        for department in department_list
+    ]
+
+
+async def create_org_departments(department_list: list[DepartmentCreateRequestDB], existing_client: dict[str, Any]):
+
+    create_dept_requests = await _validate_create_department_request(department_list, existing_client)
+
+    dept_ids = await core_service.create_many(Collections.DEPARTMENT, data=create_dept_requests)
+
+    return dept_ids.get('ids', [])
+
+
+async def create_department_and_invitation(params: DepartmentCreateAndInvitationRequest, token: dict[str, Any]):
+    try:
+        created_department_ids = []
+        existing_client = await validations.check_client_with_app_roles(token['user_id'])
+        department_to_create = [department for department in params.department_list if isinstance(department, DepartmentCreateRequestDB)]
+        created_department_ids = await create_org_departments(department_to_create, existing_client) if department_to_create else []
+
+        if not params.list_of_email_role:
+            return {'message': 'Department created successfully!'}
+
+        depts_for_invitation = [department for department in params.department_list if not isinstance(department, DepartmentCreateRequestDB)] + created_department_ids
+
+        organisation_invitation_request = OrganisationUserInvitationRequest(
+            list_of_email_role=[EmailRole(email=email_role.email, app_role=email_role.app_role, list_of_department_id=depts_for_invitation) for email_role in params.list_of_email_role],
+            bulk_upload_id=params.bulk_upload_id,
+        )
+
+        await invite_organisation_user(organisation_invitation_request, token['user_id'])
+
+    except HTTPException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.detail) from e
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)) from e
+
+    return {'message': 'Department created and users invited successfully'}
