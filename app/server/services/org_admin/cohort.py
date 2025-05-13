@@ -1,0 +1,213 @@
+from typing import Any
+
+from fastapi import HTTPException, status
+
+from app.server.database import core_data as core_service
+from app.server.models.cohort import CohortCreateDB, CohortCreateRequest, CohortCreationAndInvitationRequest
+from app.server.models.organisation_invitations import EmailRole, OrganisationUserInvitationRequest
+from app.server.models.organization_scope import OrganizationUnit
+from app.server.services import validations
+from app.server.services.org_admin.aggregation import get_cohort_list_aggregation_query, get_department_scope_aggregation_query
+from app.server.services.org_admin.organisation_invitations import invite_organisation_user
+from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
+from app.server.static import enums
+from app.server.static.collections import Collections
+from app.server.utils import date_utils
+
+
+async def _validate_cohort_data(create_requests: list[CohortCreateDB], user_id: str) -> list[CohortCreateDB]:
+    """
+    Validates the cohort data against the database.
+
+    Raises:
+        HTTPException: If the cohort data is invalid.
+    """
+    cohort_name_to_department_id = {create_request.name: create_request.department_id for create_request in create_requests}
+    existing_cohorts = await core_service.read_many(Collections.COHORT, {'name': {'$in': list(cohort_name_to_department_id.keys())}})
+    for existing_cohort in existing_cohorts:
+        if existing_cohort['department_id'] == cohort_name_to_department_id[existing_cohort['name']]:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'Cohort with name {existing_cohort["name"]} already exists with same department')
+
+    skill_ids = {skill_id for create_request in create_requests for skill_id in create_request.skills}
+    existing_skills = await core_service.read_many(Collections.SKILLS, {'_id': {'$in': list(skill_ids)}})
+    if len(existing_skills) != len(skill_ids):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'Skill(s) with id {skill_ids - {skill["_id"] for skill in existing_skills}} not found')
+
+    assessment_ids = {create_request.pre_assessment for create_request in create_requests} | {create_request.post_assessment for create_request in create_requests}
+    existing_assessments = await core_service.read_many(Collections.ASSESSMENTS, {'_id': {'$in': list(assessment_ids)}})
+    if len(existing_assessments) != len(assessment_ids):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'Assessment(s) with id {assessment_ids - {assessment["_id"] for assessment in existing_assessments}} not found')
+
+    department_ids = {create_request.department_id for create_request in create_requests}
+    existing_departments = await core_service.read_many(Collections.DEPARTMENT, {'_id': {'$in': list(department_ids)}})
+    if len(existing_departments) != len(department_ids):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'Department(s) with id {department_ids - {department["_id"] for department in existing_departments}} not found')
+
+    user_department_assignments = await core_service.read_many(
+        Collections.USER_ORGANIZATION_SCOPE,
+        {
+            'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT,
+            'org_unit.unit_id': {'$in': list(department_ids)},
+            'is_deleted': False,
+            'status': enums.OrganizationUnitStatus.ACTIVE,
+            'assigned_to.entity_id': user_id,
+        },
+    )
+    assigned_department_ids = {user_department_assignment['org_unit']['unit_id'] for user_department_assignment in user_department_assignments}
+    if not department_ids.issubset(assigned_department_ids):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=f'Department(s) with id {department_ids - assigned_department_ids} not found or user does not have access to all the departments'
+        )
+    return create_requests
+
+
+async def _create_cohorts(create_requests: list[CohortCreateDB], user_id: str) -> list[str]:
+    """
+    Creates cohorts from the given requests.
+
+    Args:
+        create_requests (list[CohortCreateDB]): The list of cohort creation requests.
+
+    Returns:
+        list[str]: The list of created cohort ids.
+
+    Raises:
+        HTTPException: If the cohort creation fails.
+    """
+    create_requests = await _validate_cohort_data(create_requests, user_id)
+    create_cohort_objects = [CohortCreateDB(**create_request.model_dump()).model_dump(exclude_none=True) for create_request in create_requests]
+
+    cohort_ids = await core_service.create_many(Collections.COHORT, create_cohort_objects)
+    return cohort_ids.get('ids', [])
+
+
+async def _validate_users_for_cohort_assignment(existing_user_ids: list[str]):
+    users_aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'_id': {'$in': existing_user_ids}, 'is_deleted': False}},
+        {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'app_roles_details'}},
+        {'$unwind': {'path': '$app_roles_details', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'app_roles_details.name': {'$in': [enums.Role.PROJECT_ADVISOR, enums.Role.FLEXTERN_TALENT]}}},
+    ]
+    existing_users = await core_service.query_read_all(Collections.USERS, users_aggregate_query)
+    existing_user_ids_db = {user['_id'] for user in existing_users}
+    if existing_user_ids_db != set(existing_user_ids):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f'User(s) with id {set(existing_user_ids) - existing_user_ids_db} not found or not eligible for cohort assignment. Only Project Advisors and Flextern Talents are eligible.',
+        )
+    return existing_users
+
+
+async def _validate_client_cohort_access(existing_client: dict[str, Any], cohort_ids: list[str]):
+    if enums.Role.CORPORATE_ADMIN in existing_client['app_roles']:
+        return True
+    existing_cohorts = await core_service.read_many(Collections.COHORT, {'_id': {'$in': cohort_ids}})
+    if len(existing_cohorts) != len(set(cohort_ids)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'Cohort(s) with id {set(cohort_ids) - {cohort["_id"] for cohort in existing_cohorts}} not found')
+    cohort_department_ids = {cohort['department_id'] for cohort in existing_cohorts}
+    user_org_department_scopes = await core_service.read_many(
+        Collections.USER_ORGANIZATION_SCOPE,
+        {
+            'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT,
+            'org_unit.unit_id': {'$in': list(cohort_department_ids)},
+            'assigned_to.entity_id': existing_client['user_id'],
+            'is_deleted': False,
+            'status': enums.OrganizationUnitStatus.ACTIVE,
+        },
+    )
+    user_org_department_ids = {user_org_scope['org_unit']['unit_id'] for user_org_scope in user_org_department_scopes}
+    if not cohort_department_ids.issubset(user_org_department_ids):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Client does not have access to all the cohorts. Please check the cohorts and try again.')
+    return True
+
+
+async def cohort_creation_and_invitation(request: CohortCreationAndInvitationRequest, user_id: str):
+    """
+    Creates cohorts and invites users to them.
+
+    Args:
+        request (CohortCreationAndInvitationRequest): The request containing cohort creation and invitation details.
+        user_id (str): The ID of the user performing the action.
+
+    Raises:
+        HTTPException: If the cohort creation or invitation fails.
+    """
+    try:
+        newly_created_cohort_ids = []
+        existing_client = await validations.check_client_with_app_roles(user_id)
+        cohorts_to_create = [
+            CohortCreateDB(**cohort.model_dump(), created_by={'entity_type': enums.Role.CLIENT, 'entity_id': existing_client['user_id']}, org_slug_id=existing_client['org_slug_id'])
+            for cohort in request.cohort_list
+            if isinstance(cohort, CohortCreateRequest)
+        ]
+        newly_created_cohort_ids = await _create_cohorts(cohorts_to_create, user_id) if cohorts_to_create else []
+
+        if not request.list_of_email_role and not request.user_ids_to_assign:
+            return {'message': 'Cohorts created successfully'}
+
+        cohorts_to_invite = [cohort for cohort in request.cohort_list if not isinstance(cohort, CohortCreateRequest)] + newly_created_cohort_ids
+        await _validate_client_cohort_access(existing_client, cohorts_to_invite)
+
+        if request.user_ids_to_assign:
+            existing_users = await _validate_users_for_cohort_assignment(request.user_ids_to_assign)
+            await create_user_org_assignments_bulk(
+                {
+                    (existing_user['user_type'], existing_user['_id']): {
+                        'assigned_to': {'entity_type': existing_user['user_type'], 'entity_id': existing_user['_id']},
+                        'org_units': [OrganizationUnit(unit_type=enums.OrganizationUnitType.COHORT, unit_id=cohort_id) for cohort_id in cohorts_to_invite],
+                        'assigned_by': {'entity_type': enums.Role.CLIENT, 'entity_id': existing_client['_id']},
+                        'org_slug_id': existing_client['org_slug_id'],
+                    }
+                    for existing_user in existing_users
+                }
+            )
+        if not request.list_of_email_role:
+            return {'message': 'Cohorts created successfully'}
+
+        organisation_invitation_request = OrganisationUserInvitationRequest(
+            list_of_email_role=[EmailRole(email=email_role.email, app_role=email_role.app_role, list_of_cohort_id=cohorts_to_invite) for email_role in request.list_of_email_role],
+            bulk_upload_id=request.bulk_upload_id,
+        )
+
+        await invite_organisation_user(organisation_invitation_request, user_id)
+    except HTTPException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.detail) from e
+    except Exception as e:
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)) from e
+    return {'message': 'Cohorts created and users invited successfully'}
+
+
+async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE):
+    existing_client = await validations.check_client_with_app_roles(user_id)
+    aggregation_query: list[dict[str, Any]] = [{'$match': {'org_slug_id': existing_client['org_slug_id']}}]
+
+    if enums.Role.DEPARTMENT_ADMIN in existing_client['app_roles']:
+        aggregation_query.extend(get_department_scope_aggregation_query(user_id))
+    current_timestamp = date_utils.get_current_timestamp()
+    cohort_status_list = [enums.CohortStatus.ACTIVE, enums.CohortStatus.INACTIVE] if cohort_status == enums.CohortStatus.ACTIVE else [cohort_status]
+
+    aggregation_query.extend(get_cohort_list_aggregation_query(current_timestamp, cohort_status_list))
+    cohorts = await core_service.query_read_all(Collections.COHORT, aggregation_query)
+    return cohorts
+
+
+async def toggle_cohort_status(cohort_id: str, user_id: str):
+    existing_client = await validations.check_client_with_app_roles(user_id)
+    existing_cohort = await core_service.read_one(Collections.COHORT, {'_id': cohort_id})
+    if not existing_cohort:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'Cohort with id {cohort_id} not found')
+    if enums.Role.DEPARTMENT_ADMIN in existing_client['app_roles']:
+        user_org_department_scopes = await core_service.read_many(
+            Collections.USER_ORGANIZATION_SCOPE,
+            {'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT, 'assigned_to.entity_id': existing_client['user_id'], 'is_deleted': False, 'status': enums.OrganizationUnitStatus.ACTIVE},
+        )
+        user_org_department_ids = {user_org_scope['org_unit']['unit_id'] for user_org_scope in user_org_department_scopes}
+        if existing_cohort['department_id'] not in user_org_department_ids:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Client does not have access to this cohort')
+    current_timestamp = date_utils.get_current_timestamp()
+    if existing_cohort['end_date'] < current_timestamp:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Cannot toggle status of a completed cohort')
+    await core_service.update_one(
+        Collections.COHORT, record_id=cohort_id, update={'$set': {'status': enums.CohortStatus.INACTIVE if existing_cohort['status'] == enums.CohortStatus.ACTIVE else enums.CohortStatus.ACTIVE}}
+    )
+    return {'message': 'Cohort status toggled successfully'}

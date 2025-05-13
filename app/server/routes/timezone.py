@@ -40,16 +40,16 @@ router = APIRouter()
 #     return {'data': data, 'status': 'SUCCESS'}
 
 
-# @router.get('/timezone/all', summary='Gets all timezones', deprecated=True)
-# async def get_all_timezone() -> dict[str, Any]:
-#     """
-#     Gets all timezones.
+@router.get('/timezone/all', summary='Gets all timezones')
+async def get_all_timezone() -> dict[str, Any]:
+    """
+    Gets all timezones.
 
-#     Returns:
-#         dict[str, Any]: A dictionary containing the timezone data and status.
-#     """
-#     data = await timezone.get_all_timezone()
-#     return {'data': data, 'status': 'SUCCESS'}
+    Returns:
+        dict[str, Any]: A dictionary containing the timezone data and status.
+    """
+    data = await timezone.get_all_timezone()
+    return {'data': data, 'status': 'SUCCESS'}
 
 
 @router.get('/timezone/paginated', summary='Gets all timezones in paginated form', responses=timezone_data.json_response_schemas['timezone_paginated_response_schema.json'])

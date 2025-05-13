@@ -1127,3 +1127,33 @@ async def send_bulk_delegate_invitations(file: UploadFile, token: dict) -> dict:
             results['failed'].append({'email': email, 'error': str(e)})
 
     return {'total_processed': len(results['successful']) + len(results['failed']), 'successful_count': len(results['successful']), 'failed_count': len(results['failed']), 'results': results}
+
+
+async def get_invitation_token(email: str, token: dict[str, Any]) -> str:
+    """
+    Get invitation token for a specific email/user_id
+
+    Only clients can access this endpoint.
+
+    Args:
+        email: Email address of the user (stored in invitee.user_id)
+        token: JWT token for authentication
+
+    Returns:
+        The invitation token string
+
+    Raises:
+        HTTPException: If user is not a client, email not found, or token not available
+    """
+    if token['user_type'] != enums.Role.SUPER_ADMIN:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_FORBIDDEN_ACCESS)
+
+    invitation_data = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': email})
+
+    if not invitation_data:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_INVITATION_NOT_FOUND)
+
+    if 'token' not in invitation_data['invitee']:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_INVITATION_TOKEN_NOT_FOUND)
+
+    return invitation_data['invitee']['token']

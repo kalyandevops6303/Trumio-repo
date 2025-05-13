@@ -12,7 +12,8 @@ from app.server.config import config
 from app.server.models.client_info import ClientInfoCreateDB
 from app.server.models.talent_info import TalentInfoCreateDB
 from app.server.models.users import UserCreateDB
-from app.server.services.auth_manager import create_tokens, verify_flextern_talent
+from app.server.services.auth_manager import create_tokens
+from app.server.services.validations import verify_flextern_talent
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import AccountStatus
