@@ -35,6 +35,7 @@ from app.server.routes.languages import router as LANGUAGE_DATA_ROUTER
 from app.server.routes.legal import router as LEGAL_ROUTER
 from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.notifications import router as NOTIFICATIONS_ROUTER
+from app.server.routes.org_admin.cohort import router as COHORT_ROUTER
 from app.server.routes.org_admin.departments import router as DEPARTMENTS_ROUTER
 from app.server.routes.org_admin.organisation import router as ORGANIZATION_ROUTER
 from app.server.routes.org_admin.organisation_invitations import router as ORGANISATION_INVITATION_ROUTER
@@ -118,7 +119,7 @@ app.include_router(ORGANIZATION_ROUTER, tags=['[Org Admin] Organisation APIs'], 
 app.include_router(ORGANISATION_INVITATION_ROUTER, tags=['[Org Admin] Organisation Invitation API'], prefix='/api/v1')
 app.include_router(ORGANISATION_USER_ROUTER, tags=['[Org Admin] Organisation User API'], prefix='/api/v1')
 app.include_router(DEPARTMENTS_ROUTER, tags=['[Org Admin] Departments APIs'], prefix='/api/v1')
-
+app.include_router(COHORT_ROUTER, tags=['[Org Admin] Cohort APIs'], prefix='/api/v1')
 
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)

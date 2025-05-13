@@ -15,7 +15,7 @@ async def _bulk_validate_org_unit_assignments(assignments: dict[tuple[str, str],
     entity_ids = [key[1] for key in assignments.keys()]
     entity_types = list({key[0] for key in assignments.keys()})
 
-    existing_users = await core_service.read_many(Collections.USERS, {'_id': {'$in': entity_ids}})
+    existing_users = await core_service.read_many(Collections.USERS, {'_id': {'$in': entity_ids}, 'is_deleted': False}, session=session)
     existing_user_ids = {user['_id'] for user in existing_users}
 
     missing_user_ids = set(entity_ids) - existing_user_ids
@@ -43,7 +43,10 @@ async def _bulk_validate_org_unit_assignments(assignments: dict[tuple[str, str],
         'status': enums.OrganizationUnitStatus.ACTIVE,
         '$or': [{'org_unit.unit_type': org_unit.unit_type, 'org_unit.unit_id': org_unit.unit_id} for data in assignments.values() for org_unit in data['org_units']],
     }
-    existing_scopes = await core_service.read_many(Collections.USER_ORGANIZATION_SCOPE, existing_scope_query, session=session)
+    if existing_scope_query['$or']:
+        existing_scopes = await core_service.read_many(Collections.USER_ORGANIZATION_SCOPE, existing_scope_query, session=session)
+    else:
+        existing_scopes = []
 
     user_org_assignments_map = defaultdict(set)
     for scope in existing_scopes:

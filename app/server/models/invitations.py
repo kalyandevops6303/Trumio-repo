@@ -38,6 +38,7 @@ class Invitee(BaseModel):
 class OrgInvitee(Invitee):
     app_role: enums.Role
     list_of_department_id: Optional[list[ObjectId]] = None
+    list_of_cohort_id: Optional[list[ObjectId]] = None
 
 
 class InvitationCreateDB(BaseModel):
