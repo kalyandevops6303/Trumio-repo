@@ -90,10 +90,10 @@ class DepartmentService:
                                 '$match': {
                                     '$expr': {
                                         '$and': [
-                                            {'$eq': ['$org_unit.unit_type', 'department']},
+                                            {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
                                             {'$eq': ['$org_unit.unit_id', '$$department_id']},
                                             {'$eq': ['$assigned_to.entity_id', self.user_id]},
-                                            {'$eq': ['$assigned_to.entity_type', 'CLIENT']},
+                                            {'$eq': ['$assigned_to.entity_type', enums.Entity.CLIENT.value]},
                                         ]
                                     }
                                 }
