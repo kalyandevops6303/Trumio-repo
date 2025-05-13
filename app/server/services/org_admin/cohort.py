@@ -211,3 +211,9 @@ async def toggle_cohort_status(cohort_id: str, user_id: str):
         Collections.COHORT, record_id=cohort_id, update={'$set': {'status': enums.CohortStatus.INACTIVE if existing_cohort['status'] == enums.CohortStatus.ACTIVE else enums.CohortStatus.ACTIVE}}
     )
     return {'message': 'Cohort status toggled successfully'}
+
+
+async def get_cohort_assessments_dropdown_data(page: int = 1, page_size: int = 10):
+    assessments_aggregation_query: list[dict[str, Any]] = [{'$match': {'is_deleted': False}}]
+    assessments = await core_service.query_read(Collections.ASSESSMENTS, assessments_aggregation_query, paging_data=True, page=page, page_size=page_size)
+    return assessments

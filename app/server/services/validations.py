@@ -129,6 +129,22 @@ async def check_client_with_app_roles(client_id: str):
     return existing_client
 
 
+async def validate_client_department_access(user_id: str, department_id: str):
+    existing_client = await check_client_with_app_roles(user_id)
+    if enums.Role.CORPORATE_ADMIN in existing_client['app_roles']:
+        return True
+    if enums.Role.DEPARTMENT_ADMIN in existing_client['app_roles']:
+        user_org_department_scopes = await core_service.read_many(
+            Collections.USER_ORGANIZATION_SCOPE,
+            {'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT, 'assigned_to.entity_id': existing_client['user_id'], 'is_deleted': False, 'status': enums.OrganizationUnitStatus.ACTIVE},
+        )
+        user_org_department_ids = {user_org_scope['org_unit']['unit_id'] for user_org_scope in user_org_department_scopes}
+        if department_id not in user_org_department_ids:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Client does not have access to this department')
+    if enums.Role.PROJECT_ADVISOR in existing_client['app_roles']:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Project advisor does not have access to departments')
+
+
 async def check_admin(admin_id: str):
     """
     Check if a client exists for a given client ID.

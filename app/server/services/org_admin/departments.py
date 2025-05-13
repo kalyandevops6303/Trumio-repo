@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 import app.server.database.core_data as core_service
 from app.server.services import validations
@@ -52,3 +52,55 @@ async def get_all_departments_paginated(page: int = 1, page_size: int = 10, _tok
         ]
 
     return await core_service.query_read(Collections.DEPARTMENT, aggregate_query, page, page_size, paging_data=True)
+
+
+async def get_department_users(user_id: str, department_id: str, entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT], page: int = 1, page_size: int = 10):
+    await validations.validate_client_department_access(user_id, department_id)
+    department_users_aggregation_query: list[dict[str, Any]] = [
+        {
+            '$match': {
+                'org_unit.unit_id': department_id,
+                'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT,
+                'is_deleted': False,
+                'status': enums.OrganizationUnitStatus.ACTIVE,
+                'assigned_to.entity_type': entity_type,
+            }
+        }
+    ]
+    if entity_type == enums.Role.TALENT:
+        department_users_aggregation_query.extend(
+            [
+                {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'talent_details'}},
+                {'$unwind': {'path': '$talent_details', 'preserveNullAndEmptyArrays': True}},
+                {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
+                {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+                {
+                    '$project': {
+                        'user_id': '$talent_details.user_id',
+                        'first_name': '$talent_details.first_name',
+                        'last_name': '$talent_details.last_name',
+                        'image_uri': '$talent_details.image_uri',
+                        'email': '$user_details.email',
+                    }
+                },
+            ]
+        )
+    elif entity_type == enums.Role.CLIENT:
+        department_users_aggregation_query.extend(
+            [
+                {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
+                {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
+                {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
+                {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+                {
+                    '$project': {
+                        'user_id': '$client_details.user_id',
+                        'first_name': '$client_details.first_name',
+                        'last_name': '$client_details.last_name',
+                        'image_uri': '$client_details.image_uri',
+                        'email': '$user_details.email',
+                    }
+                },
+            ]
+        )
+    return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, department_users_aggregation_query, page, page_size, paging_data=True)
