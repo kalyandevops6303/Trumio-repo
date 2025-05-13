@@ -304,7 +304,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
 
     # Check if the phone number and country code match
     if existing_otp['phone'] != request.phone or existing_otp['country_code'] != request.country_code:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Phone number or country code doesn't match the one used for OTP generation")
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_PHONE_NUMBER_MISMATCH)
 
     if existing_otp['is_used']:
         return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
