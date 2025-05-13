@@ -29,7 +29,7 @@ class OrganisationAdminInvitationCreateDB(BaseModel):
             ).model_dump()
         ],
     )
-    invitation_type: enums.InvitationType = Field(default=enums.FlexternInvitationType.CORPORATE_ADMIN, description='Invitation type', examples=[enums.InvitationType.CORPORATE_ADMIN.value])
+    invitation_type: enums.InvitationType = Field(default=enums.InvitationType.CORPORATE_ADMIN, description='Invitation type', examples=[enums.InvitationType.CORPORATE_ADMIN.value])
     org_slug_id: ObjectId = Field(..., description='Organisation slug id', examples=['67dbc45dc5bace9f1a3457c3'])
     bulk_upload_id: Optional[ObjectId] = Field(None, description='If the invitation is part of a bulk upload, the id of the bulk upload', examples=['67dbc45dc5bace9f1a3457c3'])
 
@@ -61,8 +61,8 @@ class EmailRole(EmailRoleBase):
             raise ValueError('Cannot assign both department and cohort to a user')
         if self.app_role == enums.Role.DEPARTMENT_ADMIN and not self.list_of_department_id:
             raise ValueError(f'list_of_department_id is required for {self.app_role.value} role')
-        if self.app_role == enums.Role.PROJECT_ADVISOR and not self.list_of_cohort_id:
-            raise ValueError(f'list_of_cohort_id is required for {self.app_role.value} role')
+        # if self.app_role == enums.Role.PROJECT_ADVISOR and not self.list_of_cohort_id:
+        #     raise ValueError(f'list_of_cohort_id is required for {self.app_role.value} role')
         if self.app_role == enums.Role.CORPORATE_ADMIN and (self.list_of_department_id or self.list_of_cohort_id):
             raise ValueError(f'list_of_department_id and list_of_cohort_id are not required for {self.app_role.value} role')
 
