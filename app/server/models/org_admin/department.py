@@ -1,0 +1,51 @@
+from typing import Literal, Optional
+
+from pydantic import Field
+
+from app.server.models.custom_types import EmailStr
+from app.server.models.generic import BaseModel
+from app.server.models.invitations import CreatedBy
+from app.server.static import enums
+from app.server.utils.schema_util import ObjectId
+
+
+class DepartmentCreateDB(BaseModel):
+    department_name: str = Field(..., description='Name of the department', examples=['Java'])
+    department_identifier: Optional[str] = Field(..., description='Identifier of the deparmtent', examples=['BFSI'])
+    status: enums.OrganizationUnitStatus = Field(
+        enums.OrganizationUnitStatus.ACTIVE, description='Status of the department', examples=[enums.OrganizationUnitStatus.ACTIVE, enums.OrganizationUnitStatus.INACTIVE]
+    )
+    org_slug_id: ObjectId = Field(..., description='Organisation Slug', examples=['6a8888888888888888888888'])
+    created_by: CreatedBy = Field(..., description='Creation Entity', examples=[CreatedBy(entity_id='6a8888888888888888888888', entity_type=enums.Entity.CLIENT)])
+
+
+class DepartmentCreateRequestDB(BaseModel):
+    department_name: str = Field(..., description='Name of the department', examples=['Java'])
+    department_identifier: Optional[str] = Field(None, description='Identifier of the deparmtent', examples=['BFSI'])
+
+
+class EmailRoleDepartment(BaseModel):
+    email: EmailStr = Field(..., description='Email', examples=['user@gmail.com'])
+    app_role: Literal[enums.Role.DEPARTMENT_ADMIN, enums.Role.PROJECT_ADVISOR, enums.Role.FLEXTERN_TALENT]
+
+
+class DepartmentCreateAndInvitationRequest(BaseModel):
+    department_list: list[DepartmentCreateRequestDB | ObjectId] = (
+        Field(
+            ...,
+            description='The list of create departments or department id to create and invite users to',
+            examples=[[{'department_name': 'Human Resources', 'department_identifier': 'HR'}, {'department_name': 'Sales'}, '6a8888888888888888888888']],  # Example of an existing department ObjectId
+        ),
+    )
+    bulk_upload_id: Optional[ObjectId] = Field(None, description='The id of the bulk upload', examples=['6a8888888888888888888888'])
+    list_of_email_role: Optional[list[EmailRoleDepartment]] = Field(
+        None,
+        description='List of email role to invite',
+        examples=[
+            [
+                EmailRoleDepartment(email='user1@example.com', app_role=enums.Role.DEPARTMENT_ADMIN),
+                EmailRoleDepartment(email='user2@example.com', app_role=enums.Role.FLEXTERN_TALENT),
+                EmailRoleDepartment(email='user3@example.com', app_role=enums.Role.PROJECT_ADVISOR),
+            ]
+        ],
+    )
