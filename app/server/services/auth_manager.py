@@ -28,17 +28,19 @@ from app.server.vendor.sms import send_sms
 
 
 async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, response: Response, user_agent: dict[str, Any]) -> dict[str, Any]:
-    # for invitation token to redirect to the appropriate screen
+
+    # Check if the user exists
+    user_created = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
+    if not user_created:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
+
+    # Verify token and check for email match
     token_data = token_util.verify_jwt_token(invitation_token)
-    # Check if the email in the request matches the email in the token
     if token_data.get('email_invited') and request.email != token_data['email_invited']:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EMAIL_MISMATCH)
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            user_created = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
-            if not user_created:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
             if user_created['checkpoint'] in {enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE}:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVITATION_ACCEPTED)
             token_data_response = await create_tokens(user_created['_id'], token_data['user_type'], enums.TokenType.SIGN_UP, user_agent, session=session)
@@ -309,7 +311,8 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVALID_COUNTRY_ID)
 
     # Check if the provided country_code matches the dial_code for this country
-    if country['dial_code'] != request.country_code[1:] if request.country_code.startswith('+') else request.country_code:
+    country_code = request.country_code[1:] if request.country_code.startswith('+') else request.country_code
+    if country['dial_code'] != country_code:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_COUNTRY_CODE_MISMATCH)
 
     # OTP validations.
