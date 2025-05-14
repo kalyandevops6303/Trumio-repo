@@ -214,7 +214,7 @@ def get_restricted_user_aggregate_query(base_property: str = '') -> list[dict[st
 DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
     {
         '$lookup': {
-            'from': 'client_info',
+            'from': Collections.USERS,
             'let': {'creator_id': '$created_by.entity_id'},
             'pipeline': [{'$match': {'$expr': {'$eq': ['$user_id', '$$creator_id']}}}, {'$project': {'_id': 0, 'first_name': 1, 'last_name': 1, 'image_uri': 1}}],
             'as': 'creator_info',
@@ -223,7 +223,7 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
     {'$unwind': {'path': '$creator_info', 'preserveNullAndEmptyArrays': True}},
     {
         '$lookup': {
-            'from': 'user_organization_scope',
+            'from': Collections.USER_ORGANIZATION_SCOPE,
             'let': {'department_id': '$_id'},
             'pipeline': [
                 {
@@ -237,11 +237,11 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
                         }
                     }
                 },
-                {'$lookup': {'from': 'client_info', 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
+                {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
                 {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
-                {'$lookup': {'from': 'users', 'localField': 'client_details.user_id', 'foreignField': '_id', 'as': 'user_details'}},
+                {'$lookup': {'from': Collections.USERS, 'localField': 'client_details.user_id', 'foreignField': '_id', 'as': 'user_details'}},
                 {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
-                {'$lookup': {'from': 'app_roles_md', 'localField': 'user_details.app_roles', 'foreignField': '_id', 'as': 'role_details'}},
+                {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'user_details.app_roles', 'foreignField': '_id', 'as': 'role_details'}},
                 {'$match': {'role_details.name': {'$in': [enums.OrganisationUserRole.DEPARTMENT_ADMIN.value, enums.OrganisationUserRole.PROJECT_ADVISOR.value]}}},
                 {'$project': {'_id': 0, 'first_name': '$client_details.first_name', 'last_name': '$client_details.last_name', 'image_uri': '$client_details.image_uri'}},
             ],
@@ -251,7 +251,7 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
     {'$addFields': {'user_count': {'$size': '$department_users'}}},
     {
         '$lookup': {
-            'from': 'user_organization_scope',
+            'from': Collections.USER_ORGANIZATION_SCOPE,
             'let': {'department_id': '$_id'},
             'pipeline': [
                 {
@@ -271,7 +271,14 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
         }
     },
     {'$addFields': {'talent_count': {'$size': '$talent_assignments'}}},
-    {'$lookup': {'from': 'flextern_projects', 'let': {'department_id': '$_id'}, 'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$department_id', '$$department_id']}]}}}], 'as': 'projects'}},
+    {
+        '$lookup': {
+            'from': Collections.FLEXTERN_PROJECTS,
+            'let': {'department_id': '$_id'},
+            'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$department_id', '$$department_id']}]}}}],
+            'as': 'projects',
+        }
+    },
     {'$addFields': {'project_count': {'$size': '$projects'}}},
 ]
 

@@ -83,7 +83,7 @@ class DepartmentService:
                 {'$match': {'org_slug_id': org_slug_id}},
                 {
                     '$lookup': {
-                        'from': 'user_organization_scope',
+                        'from': Collections.USER_ORGANIZATION_SCOPE,
                         'let': {'department_id': '$_id'},
                         'pipeline': [
                             {
