@@ -231,3 +231,7 @@ CLIENT_MANDATORY_DETAILS = ['department', 'title']
 ORGANISATION_MANDATORY_DETAILS = ['office_address', 'company_strength', 'company_industry', 'company_tagline']
 FLEXTERN_CLIENT_MANDATORY_DETAILS = ['first_name', 'last_name', 'department', 'title']
 FLEXTERNSHIP_BLOB_EXPIRY_IN_DAYS = 180
+
+DEPARTMENT_DATA_FIELDS = {'department_name': 1, 'department_identifier': 1, 'status': 1, '_id': 1, 'org_slug_id': 1, 'created_at': {'$toDate': '$created_at'}}
+
+DEPARTMENT_DETAILS_FIELDS = {'department_admins': '$department_users', 'user_count': 1, 'talent_count': 1, 'project_count': 1}

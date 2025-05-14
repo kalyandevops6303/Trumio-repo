@@ -209,3 +209,49 @@ def get_restricted_user_aggregate_query(base_property: str = '') -> list[dict[st
     ]
 
     return aggregate_query
+
+
+DEPARTMENT_DETAILS_PIPELINE = [
+    {
+        '$lookup': {
+            'from': 'user_organization_scope',
+            'let': {'department_id': '$_id'},
+            'pipeline': [
+                {'$match': {'$expr': {'$and': [{'$eq': ['$org_unit.unit_type', 'department']}, {'$eq': ['$org_unit.unit_id', '$$department_id']}, {'$eq': ['$assigned_to.entity_type', 'CLIENT']}]}}},
+                {'$lookup': {'from': 'client_info', 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
+                {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
+                {'$lookup': {'from': 'users', 'localField': 'client_details.user_id', 'foreignField': '_id', 'as': 'user_details'}},
+                {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+                {'$lookup': {'from': 'app_roles_md', 'localField': 'user_details.app_roles', 'foreignField': '_id', 'as': 'role_details'}},
+                {'$match': {'role_details.name': {'$in': ['DEPARTMENT_ADMIN', 'PROJECT_ADVISOR']}}},
+                {'$project': {'_id': 0, 'first_name': '$client_details.first_name', 'last_name': '$client_details.last_name', 'image_uri': '$client_details.image_uri'}},
+            ],
+            'as': 'department_users',
+        }
+    },
+    {'$addFields': {'user_count': {'$size': '$department_users'}}},
+    {
+        '$lookup': {
+            'from': 'user_organization_scope',
+            'let': {'department_id': '$_id'},
+            'pipeline': [
+                {
+                    '$match': {
+                        '$expr': {
+                            '$and': [
+                                {'$eq': ['$org_unit.unit_type', 'department']},
+                                {'$eq': ['$org_unit.unit_id', '$$department_id']},
+                                {'$eq': ['$assigned_to.entity_type', 'TALENT']},
+                                {'$eq': ['$status', 'ACTIVE']},
+                            ]
+                        }
+                    }
+                }
+            ],
+            'as': 'talent_assignments',
+        }
+    },
+    {'$addFields': {'talent_count': {'$size': '$talent_assignments'}}},
+    {'$lookup': {'from': 'flextern_projects', 'let': {'department_id': '$_id'}, 'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$department_id', '$$department_id']}]}}}], 'as': 'projects'}},
+    {'$addFields': {'project_count': {'$size': '$projects'}}},
+]

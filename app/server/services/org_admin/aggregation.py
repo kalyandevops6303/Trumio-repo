@@ -103,6 +103,14 @@ def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status
         {'$unwind': {'path': '$created_by_client_details', 'preserveNullAndEmptyArrays': True}},
         {'$unwind': {'path': '$created_by_user_details', 'preserveNullAndEmptyArrays': True}},
         {
+            '$lookup': {
+                'from': Collections.APP_ROLES,
+                'let': {'app_roles': {'$ifNull': ['$created_by_user_details.app_roles', []]}},
+                'pipeline': [{'$match': {'$expr': {'$in': ['$_id', '$$app_roles']}}}, {'$project': {'name': 1, '_id': 0}}],
+                'as': 'created_by_user_details.role_details',
+            }
+        },
+        {
             '$addFields': {
                 'status': {'$cond': {'if': {'$lte': ['$end_date', current_date_timestamp]}, 'then': enums.CohortStatus.COMPLETED, 'else': '$status'}},
                 'total_universities': {'$arrayElemAt': [{'$ifNull': ['$talents_stats.universities_count', []]}, 0]},
@@ -127,6 +135,7 @@ def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status
                     'last_name': '$created_by_client_details.last_name',
                     'email': '$created_by_user_details.email',
                     'image_uri': '$created_by_client_details.image_uri',
+                    'role': {'$arrayElemAt': ['$created_by_user_details.role_details.name', 0]},
                 },
                 'status': '$status',
                 'start_date': '$start_date',

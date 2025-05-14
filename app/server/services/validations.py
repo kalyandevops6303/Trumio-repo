@@ -497,6 +497,32 @@ async def find_user_department_ids(user_id: str):
     return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query)
 
 
+async def check_user_has_role(existing_user: dict[str, Any], role_to_check: enums.Role):
+    """
+    Check if a user has a specific app role.
+
+    Args:
+        existing_user: The user document retrieved from the database
+        role_to_check: The role name to check for (e.g. 'CORPORATE_ADMIN')
+
+    Returns:
+        bool: True if the user has the specified role, False otherwise
+    """
+    # Return False if user has no app_roles
+    if not existing_user.get('app_roles') or not existing_user['app_roles']:
+        return False
+
+    # Fetch the app roles assigned to the user
+    app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user['app_roles']}})
+
+    # Check if any of the roles match the requested role name
+    for app_role in app_roles:
+        if app_role['name'] == role_to_check:
+            return True
+
+    return False
+
+
 async def verify_flextern_talent_by_email(user_email: str) -> bool:
     flextern = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
