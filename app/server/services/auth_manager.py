@@ -28,13 +28,19 @@ from app.server.vendor.sms import send_sms
 
 
 async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, response: Response, user_agent: dict[str, Any]) -> dict[str, Any]:
-    # for invitation token to redirect to the appropriate screen
+
+    # Check if the user exists
+    user_created = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
+    if not user_created:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
+
+    # Verify token and check for email match
     token_data = token_util.verify_jwt_token(invitation_token)
+    if token_data.get('email_invited') and request.email != token_data['email_invited']:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EMAIL_MISMATCH)
+
     async with await core_service.get_session() as session:
         async with session.start_transaction():
-            user_created = await core_service.read_one(Collections.USERS, data_filter={'email': request.email, 'is_deleted': False})
-            if not user_created:
-                raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
             if user_created['checkpoint'] in {enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE}:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVITATION_ACCEPTED)
             token_data_response = await create_tokens(user_created['_id'], token_data['user_type'], enums.TokenType.SIGN_UP, user_agent, session=session)
@@ -187,6 +193,8 @@ async def create_new_password_handler(request: PassportCreateRequest, token: dic
 
     # Checkpoint should be CREATE_PASSWORD.
     if existing_user['checkpoint'] != enums.Checkpoint.CREATE_PASSWORD.value:
+        if existing_user['checkpoint'] == enums.Checkpoint.MOBILE_VERIFICATION.value:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_MOBILE_VERIFICATION_PENDING)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_PASSWORD_EXISTS)
 
     # It should not be a social auth user.
@@ -284,7 +292,7 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
         A dictionary containing a message and the new checkpoint.
     Raises:
         HTTPException 404: If the user is not found or OTP is not found.
-        HTTPException 400: If the OTP is invalid or expired.
+        HTTPException 400: If the OTP is invalid or expired or country_id is invalid.
         HTTPException 403: If the user's checkpoint is not MOBILE_VERIFICATION.
     """
 
@@ -297,10 +305,25 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
     if existing_user['checkpoint'] != enums.Checkpoint.MOBILE_VERIFICATION.value:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_FORBIDDEN_ACCESS)
 
+    # Validate the country_id exists and matches the country_code
+    country = await core_service.read_one(Collections.COUNTRIES, data_filter={'_id': request.country_id})
+    if not country:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVALID_COUNTRY_ID)
+
+    # Check if the provided country_code matches the dial_code for this country
+    country_code = request.country_code[1:] if request.country_code.startswith('+') else request.country_code
+    if country['dial_code'] != country_code:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_COUNTRY_CODE_MISMATCH)
+
     # OTP validations.
     existing_otp = await core_service.read_one(Collections.PHONE_OTP_COLLECTION, data_filter={'user_id': existing_user['_id'], 'is_used': False})
     if not existing_otp:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_OTP_NOT_EXIST)
+
+    # Check if the phone number and country code match
+    if existing_otp['phone'] != request.phone or existing_otp['country_code'] != request.country_code:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_PHONE_NUMBER_MISMATCH)
+
     if existing_otp['is_used']:
         return HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_OTP_INVALID)
     if existing_otp['code'] != request.code:

@@ -29,7 +29,7 @@ class OrganisationAdminInvitationCreateDB(BaseModel):
             ).model_dump()
         ],
     )
-    invitation_type: enums.InvitationType = Field(default=enums.FlexternInvitationType.CORPORATE_ADMIN, description='Invitation type', examples=[enums.InvitationType.CORPORATE_ADMIN.value])
+    invitation_type: enums.InvitationType = Field(default=enums.InvitationType.CORPORATE_ADMIN, description='Invitation type', examples=[enums.InvitationType.CORPORATE_ADMIN.value])
     org_slug_id: ObjectId = Field(..., description='Organisation slug id', examples=['67dbc45dc5bace9f1a3457c3'])
     bulk_upload_id: Optional[ObjectId] = Field(None, description='If the invitation is part of a bulk upload, the id of the bulk upload', examples=['67dbc45dc5bace9f1a3457c3'])
 
@@ -38,19 +38,22 @@ class OrganisaationInvitationCheck(BaseModel):
     email: EmailStr = Field(..., description='Email to check for Invitation', examples=['user@gmail.com'])
 
 
-class EmailRole(BaseModel):
+class EmailRoleBase(BaseModel):
     email: EmailStr = Field(..., description='Email', examples=['user@gmail.com'])
     app_role: enums.Role = Field(
         ..., description='Role of the user', examples=[enums.Role.CORPORATE_ADMIN.value, enums.Role.DEPARTMENT_ADMIN.value, enums.Role.PROJECT_ADVISOR.value, enums.Role.FLEXTERN_TALENT.value]
     )
+    first_name: Optional[str] = Field(None, description='First name of the user', examples=['John'])
+    last_name: Optional[str] = Field(None, description='Last name of the user', examples=['Doe'])
+
+
+class EmailRole(EmailRoleBase):
     list_of_department_id: Optional[list[ObjectId]] = Field(
         None, description='list of department id\'s of the department which the user is a part of', examples=[['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']]
     )
     list_of_cohort_id: Optional[list[ObjectId]] = Field(
         None, description='list of cohort id\'s of the cohort which the user is a part of', examples=[['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']]
     )
-    first_name: Optional[str] = Field(None, description='First name of the user', examples=['John'])
-    last_name: Optional[str] = Field(None, description='Last name of the user', examples=['Doe'])
 
     @model_validator(mode='after')
     def validate_role_org_id_match(self):

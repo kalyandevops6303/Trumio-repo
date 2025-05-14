@@ -82,8 +82,9 @@ def get_error_response(message: str, code: int, detail: Any = None, response: Re
         JSON: Returns error data in the desired format
     """
     error = {'status': 'FAIL', 'errorData': {'errorCode': code, 'message': message}}
-    response.delete_cookie('access_token')
-    response.delete_cookie('refresh_token')
+    if response:
+        response.delete_cookie('access_token')
+        response.delete_cookie('refresh_token')
     if detail:
         error['errorData'].update({'detail': detail})
     return jsonable_encoder(error)

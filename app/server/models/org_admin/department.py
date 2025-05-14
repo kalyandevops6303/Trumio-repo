@@ -4,9 +4,13 @@ from pydantic import Field
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
-from app.server.models.invitations import CreatedBy
 from app.server.static import enums
 from app.server.utils.schema_util import ObjectId
+
+
+class AssignedEntity(BaseModel):
+    entity_type: enums.Entity = Field(..., description='The type of the entity', example=['CLIENT'])
+    entity_id: ObjectId = Field(..., description='The ID of the entity', example=['6710beb143ecdeaeffde0'])
 
 
 class DepartmentCreateDB(BaseModel):
@@ -16,7 +20,7 @@ class DepartmentCreateDB(BaseModel):
         enums.OrganizationUnitStatus.ACTIVE, description='Status of the department', examples=[enums.OrganizationUnitStatus.ACTIVE, enums.OrganizationUnitStatus.INACTIVE]
     )
     org_slug_id: ObjectId = Field(..., description='Organisation Slug', examples=['6a8888888888888888888888'])
-    created_by: CreatedBy = Field(..., description='Creation Entity', examples=[CreatedBy(entity_id='6a8888888888888888888888', entity_type=enums.Entity.CLIENT)])
+    created_by: AssignedEntity = Field(..., description='Creation Entity', examples=[AssignedEntity(entity_id='6a8888888888888888888888', entity_type=enums.Entity.CLIENT)])
 
 
 class DepartmentCreateRequestDB(BaseModel):
@@ -53,3 +57,8 @@ class DepartmentCreateAndInvitationRequest(BaseModel):
             ]
         ],
     )
+
+
+class DepartmentUpdateRequest(BaseModel):
+    department_name: Optional[str] = Field(None, description='The name of the department', example='Java')
+    department_identifier: Optional[str] = Field(None, description='The identifier of the department', example='BFSI')

@@ -209,3 +209,77 @@ def get_restricted_user_aggregate_query(base_property: str = '') -> list[dict[st
     ]
 
     return aggregate_query
+
+
+DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
+    {
+        '$lookup': {
+            'from': Collections.USERS,
+            'let': {'creator_id': '$created_by.entity_id'},
+            'pipeline': [{'$match': {'$expr': {'$eq': ['$user_id', '$$creator_id']}}}, {'$project': {'_id': 0, 'first_name': 1, 'last_name': 1, 'image_uri': 1}}],
+            'as': 'creator_info',
+        }
+    },
+    {'$unwind': {'path': '$creator_info', 'preserveNullAndEmptyArrays': True}},
+    {
+        '$lookup': {
+            'from': Collections.USER_ORGANIZATION_SCOPE,
+            'let': {'department_id': '$_id'},
+            'pipeline': [
+                {
+                    '$match': {
+                        '$expr': {
+                            '$and': [
+                                {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
+                                {'$eq': ['$org_unit.unit_id', '$$department_id']},
+                                {'$eq': ['$assigned_to.entity_type', enums.Entity.CLIENT.value]},
+                            ]
+                        }
+                    }
+                },
+                {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
+                {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
+                {'$lookup': {'from': Collections.USERS, 'localField': 'client_details.user_id', 'foreignField': '_id', 'as': 'user_details'}},
+                {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+                {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'user_details.app_roles', 'foreignField': '_id', 'as': 'role_details'}},
+                {'$match': {'role_details.name': {'$in': [enums.OrganisationUserRole.DEPARTMENT_ADMIN.value, enums.OrganisationUserRole.PROJECT_ADVISOR.value]}}},
+                {'$project': {'_id': 0, 'first_name': '$client_details.first_name', 'last_name': '$client_details.last_name', 'image_uri': '$client_details.image_uri'}},
+            ],
+            'as': 'department_users',
+        }
+    },
+    {'$addFields': {'user_count': {'$size': '$department_users'}}},
+    {
+        '$lookup': {
+            'from': Collections.USER_ORGANIZATION_SCOPE,
+            'let': {'department_id': '$_id'},
+            'pipeline': [
+                {
+                    '$match': {
+                        '$expr': {
+                            '$and': [
+                                {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
+                                {'$eq': ['$org_unit.unit_id', '$$department_id']},
+                                {'$eq': ['$assigned_to.entity_type', enums.Entity.TALENT.value]},
+                                {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
+                            ]
+                        }
+                    }
+                }
+            ],
+            'as': 'talent_assignments',
+        }
+    },
+    {'$addFields': {'talent_count': {'$size': '$talent_assignments'}}},
+    {
+        '$lookup': {
+            'from': Collections.FLEXTERN_PROJECTS,
+            'let': {'department_id': '$_id'},
+            'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$department_id', '$$department_id']}]}}}],
+            'as': 'projects',
+        }
+    },
+    {'$addFields': {'project_count': {'$size': '$projects'}}},
+]
+
+DEPARTMENT_DETAILS_FIELDS = {'department_admins': '$department_users', 'user_count': 1, 'talent_count': 1, 'project_count': 1, 'creator_info': 1}

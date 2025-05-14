@@ -92,3 +92,9 @@ async def get_delegate_invitations(page: int = 1, page_size: int = 20, _token=De
 async def send_bulk_delegate_invitations(file: UploadFile = File(...), _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     data = await invitations.send_bulk_delegate_invitations(file, _token)
     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/invitation/token/{email}', summary='Get invitation token by email')
+async def get_invitation_token(email: str, _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
+    token = await invitations.get_invitation_token(email, _token)
+    return {'data': token, 'status': 'SUCCESS'}
