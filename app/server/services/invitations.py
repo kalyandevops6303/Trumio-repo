@@ -1143,24 +1143,35 @@ async def get_invitation_token(email: str, token: dict[str, Any]) -> str:
     Only clients can access this endpoint.
 
     Args:
-        email: Email address of the user (stored in invitee.user_id)
+        email: Email address of the user
         token: JWT token for authentication
 
     Returns:
         The invitation token string
-
-    Raises:
-        HTTPException: If user is not a client, email not found, or token not available
     """
     if token['user_type'] != enums.Role.SUPER_ADMIN:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_FORBIDDEN_ACCESS)
 
-    invitation_data = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': email})
+    invitation_data = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'$or': [{'invitee.user_id': email}, {'invitee.email': email}]})
 
     if not invitation_data:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_INVITATION_NOT_FOUND)
+        user_data = await core_service.read_one(Collections.USERS, data_filter={'email': email})
+        if not user_data:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
-    if 'token' not in invitation_data['invitee']:
+        invitation_data = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_data['_id']})
+
+        if not invitation_data:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_INVITATION_NOT_FOUND)
+
+    if 'invitee' not in invitation_data or 'token' not in invitation_data['invitee']:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_INVITATION_TOKEN_NOT_FOUND)
 
-    return invitation_data['invitee']['token']
+    invitation_token = invitation_data['invitee']['token']
+    try:
+        token_util.verify_jwt_token(invitation_token)
+    except Exception:
+        # Token is invalid or expired
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, 'Invitation token is invalid or expired. Please regenerate the invitation.')
+
+    return invitation_token
