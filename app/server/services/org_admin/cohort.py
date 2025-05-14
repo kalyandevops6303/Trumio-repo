@@ -7,7 +7,7 @@ from app.server.models.cohort import CohortCreateDB, CohortCreateRequest, Cohort
 from app.server.models.organisation_invitations import EmailRole, OrganisationUserInvitationRequest
 from app.server.models.organization_scope import OrganizationUnit
 from app.server.services import validations
-from app.server.services.org_admin.aggregation import get_cohort_list_aggregation_query, get_department_scope_aggregation_query
+from app.server.services.org_admin.aggregation import get_cohort_list_aggregation_query, get_cohort_projects_aggregation_query, get_department_scope_aggregation_query
 from app.server.services.org_admin.organisation_invitations import invite_organisation_user
 from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
 from app.server.static import enums
@@ -217,3 +217,11 @@ async def get_cohort_assessments_dropdown_data(page: int = 1, page_size: int = 1
     assessments_aggregation_query: list[dict[str, Any]] = [{'$match': {'is_deleted': False}}]
     assessments = await core_service.query_read(Collections.ASSESSMENTS, assessments_aggregation_query, paging_data=True, page=page, page_size=page_size)
     return assessments
+
+
+async def get_cohort_projects_list(cohort_id: str, user_id: str, page: int = 1, page_size: int = 10):
+    await validations.validate_client_cohort_access(user_id, cohort_id)
+    current_timestamp = date_utils.get_current_timestamp()
+    cohort_projects_aggregation_query = get_cohort_projects_aggregation_query(cohort_id, current_timestamp)
+    cohort_projects = await core_service.query_read(Collections.FLEXTERN_PROJECTS, cohort_projects_aggregation_query, paging_data=True, page=page, page_size=page_size)
+    return cohort_projects
