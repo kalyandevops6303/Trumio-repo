@@ -394,7 +394,7 @@ async def set_checkpoint_to_complete(token: dict[str, Any]) -> dict[str, Any]:
     # Check for required fields in ADDITIONAL_INFO collection
     additional_info = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
 
-    if not additional_info or not additional_info.get('gender') or not additional_info.get('country_info'):
+    if not additional_info or not additional_info.get('gender') or not additional_info.get('country'):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_ONBOARDING_INCOMPLETE)
 
     # If all checks pass, proceed with the update
