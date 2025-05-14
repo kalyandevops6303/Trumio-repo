@@ -391,10 +391,10 @@ async def set_checkpoint_to_complete(token: dict[str, Any]) -> dict[str, Any]:
     if user_details.get('checkpoint') == enums.Checkpoint.COMPLETE:
         return {'message': 'Onboarding already completed'}
 
-    # Check for required fields in ADDITIONAL_INFO collection
-    additional_info = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
+    # Check for required fields in talent_info collection
+    talent_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
 
-    if not additional_info or not additional_info.get('gender') or not additional_info.get('country'):
+    if not talent_info.get('educational_institute') or not talent_info['educational_institute'].get('institution') or not talent_info['educational_institute'].get('education'):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_ONBOARDING_INCOMPLETE)
 
     # If all checks pass, proceed with the update
