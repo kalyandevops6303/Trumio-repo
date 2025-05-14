@@ -30,7 +30,6 @@ from app.server.vendor.sms import send_sms
 async def verify_email_handler(request: EmailCreateRequest, invitation_token: str, response: Response, user_agent: dict[str, Any]) -> dict[str, Any]:
     # for invitation token to redirect to the appropriate screen
     token_data = token_util.verify_jwt_token(invitation_token)
-    print(token_data)
     # Check if the email in the request matches the email in the token
     if token_data.get('email_invited') and request.email != token_data['email_invited']:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EMAIL_MISMATCH)
