@@ -21,7 +21,7 @@ class DepartmentCreateDB(BaseModel):
 
 class DepartmentCreateRequestDB(BaseModel):
     department_name: str = Field(..., description='Name of the department', examples=['Java'])
-    department_identifier: Optional[str] = Field(None, description='Identifier of the deparmtent', examples=['BFSI'])
+    department_identifier: str = Field(..., description='Identifier of the deparmtent', examples=['BFSI'])
 
 
 class EmailRoleDepartment(BaseModel):
@@ -30,12 +30,16 @@ class EmailRoleDepartment(BaseModel):
 
 
 class DepartmentCreateAndInvitationRequest(BaseModel):
-    department_list: list[DepartmentCreateRequestDB | ObjectId] = (
-        Field(
-            ...,
-            description='The list of create departments or department id to create and invite users to',
-            examples=[[{'department_name': 'Human Resources', 'department_identifier': 'HR'}, {'department_name': 'Sales'}, '6a8888888888888888888888']],  # Example of an existing department ObjectId
-        ),
+    department_list: list[DepartmentCreateRequestDB | ObjectId] = Field(
+        ...,
+        description='The list of create departments or department id to create and invite users to',
+        examples=[
+            [
+                DepartmentCreateRequestDB(department_name='Human Resources', department_identifier='HR'),
+                DepartmentCreateRequestDB(department_name='Sales', department_identifier='Sales'),
+                '6a8888888888888888888888',
+            ]
+        ],  # Example of an existing department ObjectId
     )
     bulk_upload_id: Optional[ObjectId] = Field(None, description='The id of the bulk upload', examples=['6a8888888888888888888888'])
     list_of_email_role: Optional[list[EmailRoleDepartment]] = Field(
