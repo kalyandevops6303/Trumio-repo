@@ -841,19 +841,12 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     invitation_data = FlexternInvitationDB(invitee=invitee, invited_by=invited_by, invitation_type=invitation_request.invitation_type, org_slug_id=org_slug_id)
     await core_service.create_one(Collections.FLEXTERN_INVITATION, invitation_data.model_dump())
 
-    notification_data = {
-        'notification_type': (
-            'FLEXTERN_INVITATION'
-            if invitation_request.invitation_type not in (enums.FlexternInvitationType.FLEXTERN_CLIENT, enums.FlexternInvitationType.FLEXTERN_CLIENT_DELEGATE)
-            else 'FLEXTERN_INVITATION_CLIENT'
-        ),
-        'from_entity_id': token['user_id'],
-        'to_entity_emails': [invitation_request.email],
-        'template_keys': ['first_name', 'company_name', 'invitation_token', 'org_name'],
-        'metadata': {'first_name': existing_client['first_name'], 'company_name': org.get('company_name'), 'invitation_token': invitation_token, 'org_name': org.get('company_name')},
-    }
-    await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
-    # notification.send_background_notifications()
+    notification = Notification(
+        'FLEXTERN_INVITATION' if invitation_request.invitation_type != enums.FlexternInvitationType.FLEXTERN_CLIENT else 'FLEXTERN_INVITATION_CLIENT',
+        to_entity_emails=[invitation_request.email],
+        metadata={'first_name': existing_client['first_name'], 'company_name': org.get('company_name'), 'invitation_token': invitation_token, 'org_name': org.get('company_name')},
+    )
+    notification.send_background_notifications()
 
     if is_delegate:
         client_info = await check_client(is_delegate['invited_by']['user_id'])
@@ -1143,24 +1136,35 @@ async def get_invitation_token(email: str, token: dict[str, Any]) -> str:
     Only clients can access this endpoint.
 
     Args:
-        email: Email address of the user (stored in invitee.user_id)
+        email: Email address of the user
         token: JWT token for authentication
 
     Returns:
         The invitation token string
-
-    Raises:
-        HTTPException: If user is not a client, email not found, or token not available
     """
     if token['user_type'] != enums.Role.SUPER_ADMIN:
         raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_FORBIDDEN_ACCESS)
 
-    invitation_data = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': email})
+    invitation_data = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'$or': [{'invitee.user_id': email}, {'invitee.email': email}]})
 
     if not invitation_data:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_INVITATION_NOT_FOUND)
+        user_data = await core_service.read_one(Collections.USERS, data_filter={'email': email})
+        if not user_data:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_USER_NOT_FOUND)
 
-    if 'token' not in invitation_data['invitee']:
+        invitation_data = await core_service.read_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.user_id': user_data['_id']})
+
+        if not invitation_data:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_INVITATION_NOT_FOUND)
+
+    if 'invitee' not in invitation_data or 'token' not in invitation_data['invitee']:
         raise HTTPException(status.HTTP_404_NOT_FOUND, localization.EXCEPTION_INVITATION_TOKEN_NOT_FOUND)
 
-    return invitation_data['invitee']['token']
+    invitation_token = invitation_data['invitee']['token']
+    try:
+        token_util.verify_jwt_token(invitation_token)
+    except Exception:
+        # Token is invalid or expired
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, 'Invitation token is invalid or expired. Please regenerate the invitation.')
+
+    return invitation_token
