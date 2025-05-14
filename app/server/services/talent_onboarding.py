@@ -372,7 +372,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
 
 async def set_checkpoint_to_complete(token: dict[str, Any]) -> dict[str, Any]:
     """
-    Set a checkpoint to complete for a user.
+    Set a checkpoint to complete for a user, but only if they've completed all previous steps.
 
     Args:
         user_id (str): The ID of the user.
@@ -387,12 +387,18 @@ async def set_checkpoint_to_complete(token: dict[str, Any]) -> dict[str, Any]:
 
     user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
 
+    # Check if user has already completed onboarding
     if user_details.get('checkpoint') == enums.Checkpoint.COMPLETE:
         return {'message': 'Onboarding already completed'}
 
-    user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
+    # Check if user is at the last checkpoint before allowing completion
+    if user_details.get('checkpoint') != enums.Checkpoint.PROFILE_DETAILS:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_ONBOARDING_INCOMPLETE)
 
+    # If all checks pass, proceed with the update
+    user_update = {'$set': {'checkpoint': enums.Checkpoint.COMPLETE}}
     user_details = await core_service.update_one(Collections.USERS, data_filter={'_id': user_id}, update=user_update)
+
     flextern_invitaions_details = await core_service.read_many(
         Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': user_details['email'], 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT}
     )

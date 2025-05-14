@@ -83,17 +83,17 @@ class DepartmentService:
                 {'$match': {'org_slug_id': org_slug_id}},
                 {
                     '$lookup': {
-                        'from': 'user_organization_scope',
+                        'from': Collections.USER_ORGANIZATION_SCOPE,
                         'let': {'department_id': '$_id'},
                         'pipeline': [
                             {
                                 '$match': {
                                     '$expr': {
                                         '$and': [
-                                            {'$eq': ['$org_unit.unit_type', 'department']},
+                                            {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
                                             {'$eq': ['$org_unit.unit_id', '$$department_id']},
                                             {'$eq': ['$assigned_to.entity_id', self.user_id]},
-                                            {'$eq': ['$assigned_to.entity_type', 'CLIENT']},
+                                            {'$eq': ['$assigned_to.entity_type', enums.Entity.CLIENT.value]},
                                         ]
                                     }
                                 }
