@@ -1,3 +1,4 @@
+import re
 from typing import Any, Literal
 
 from fastapi import HTTPException, status
@@ -210,7 +211,8 @@ class DepartmentService:
 
         return department[0]
 
-    async def get_department_users(self, department_id: str, entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT], page: int = 1, page_size: int = 10):
+    # pylint: disable=too-many-arguments, too-many-positional-arguments
+    async def get_department_users(self, department_id: str, entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT], page: int = 1, page_size: int = 10, search_text: str = None):
         await validations.validate_client_department_access(self.user_id, department_id)
         department_users_aggregation_query: list[dict[str, Any]] = [
             {'$lookup': {'from': Collections.COHORT, 'pipeline': [{'$match': {'department_id': department_id}}], 'as': 'cohort_details'}},
@@ -243,17 +245,35 @@ class DepartmentService:
             [
                 {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
                 {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
-                {
-                    '$project': {
-                        'user_id': '$entity_details.user_id',
-                        'first_name': '$entity_details.first_name',
-                        'last_name': '$entity_details.last_name',
-                        'image_uri': '$entity_details.image_uri',
-                        'email': '$user_details.email',
-                    }
-                },
             ]
         )
+
+        if search_text:
+            search_text = re.escape(search_text.strip())
+            department_users_aggregation_query.append(
+                {
+                    '$match': {
+                        '$or': [
+                            {'entity_details.first_name': {'$regex': search_text, '$options': 'i'}},
+                            {'entity_details.last_name': {'$regex': search_text, '$options': 'i'}},
+                            {'user_details.email': {'$regex': search_text, '$options': 'i'}},
+                        ]
+                    }
+                }
+            )
+
+        department_users_aggregation_query.append(
+            {
+                '$project': {
+                    'user_id': '$entity_details.user_id',
+                    'first_name': '$entity_details.first_name',
+                    'last_name': '$entity_details.last_name',
+                    'image_uri': '$entity_details.image_uri',
+                    'email': '$user_details.email',
+                }
+            }
+        )
+
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, department_users_aggregation_query, page, page_size, paging_data=True)
 
     async def get_department_talents(self, department_id: str, page: int = 1, page_size: int = 10):
