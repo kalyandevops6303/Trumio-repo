@@ -2,6 +2,12 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends
 
+from app.response_schemas.org_admin_response_schemas.department import (
+    GET_DEPARTMENT_COHORT_RESPONSES,
+    GET_DEPARTMENT_DEPARTMENT_ADMINS_RESPONSES,
+    GET_DEPARTMENT_PROJECT_ADVISORS_RESPONSES,
+    GET_DEPARTMENT_TALENTS_RESPONSES,
+)
 from app.server.models.org_admin.department import DepartmentCreateAndInvitationRequest, DepartmentUpdateRequest
 from app.server.services.org_admin.departments import DepartmentService
 from app.server.static import enums
@@ -100,4 +106,76 @@ async def get_department_by_id(department_id: str, _token=Depends(JWTAuthUser([e
     """
     user_id = _token['user_id']
     data = await DepartmentService(user_id).get_department_by_id(department_id)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/departments/{department_id}/talents', summary='Gets all talents in a department', responses=GET_DEPARTMENT_TALENTS_RESPONSES)
+async def get_department_talents(department_id: str, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get all talents in a department.
+    Accepts Client token.
+
+    ### Args:
+    - **department_id**: The id of the department to get the talents from.
+    - **page**: The page number to retrieve.
+    - **page_size**: The number of items per page.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the details of the talents.
+    """
+    user_id = _token['user_id']
+    data = await DepartmentService(user_id).get_department_talents(department_id, page, page_size)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/departments/{department_id}/cohorts', summary='Gets all cohorts in a department', responses=GET_DEPARTMENT_COHORT_RESPONSES)
+async def get_department_cohort(department_id: str, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get all cohorts in a department.
+    Accepts Client token.
+
+    ### Args:
+    - **department_id**: The id of the department to get the cohorts from.
+    - **page**: The page number to retrieve.
+    - **page_size**: The number of items per page.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the details of the cohorts.
+    """
+    user_id = _token['user_id']
+    data = await DepartmentService(user_id).get_department_cohort(department_id, page, page_size)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/departments/{department_id}/project-advisors', summary='Gets all project advisors in a department', responses=GET_DEPARTMENT_PROJECT_ADVISORS_RESPONSES)
+async def get_department_project_advisors(department_id: str, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get all project advisors in a department.
+    Accepts Client token.
+
+    ### Args:
+    - **department_id**: The id of the department to get the project advisors from.
+    - **page**: The page number to retrieve.
+    - **page_size**: The number of items per page.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the details of the project advisors.
+    """
+    user_id = _token['user_id']
+    data = await DepartmentService(user_id).get_department_project_advisors(department_id, page, page_size)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/departments/{department_id}/department-admins', summary='Gets all department admins in a department', responses=GET_DEPARTMENT_DEPARTMENT_ADMINS_RESPONSES)
+async def get_department_department_admins(department_id: str, page: int = 1, page_size: int = 10, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get all department admins in a department.
+    Accepts Client token.
+
+    ### Args:
+    - **department_id**: The id of the department to get the department admins from.
+    - **page**: The page number to retrieve.
+    - **page_size**: The number of items per page.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the details of the department admins.
+    """
+    user_id = _token['user_id']
+    data = await DepartmentService(user_id).get_department_dept_admin(department_id, page, page_size)
     return {'status': 'SUCCESS', 'data': data}
