@@ -3,9 +3,11 @@ from typing import Any, Literal
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.department import DepartmentCreateDB, DepartmentCreateRequest
+from app.server.models.org_admin.department import AssignedEntity, DepartmentCreateAndInvitationRequest, DepartmentCreateDB, DepartmentCreateRequestDB, DepartmentUpdateRequest
+from app.server.models.org_admin.invitations import EmailRole, OrganisationUserInvitationRequest
 from app.server.services import validations
-from app.server.static import aggregate, constants, enums, localization
+from app.server.services.org_admin.invitations import invite_organisation_user
+from app.server.static import aggregate, constants, enums
 from app.server.static.collections import Collections
 from app.server.utils.schema_util import ObjectId
 
@@ -14,38 +16,6 @@ class DepartmentService:
 
     def __init__(self, user_id: ObjectId):
         self.user_id = user_id
-
-    async def create_department(self, params: DepartmentCreateRequest):
-        existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': self.user_id})
-        if not existing_user:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='User not found')
-
-        is_corporate_admin = await validations.check_user_has_role(existing_user, enums.Role.CORPORATE_ADMIN)
-        if not is_corporate_admin:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Corporate Admin privileges')
-
-        client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': self.user_id})
-        if not client_info:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Client information not found')
-
-        org_slug_id = client_info['org_slug_id']
-        if not org_slug_id:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Organization slug ID not found')
-
-        department = params.model_dump(exclude_none=True)
-        department['org_slug_id'] = org_slug_id
-
-        department_exists = await core_service.read_one(Collections.DEPARTMENT, data_filter={'department_name': params.department_name, 'org_slug_id': org_slug_id}, options={'_id': 1})
-
-        if department_exists:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=localization.EXCEPTION_DEPARTMENT_ALREADY_EXISTS)
-
-        department['created_by'] = {'entity_type': enums.Entity.CORPORATE_ADMIN, 'entity_id': self.user_id}
-
-        department_to_create = DepartmentCreateDB(**department)
-        created_department = await core_service.create_one(Collections.DEPARTMENT, department_to_create.model_dump())
-
-        return created_department
 
     async def get_all_departments_paginated(self, page: int = 1, page_size: int = 10, include_details: bool = True) -> dict[str, Any]:
         existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': self.user_id})
@@ -112,35 +82,126 @@ class DepartmentService:
 
         return await core_service.query_read(Collections.DEPARTMENT, aggregate=pipeline, page=page, page_size=page_size, paging_data=True)
 
+    async def _validate_create_department_request(self, department_list: list[DepartmentCreateRequestDB], existing_client: dict[str, Any]):
+        existing_departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'name': {'$in': [department.department_name for department in department_list]}})
+
+        if existing_departments:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Departments already exists')
+
+        return [
+            DepartmentCreateDB(
+                department_name=department.department_name,
+                department_identifier=department.department_identifier,
+                org_slug_id=existing_client['org_slug_id'],
+                created_by=AssignedEntity(entity_id=existing_client['user_id'], entity_type=enums.Role.CLIENT).model_dump(),
+            ).model_dump(exclude_none=True)
+            for department in department_list
+        ]
+
+    async def create_org_departments(self, department_list: list[DepartmentCreateRequestDB], existing_client: dict[str, Any]):
+
+        create_dept_requests = await self._validate_create_department_request(department_list, existing_client)
+
+        dept_ids = await core_service.create_many(Collections.DEPARTMENT, data=create_dept_requests)
+
+        return dept_ids.get('ids', [])
+
+    async def create_department_and_invitation(self, params: DepartmentCreateAndInvitationRequest):
+        try:
+            created_department_ids = []
+            existing_user = await validations.check_user(self.user_id)
+            existing_client = await validations.check_client_with_app_roles(self.user_id)
+            department_to_create = [department for department in params.department_list if isinstance(department, DepartmentCreateRequestDB)]
+            created_department_ids = await self.create_org_departments(department_to_create, existing_client) if department_to_create else []
+            is_corporate_admin = await validations.check_user_has_role(existing_user, enums.Role.CORPORATE_ADMIN)
+
+            if not is_corporate_admin:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Corporate Admin privileges')
+
+            if not params.list_of_email_role:
+                return {'message': 'Department created successfully!'}
+
+            depts_for_invitation = [department for department in params.department_list if not isinstance(department, DepartmentCreateRequestDB)] + created_department_ids
+
+            organisation_invitation_request = OrganisationUserInvitationRequest(
+                list_of_email_role=[EmailRole(email=email_role.email, app_role=email_role.app_role, list_of_department_id=depts_for_invitation) for email_role in params.list_of_email_role],
+                bulk_upload_id=params.bulk_upload_id,
+            )
+
+            await invite_organisation_user(organisation_invitation_request, self.user_id)
+
+        except HTTPException as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.detail) from e
+        except Exception as e:
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)) from e
+
+        return {'message': 'Department created and users invited successfully'}
+
     async def toggle_department_status(self, department_id: str):
-        existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': self.user_id})
+        existing_user = await validations.check_user(self.user_id)
+        existing_client = await validations.check_client_with_app_roles(self.user_id)
         is_corporate_admin = await validations.check_user_has_role(existing_user, enums.Role.CORPORATE_ADMIN)
 
         if not is_corporate_admin:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Corporate Admin privileges')
 
-        client_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': self.user_id})
-        if not client_info:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Client information not found')
+        department = await validations.check_department(department_id)
 
-        org_slug_id = client_info.get('org_slug_id')
-        if not org_slug_id:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Organization slug ID not found')
+        if existing_client['org_slug_id'] != department['org_slug_id']:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='You can only update departments in your organization')
 
-        department = await core_service.read_one(Collections.DEPARTMENT, data_filter={'_id': department_id})
+        status_to_update = enums.OrganizationUnitStatus.ACTIVE.value if department['status'] == enums.OrganizationUnitStatus.INACTIVE.value else enums.OrganizationUnitStatus.INACTIVE.value
+
+        await core_service.update_one(Collections.DEPARTMENT, data_filter={'_id': department_id}, update={'$set': {'status': status_to_update}})
+
+        return {'message': f'Department {department["department_name"]} status updated successfully to {status_to_update}'}
+
+    async def update_department(self, department_id: str, params: DepartmentUpdateRequest):
+        existing_user = await validations.check_user(self.user_id)
+        existing_client = await validations.check_client_with_app_roles(self.user_id)
+        is_corporate_admin = await validations.check_user_has_role(existing_user, enums.Role.CORPORATE_ADMIN)
+
+        if not is_corporate_admin:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Corporate Admin privileges')
+
+        department = await validations.check_department(department_id)
+
+        if existing_client['org_slug_id'] != department['org_slug_id']:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='You can only update departments in your organization')
+
+        if params.department_name:
+            await core_service.update_one(Collections.DEPARTMENT, data_filter={'_id': department_id}, update={'$set': {'department_name': params.department_name}})
+
+        if params.department_identifier:
+            await core_service.update_one(Collections.DEPARTMENT, data_filter={'_id': department_id}, update={'$set': {'department_identifier': params.department_identifier}})
+
+        return {'message': 'Department updated successfully'}
+
+    async def get_department_by_id(self, department_id: str):
+        existing_user = await validations.check_user(self.user_id)
+        existing_client = await validations.check_client_with_app_roles(self.user_id)
+        is_corporate_admin = await validations.check_user_has_role(existing_user, enums.Role.CORPORATE_ADMIN)
+
+        if not is_corporate_admin:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Corporate Admin privileges')
+
+        department = await core_service.query_read(
+            Collections.DEPARTMENT,
+            aggregate=[
+                {'$match': {'org_slug_id': existing_client['org_slug_id'], '_id': department_id}},
+                {'$lookup': {'from': Collections.COHORT, 'localField': '_id', 'foreignField': 'department_id', 'as': 'cohorts'}},
+                {'$addFields': {'cohort_count': {'$size': '$cohorts'}}},
+                {'$project': {'department_name': 1, 'department_identifier': 1, 'cohort_count': 1, 'status': 1, 'created_at': 1, 'updated_at': 1, 'org_slug_id': 1}},
+            ],
+        )
+
         if not department:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Department not found')
 
-        if org_slug_id != department['org_slug_id']:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='You can only update departments in your organization')
+        if department[0]['org_slug_id'] != existing_client['org_slug_id']:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='You can only view departments in your organization')
 
-        if department['status'] == enums.OrganizationUnitStatus.ACTIVE.value:
-            await core_service.update_one(Collections.DEPARTMENT, data_filter={'_id': department_id}, update={'$set': {'status': enums.OrganizationUnitStatus.INACTIVE.value}})
-        else:
-            await core_service.update_one(Collections.DEPARTMENT, data_filter={'_id': department_id}, update={'$set': {'status': enums.OrganizationUnitStatus.ACTIVE.value}})
-
-        updated_department_status = {enums.OrganizationUnitStatus.ACTIVE.value if department['status'] == enums.OrganizationUnitStatus.INACTIVE.value else enums.OrganizationUnitStatus.INACTIVE.value}
-        return {'message': f'Department {department["department_name"]} status updated successfully to {updated_department_status}'}
+        return department[0]
 
     async def get_department_users(self, department_id: str, entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT], page: int = 1, page_size: int = 10):
         await validations.validate_client_department_access(self.user_id, department_id)

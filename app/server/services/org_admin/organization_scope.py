@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from motor.motor_asyncio import AsyncIOMotorClientSession
 
 import app.server.database.core_data as core_service
-from app.server.models.organization_scope import AssignedEntity, CreateUserOrganizationScopeDB
+from app.server.models.org_admin.organization_scope import AssignedEntity, CreateUserOrganizationScopeDB
 from app.server.static import enums
 from app.server.static.collections import Collections
 

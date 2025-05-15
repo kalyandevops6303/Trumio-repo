@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
@@ -25,6 +25,13 @@ async def check_user(user_id: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_USER_NOT_FOUND)
 
     return existing_user
+
+
+async def check_super_admin(super_admin_id: str):
+    existing_super_admin = await core_service.read_one(Collections.ADMINS, data_filter={'_id': super_admin_id, 'is_deleted': False, 'user_type': enums.Role.SUPER_ADMIN.value})
+    if not existing_super_admin:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_SUPER_ADMIN_NOT_FOUND)
+    return existing_super_admin
 
 
 async def check_talent(talent_id: str):
@@ -512,6 +519,62 @@ async def find_user_department_ids(user_id: str):
         {'$project': {'_id': 0, 'department_id': '$org_unit.unit_id'}},
     ]
     return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query)
+
+
+async def check_department(department_id: str):
+    department = await core_service.read_one(Collections.DEPARTMENT, data_filter={'_id': department_id, 'status': enums.OrganizationUnitStatus.ACTIVE})
+    if not department:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Department not found')
+
+    return department
+
+
+async def check_cohort(cohort_id: str):
+    cohort = await core_service.read_one(Collections.COHORT, data_filter={'_id': cohort_id, 'status': enums.OrganizationUnitStatus.ACTIVE})
+    if not cohort:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Cohort not found')
+
+    return cohort
+
+
+async def check_user_org_unit(user_id: str, org_unit_id: str, org_unit_type: enums.OrganizationUnitType, err_message: Optional[str] = None):
+    user_org_unit = await core_service.read_one(
+        Collections.USER_ORGANIZATION_SCOPE, data_filter={'assigned_to.entity_id': user_id, 'org_unit.unit_id': org_unit_id, 'org_unit.unit_type': org_unit_type}
+    )
+
+    if not user_org_unit:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=err_message if err_message else f'User not assigned to this {org_unit_type}')
+
+    return user_org_unit
+
+
+async def check_user_id_belongs_to_org(user_id: str, org_slug_id: str):
+    existing_client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id, 'org_slug_id': org_slug_id})
+    if not existing_client:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='User not found')
+
+    return existing_client
+
+
+async def check_current_user_has_corporate_role(user_id: str):
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
+
+    if not existing_user or 'app_roles' not in existing_user:
+        return False
+
+    app_roles = await core_service.read_many(Collections.APP_ROLES, data_filter={'_id': {'$in': existing_user['app_roles']}, 'name': enums.FlexternInvitationType.CORPORATE_ADMIN.value})
+
+    return len(app_roles) > 0
+
+
+async def check_org_unit_exists(org_unit_id: str, org_unit_type: enums.OrganizationUnitType):
+
+    org_unit = await core_service.read_one(org_unit_type.value, data_filter={'_id': org_unit_id})
+
+    if not org_unit:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Organization unit not found')
+
+    return org_unit
 
 
 async def check_user_has_role(existing_user: dict[str, Any], role_to_check: enums.Role):

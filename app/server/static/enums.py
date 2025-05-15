@@ -470,6 +470,7 @@ class DocumentStage(str, Enum):
 class OrganizationUnitType(str, Enum):
     DEPARTMENT = 'department'
     COHORT = 'cohort'
+    ORGANISATION = 'organisation'
 
 
 class OrganizationUnitStatus(str, Enum):

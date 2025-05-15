@@ -172,3 +172,8 @@ class FlexternProjectInvitationDB(BaseModel):
     org_slug_id: Optional[ObjectId] = ''
     project_id: ObjectId
     role_id: ObjectId
+
+
+class CreatedBy(BaseModel):
+    entity_id: ObjectId
+    entity_type: enums.Entity

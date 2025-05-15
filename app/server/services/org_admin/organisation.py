@@ -4,7 +4,7 @@ from bson import ObjectId
 from fastapi import HTTPException
 
 import app.server.database.core_data as core_service
-from app.server.models.organisation import OrganisationDetailsRequest, OrganisationUpdateDB
+from app.server.models.org_admin.organisation import OrganisationDetailsRequest, OrganisationUpdateDB
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.vendor import storage
