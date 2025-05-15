@@ -1,0 +1,74 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                        "data": [
+                            {
+                                "_id": "6821fe1c1f4567e6274ec5ac",
+                                "name": "Cohort 1",
+                                "start_date": 1747058204357,
+                                "end_date": 1747058204357,
+                                "status": "COMPLETED",
+                                "key_skills": [
+                                  ".NET Framework"
+                                ],
+                                "total_project_count": 1
+                            }
+                        ],
+                        "metadata": {
+                            "current_page": 1,
+                            "page_size": 10,
+                            "total_records": 3,
+                            "has_next_page": false
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "400": {
+        "description": "Bad Request",
+        "content": {
+            "application/json": {
+                "examples": {
+                    "clientNoAccess": {
+                        "value": {
+                            "status": "FAIL",
+                            "errorData": {
+                                "errorCode": 400,
+                                "message": "Client does not have access to this department"
+                            }
+                        }
+                    },
+                    "projectAdvisorNoAccess": {
+                        "value": {
+                            "status": "FAIL",
+                            "errorData": {
+                                "errorCode": 400,
+                                "message": "Project advisor does not have access to departments"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "404": {
+        "description": "Not Found",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 404,
+                      "message": "Department not found"
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,84 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                        "data": [
+                            {
+                                "_id": "6820dec50419d18038cbec57",
+                                "name": "Jane Doe",
+                                "email": "janedoe@yopmail.com",
+                                "role": "Frontend Developer"
+                            },
+                            {
+                                "_id": "6820dec50419d18038cbec57",
+                                "name": "John Doe",
+                                "email": "johndoe@yopmail.com",
+                                "role": "Backend Developer",
+                                "cohort_details":[
+                                    {
+                                        "cohort_id": "6821fe1c1f4567e6274ec5ac",
+                                        "cohort_name": "Cohort 1",
+                                        "cohort_status": "COMPLETED",
+                                        "cohort_start_date": 1747058204357,
+                                        "cohort_end_date": 1747058204357
+                                    }
+                                ]
+                            }
+                        ],
+                        "metadata": {
+                            "current_page": 1,
+                            "page_size": 10,
+                            "total_records": 2,
+                            "has_next_page": false
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "400": {
+        "description": "Bad Request",
+        "content": {
+            "application/json": {
+                "examples": {
+                    "clientNoAccess": {
+                        "value": {
+                            "status": "FAIL",
+                            "errorData": {
+                                "errorCode": 400,
+                                "message": "Client does not have access to this department"
+                            }
+                        }
+                    },
+                    "projectAdvisorNoAccess": {
+                        "value": {
+                            "status": "FAIL",
+                            "errorData": {
+                                "errorCode": 400,
+                                "message": "Project advisor does not have access to departments"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "404": {
+        "description": "Not Found",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                        "errorCode": 404,
+                        "message": "Department not found"
+                    }
+                }
+            }
+        }
+    }
+}
