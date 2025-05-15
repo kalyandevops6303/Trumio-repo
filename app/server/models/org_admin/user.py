@@ -25,3 +25,10 @@ class OrganisationUserUpdateRequest(BaseModel):
     first_name: Optional[str] = Field(None, description='First name', examples=['John'])
     last_name: Optional[str] = Field(None, description='Last name', examples=['Doe'])
     department_id: Optional[ObjectId] = Field(None, description='Department id', examples=['67dbc45dc5bace9f1a3457c3'])
+
+
+class OrganisationUserToggleStatusRequest(BaseModel):
+    org_unit_type: enums.OrganizationUnitType = Field(
+        ..., description='Organisation unit type', examples=[enums.OrganizationUnitType.DEPARTMENT.value, enums.OrganizationUnitType.COHORT.value, enums.OrganizationUnitType.ORGANISATION.value]
+    )
+    org_unit_id: Optional[ObjectId] = Field(None, description='Organisation unit id', examples=['67dbc45dc5bace9f1a3457c3'])

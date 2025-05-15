@@ -4,8 +4,8 @@ from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
 from app.server.models.cohort import CohortCreateDB, CohortCreateRequest, CohortCreationAndInvitationRequest
-from app.server.models.organisation_invitations import EmailRole, OrganisationUserInvitationRequest
-from app.server.models.organization_scope import OrganizationUnit
+from app.server.models.org_admin.invitations import EmailRole, OrganisationUserInvitationRequest
+from app.server.models.org_admin.organization_scope import OrganizationUnit
 from app.server.services import validations
 from app.server.services.org_admin.aggregation import get_cohort_list_aggregation_query, get_department_scope_aggregation_query
 from app.server.services.org_admin.organisation_invitations import invite_organisation_user

@@ -7,8 +7,8 @@ import app.server.database.core_data as core_service
 from app.server.config import config
 from app.server.models.client_info import ClientInfoCreateDBV2
 from app.server.models.invitations import InvitedBy, OrgInvitee
-from app.server.models.organisation_invitations import OrganisaationInvitationCheck, OrganisationAdminInvitationCreateDB, OrganisationUserInvitationRequest
-from app.server.models.organization_scope import AssignedEntity, OrganizationUnit
+from app.server.models.org_admin.invitations import OrganisaationInvitationCheck, OrganisationAdminInvitationCreateDB, OrganisationUserInvitationRequest
+from app.server.models.org_admin.organization_scope import AssignedEntity, OrganizationUnit
 from app.server.models.talent_info import FlexternTalentInfoDB
 from app.server.services import validations
 from app.server.services.auth_manager import create_org_user
@@ -51,7 +51,7 @@ async def _validate_org_invitation_request(params: OrganisationUserInvitationReq
     existing_org = await validations.check_organisation(existing_client['org_slug_id'])
     existing_user = await validations.check_user(user_id)
 
-    check_corporate_admin_or_not = await check_current_user_has_corporate_role(existing_user['_id'])
+    check_corporate_admin_or_not = await validations.check_current_user_has_corporate_role(existing_user['_id'])
 
     # if the user is not a corporate admin
     if not check_corporate_admin_or_not:

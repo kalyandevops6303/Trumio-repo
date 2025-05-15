@@ -2,7 +2,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends
 
-from app.server.models.department import DepartmentCreateRequest
+from app.server.models.org_admin.department import DepartmentCreateAndInvitationRequest, DepartmentUpdateRequest
 from app.server.services.org_admin.departments import DepartmentService
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
@@ -10,8 +10,8 @@ from app.server.utils.token_util import JWTAuthUser
 router = APIRouter()
 
 
-@router.post('/departments/create', summary='Creates a new department')
-async def create_department(params: DepartmentCreateRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+@router.post('/departments/create-and-invite', summary='Creates a new department')
+async def create_department(params: DepartmentCreateAndInvitationRequest, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Creates a new department.
 
@@ -22,8 +22,8 @@ async def create_department(params: DepartmentCreateRequest, _token=Depends(JWTA
     Returns:
     - A dictionary containing the status and data of the created department.
     """
-    user_id = _token['user_id']
-    data = await DepartmentService(user_id).create_department(params)
+    user_id = token['user_id']
+    data = await DepartmentService(user_id).create_department_and_invitation(params)
     return {'status': 'SUCCESS', 'data': data}
 
 
@@ -59,4 +59,37 @@ async def toggle_department_status(department_id: str, _token=Depends(JWTAuthUse
     """
     user_id = _token['user_id']
     data = await DepartmentService(user_id).toggle_department_status(department_id)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.put('/departments/{department_id}', summary='Updates a department')
+async def update_department(department_id: str, params: DepartmentUpdateRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Updates a department.
+    Accepts Client token.
+
+    ### Args:
+    - **department_id**: The id of the department to update.
+    - **params**: The parameters to update the department with.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the details of the user.
+    """
+    user_id = _token['user_id']
+    data = await DepartmentService(user_id).update_department(department_id, params)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/departments/{department_id}', summary='Gets a department by id')
+async def get_department_by_id(department_id: str, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get a department by id.
+    Accepts Client token.
+
+    ### Args:
+    - **department_id**: The id of the department to get.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the details of the department.
+    """
+    user_id = _token['user_id']
+    data = await DepartmentService(user_id).get_department_by_id(department_id)
     return {'status': 'SUCCESS', 'data': data}

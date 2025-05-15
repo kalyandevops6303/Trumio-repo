@@ -37,9 +37,9 @@ from app.server.routes.location import router as LOCATION_DATA_ROUTER
 from app.server.routes.notifications import router as NOTIFICATIONS_ROUTER
 from app.server.routes.org_admin.cohort import router as COHORT_ROUTER
 from app.server.routes.org_admin.departments import router as DEPARTMENTS_ROUTER
+from app.server.routes.org_admin.invitations import router as ORGANISATION_INVITATION_ROUTER
 from app.server.routes.org_admin.organisation import router as ORGANIZATION_ROUTER
-from app.server.routes.org_admin.organisation_invitations import router as ORGANISATION_INVITATION_ROUTER
-from app.server.routes.org_admin.organisation_user import router as ORGANISATION_USER_ROUTER
+from app.server.routes.org_admin.user import router as ORGANISATION_USER_ROUTER
 from app.server.routes.preferences import router as PREFERENCES_ROUTER
 
 # from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
