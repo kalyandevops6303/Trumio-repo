@@ -6,6 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.org_admin.department import AssignedEntity, DepartmentCreateAndInvitationRequest, DepartmentCreateDB, DepartmentCreateRequestDB, DepartmentUpdateRequest
 from app.server.models.org_admin.invitations import EmailRole, OrganisationUserInvitationRequest
 from app.server.services import validations
+from app.server.services.org_admin.aggregation import get_department_history_aggregation_query
 from app.server.services.org_admin.invitations import invite_organisation_user
 from app.server.static import aggregate, constants, enums
 from app.server.static.collections import Collections
@@ -248,3 +249,14 @@ class DepartmentService:
             ]
         )
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, department_users_aggregation_query, page, page_size, paging_data=True)
+
+    async def get_department_history(self, user_id: str, department_id: str, page: int = 1, page_size: int = 10):
+        await validations.check_user(self.user_id)
+        existing_client = await validations.check_client_with_app_roles(self.user_id)
+
+        if enums.Role.CORPORATE_ADMIN not in existing_client['app_roles']:
+            await validations.validate_client_department_access(self.user_id, department_id)
+
+        department_history_pipeline: list[dict[str, Any]] = get_department_history_aggregation_query(user_id, department_id)
+
+        return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE_HISTORY, department_history_pipeline, page, page_size, paging_data=True)
