@@ -1,0 +1,41 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 10,
+                        "total_records": 2,
+                        "has_next_page": false
+                      },
+                      "data": [
+                        {
+                          "_id": "6820bef1a0cb55bff8db9c58",
+                          "first_name": "John",
+                          "last_name": "Doe",
+                          "email": "ctest@yopmail.com",
+                          "image_uri": "",
+                          "role": "PROJECT_ADVISOR",
+                          "date_added": 1747058222379,
+                          "status": "ACTIVE",
+                          "active_project_count": 0
+                        },
+                        {
+                          "_id": "682205b0ab64b363c59d846e",
+                          "email": "cohorttest1@yopmail.com",
+                          "role": "PROJECT_ADVISOR",
+                          "date_added": 1747060234916,
+                          "status": "ACTIVE",
+                          "active_project_count": 0
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+                }
+            }
+        }
+}

@@ -1,0 +1,48 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 10,
+                        "total_records": 2,
+                        "has_next_page": false
+                      },
+                      "data": [
+                        {
+                          "_id": "682205d5ab64b363c59d8470",
+                          "first_name": "Talent",
+                          "last_name": "ts",
+                          "email": "cohorttalent1@yopmail.com",
+                          "image_uri": "",
+                          "role": "Agile Product Owner",
+                          "cohort_status": "ALLOCATED",
+                          "user_status": "ACTIVE",
+                          "start_date": 1747058204357,
+                          "end_date": 1747058204357
+                        },
+                        {
+                          "_id": "670619f375eb631031262a69",
+                          "first_name": "Praneeth",
+                          "last_name": "Reddy",
+                          "email": "flexpraneeth@yopmail.com",
+                          "image_uri": "https://trudevsa.blob.core.windows.net/tru-public/profile/670619f375eb631031262a69/07c5489e-2c09-437c-9cb3-9cbed940250d.jpg",
+                          "role": "API Developer",
+                          "cohort_status": "ONGOING",
+                          "user_status": "ACTIVE",
+                          "project_name": "Bug Bash Testing Project - Nov 21",
+                          "last_in_progress_milestone": "Publish/Deploy",
+                          "start_date": 1747058204357,
+                          "end_date": 1747058204357
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+                }
+            }
+        }
+}

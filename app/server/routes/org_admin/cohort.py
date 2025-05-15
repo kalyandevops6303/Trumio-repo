@@ -26,3 +26,15 @@ async def get_cohorts_list(cohort_status: enums.CohortStatus = enums.CohortStatu
 async def toggle_cohort_status(cohort_id: str, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     data = await cohort.toggle_cohort_status(cohort_id, token['user_id'])
     return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/cohort/assessments/dropdown', summary='Gets all assessments for dropdown')
+async def get_cohort_assessments_dropdown_data(page: int = 1, page_size: int = 10, _=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    data = await cohort.get_cohort_assessments_dropdown_data(page, page_size)
+    return {'data': data, 'status': 'SUCCESS'}
+
+
+@router.get('/cohort/projects/list', summary='Gets all projects for a cohort')
+async def get_cohort_projects_list(cohort_id: str, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    data = await cohort.get_cohort_projects_list(cohort_id, token['user_id'], page, page_size)
+    return {'data': data, 'status': 'SUCCESS'}
