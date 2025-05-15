@@ -232,9 +232,9 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
         and the user type checkpoint.
     """
 
-    # Validate the country exists and matches the country_code
+    # Validate the country exists and matches the country_code in the db
     country_dial_code = request.country_code[1:] if request.country_code.startswith('+') else request.country_code
-    country = await core_service.read_one(Collections.COUNTRIES, data_filter={'dial_code': country_dial_code})
+    country = await core_service.read_one(Collections.COUNTRIES, data_filter={'dial_code': country_dial_code, 'is_deleted': False})
     if not country:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVALID_COUNTRY_ID)
 
