@@ -237,7 +237,7 @@ jobs:
             exit 1
             ;;
         esac
-        
+
 # Update Image, namespace and nodeSelector using yaml-update-action
     - name: Update deployment yml with multiple fields
       uses: fjogeleit/yaml-update-action@main
