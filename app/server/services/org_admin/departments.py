@@ -6,10 +6,17 @@ import app.server.database.core_data as core_service
 from app.server.models.org_admin.department import AssignedEntity, DepartmentCreateAndInvitationRequest, DepartmentCreateDB, DepartmentCreateRequestDB, DepartmentUpdateRequest
 from app.server.models.org_admin.invitations import EmailRole, OrganisationUserInvitationRequest
 from app.server.services import validations
-from app.server.services.org_admin.aggregation import get_department_history_aggregation_query
+from app.server.services.org_admin.aggregation import (
+    get_department_cohort_aggregation_query,
+    get_department_dept_admin_aggregation_query,
+    get_department_history_aggregation_query,
+    get_department_project_advisory_aggregation_query,
+    get_department_talents_aggregation_query,
+)
 from app.server.services.org_admin.invitations import invite_organisation_user
 from app.server.static import aggregate, constants, enums
 from app.server.static.collections import Collections
+from app.server.utils import date_utils
 from app.server.utils.schema_util import ObjectId
 
 
@@ -260,3 +267,23 @@ class DepartmentService:
         department_history_pipeline: list[dict[str, Any]] = get_department_history_aggregation_query(user_id, department_id)
 
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE_HISTORY, department_history_pipeline, page, page_size, paging_data=True)
+
+    async def get_department_talents(self, department_id: str, page: int = 1, page_size: int = 10):
+        await validations.validate_client_department_access(self.user_id, department_id)
+        aggregate_query: list[dict[str, Any]] = get_department_talents_aggregation_query(department_id)
+        return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query, page, page_size, paging_data=True)
+
+    async def get_department_cohort(self, department_id: str, page: int = 1, page_size: int = 10):
+        await validations.validate_client_department_access(self.user_id, department_id)
+        aggregate_query: list[dict[str, Any]] = get_department_cohort_aggregation_query(date_utils.get_current_timestamp(), department_id)
+        return await core_service.query_read(Collections.COHORT, aggregate_query, page, page_size, paging_data=True)
+
+    async def get_department_project_advisors(self, department_id: str, page: int = 1, page_size: int = 10):
+        await validations.validate_client_department_access(self.user_id, department_id)
+        aggregate_query: list[dict[str, Any]] = get_department_project_advisory_aggregation_query(date_utils.get_current_timestamp(), department_id)
+        return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query, page, page_size, paging_data=True)
+
+    async def get_department_dept_admin(self, department_id: str, page: int = 1, page_size: int = 10):
+        await validations.validate_client_department_access(self.user_id, department_id)
+        aggregate_query: list[dict[str, Any]] = get_department_dept_admin_aggregation_query(date_utils.get_current_timestamp(), department_id)
+        return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query, page, page_size, paging_data=True)

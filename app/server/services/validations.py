@@ -137,6 +137,7 @@ async def check_client_with_app_roles(client_id: str):
 
 
 async def validate_client_department_access(user_id: str, department_id: str):
+    await check_department(department_id)
     existing_client = await check_client_with_app_roles(user_id)
     if enums.Role.CORPORATE_ADMIN in existing_client['app_roles']:
         return True
