@@ -232,6 +232,12 @@ async def create_phone_otp_handler(request: PhoneOtpCreateRequest, token: dict[s
         and the user type checkpoint.
     """
 
+    # Validate the country exists and matches the country_code
+    country_dial_code = request.country_code[1:] if request.country_code.startswith('+') else request.country_code
+    country = await core_service.read_one(Collections.COUNTRIES, data_filter={'dial_code': country_dial_code})
+    if not country:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_INVALID_COUNTRY_ID)
+
     # User should exist when creating the OTP for mobile number.
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': token['user_id'], 'is_deleted': False})
     if not existing_user:
