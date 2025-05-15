@@ -4,7 +4,8 @@ from annotated_types import Ge, Len
 from pydantic import Field, field_validator, model_validator
 
 from app.server.models.generic import BaseModel
-from app.server.models.org_admin.invitations import AssignedEntity, EmailRoleBase
+from app.server.models.org_admin.department import AssignedEntity
+from app.server.models.org_admin.invitations import EmailRoleBase
 from app.server.static import enums
 from app.server.utils.date_utils import get_current_timestamp
 from app.server.utils.schema_util import ObjectId
