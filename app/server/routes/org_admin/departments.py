@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from app.response_schemas.org_admin_response_schemas.department import (
     GET_DEPARTMENT_COHORT_RESPONSES,
     GET_DEPARTMENT_DEPARTMENT_ADMINS_RESPONSES,
+    GET_DEPARTMENT_HISTORY_RESPONSES,
     GET_DEPARTMENT_PROJECT_ADVISORS_RESPONSES,
     GET_DEPARTMENT_TALENTS_RESPONSES,
 )
@@ -90,6 +91,12 @@ async def update_department(department_id: str, params: DepartmentUpdateRequest,
     """
     user_id = _token['user_id']
     data = await DepartmentService(user_id).update_department(department_id, params)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.get('/departments/history', summary='Gets the history of a department', responses=GET_DEPARTMENT_HISTORY_RESPONSES)
+async def get_department_history(user_id: str, department_id: str, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    data = await DepartmentService(token['user_id']).get_department_history(user_id, department_id, page, page_size)
     return {'status': 'SUCCESS', 'data': data}
 
 

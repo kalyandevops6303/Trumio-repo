@@ -552,7 +552,7 @@ async def check_user_org_unit(user_id: str, org_unit_id: str, org_unit_type: enu
 async def check_user_id_belongs_to_org(user_id: str, org_slug_id: str):
     existing_client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id, 'org_slug_id': org_slug_id})
     if not existing_client:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='User not found')
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Client not found')
 
     return existing_client
 
