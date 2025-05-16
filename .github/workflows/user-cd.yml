@@ -244,7 +244,6 @@ jobs:
       uses: fjogeleit/yaml-update-action@main
       with:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be.yml'
-        branch: ${{ vars.BRANCH }}
         targetBranch: ${{ vars.BRANCH }}
         commitUserName: infant-tr
         commitUserEmail: infant.rex@trumio.ai
@@ -264,7 +263,6 @@ jobs:
       uses: fjogeleit/yaml-update-action@main
       with:
         valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
-        branch: ${{ vars.BRANCH }}
         targetBranch: ${{ vars.BRANCH }}
         commitUserName: infant-tr
         commitUserEmail: infant.rex@trumio.ai
@@ -285,7 +283,6 @@ jobs:
           valueFile: 'manifests/${{ env.FOLDER }}/service_user_be.yml'
           propertyPath: 'metadata.namespace'
           value: ${{ env.NAMESPACE }}
-          branch: ${{ vars.BRANCH }}
           targetBranch: ${{ vars.BRANCH }}
           commitUserName: infant-tr
           commitUserEmail: infant.rex@trumio.ai
