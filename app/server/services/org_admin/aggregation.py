@@ -113,7 +113,7 @@ def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status
         {
             '$addFields': {
                 'status': {'$cond': {'if': {'$lte': ['$end_date', current_date_timestamp]}, 'then': enums.CohortStatus.COMPLETED, 'else': '$status'}},
-                'total_universities': {'$arrayElemAt': [{'$ifNull': ['$talents_stats.universities_count', []]}, 0]},
+                'total_universities': {'$ifNull': ['$talents_stats.universities_count', []]},
             }
         },
         {'$match': {'$expr': {'$in': ['$status', cohort_status_list]}}},
@@ -125,7 +125,7 @@ def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status
                 'key_skills': '$skill_details.name',
                 'active_talent_count': {'$size': {'$ifNull': ['$talents_stats.active_talents', []]}},
                 'total_talent_count': {'$size': {'$ifNull': ['$talents_stats.total_talents', []]}},
-                'total_university_count': '$total_universities.count',
+                'total_university_count': {'$size': {'$ifNull': ['$total_universities', []]}},
                 'active_project_count': {'$size': {'$ifNull': ['$projects_stats.active_projects', []]}},
                 'total_project_count': {'$size': {'$ifNull': ['$projects_stats.total_projects', []]}},
                 'total_team_count': {'$size': {'$ifNull': ['$team_details', []]}},
