@@ -26,7 +26,7 @@ class DepartmentService:
     def __init__(self, user_id: ObjectId):
         self.user_id = user_id
 
-    async def get_all_departments_paginated(self, page: int = 1, page_size: int = 10, include_details: bool = True) -> dict[str, Any]:
+    async def get_all_departments_paginated(self, page: int = 1, page_size: int = 10, include_details: bool = True, search_query: Optional[str] = None) -> dict[str, Any]:
         existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': self.user_id})
         if not existing_user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='User not found')
@@ -86,6 +86,18 @@ class DepartmentService:
 
         if include_details:
             pipeline.extend(details_pipeline_stages)
+
+        if search_query:
+            pipeline.append(
+                {
+                    '$match': {
+                        '$or': [
+                            {'department_name': {'$regex': re.escape(search_query.strip()), '$options': 'i'}},
+                            {'department_identifier': {'$regex': re.escape(search_query.strip()), '$options': 'i'}},
+                        ]
+                    }
+                }
+            )
 
         pipeline.append(base_projection)
 
