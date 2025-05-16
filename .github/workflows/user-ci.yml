@@ -28,6 +28,8 @@ jobs:
         fetch-depth: 0
         ref: ${{ vars.BRANCH }}
         submodules: true
+    
+    - uses: ahmadnassri/action-workflow-queue@v1
 
     - name: Pick Tag from Repository Variable
       run: |
