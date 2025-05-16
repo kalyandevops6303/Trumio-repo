@@ -29,12 +29,6 @@ jobs:
         ref: ${{ vars.BRANCH }}
         submodules: true
     
-    - uses: ahmadnassri/action-workflow-queue@v1
-      with:
-        github-token: ${{ secrets.TAG_TOKEN }}
-        timeout: 600000
-        delay: 10000
-
     - name: Pick Tag from Repository Variable
       run: |
         echo "TAG=${{ vars.TAG }}" >> $GITHUB_ENV
