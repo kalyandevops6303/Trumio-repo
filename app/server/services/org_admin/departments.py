@@ -1,5 +1,5 @@
 import re
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
 from fastapi import HTTPException, status
 
@@ -212,7 +212,7 @@ class DepartmentService:
         return department[0]
 
     # pylint: disable=too-many-arguments, too-many-positional-arguments
-    async def get_department_users(self, department_id: str, entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT], page: int = 1, page_size: int = 10, search_text: str = None):
+    async def get_department_users(self, department_id: str, entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT], page: int = 1, page_size: int = 10, search_text: Optional[str] = None):
         await validations.validate_client_department_access(self.user_id, department_id)
         department_users_aggregation_query: list[dict[str, Any]] = [
             {'$lookup': {'from': Collections.COHORT, 'pipeline': [{'$match': {'department_id': department_id}}], 'as': 'cohort_details'}},
