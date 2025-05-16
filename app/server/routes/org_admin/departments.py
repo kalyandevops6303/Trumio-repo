@@ -1,4 +1,4 @@
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -53,10 +53,16 @@ async def get_all_departments_paginated(page: int = 1, page_size: int = 10, incl
 
 
 @router.get('/departments/users', summary='Gets all users in a department')
+# pylint: disable=too-many-arguments, too-many-positional-arguments
 async def get_department_users(
-    department_id: str, entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT], page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT]))
+    department_id: str,
+    entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT],
+    page: int = 1,
+    page_size: int = 10,
+    token=Depends(JWTAuthUser([enums.Role.CLIENT])),
+    search_text: Optional[str] = None,
 ) -> dict[str, Any]:
-    data = await DepartmentService(token['user_id']).get_department_users(department_id, entity_type, page, page_size)
+    data = await DepartmentService(token['user_id']).get_department_users(department_id, entity_type, page, page_size, search_text)
     return {'data': data, 'status': 'SUCCESS'}
 
 
