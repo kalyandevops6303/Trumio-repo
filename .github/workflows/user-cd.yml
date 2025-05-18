@@ -19,6 +19,7 @@ jobs:
     if: |
        github.event.workflow_run.conclusion == 'success'
     runs-on: ${{ vars.RUNNER }}
+    concurrency: release
 
     steps:
     - name: Access Repository Tag Variable

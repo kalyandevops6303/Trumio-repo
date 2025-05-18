@@ -1,12 +1,14 @@
+from datetime import timedelta
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 import app.server.routes.route_dependencies as dependencies
 from app.response_schemas.org_admin_response_schemas.user import TOGGLE_USER_ORG_UNIT_STATUS_RESPONSE
 from app.server.models.org_admin.user import OrganisationUserFilter, OrganisationUserToggleStatusRequest, OrganisationUserUpdateRequest
 from app.server.services.org_admin.user import OrganisationUserService
 from app.server.static import enums
+from app.server.utils.rate_limiting_util import rate_limiter
 
 router = APIRouter()
 
@@ -24,6 +26,12 @@ async def toggle_user_org_unit_status(user_id: str, toggle_status_request: Organ
     ### Returns:
     - **dict[str, Any]**: A dictionary containing the status of the toggle.
     """
+    # Each user can't be toggled more than 5 times in a day to prevent creating too many history records
+    cache_key = f'toggle_user_org_unit_status_{user_id}_{toggle_status_request.org_unit_type}_{toggle_status_request.org_unit_id}'
+    try:
+        await rate_limiter(cache_key, 5, time_delta=timedelta(days=1))
+    except HTTPException as e:
+        raise HTTPException(status_code=e.status_code, detail='User can\'t be toggled more than 5 times in a day') from e
     data = await OrganisationUserService(existing_client, enums.Role.CLIENT).toggle_user_org_unit_status(user_id, toggle_status_request)
     return {'status': 'SUCCESS', 'data': data}
 

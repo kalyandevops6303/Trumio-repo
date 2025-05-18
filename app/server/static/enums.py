@@ -480,6 +480,11 @@ class OrganizationUnitStatus(str, Enum):
     INACTIVE = 'INACTIVE'
 
 
+class OrganizationUnitHistoryStatus(str, Enum):
+    ASSIGNED = 'ASSIGNED'
+    UNASSIGNED = 'UNASSIGNED'
+
+
 class OrganisationUserRole(str, Enum):
     CORPORATE_ADMIN = 'CORPORATE_ADMIN'
     DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'

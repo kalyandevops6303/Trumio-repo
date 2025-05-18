@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from motor.motor_asyncio import AsyncIOMotorClientSession
 
 import app.server.database.core_data as core_service
-from app.server.models.org_admin.organization_scope import AssignedEntity, CreateUserOrganizationScopeDB
+from app.server.models.org_admin.organization_scope import AssignedEntity, CreateUserOrganizationScopeDB, CreateUserOrganizationScopeHistoryDB
 from app.server.static import enums
 from app.server.static.collections import Collections
 
@@ -72,7 +72,7 @@ async def create_user_org_assignments_bulk(assignments: dict[tuple[str, str], di
     existing_active_org_units, user_org_assignments_map = await _bulk_validate_org_unit_assignments(assignments, session)
 
     new_assignments = []
-
+    assignment_history = []
     for (entity_type, entity_id), data in assignments.items():
         org_units = data['org_units']
         assigned_by = data['assigned_by']
@@ -96,6 +96,18 @@ async def create_user_org_assignments_bulk(assignments: dict[tuple[str, str], di
                     org_slug_id=org_slug_id,
                 ).model_dump()
             )
+            assignment_history.append(
+                CreateUserOrganizationScopeHistoryDB(
+                    assigned_to=AssignedEntity(entity_id=entity_id, entity_type=entity_type),
+                    org_unit=org_unit,
+                    assigned_by=assigned_by,
+                    status=enums.OrganizationUnitHistoryStatus.ASSIGNED,
+                    org_slug_id=org_slug_id,
+                ).model_dump()
+            )
 
     if new_assignments:
         await core_service.create_many(Collections.USER_ORGANIZATION_SCOPE, new_assignments, session=session)
+
+    if assignment_history:
+        await core_service.create_many(Collections.USER_ORGANIZATION_SCOPE_HISTORY, assignment_history, session=session)
