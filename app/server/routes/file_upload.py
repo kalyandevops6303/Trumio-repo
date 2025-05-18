@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request
 
 from app.response_schemas import file_upload_response
 from app.server.config import config
-from app.server.models.file_upload import ProcessBulkUploadRequest
+from app.server.models.file_upload import OrganizationBulkInvitationsInvalidRowsFileKeysPaginatedRequest, OrganizationBulkInvitationsValidRowsFileKeysPaginatedRequest, ProcessBulkUploadRequest
 from app.server.services import file_upload
 from app.server.static import enums
 from app.server.utils.rate_limiting_util import RateLimiting
@@ -85,37 +85,55 @@ async def get_bulk_upload_url(filename: str, token=Depends(JWTAuthUser([enums.Ro
 
 
 @router.post('/invitation/organisation/bulk-upload/validation', responses=file_upload_response.json_response_schemas['get_bulk_upload_validation_response_schema.json'])
-async def get_bulk_upload_validation(bulk_upload_request: ProcessBulkUploadRequest, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+async def get_bulk_upload_validation(bulk_upload_request: ProcessBulkUploadRequest, is_talent_upload: bool = False, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
     Validate the csv file uploaded returns valid rows and download url for the invalid rows with reason column
     Accepts Client token.
 
     ### Args:
     - **token**: The token used for authentication.
+    - **is_talent_upload**: Whether the upload is for talents or not.
 
     ### Returns:
     - **dict[str, Any]**: A dictionary containing the status of the bulk upload.
     """
-    data = await file_upload.get_bulk_upload_validation(bulk_upload_request.file_key, token)
+    data = await file_upload.get_bulk_upload_validation(bulk_upload_request.file_key, is_talent_upload, token)
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get(
-    '/invitation/organisation/bulk-upload/{org_bulk_file_id}/invalid-rows/paginated',
-    responses=file_upload_response.json_response_schemas['get_bulk_upload_file_invalid_rows_paginated_response_schema.json'],
-)
-async def get_bulk_upload_file_invalid_rows_paginated(org_bulk_file_id: str, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+@router.post('/invitation/organisation/bulk-upload/invalid-rows/paginated', responses=file_upload_response.json_response_schemas['get_bulk_upload_file_invalid_rows_paginated_response_schema.json'])
+async def get_bulk_upload_file_invalid_rows_paginated(
+    request: OrganizationBulkInvitationsInvalidRowsFileKeysPaginatedRequest, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT]))
+) -> dict[str, Any]:
     """
     Get the bulk upload file.
     Accepts Client token.
 
     ### Args:
-    - **org_bulk_file_id**: The id of the bulk upload file.
+    - **request**: The request object containing the bulk file key.
     - **page**: The page number.
     - **page_size**: The page size.
     - **token**: The token used for authentication.
     """
-    data = await file_upload.get_bulk_upload_file_invalid_rows_paginated(org_bulk_file_id, page, page_size, token)
+    data = await file_upload.get_bulk_upload_file_invalid_rows_paginated(request.bulk_file_key, page, page_size, token)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.post('/invitation/organisation/bulk-upload/valid-rows/paginated', responses=file_upload_response.json_response_schemas['get_bulk_upload_file_valid_rows_paginated_response_schema.json'])
+async def get_bulk_upload_file_valid_rows_paginated(
+    request: OrganizationBulkInvitationsValidRowsFileKeysPaginatedRequest, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT]))
+) -> dict[str, Any]:
+    """
+    Get the bulk upload file.
+    Accepts Client token.
+
+    ### Args:
+    - **request**: The request object containing the bulk file key.
+    - **page**: The page number.
+    - **page_size**: The page size.
+    - **token**: The token used for authentication.
+    """
+    data = await file_upload.get_bulk_upload_file_valid_rows_paginated(request.bulk_file_key, page, page_size, token)
     return {'status': 'SUCCESS', 'data': data}
 
 
