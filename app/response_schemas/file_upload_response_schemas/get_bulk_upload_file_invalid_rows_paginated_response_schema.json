@@ -7,16 +7,26 @@
                     "data": {
                         "invalid_rows": [
                             {
-                                "Email": "test1@example.com",
-                                "First Name": "John",
-                                "Last Name": "Doe",
-                                "reason": "Email already exists"
+                                "email": "test1@example.com",
+                                "first_name": "John",
+                                "last_name": "Doe",
+                                "error": [
+                                    {
+                                        "field": "email",
+                                        "reason": "Email already exists"
+                                    }
+                                ]
                             },
                             {
-                                "Email": "test2@example.com",
-                                "First Name": "Jane",
-                                "Last Name": "Smith",
-                                "reason": "Invalid email format"
+                                "email": "test2@example.com",
+                                "first_name": "Jane",
+                                "last_name": "Smith",
+                                "error": [
+                                    {
+                                        "field": "email",
+                                        "reason": "Invalid email format"
+                                    }
+                                ]
                             }
                         ],
                         "metadata": {

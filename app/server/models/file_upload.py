@@ -21,6 +21,15 @@ class ProcessBulkUploadRequest(BaseModel):
 
 class OrganizationBulkInvitationsFileKeys(BaseModel):
     user_file_key: str = Field(..., description='File key of the user file')
-    error_file_key: str = Field(..., description='File key of the error file')
+    error_file_key: Optional[str] = Field(default=None, description='File key of the error file')
     user_id: ObjectId = Field(..., description='User id of the user')
-    invalid_rows: list[dict[str, Any]] = Field(..., description='Invalid rows from the user file')
+    invalid_rows: Optional[list[dict[str, Any]]] = Field(default=None, description='Invalid rows from the user file')
+    valid_rows: list[dict[str, Any]] = Field(..., description='Valid rows from the user file')
+
+
+class OrganizationBulkInvitationsInvalidRowsFileKeysPaginatedRequest(BaseModel):
+    bulk_file_key: str = Field(..., description='Bulk file key')
+
+
+class OrganizationBulkInvitationsValidRowsFileKeysPaginatedRequest(BaseModel):
+    bulk_file_key: str = Field(..., description='Bulk file key')
