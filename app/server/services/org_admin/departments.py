@@ -1,4 +1,5 @@
-from typing import Any, Literal
+import re
+from typing import Any, Literal, Optional
 
 from fastapi import HTTPException, status
 
@@ -9,6 +10,7 @@ from app.server.services import validations
 from app.server.services.org_admin.aggregation import (
     get_department_cohort_aggregation_query,
     get_department_dept_admin_aggregation_query,
+    get_department_history_aggregation_query,
     get_department_project_advisory_aggregation_query,
     get_department_talents_aggregation_query,
 )
@@ -24,7 +26,7 @@ class DepartmentService:
     def __init__(self, user_id: ObjectId):
         self.user_id = user_id
 
-    async def get_all_departments_paginated(self, page: int = 1, page_size: int = 10, include_details: bool = True) -> dict[str, Any]:
+    async def get_all_departments_paginated(self, page: int = 1, page_size: int = 10, include_details: bool = True, search_query: Optional[str] = None) -> dict[str, Any]:
         existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': self.user_id})
         if not existing_user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='User not found')
@@ -84,6 +86,18 @@ class DepartmentService:
 
         if include_details:
             pipeline.extend(details_pipeline_stages)
+
+        if search_query:
+            pipeline.append(
+                {
+                    '$match': {
+                        '$or': [
+                            {'department_name': {'$regex': re.escape(search_query.strip()), '$options': 'i'}},
+                            {'department_identifier': {'$regex': re.escape(search_query.strip()), '$options': 'i'}},
+                        ]
+                    }
+                }
+            )
 
         pipeline.append(base_projection)
 
@@ -210,7 +224,8 @@ class DepartmentService:
 
         return department[0]
 
-    async def get_department_users(self, department_id: str, entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT], page: int = 1, page_size: int = 10):
+    # pylint: disable=too-many-arguments, too-many-positional-arguments
+    async def get_department_users(self, department_id: str, entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT], page: int = 1, page_size: int = 10, search_text: Optional[str] = None):
         await validations.validate_client_department_access(self.user_id, department_id)
         department_users_aggregation_query: list[dict[str, Any]] = [
             {'$lookup': {'from': Collections.COHORT, 'pipeline': [{'$match': {'department_id': department_id}}], 'as': 'cohort_details'}},
@@ -243,18 +258,47 @@ class DepartmentService:
             [
                 {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
                 {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
-                {
-                    '$project': {
-                        'user_id': '$entity_details.user_id',
-                        'first_name': '$entity_details.first_name',
-                        'last_name': '$entity_details.last_name',
-                        'image_uri': '$entity_details.image_uri',
-                        'email': '$user_details.email',
-                    }
-                },
             ]
         )
+
+        if search_text:
+            search_text = re.escape(search_text.strip())
+            department_users_aggregation_query.append(
+                {
+                    '$match': {
+                        '$or': [
+                            {'entity_details.first_name': {'$regex': search_text, '$options': 'i'}},
+                            {'entity_details.last_name': {'$regex': search_text, '$options': 'i'}},
+                            {'user_details.email': {'$regex': search_text, '$options': 'i'}},
+                        ]
+                    }
+                }
+            )
+
+        department_users_aggregation_query.append(
+            {
+                '$project': {
+                    'user_id': '$entity_details.user_id',
+                    'first_name': '$entity_details.first_name',
+                    'last_name': '$entity_details.last_name',
+                    'image_uri': '$entity_details.image_uri',
+                    'email': '$user_details.email',
+                }
+            }
+        )
+
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, department_users_aggregation_query, page, page_size, paging_data=True)
+
+    async def get_department_history(self, user_id: str, department_id: str, page: int = 1, page_size: int = 10):
+        await validations.check_user(self.user_id)
+        existing_client = await validations.check_client_with_app_roles(self.user_id)
+
+        if enums.Role.CORPORATE_ADMIN not in existing_client['app_roles']:
+            await validations.validate_client_department_access(self.user_id, department_id)
+
+        department_history_pipeline: list[dict[str, Any]] = get_department_history_aggregation_query(user_id, department_id)
+
+        return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE_HISTORY, department_history_pipeline, page, page_size, paging_data=True)
 
     async def get_department_talents(self, department_id: str, page: int = 1, page_size: int = 10):
         await validations.validate_client_department_access(self.user_id, department_id)

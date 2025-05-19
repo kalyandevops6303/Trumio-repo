@@ -113,7 +113,7 @@ def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status
         {
             '$addFields': {
                 'status': {'$cond': {'if': {'$lte': ['$end_date', current_date_timestamp]}, 'then': enums.CohortStatus.COMPLETED, 'else': '$status'}},
-                'total_universities': {'$arrayElemAt': [{'$ifNull': ['$talents_stats.universities_count', []]}, 0]},
+                'total_universities': {'$ifNull': ['$talents_stats.universities_count', []]},
             }
         },
         {'$match': {'$expr': {'$in': ['$status', cohort_status_list]}}},
@@ -125,7 +125,7 @@ def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status
                 'key_skills': '$skill_details.name',
                 'active_talent_count': {'$size': {'$ifNull': ['$talents_stats.active_talents', []]}},
                 'total_talent_count': {'$size': {'$ifNull': ['$talents_stats.total_talents', []]}},
-                'total_university_count': '$total_universities.count',
+                'total_university_count': {'$size': {'$ifNull': ['$total_universities', []]}},
                 'active_project_count': {'$size': {'$ifNull': ['$projects_stats.active_projects', []]}},
                 'total_project_count': {'$size': {'$ifNull': ['$projects_stats.total_projects', []]}},
                 'total_team_count': {'$size': {'$ifNull': ['$team_details', []]}},
@@ -365,6 +365,39 @@ def get_cohort_projects_aggregation_query(cohort_id: str, current_date_timestamp
                 'status': 1,
                 'start_date': '$details.expected_start_date',
                 'end_date': {'$add': ['$details.expected_start_date', {'$multiply': ['$details.expected_duration.duration', 7 * 24 * 60 * 60 * 1000]}]},  # weeks to ms
+            }
+        },
+    ]
+
+
+def get_department_history_aggregation_query(user_id: str, department_id: str):
+    return [
+        {'$match': {'org_unit.unit_id': department_id, 'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT.value, 'assigned_to.entity_id': user_id}},
+        {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_info'}},
+        {'$unwind': {'path': '$department_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_info'}},
+        {'$unwind': {'path': '$user_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_info'}},
+        {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_by.entity_id', 'foreignField': '_id', 'as': 'action_performed_by_user_info'}},
+        {'$unwind': {'path': '$action_performed_by_user_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_by.entity_id', 'foreignField': 'user_id', 'as': 'action_performed_by_client_info'}},
+        {'$unwind': {'path': '$action_performed_by_client_info', 'preserveNullAndEmptyArrays': True}},
+        {'$sort': {'created_at': -1}},
+        {
+            '$project': {
+                '_id': 1,
+                'department_name': '$department_info.department_name',
+                'department_identifier': '$department_info.department_identifier',
+                'status': '$status',
+                'action_performed_at': '$created_at',
+                'action_performed_by': {
+                    'email': '$action_performed_by_user_info.email',
+                    'first_name': '$action_performed_by_client_info.first_name',
+                    'last_name': '$action_performed_by_client_info.last_name',
+                    'image_uri': '$action_performed_by_client_info.image_uri',
+                },
+                'action_performed_on': {'email': '$user_info.email', 'first_name': '$client_info.first_name', 'last_name': '$client_info.last_name', 'image_uri': '$client_info.image_uri'},
             }
         },
     ]

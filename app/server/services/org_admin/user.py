@@ -3,7 +3,7 @@ from typing import Any, Optional
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.org_admin.organization_scope import AssignedEntity, OrganizationUnit
+from app.server.models.org_admin.organization_scope import AssignedEntity, CreateUserOrganizationScopeHistoryDB, OrganizationUnit
 from app.server.models.org_admin.user import OrganisationUserFilter, OrganisationUserToggleStatusRequest, OrganisationUserUpdateRequest
 from app.server.services import validations
 from app.server.static import enums
@@ -52,6 +52,17 @@ class OrganisationUserService:
         status_to_update = enums.OrganizationUnitStatus.INACTIVE.value if user_org_unit['status'] == enums.OrganizationUnitStatus.ACTIVE.value else enums.OrganizationUnitStatus.ACTIVE.value
         await core_service.update_one(Collections.USER_ORGANIZATION_SCOPE, data_filter={'_id': user_org_unit['_id']}, update={'$set': {'status': status_to_update}})
 
+        if user_org_unit['status'] != status_to_update:
+            await core_service.create_one(
+                Collections.USER_ORGANIZATION_SCOPE_HISTORY,
+                CreateUserOrganizationScopeHistoryDB(
+                    assigned_to=AssignedEntity(entity_id=user_id, entity_type=enums.Role[user_org_unit['assigned_to']['entity_type']]),
+                    org_unit=OrganizationUnit(unit_type=toggle_status_request.org_unit_type, unit_id=toggle_status_request.org_unit_id),
+                    assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=enums.Role.CLIENT),
+                    status=enums.OrganizationUnitHistoryStatus.UNASSIGNED if status_to_update == enums.OrganizationUnitStatus.INACTIVE.value else enums.OrganizationUnitHistoryStatus.ASSIGNED,
+                    org_slug_id=self.existing_entity['org_slug_id'],
+                ).model_dump(),
+            )
         return {'message': f'User {toggle_status_request.org_unit_type.lower()} status updated to {status_to_update.lower()} successfully'}
 
     async def get_department_and_project_advisory_users(self, page: int = 1, page_size: int = 10, department_id_filters: Optional[list[dict[str, Any]]] = None):
