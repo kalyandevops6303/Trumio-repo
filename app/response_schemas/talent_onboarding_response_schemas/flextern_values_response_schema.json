@@ -6,8 +6,8 @@
                 "example": {
                     "status": "SUCCESS",
                     "data": {
-                      "_id": "647934343434343434343434",
-                      "user_id": "647934343434343434343434",
+                      "_id": "68147e7773750f854e0ce069",
+                      "user_id": "68147e4484540f85573ce039",
                       "created_at": 1728453354105,
                       "currency_preference": "6478b0d1679b91d695ad534a",
                       "current_residency": {
