@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends
 
 from app.server.models.org_admin.invitations import OrganisaationInvitationCheck, OrganisationUserInvitationRequest
-from app.server.services.org_admin import organisation_invitations
+from app.server.services.org_admin import invitations
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
 
@@ -22,7 +22,7 @@ async def check_organisation_admin_invitation(params: OrganisaationInvitationChe
     Returns:
         dict[str, Any]: A dictionary containing the status and data.
     """
-    data = await organisation_invitations.check_organisation_admin_invitation(params, token['user_id'])
+    data = await invitations.check_organisation_admin_invitation(params, token['user_id'])
 
     return {'status': 'SUCCESS', 'data': data}
 
@@ -40,7 +40,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, to
     - **dict[str, Any]**: A dictionary containing the status and data.
     """
 
-    data = await organisation_invitations.invite_organisation_user(params, token['user_id'])
+    data = await invitations.invite_organisation_user(params, token['user_id'])
     return {'status': 'SUCCESS', 'data': data}
 
 
@@ -57,5 +57,5 @@ async def resend_organisation_user_invitation(user_id: str, token=Depends(JWTAut
     - **dict[str, Any]**: A dictionary containing the status and data.
     """
 
-    data = await organisation_invitations.resend_organisation_user_invitation(user_id, token['user_id'])
+    data = await invitations.resend_organisation_user_invitation(user_id, token['user_id'])
     return {'status': 'SUCCESS', 'data': data}
