@@ -22,6 +22,7 @@ async def _validate_cohort_data(create_requests: list[CohortCreateDB], user_id: 
     Raises:
         HTTPException: If the cohort data is invalid.
     """
+    existing_client = await validations.check_client_with_app_roles(user_id)
     cohort_name_to_department_id = {create_request.name: create_request.department_id for create_request in create_requests}
     existing_cohorts = await core_service.read_many(Collections.COHORT, {'name': {'$in': list(cohort_name_to_department_id.keys())}})
     for existing_cohort in existing_cohorts:
@@ -42,6 +43,9 @@ async def _validate_cohort_data(create_requests: list[CohortCreateDB], user_id: 
     existing_departments = await core_service.read_many(Collections.DEPARTMENT, {'_id': {'$in': list(department_ids)}})
     if len(existing_departments) != len(department_ids):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'Department(s) with id {department_ids - {department["_id"] for department in existing_departments}} not found')
+
+    if enums.Role.CORPORATE_ADMIN in existing_client['app_roles']:
+        return create_requests
 
     user_department_assignments = await core_service.read_many(
         Collections.USER_ORGANIZATION_SCOPE,
