@@ -116,24 +116,33 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
                         email_verified=False,
                     )
                 )
+                department_names, cohort_names = [], []
                 if email_role.list_of_department_id:
                     departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': email_role.list_of_department_id}})
                     department_names = [department['department_identifier'] for department in departments]
-                else:
-                    department_names = []
+                if email_role.list_of_cohort_id:
+                    cohorts = await core_service.read_many(Collections.COHORT, data_filter={'_id': {'$in': email_role.list_of_cohort_id}})
+                    cohort_names = [cohort['name'] for cohort in cohorts]
                 invitation_data_dump = invitation_data.model_dump(exclude_none=True)
                 name = existing_client['first_name'] + ' ' + existing_client['last_name']
+                cta_url = (
+                    f"{config.FLEXTERN_URL}/auth/flextern/register?invitation_token={invitation_data_dump['invitee']['token']}"
+                    if email_role.app_role == enums.Role.PROJECT_ADVISOR
+                    else f"{config.ORG_ADMIN_URL}/auth/signup?invitation_token={invitation_data_dump['invitee']['token']}"
+                )
                 email_to_send_notifications.append(
                     {
                         'notification_type': 'FLEXTERN_INVITATION' if email_role.app_role == enums.Role.FLEXTERN_TALENT else 'ORG_INVITATION',
                         'to_entity_emails': [email_role.email],
-                        'template_keys': ['department_name', 'user_type', 'name', 'company_name'],
+                        'template_keys': ['department_name', 'user_type', 'name', 'company_name', 'cta_url'],
                         'metadata': {
                             'user_type': text_formatting.role_to_text[email_role.app_role],
                             'name': name,
                             'company_name': existing_org['company_name'],
                             'invitation_token': invitation_data_dump['invitee']['token'],
                             'department_name': department_names[0] if department_names else '',
+                            'cohort_name': cohort_names[0] if cohort_names else '',
+                            'cta_url': cta_url,
                         },
                     }
                 )
