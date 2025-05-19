@@ -431,7 +431,7 @@ async def get_bulk_upload_validation(file_key: str, is_talent_upload: bool, toke
 
         # Store in database
         org_bulk_file = OrganizationBulkInvitationsFileKeys(user_file_key=file_key, error_file_key=invalid_rows_file_key, user_id=token['user_id'], invalid_rows=invalid_rows, valid_rows=valid_rows)
-        created_org_bulk_file = await core_service.create_one(Collections.ORGANIZATION_BULK_INVITATIONS_FILE_KEYS, data=org_bulk_file.model_dump())
+        created_org_bulk_file = await core_service.create_one(Collections.ORGANIZATION_BULK_INVITATIONS_FILE_KEYS, data=org_bulk_file.model_dump(exclude_none=True))
         response_data = {'org_bulk_file_id': created_org_bulk_file['_id']}
 
         if invalid_rows:
