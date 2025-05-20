@@ -225,13 +225,33 @@ async def resend_organisation_user_invitation(invitation_user_id: str, client_us
         existing_invitation.get('bulk_upload_id'),
     )
     name = existing_client['first_name'] + existing_client['last_name']
-
+    department_names, cohort_names = [], []
+    if existing_invitation['invitee'].get('list_of_department_id'):
+        departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': existing_invitation['invitee']['list_of_department_id']}})
+        department_names = [department['department_identifier'] for department in departments]
+    if existing_invitation['invitee'].get('list_of_cohort_id'):
+        cohorts = await core_service.read_many(Collections.COHORT, data_filter={'_id': {'$in': existing_invitation['invitee']['list_of_cohort_id']}})
+        cohort_names = [cohort['name'] for cohort in cohorts]
+    invitation_data_dump = invitation_data.model_dump(exclude_none=True)
+    cta_url = (
+        f"{config.FLEXTERN_URL}/auth/flextern/register?invitation_token={invitation_data_dump['invitee']['token']}"
+        if existing_invitation['invitation_type'] == enums.Role.PROJECT_ADVISOR
+        else f"{config.ORG_ADMIN_URL}/auth/signup?invitation_token={invitation_data_dump['invitee']['token']}"
+    )
     await core_service.update_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': existing_user['email']}, update={'$set': invitation_data.model_dump(exclude_none=True)})
-
     notification_data = {
         'notification_type': 'FLEXTERN_INVITATION' if existing_user['user_type'] == enums.Role.TALENT else 'ORG_INVITATION',
-        'to_entity_emails': [invitation_data['invitee']['email']],
-        'metadata': {'user_type': invitation_data['invitation_type'], 'name': name, 'company_name': existing_org['company_name']},
+        'to_entity_emails': [invitation_data_dump['invitee']['email']],
+        'template_keys': ['department_name', 'user_type', 'name', 'company_name', 'cta_url'],
+        'metadata': {
+            'user_type': text_formatting.role_to_text[invitation_data_dump['invitation_type']],
+            'name': name,
+            'company_name': existing_org['company_name'],
+            'invitation_token': invitation_data_dump['invitee']['token'],
+            'department_name': department_names[0] if department_names else '',
+            'cohort_name': cohort_names[0] if cohort_names else '',
+            'cta_url': cta_url,
+        },
     }
 
     await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
@@ -261,21 +281,21 @@ async def _create_and_prepare_invitation(email_role: dict[str, Any], org_slug_id
     invitation_token, expiration_time = token_util.create_jwt_token(
         {
             'invitation_by_user_id': token_user_id,
-            'email_invited': email_role.email,
-            'invitation_type': email_role.app_role,
-            'user_type': enums.Role.TALENT if email_role.app_role == enums.Role.FLEXTERN_TALENT else enums.Role.CLIENT,
+            'email_invited': email_role.get('email'),
+            'invitation_type': email_role.get('app_role'),
+            'user_type': enums.Role.TALENT if email_role.get('app_role') == enums.Role.FLEXTERN_TALENT else enums.Role.CLIENT,
         },
         expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS),
     )
 
     invitee = OrgInvitee(
-        entity=enums.Entity.TALENT if email_role.app_role == enums.Role.FLEXTERN_TALENT else enums.Entity.CLIENT,
-        email=email_role.email,
+        entity=enums.Entity.TALENT if email_role.get('app_role') == enums.Role.FLEXTERN_TALENT else enums.Entity.CLIENT,
+        email=email_role.get('email'),
         token=invitation_token,
         token_expiry=expiration_time,
-        app_role=email_role.app_role,
-        list_of_department_id=email_role.list_of_department_id,
-        list_of_cohort_id=email_role.list_of_cohort_id,
+        app_role=email_role.get('app_role'),
+        list_of_department_id=email_role.get('list_of_department_id'),
+        list_of_cohort_id=email_role.get('list_of_cohort_id'),
     )
 
     if existing_user:
@@ -285,7 +305,7 @@ async def _create_and_prepare_invitation(email_role: dict[str, Any], org_slug_id
     invited_by = InvitedBy(entity=enums.Entity.CLIENT, user_id=token_user_id)
 
     invitation_data = OrganisationAdminInvitationCreateDB(
-        user_status=enums.UserStatus.UNREGISTERED, invited_by=invited_by, invitee=invitee, invitation_type=email_role.app_role, org_slug_id=org_slug_id, bulk_upload_id=bulk_upload_id
+        user_status=enums.UserStatus.UNREGISTERED, invited_by=invited_by, invitee=invitee, invitation_type=email_role.get('app_role'), org_slug_id=org_slug_id, bulk_upload_id=bulk_upload_id
     )
 
     return invitation_data
