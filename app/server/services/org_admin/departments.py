@@ -145,8 +145,10 @@ class DepartmentService:
             depts_for_invitation = [department for department in params.department_list if not isinstance(department, DepartmentCreateRequestDB)] + created_department_ids
 
             organisation_invitation_request = OrganisationUserInvitationRequest(
-                list_of_email_role=[EmailRole(email=email_role.email, app_role=email_role.app_role, list_of_department_id=depts_for_invitation) for email_role in params.list_of_email_role],
-                bulk_upload_id=params.bulk_upload_id,
+                list_of_email_role=[
+                    EmailRole(email=email_role.email, app_role=email_role.app_role, list_of_department_id=depts_for_invitation, bulk_upload_id=email_role.bulk_upload_id)
+                    for email_role in params.list_of_email_role
+                ]
             )
 
             await invite_organisation_user(organisation_invitation_request, self.user_id)

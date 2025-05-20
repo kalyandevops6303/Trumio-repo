@@ -4,6 +4,7 @@ from pydantic import Field
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
+from app.server.models.org_admin.invitations import EmailRoleBase
 from app.server.static import enums
 from app.server.utils.schema_util import ObjectId
 
@@ -28,7 +29,7 @@ class DepartmentCreateRequestDB(BaseModel):
     department_identifier: str = Field(..., description='Identifier of the deparmtent', examples=['BFSI'])
 
 
-class EmailRoleDepartment(BaseModel):
+class EmailRoleDepartment(EmailRoleBase):
     email: EmailStr = Field(..., description='Email', examples=['user@gmail.com'])
     app_role: Literal[enums.Role.DEPARTMENT_ADMIN, enums.Role.PROJECT_ADVISOR, enums.Role.FLEXTERN_TALENT]
 
@@ -45,15 +46,15 @@ class DepartmentCreateAndInvitationRequest(BaseModel):
             ]
         ],  # Example of an existing department ObjectId
     )
-    bulk_upload_id: Optional[ObjectId] = Field(None, description='The id of the bulk upload', examples=['6a8888888888888888888888'])
     list_of_email_role: Optional[list[EmailRoleDepartment]] = Field(
         None,
         description='List of email role to invite',
         examples=[
             [
-                EmailRoleDepartment(email='user1@example.com', app_role=enums.Role.DEPARTMENT_ADMIN),
-                EmailRoleDepartment(email='user2@example.com', app_role=enums.Role.FLEXTERN_TALENT),
-                EmailRoleDepartment(email='user3@example.com', app_role=enums.Role.PROJECT_ADVISOR),
+                EmailRoleDepartment(email='user1@example.com', app_role=enums.Role.DEPARTMENT_ADMIN, bulk_upload_id='6a8888888888888888888888'),
+                EmailRoleDepartment(email='user2@example.com', app_role=enums.Role.FLEXTERN_TALENT, bulk_upload_id='6a8888888888888888888899'),
+                EmailRoleDepartment(email='user3@example.com', app_role=enums.Role.PROJECT_ADVISOR, bulk_upload_id='6a8888888888888888888888'),
+                EmailRoleDepartment(email='user4@example.com', app_role=enums.Role.PROJECT_ADVISOR),
             ]
         ],
     )
