@@ -221,6 +221,8 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
         }
     },
     {'$unwind': {'path': '$creator_info', 'preserveNullAndEmptyArrays': True}},
+    {'$lookup': {'from': Collections.COHORT, 'localField': '_id', 'foreignField': 'department_id', 'as': 'cohorts'}},
+    {'$addFields': {'cohort_count': {'$size': '$cohorts'}}},
     {
         '$lookup': {
             'from': Collections.USER_ORGANIZATION_SCOPE,
@@ -282,4 +284,4 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
     {'$addFields': {'project_count': {'$size': '$projects'}}},
 ]
 
-DEPARTMENT_DETAILS_FIELDS = {'department_admins': '$department_users', 'user_count': 1, 'talent_count': 1, 'project_count': 1, 'creator_info': 1}
+DEPARTMENT_DETAILS_FIELDS = {'department_admins': '$department_users', 'user_count': 1, 'talent_count': 1, 'project_count': 1, 'creator_info': 1, 'cohort_count': 1}

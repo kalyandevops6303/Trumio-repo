@@ -100,7 +100,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
                 await validations.check_active_organisation_invitation(email_role.email)
 
                 # now create the invitation
-                invitation_data = await _create_and_prepare_invitation(email_role, existing_client['org_slug_id'], user_id, existing_invitee_user, params.bulk_upload_id)
+                invitation_data = await _create_and_prepare_invitation(email_role.model_dump(), existing_client['org_slug_id'], user_id, existing_invitee_user, email_role.bulk_upload_id)
 
                 invitation_operations.append(
                     core_service.update_query(

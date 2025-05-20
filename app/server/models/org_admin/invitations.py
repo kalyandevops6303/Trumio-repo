@@ -45,6 +45,7 @@ class EmailRoleBase(BaseModel):
     )
     first_name: Optional[str] = Field(None, description='First name of the user', examples=['John'])
     last_name: Optional[str] = Field(None, description='Last name of the user', examples=['Doe'])
+    bulk_upload_id: Optional[ObjectId] = Field(None, description='If the invitation is part of a bulk upload, the id of the bulk upload', examples=['67dbc45dc5bace9f1a3457c3'])
 
 
 class EmailRole(EmailRoleBase):
@@ -74,9 +75,17 @@ class OrganisationUserInvitationRequest(BaseModel):
         examples=[
             [
                 EmailRole(email='user1@gmail.com', app_role=enums.Role.CORPORATE_ADMIN),
-                EmailRole(email='user2@gmail.com', app_role=enums.Role.DEPARTMENT_ADMIN, list_of_department_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
-                EmailRole(email='user3@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, list_of_cohort_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
-                EmailRole(email='user4@gmail.com', app_role=enums.Role.FLEXTERN_TALENT, list_of_department_id=['67dbc45dc5bace9f1a3457c3']),
+                EmailRole(
+                    email='user2@gmail.com',
+                    app_role=enums.Role.DEPARTMENT_ADMIN,
+                    bulk_upload_id='67dbc45dc5bace9f1a3457c3',
+                    list_of_department_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3'],
+                ),
+                EmailRole(
+                    email='user3@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, bulk_upload_id='67dbc45dc5bace9f1a3457c3', list_of_cohort_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']
+                ),
+                EmailRole(email='user5@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, list_of_cohort_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
+                EmailRole(email='user4@gmail.com', app_role=enums.Role.FLEXTERN_TALENT, bulk_upload_id='67dbc45dc5bace9f1a3457c2', list_of_department_id=['67dbc45dc5bace9f1a3457c3']),
             ]
         ],
     )

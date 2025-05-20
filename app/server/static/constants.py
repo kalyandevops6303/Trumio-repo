@@ -243,4 +243,4 @@ DEPARTMENT_DATA_FIELDS = {
     'creator_info': 1,
 }
 
-DEPARTMENT_DETAILS_FIELDS = {'department_admins': '$department_users', 'user_count': 1, 'talent_count': 1, 'project_count': 1, 'creator_info': 1}
+DEPARTMENT_DETAILS_FIELDS = {'department_admins': '$department_users', 'user_count': 1, 'talent_count': 1, 'project_count': 1, 'creator_info': 1, 'cohort_count': 1}

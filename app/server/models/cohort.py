@@ -72,9 +72,13 @@ class CohortCreationAndInvitationRequest(BaseModel):
         ],
     )
     user_ids_to_assign: Optional[list[ObjectId]] = Field(None, description='The list of existing user ids to map to the cohort', examples=[['6a8888888888888888888888', '6a8888888888888888888889']])
-    bulk_upload_id: Optional[ObjectId] = Field(None, description='The id of the bulk upload', examples=['6a8888888888888888888888'])
     list_of_email_role: Optional[list[EmailRoleCohort]] = Field(
         None,
         description='List of emails with roles to invite',
-        examples=[[EmailRoleCohort(email='user1@gmail.com', app_role=enums.Role.PROJECT_ADVISOR), EmailRoleCohort(email='user2@gmail.com', app_role=enums.Role.FLEXTERN_TALENT)]],
+        examples=[
+            [
+                EmailRoleCohort(email='user1@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, bulk_upload_id='6a8888888888888888888888'),
+                EmailRoleCohort(email='user2@gmail.com', app_role=enums.Role.FLEXTERN_TALENT, bulk_upload_id='6a8888888888888888888889'),
+            ]
+        ],
     )

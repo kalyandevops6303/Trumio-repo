@@ -169,8 +169,10 @@ async def cohort_creation_and_invitation(request: CohortCreationAndInvitationReq
             return {'message': 'Cohorts created successfully'}
 
         organisation_invitation_request = OrganisationUserInvitationRequest(
-            list_of_email_role=[EmailRole(email=email_role.email, app_role=email_role.app_role, list_of_cohort_id=cohorts_to_invite) for email_role in request.list_of_email_role],
-            bulk_upload_id=request.bulk_upload_id,
+            list_of_email_role=[
+                EmailRole(email=email_role.email, app_role=email_role.app_role, list_of_cohort_id=cohorts_to_invite, bulk_upload_id=email_role.bulk_upload_id)
+                for email_role in request.list_of_email_role
+            ]
         )
 
         await invite_organisation_user(organisation_invitation_request, user_id)
