@@ -460,7 +460,29 @@ def get_department_talents_aggregation_query(department_id: str):
 
 def get_department_project_advisory_aggregation_query(current_timestamp: int, department_id: str):
     return [
-        {'$match': {'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT, 'org_unit.unit_id': department_id, 'assigned_to.entity_type': enums.Entities.CLIENT}},
+        {
+            '$match': {
+                '$or': [
+                    # Match department org units
+                    {'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT, 'org_unit.unit_id': department_id, 'assigned_to.entity_type': enums.Entities.CLIENT},
+                    # Match cohort org units that belong to the department
+                    {'org_unit.unit_type': enums.OrganizationUnitType.COHORT, 'org_unit.unit_id': {'$exists': True}, 'assigned_to.entity_type': enums.Entities.CLIENT},
+                ]
+            }
+        },
+        # Add lookup to get cohort details to filter by department_id
+        {
+            '$lookup': {
+                'from': Collections.COHORT,
+                'let': {'cohort_id': '$org_unit.unit_id'},
+                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$_id', '$$cohort_id']}, {'$eq': ['$department_id', department_id]}]}}}],
+                'as': 'cohort_info',
+            }
+        },
+        # Only keep records that either:
+        # 1. Are department org units (cohort_info will be empty)
+        # 2. Are cohort org units that belong to the department (cohort_info will have a match)
+        {'$match': {'$or': [{'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT}, {'$expr': {'$gt': [{'$size': '$cohort_info'}, 0]}}]}},
         {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
         {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
         {
