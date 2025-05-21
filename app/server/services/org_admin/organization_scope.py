@@ -89,7 +89,7 @@ async def create_user_org_assignments_bulk(assignments: dict[tuple[str, str], di
 
             new_assignments.append(
                 CreateUserOrganizationScopeDB(
-                    assigned_to=AssignedEntity(entity_id=entity_id, entity_type=entity_type),
+                    assigned_to=AssignedEntity(entity_id=entity_id, entity_type=enums.Entities[entity_type]),
                     org_unit=org_unit,
                     assigned_by=assigned_by,
                     status=enums.OrganizationUnitStatus.ACTIVE,
@@ -98,7 +98,7 @@ async def create_user_org_assignments_bulk(assignments: dict[tuple[str, str], di
             )
             assignment_history.append(
                 CreateUserOrganizationScopeHistoryDB(
-                    assigned_to=AssignedEntity(entity_id=entity_id, entity_type=entity_type),
+                    assigned_to=AssignedEntity(entity_id=entity_id, entity_type=enums.Entities[entity_type]),
                     org_unit=org_unit,
                     assigned_by=assigned_by,
                     status=enums.OrganizationUnitHistoryStatus.ASSIGNED,
