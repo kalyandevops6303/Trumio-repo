@@ -587,11 +587,51 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
                     'as': 'client_info',
                 }
             },
+            {
+                '$lookup': {
+                    'from': Collections.USER_ORGANIZATION_SCOPE,
+                    'let': {'user_id': '$_id'},
+                    'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$assigned_to.entity_id', '$$user_id']}, {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.DEPARTMENT]}]}}}],
+                    'as': 'user_organization_scope',
+                }
+            },
+            {'$unwind': {'path': '$user_organization_scope', 'preserveNullAndEmptyArrays': True}},
+            {
+                '$lookup': {
+                    'from': Collections.USER_ORGANIZATION_SCOPE,
+                    'let': {'user_id': '$_id'},
+                    'pipeline': [
+                        {'$match': {'$expr': {'$and': [{'$eq': ['$assigned_to.entity_id', '$$user_id']}, {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.COHORT]}]}}},
+                        {'$limit': 1},
+                    ],
+                    'as': 'cohort_organization_scope',
+                }
+            },
+            {'$unwind': {'path': '$cohort_organization_scope', 'preserveNullAndEmptyArrays': True}},
+            {
+                '$lookup': {
+                    'from': Collections.COHORT,
+                    'let': {'cohort_id': '$cohort_organization_scope.org_unit.unit_id'},
+                    'pipeline': [{'$match': {'$expr': {'$eq': ['$_id', '$$cohort_id']}}}],
+                    'as': 'cohort_info',
+                }
+            },
+            {'$unwind': {'path': '$cohort_info', 'preserveNullAndEmptyArrays': True}},
+            {
+                '$lookup': {
+                    'from': Collections.DEPARTMENT,
+                    'let': {'department_id': {'$ifNull': ['$cohort_info.department_id', '$user_organization_scope.org_unit.unit_id']}},
+                    'pipeline': [{'$match': {'$expr': {'$eq': ['$_id', '$$department_id']}}}, {'$project': {'department_name': 1}}],
+                    'as': 'department_info',
+                }
+            },
+            {'$unwind': {'path': '$department_info', 'preserveNullAndEmptyArrays': True}},
             {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'client_info.company_name': '$org_info.company_name', 'admin_client_info.company_name': '$org_info.company_name', 'client_info.company_logo': '$org_info.company_logo'}},
             {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
             {'$addFields': {'app_roles': {'$map': {'input': '$roles', 'as': 'role', 'in': '$$role.name'}}}},
+            {'$addFields': {'client_info.department': {'$ifNull': ['$department_info.department_name', '$client_info.department']}}},
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
