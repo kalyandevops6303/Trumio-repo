@@ -56,7 +56,7 @@ async def create_client_account(params: ClientInfoCreateRequest, token: dict[str
         client_to_create = ClientInfoUpdateDBV2(**input_data).model_dump(exclude_none=True)
     else:
         input_data['user_id'] = user_id
-        client_to_create = ClientInfoCreateDBV2(**input_data, org_slug_id=flextern_invitation['org_slug_id']).model_dump(exclude={'social_links'})
+        client_to_create = ClientInfoCreateDBV2(**input_data, org_slug_id=flextern_invitation['org_slug_id']).model_dump()
 
     async with await core_service.get_session() as session:
         async with session.start_transaction():
