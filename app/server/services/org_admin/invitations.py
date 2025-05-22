@@ -218,7 +218,12 @@ async def resend_organisation_user_invitation(invitation_user_id: str, client_us
 
     # now send the invitation since the user hasn't signed up to the platform and the invitation has expired
     invitation_data = await _create_and_prepare_invitation(
-        {'email': existing_invitation['invitee']['email'], 'app_role': existing_invitation['invitation_type'], 'list_of_department_id': existing_invitation['invitee']['list_of_department_id']},
+        {
+            'email': existing_invitation['invitee']['email'],
+            'app_role': existing_invitation['invitation_type'],
+            'list_of_department_id': existing_invitation['invitee'].get('list_of_department_id'),
+            'list_of_cohort_id': existing_invitation['invitee'].get('list_of_cohort_id'),
+        },
         existing_client['org_slug_id'],
         client_user_id,
         existing_user,
