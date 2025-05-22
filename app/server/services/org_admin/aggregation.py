@@ -824,7 +824,7 @@ def get_talent_list_aggregation_query(org_slug_id: str, current_timestamp: int):
                 'cohort_id': '$cohort_details._id',
                 'status': '$talent_status',
                 'joined_at': '$updated_at',
-                'assigned_by_name': '$assigned_by_app_roles.name',
+                'assigned_by_role': '$assigned_by_app_roles.name',
             }
         },
     ]
