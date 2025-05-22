@@ -631,7 +631,12 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
             {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
             {'$addFields': {'app_roles': {'$map': {'input': '$roles', 'as': 'role', 'in': '$$role.name'}}}},
-            {'$addFields': {'client_info.department': {'$ifNull': ['$department_info.department_name', '$client_info.department']}}},
+            {
+                '$addFields': {
+                    'client_info.department.name': {'$ifNull': ['$department_info.department_name', '$client_info.department']},
+                    'client_info.department._id': {'$ifNull': ['$department_info._id', '$client_info.department_id']},
+                }
+            },
             {'$project': constants.CLIENT_FIELDS},
         ]
     user_details = await core_service.query_read(Collections.USERS, aggregate_query)
