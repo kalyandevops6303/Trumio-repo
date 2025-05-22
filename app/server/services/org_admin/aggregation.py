@@ -445,14 +445,15 @@ def get_department_talents_aggregation_query(department_id: str):
         {'$unwind': {'path': '$talent_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'talent_details.role', 'foreignField': '_id', 'as': 'talent_role'}},
         {'$unwind': {'path': '$talent_role', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'first_name': {'$ifNull': ['$talent_details.first_name', '']}, 'last_name': {'$ifNull': ['$talent_details.last_name', '']}}},
         {
             '$project': {
                 '_id': '$user_details._id',
-                'name': {'$concat': ['$talent_details.first_name', ' ', '$talent_details.last_name']},
+                'name': {'$concat': ['$first_name', ' ', '$last_name']},
                 'email': '$user_details.email',
-                'image_uri': '$talent_details.image_uri',
-                'role': '$talent_role.name',
-                'cohort_details': '$cohort_details',
+                'image_uri': {'$ifNull': ['$talent_details.image_uri', '']},
+                'role': {'$ifNull': ['$talent_role.name', '']},
+                'cohort_details': {'$ifNull': ['$cohort_details', []]},
             }
         },
     ]
@@ -535,26 +536,15 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
         },
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
         {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'first_name': {'$ifNull': ['$client_details.first_name', '']}, 'last_name': {'$ifNull': ['$client_details.last_name', '']}}},
         {
             '$project': {
                 '_id': '$user_details._id',
-                'name': {'$concat': ['$client_details.first_name', ' ', '$client_details.last_name']},
+                'name': {'$concat': ['$first_name', ' ', '$last_name']},
                 'email': '$user_details.email',
-                'image_uri': '$client_details.image_uri',
-                'role': {
-                    '$cond': {
-                        'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.PROJECT_ADVISOR.value]},
-                        'then': 'Project Advisor',
-                        'else': {
-                            '$cond': {
-                                'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.PROJECT_DELEGATE.value]},
-                                'then': 'Project Delegate',
-                                'else': '$invitation_details.invitation_type',  # Fallback to original value
-                            }
-                        },
-                    }
-                },
-                'cohort_details': '$cohort_details',
+                'image_uri': {'$ifNull': ['$client_details.image_uri', '']},
+                'role': '$invitation_details.invitation_type',
+                'cohort_details': {'$ifNull': ['$cohort_details', []]},
                 'date_added': '$invitation_details.created_at',
                 'status': {
                     '$cond': {
@@ -648,25 +638,14 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
         {'$unwind': {'path': '$invitation_details', 'preserveNullAndEmptyArrays': False}},
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
         {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'first_name': {'$ifNull': ['$client_details.first_name', '']}, 'last_name': {'$ifNull': ['$client_details.last_name', '']}}},
         {
             '$project': {
                 '_id': '$user_details._id',
-                'name': {'$concat': ['$client_details.first_name', ' ', '$client_details.last_name']},
+                'name': {'$concat': ['$first_name', ' ', '$last_name']},
                 'email': '$user_details.email',
-                'image_uri': '$client_details.image_uri',
-                'role': {
-                    '$cond': {
-                        'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.DEPARTMENT_ADMIN.value]},
-                        'then': 'Department Admin',
-                        'else': {
-                            '$cond': {
-                                'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.DEPARTMENT_DELEGATE.value]},
-                                'then': 'Department Delegate',
-                                'else': '$invitation_details.invitation_type',  # Fallback to original value
-                            }
-                        },
-                    }
-                },
+                'image_uri': {'$ifNull': ['$client_details.image_uri', '']},
+                'role': '$invitation_details.invitation_type',
                 'date_added': '$invitation_details.created_at',
                 'status': {
                     '$cond': {
