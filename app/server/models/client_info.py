@@ -41,11 +41,9 @@ class ClientInfoCreateRequest(BaseModel):
     image_uri: Optional[str] = Field(default=None, description='Image URI of the user', examples=['https://example.com/image.jpg'])
     timezone: str = Field(..., description='Timezone of the user', examples=['Asia/Kolkata'])
     title: str = Field(..., description='Title of the user', examples=['Software Engineer'])
-    department: Optional[str] = Field(default=None, description='Department of the user', examples=['Engineering'])
+    department: str = Field(..., description='Department of the user', examples=['Engineering'])
     linkedin_url: Optional[str] = Field(default=None, description='LinkedIn URL of the user', examples=['https://www.linkedin.com/in/john-doe'])
     corporate_name: Optional[str] = Field(default=None, description='Corporate name of the user', examples=['Google'])
-    # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
-    # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
 
 class ClientInfoUpdateRequest(BaseModel):

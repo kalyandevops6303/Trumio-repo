@@ -141,6 +141,7 @@ async def get_bulk_upload_file_valid_rows_paginated(
     '/flextern/identity/verification',
     summary='Get flextern identity verification document',
     responses=file_upload_response.json_response_schemas['flextern_identity_verification_response_schema.json'],
+    deprecated=True,
 )
 async def get_flextern_resume_handler(filename: str, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
@@ -163,6 +164,7 @@ async def get_flextern_resume_handler(filename: str, token=Depends(JWTAuthUser([
     '/flextern/identity/verification',
     summary='Removes flextern identity verification document',
     responses=file_upload_response.json_response_schemas['flextern_identity_verification_delete_response_schema.json'],
+    deprecated=True,
 )
 async def remove_flextern_resume_handler(token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
