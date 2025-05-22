@@ -445,26 +445,11 @@ def get_department_talents_aggregation_query(department_id: str):
         {'$unwind': {'path': '$talent_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'talent_details.role', 'foreignField': '_id', 'as': 'talent_role'}},
         {'$unwind': {'path': '$talent_role', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'first_name': {'$ifNull': ['$talent_details.first_name', '']}, 'last_name': {'$ifNull': ['$talent_details.last_name', '']}}},
         {
             '$project': {
                 '_id': '$user_details._id',
-                'name': {
-                    '$let': {
-                        'vars': {'fname': {'$ifNull': ['$talent_details.first_name', '']}, 'lname': {'$ifNull': ['$talent_details.last_name', '']}},
-                        'in': {
-                            '$trim': {
-                                'input': {
-                                    '$concat': [
-                                        '$$fname',
-                                        # Add a space only if both first and last names are present
-                                        {'$cond': {'if': {'$and': [{'$ne': ['$$fname', '']}, {'$ne': ['$$lname', '']}]}, 'then': ' ', 'else': ''}},
-                                        '$$lname',
-                                    ]
-                                }
-                            }
-                        },
-                    }
-                },
+                'name': {'$concat': ['$first_name', ' ', '$last_name']},
                 'email': '$user_details.email',
                 'image_uri': {'$ifNull': ['$talent_details.image_uri', '']},
                 'role': {'$ifNull': ['$talent_role.name', '']},
@@ -551,35 +536,14 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
         },
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
         {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'first_name': {'$ifNull': ['$client_details.first_name', '']}, 'last_name': {'$ifNull': ['$client_details.last_name', '']}}},
         {
             '$project': {
                 '_id': '$user_details._id',
-                'name': {
-                    '$let': {
-                        'vars': {'fname': {'$ifNull': ['$client_details.first_name', '']}, 'lname': {'$ifNull': ['$client_details.last_name', '']}},
-                        'in': {'$cond': {'if': {'$and': [{'$eq': ['$$fname', '']}, {'$eq': ['$$lname', '']}]}, 'then': '', 'else': {'$trim': {'input': {'$concat': ['$$fname', ' ', '$$lname']}}}}},
-                    }
-                },
+                'name': {'$concat': ['$first_name', ' ', '$last_name']},
                 'email': '$user_details.email',
                 'image_uri': {'$ifNull': ['$client_details.image_uri', '']},
-                'role': {
-                    '$ifNull': [
-                        {
-                            '$cond': {
-                                'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.PROJECT_ADVISOR.value]},
-                                'then': 'Project Advisor',
-                                'else': {
-                                    '$cond': {
-                                        'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.PROJECT_DELEGATE.value]},
-                                        'then': 'Project Delegate',
-                                        'else': '$invitation_details.invitation_type',  # Fallback to original value
-                                    }
-                                },
-                            }
-                        },
-                        '',
-                    ]
-                },
+                'role': '$invitation_details.invitation_type',
                 'cohort_details': {'$ifNull': ['$cohort_details', []]},
                 'date_added': '$invitation_details.created_at',
                 'status': {
@@ -674,35 +638,14 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
         {'$unwind': {'path': '$invitation_details', 'preserveNullAndEmptyArrays': False}},
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
         {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
+        {'$addFields': {'first_name': {'$ifNull': ['$client_details.first_name', '']}, 'last_name': {'$ifNull': ['$client_details.last_name', '']}}},
         {
             '$project': {
                 '_id': '$user_details._id',
-                'name': {
-                    '$let': {
-                        'vars': {'fn': {'$ifNull': ['$client_details.first_name', '']}, 'ln': {'$ifNull': ['$client_details.last_name', '']}},
-                        'in': {'$trim': {'input': {'$concat': ['$$fn', {'$cond': {'if': {'$and': [{'$ne': ['$$fn', '']}, {'$ne': ['$$ln', '']}]}, 'then': ' ', 'else': ''}}, '$$ln']}}},
-                    }
-                },
+                'name': {'$concat': ['$first_name', ' ', '$last_name']},
                 'email': '$user_details.email',
                 'image_uri': {'$ifNull': ['$client_details.image_uri', '']},
-                'role': {
-                    '$ifNull': [
-                        {
-                            '$cond': {
-                                'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.DEPARTMENT_ADMIN.value]},
-                                'then': 'Department Admin',
-                                'else': {
-                                    '$cond': {
-                                        'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.DEPARTMENT_DELEGATE.value]},
-                                        'then': 'Department Delegate',
-                                        'else': '$invitation_details.invitation_type',  # Fallback to original value
-                                    }
-                                },
-                            }
-                        },
-                        '',
-                    ]
-                },
+                'role': '$invitation_details.invitation_type',
                 'date_added': '$invitation_details.created_at',
                 'status': {
                     '$cond': {
