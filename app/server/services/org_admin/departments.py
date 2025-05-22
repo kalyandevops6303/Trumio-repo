@@ -243,13 +243,22 @@ class DepartmentService:
         await validations.validate_client_department_access(self.user_id, department_id)
         department_users_aggregation_query: list[dict[str, Any]] = [
             {'$lookup': {'from': Collections.COHORT, 'pipeline': [{'$match': {'department_id': department_id}}], 'as': 'cohort_details'}},
+            {'$addFields': {'cohort_ids': {'$map': {'input': '$cohort_details', 'as': 'cohort', 'in': '$$cohort._id'}}}},
             {
                 '$match': {
-                    'org_unit.unit_id': department_id,
-                    'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT,
-                    'is_deleted': False,
-                    'status': enums.OrganizationUnitStatus.ACTIVE,
-                    'assigned_to.entity_type': entity_type,
+                    '$expr': {
+                        '$and': [
+                            {'$eq': ['$is_deleted', False]},
+                            {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
+                            {'$eq': ['$assigned_to.entity_type', entity_type]},
+                            {
+                                '$or': [
+                                    {'$and': [{'$eq': ['$org_unit.unit_id', department_id]}, {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.DEPARTMENT.value]}]},
+                                    {'$and': [{'$in': ['$org_unit.unit_id', '$cohort_ids']}, {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.COHORT.value]}]},
+                                ]
+                            },
+                        ]
+                    }
                 }
             },
         ]
@@ -258,6 +267,8 @@ class DepartmentService:
                 [
                     {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'entity_details'}},
                     {'$unwind': {'path': '$entity_details', 'preserveNullAndEmptyArrays': True}},
+                    {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
+                    {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
                 ]
             )
         elif entity_type == enums.Role.CLIENT:
@@ -265,15 +276,13 @@ class DepartmentService:
                 [
                     {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'entity_details'}},
                     {'$unwind': {'path': '$entity_details', 'preserveNullAndEmptyArrays': True}},
+                    {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
+                    {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+                    {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'user_details.app_roles', 'foreignField': '_id', 'as': 'app_roles_details'}},
+                    {'$unwind': {'path': '$app_roles_details', 'preserveNullAndEmptyArrays': True}},
+                    {'$match': {'app_roles_details.name': {'$in': [enums.Role.PROJECT_ADVISOR]}}},
                 ]
             )
-
-        department_users_aggregation_query.extend(
-            [
-                {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
-                {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
-            ]
-        )
 
         if search_text:
             search_text = re.escape(search_text.strip())
