@@ -507,5 +507,5 @@ class OrganisationUserService:
                 'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
                 'org_slug_id': self.existing_entity['org_slug_id'],
             }
-        await create_user_org_assignments_bulk(user_org_assignments)
+            await create_user_org_assignments_bulk(user_org_assignments)
         return {'message': 'User details updated successfully'}
