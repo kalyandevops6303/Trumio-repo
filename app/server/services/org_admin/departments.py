@@ -56,10 +56,10 @@ class DepartmentService:
         pipeline: list[dict[str, Any]] = []
 
         if is_corporate_admin:
-            pipeline = [{'$match': {'org_slug_id': org_slug_id}}]
+            pipeline = [{'$match': {'org_slug_id': org_slug_id, 'status': enums.OrganizationUnitStatus.ACTIVE.value}}]
         else:
             pipeline = [
-                {'$match': {'org_slug_id': org_slug_id}},
+                {'$match': {'org_slug_id': org_slug_id, 'status': enums.OrganizationUnitStatus.ACTIVE.value}},
                 {
                     '$lookup': {
                         'from': Collections.USER_ORGANIZATION_SCOPE,
