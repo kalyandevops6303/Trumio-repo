@@ -298,16 +298,28 @@ class DepartmentService:
                 }
             )
 
-        department_users_aggregation_query.append(
-            {
-                '$project': {
-                    'user_id': '$user_details._id',
-                    'first_name': '$entity_details.first_name',
-                    'last_name': '$entity_details.last_name',
-                    'image_uri': '$entity_details.image_uri',
-                    'email': '$user_details.email',
-                }
-            }
+        department_users_aggregation_query.extend(
+            [
+                {
+                    '$project': {
+                        'user_id': '$user_details._id',
+                        'first_name': '$entity_details.first_name',
+                        'last_name': '$entity_details.last_name',
+                        'image_uri': '$entity_details.image_uri',
+                        'email': '$user_details.email',
+                    }
+                },
+                {
+                    '$group': {
+                        '_id': '$user_id',
+                        'user_id': {'$first': '$user_id'},
+                        'first_name': {'$first': '$first_name'},
+                        'last_name': {'$first': '$last_name'},
+                        'image_uri': {'$first': '$image_uri'},
+                        'email': {'$first': '$email'},
+                    }
+                },
+            ]
         )
 
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, department_users_aggregation_query, page, page_size, paging_data=True)
