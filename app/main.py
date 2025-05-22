@@ -40,6 +40,7 @@ from app.server.routes.org_admin.cohort_users import router as COHORT_USERS_ROUT
 from app.server.routes.org_admin.departments import router as DEPARTMENTS_ROUTER
 from app.server.routes.org_admin.invitations import router as ORGANISATION_INVITATION_ROUTER
 from app.server.routes.org_admin.organisation import router as ORGANIZATION_ROUTER
+from app.server.routes.org_admin.talent import router as TALENT_ROUTER
 from app.server.routes.org_admin.user import router as ORGANISATION_USER_ROUTER
 from app.server.routes.preferences import router as PREFERENCES_ROUTER
 
@@ -122,6 +123,8 @@ app.include_router(ORGANISATION_USER_ROUTER, tags=['[Org Admin] Organisation Use
 app.include_router(DEPARTMENTS_ROUTER, tags=['[Org Admin] Departments APIs'], prefix='/api/v1')
 app.include_router(COHORT_ROUTER, tags=['[Org Admin] Cohort APIs'], prefix='/api/v1')
 app.include_router(COHORT_USERS_ROUTER, tags=['[Org Admin] Cohort Users APIs'], prefix='/api/v1')
+
+app.include_router(TALENT_ROUTER, tags=['[Org Admin] Talent APIs'], prefix='/api/v1')
 
 # add exception handlers
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
