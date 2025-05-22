@@ -292,7 +292,7 @@ class DepartmentService:
         department_users_aggregation_query.append(
             {
                 '$project': {
-                    'user_id': '$entity_details.user_id',
+                    'user_id': '$user_details._id',
                     'first_name': '$entity_details.first_name',
                     'last_name': '$entity_details.last_name',
                     'image_uri': '$entity_details.image_uri',
