@@ -448,11 +448,27 @@ def get_department_talents_aggregation_query(department_id: str):
         {
             '$project': {
                 '_id': '$user_details._id',
-                'name': {'$concat': ['$talent_details.first_name', ' ', '$talent_details.last_name']},
+                'name': {
+                    '$let': {
+                        'vars': {'fname': {'$ifNull': ['$talent_details.first_name', '']}, 'lname': {'$ifNull': ['$talent_details.last_name', '']}},
+                        'in': {
+                            '$trim': {
+                                'input': {
+                                    '$concat': [
+                                        '$$fname',
+                                        # Add a space only if both first and last names are present
+                                        {'$cond': {'if': {'$and': [{'$ne': ['$$fname', '']}, {'$ne': ['$$lname', '']}]}, 'then': ' ', 'else': ''}},
+                                        '$$lname',
+                                    ]
+                                }
+                            }
+                        },
+                    }
+                },
                 'email': '$user_details.email',
-                'image_uri': '$talent_details.image_uri',
-                'role': '$talent_role.name',
-                'cohort_details': '$cohort_details',
+                'image_uri': {'$ifNull': ['$talent_details.image_uri', '']},
+                'role': {'$ifNull': ['$talent_role.name', '']},
+                'cohort_details': {'$ifNull': ['$cohort_details', []]},
             }
         },
     ]
@@ -538,23 +554,33 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
         {
             '$project': {
                 '_id': '$user_details._id',
-                'name': {'$concat': ['$client_details.first_name', ' ', '$client_details.last_name']},
-                'email': '$user_details.email',
-                'image_uri': '$client_details.image_uri',
-                'role': {
-                    '$cond': {
-                        'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.PROJECT_ADVISOR.value]},
-                        'then': 'Project Advisor',
-                        'else': {
-                            '$cond': {
-                                'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.PROJECT_DELEGATE.value]},
-                                'then': 'Project Delegate',
-                                'else': '$invitation_details.invitation_type',  # Fallback to original value
-                            }
-                        },
+                'name': {
+                    '$let': {
+                        'vars': {'fname': {'$ifNull': ['$client_details.first_name', '']}, 'lname': {'$ifNull': ['$client_details.last_name', '']}},
+                        'in': {'$cond': {'if': {'$and': [{'$eq': ['$$fname', '']}, {'$eq': ['$$lname', '']}]}, 'then': '', 'else': {'$trim': {'input': {'$concat': ['$$fname', ' ', '$$lname']}}}}},
                     }
                 },
-                'cohort_details': '$cohort_details',
+                'email': '$user_details.email',
+                'image_uri': {'$ifNull': ['$client_details.image_uri', '']},
+                'role': {
+                    '$ifNull': [
+                        {
+                            '$cond': {
+                                'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.PROJECT_ADVISOR.value]},
+                                'then': 'Project Advisor',
+                                'else': {
+                                    '$cond': {
+                                        'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.PROJECT_DELEGATE.value]},
+                                        'then': 'Project Delegate',
+                                        'else': '$invitation_details.invitation_type',  # Fallback to original value
+                                    }
+                                },
+                            }
+                        },
+                        '',
+                    ]
+                },
+                'cohort_details': {'$ifNull': ['$cohort_details', []]},
                 'date_added': '$invitation_details.created_at',
                 'status': {
                     '$cond': {
@@ -651,21 +677,31 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
         {
             '$project': {
                 '_id': '$user_details._id',
-                'name': {'$concat': ['$client_details.first_name', ' ', '$client_details.last_name']},
+                'name': {
+                    '$let': {
+                        'vars': {'fn': {'$ifNull': ['$client_details.first_name', '']}, 'ln': {'$ifNull': ['$client_details.last_name', '']}},
+                        'in': {'$trim': {'input': {'$concat': ['$$fn', {'$cond': {'if': {'$and': [{'$ne': ['$$fn', '']}, {'$ne': ['$$ln', '']}]}, 'then': ' ', 'else': ''}}, '$$ln']}}},
+                    }
+                },
                 'email': '$user_details.email',
-                'image_uri': '$client_details.image_uri',
+                'image_uri': {'$ifNull': ['$client_details.image_uri', '']},
                 'role': {
-                    '$cond': {
-                        'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.DEPARTMENT_ADMIN.value]},
-                        'then': 'Department Admin',
-                        'else': {
+                    '$ifNull': [
+                        {
                             '$cond': {
-                                'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.DEPARTMENT_DELEGATE.value]},
-                                'then': 'Department Delegate',
-                                'else': '$invitation_details.invitation_type',  # Fallback to original value
+                                'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.DEPARTMENT_ADMIN.value]},
+                                'then': 'Department Admin',
+                                'else': {
+                                    '$cond': {
+                                        'if': {'$eq': ['$invitation_details.invitation_type', enums.Role.DEPARTMENT_DELEGATE.value]},
+                                        'then': 'Department Delegate',
+                                        'else': '$invitation_details.invitation_type',  # Fallback to original value
+                                    }
+                                },
                             }
                         },
-                    }
+                        '',
+                    ]
                 },
                 'date_added': '$invitation_details.created_at',
                 'status': {
