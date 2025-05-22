@@ -68,8 +68,8 @@ class SocialLinks(BaseModel):
 
 
 class TalentInfoCreateRequest(BaseModel):
-    first_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = Field(default=None, description='First name of the user', examples=['John'])
-    last_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = Field(default=None, description='Last name of the user', examples=['Doe'])
+    first_name: Annotated[str, StringConstraints(min_length=1, max_length=25)] = Field(description='First name of the user', examples=['John'])
+    last_name: Annotated[str, StringConstraints(min_length=1, max_length=25)] = Field(description='Last name of the user', examples=['Doe'])
     image_uri: Optional[str] = Field(default=None, description='Image URI of the user', examples=['https://example.com/image.jpg'])
     org_slug_id: Optional[ObjectId] = Field(default=None, description='Organization slug ID of the user', examples=['674c8739123418d7c834bf02'])
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)

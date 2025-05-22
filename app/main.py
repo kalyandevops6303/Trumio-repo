@@ -42,7 +42,6 @@ from app.server.routes.org_admin.invitations import router as ORGANISATION_INVIT
 from app.server.routes.org_admin.organisation import router as ORGANIZATION_ROUTER
 from app.server.routes.org_admin.talent import router as TALENT_ROUTER
 from app.server.routes.org_admin.user import router as ORGANISATION_USER_ROUTER
-from app.server.routes.preferences import router as PREFERENCES_ROUTER
 
 # from app.server.routes.project_area import router as PROJECT_AREA_ROUTER
 # from app.server.routes.rating_tags import router as RATINGS_TAGS_ROUTER
@@ -64,6 +63,9 @@ from app.server.routes.timezone import router as TIMEZONE_ROUTER
 from app.server.routes.user import router as USER_ROUTER
 from app.server.utils import date_utils, mongo_utils
 from app.server.utils.token_util import authorize_docs
+
+# from app.server.routes.preferences import router as PREFERENCES_ROUTER
+
 
 app = FastAPI(
     docs_url=None,
@@ -89,7 +91,7 @@ app.include_router(TALENT_ONBOARDING_ROUTER, tags=['Talent Onboarding Flow'], pr
 app.include_router(CLIENT_ONBOARDING_ROUTER, tags=['Client Onboarding Flow'], prefix='/api/v1')
 # app.include_router(TEAM_ROUTER, tags=['Team'], prefix='/api/v1')
 # app.include_router(TEAM_MEMBER_ROUTER, tags=['Team Member'], prefix='/api/v1')
-app.include_router(PREFERENCES_ROUTER, tags=['Preferences'], prefix='/api/v1')
+# app.include_router(PREFERENCES_ROUTER, tags=['Preferences'], prefix='/api/v1')
 app.include_router(INVITATION_ROUTER, tags=['Invitation Flow'], prefix='/api/v1')
 # app.include_router(REQUESTS_ROUTER, tags=['Requests'], prefix='/api/v1')
 # app.include_router(REFERRALS_ROUTER, tags=['Referrals'], prefix='/api/v1')

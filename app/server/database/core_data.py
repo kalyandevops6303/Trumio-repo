@@ -146,7 +146,7 @@ async def create_one_time_series(collection_name: str, meta_data: dict[str, Any]
     return model
 
 
-async def create_many(collection_name: str, data: list[dict[str, Any]], session: AsyncIOMotorClientSession = None) -> dict[str, Any]:
+async def create_many(collection_name: str, data: list[dict[str, Any]], session: Optional[AsyncIOMotorClientSession] = None) -> dict[str, Any]:
     """
     Insert multiple documents into a database collection.
 

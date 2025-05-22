@@ -56,10 +56,10 @@ class DepartmentService:
         pipeline: list[dict[str, Any]] = []
 
         if is_corporate_admin:
-            pipeline = [{'$match': {'org_slug_id': org_slug_id}}]
+            pipeline = [{'$match': {'org_slug_id': org_slug_id, 'status': enums.OrganizationUnitStatus.ACTIVE.value}}]
         else:
             pipeline = [
-                {'$match': {'org_slug_id': org_slug_id}},
+                {'$match': {'org_slug_id': org_slug_id, 'status': enums.OrganizationUnitStatus.ACTIVE.value}},
                 {
                     '$lookup': {
                         'from': Collections.USER_ORGANIZATION_SCOPE,
@@ -201,12 +201,24 @@ class DepartmentService:
         return {'message': 'Department updated successfully'}
 
     async def get_department_by_id(self, department_id: str):
-        existing_user = await validations.check_user(self.user_id)
         existing_client = await validations.check_client_with_app_roles(self.user_id)
-        is_corporate_admin = await validations.check_user_has_role(existing_user, enums.Role.CORPORATE_ADMIN)
 
-        if not is_corporate_admin:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Corporate Admin privileges')
+        if enums.Role.PROJECT_ADVISOR in existing_client['app_roles']:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Project Advisor cannot view department details')
+
+        if enums.Role.DEPARTMENT_ADMIN in existing_client['app_roles']:
+            user_department_assignments = await core_service.read_many(
+                Collections.USER_ORGANIZATION_SCOPE,
+                {
+                    'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT,
+                    'org_unit.unit_id': department_id,
+                    'is_deleted': False,
+                    'status': enums.OrganizationUnitStatus.ACTIVE,
+                    'assigned_to.entity_id': self.user_id,
+                },
+            )
+            if not user_department_assignments:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='Department Admin does not have access to this department')
 
         department = await core_service.query_read(
             Collections.DEPARTMENT,

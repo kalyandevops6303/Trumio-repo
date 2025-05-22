@@ -6,6 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.org_admin.organization_scope import AssignedEntity, CreateUserOrganizationScopeHistoryDB, OrganizationUnit
 from app.server.models.org_admin.user import OrganisationUserFilter, OrganisationUserToggleStatusRequest, OrganisationUserUpdateRequest
 from app.server.services import validations
+from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
 from app.server.static import enums
 from app.server.static.collections import Collections
 from app.server.utils import date_utils
@@ -131,14 +132,15 @@ class OrganisationUserService:
         aggregate_query.extend(
             [
                 {'$addFields': {'current_timestamp': date_utils.get_current_timestamp()}},
+                {'$addFields': {'first_name': {'$ifNull': ['$client_info.first_name', '']}, 'last_name': {'$ifNull': ['$client_info.last_name', '']}}},
                 {
                     '$project': {
                         '_id': '$user_details._id',
                         'date_added': '$created_at',
-                        'name': {'$concat': ['$client_info.first_name', ' ', '$client_info.last_name']},
+                        'name': {'$concat': ['$first_name', ' ', '$last_name']},
                         'email': '$user_details.email',
-                        'department_details': '$department_details',
-                        'cohort_details': '$cohort_details',
+                        'department_details': {'$ifNull': ['$department_details', []]},
+                        'cohort_details': {'$ifNull': ['$cohort_details', []]},
                         'user_level': {
                             '$cond': {
                                 'if': {'$eq': ['$invitation_type', enums.Role.DEPARTMENT_ADMIN.value]},
@@ -153,6 +155,7 @@ class OrganisationUserService:
                             }
                         },
                         'role': '$invitation_type',
+                        'image_uri': {'$ifNull': ['$client_info.image_uri', '']},
                         'status': {
                             '$cond': {
                                 'if': {
@@ -260,14 +263,27 @@ class OrganisationUserService:
                                     '$cond': {
                                         'if': {'$eq': ['$user_details.user_type', enums.Role.TALENT.value]},
                                         'then': {'$concat': ['$talent_info.first_name', ' ', '$talent_info.last_name']},
-                                        'else': None,  # Default to null if user_type is neither client nor talent
+                                        'else': '',  # Default to null if user_type is neither client nor talent
+                                    }
+                                },
+                            }
+                        },
+                        'image_uri': {
+                            '$cond': {
+                                'if': {'$eq': ['$user_details.user_type', enums.Role.CLIENT.value]},
+                                'then': '$client_info.image_uri',
+                                'else': {
+                                    '$cond': {
+                                        'if': {'$eq': ['$user_details.user_type', enums.Role.TALENT.value]},
+                                        'then': '$talent_info.image_uri',
+                                        'else': '',  # Default to null if user_type is neither client nor talent
                                     }
                                 },
                             }
                         },
                         'email': '$user_details.email',
-                        'department_details': '$department_details',
-                        'cohort_details': '$cohort_details',
+                        'department_details': {'$ifNull': ['$department_details', []]},
+                        'cohort_details': {'$ifNull': ['$cohort_details', []]},
                         'user_level': {
                             '$cond': {
                                 'if': {'$eq': ['$invitation_type', enums.Role.DEPARTMENT_ADMIN.value]},
@@ -465,11 +481,13 @@ class OrganisationUserService:
     async def update_user_details(self, user_id: str, user_details: OrganisationUserUpdateRequest):
         existing_user = await validations.check_user(user_id)
         if existing_user['user_type'] != enums.Role.TALENT:
-            await validations.check_talent(existing_user['user_id'])
+            await validations.check_client(existing_user['_id'])
         else:
-            await validations.check_client(existing_user['user_id'])
-        existing_client = await validations.check_client(existing_user['user_id'])
+            await validations.check_talent(existing_user['_id'])
+        existing_client = await validations.check_client(existing_user['_id'])
         await validations.check_organisation(existing_client['org_slug_id'])
+        if user_details.department_id:
+            await validations.check_department(user_details.department_id)
         department_id = None
         if user_details.department_id is not None:
             department_id = user_details.department_id
@@ -478,16 +496,16 @@ class OrganisationUserService:
         user_update_data = user_details.model_dump(exclude_none=True)
         if user_update_data.get('first_name') or user_update_data.get('last_name'):
             if existing_user['user_type'] != enums.Role.TALENT:
-                await core_service.update_one(Collections.CLIENT_INFO, data_filter={'_id': existing_user['_id']}, update={'$set': user_update_data})
+                await core_service.update_one(Collections.CLIENT_INFO, data_filter={'user_id': existing_user['_id']}, update={'$set': user_update_data})
             else:
-                await core_service.update_one(Collections.TALENT_INFO, data_filter={'_id': existing_user['_id']}, update={'$set': user_update_data})
+                await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']}, update={'$set': user_update_data})
         user_org_assignments: dict[tuple[str, str], dict[str, Any]] = {}
         if department_id:
             user_org_assignments[(existing_user['user_type'], existing_user['_id'])] = {
                 'assigned_to': AssignedEntity(entity_id=existing_user['_id'], entity_type=existing_user['user_type']),
                 'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
-                'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.existing_entity['user_type']),
+                'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
                 'org_slug_id': self.existing_entity['org_slug_id'],
             }
-
+            await create_user_org_assignments_bulk(user_org_assignments)
         return {'message': 'User details updated successfully'}

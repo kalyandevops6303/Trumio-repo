@@ -13,11 +13,11 @@ router = APIRouter()
 
 
 @router.get(
-    '/flextern/values', summary='Gets the updated boolean values for flexterns and trumio talents', responses=talent_onboarding_response.json_response_schemas['flextern_values_response_schema.json']
+    '/flextern/values', summary='Gets the all the account details for a flextern or trumio talent', responses=talent_onboarding_response.json_response_schemas['flextern_values_response_schema.json']
 )
 async def get_flextern_status(_token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
-    Gets the updated boolean values for flexterns and trumio talents
+    Gets the all the account details for a flextern or trumio talent
     ### Args:
     _token (Depends(JWTAuthUser([enums.Role.TALENT]))): The authentication token for the user.
     ### Returns:
