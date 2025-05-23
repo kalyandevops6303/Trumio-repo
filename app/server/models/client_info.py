@@ -41,7 +41,7 @@ class ClientInfoCreateRequest(BaseModel):
     image_uri: Optional[str] = Field(default=None, description='Image URI of the user', examples=['https://example.com/image.jpg'])
     timezone: str = Field(..., description='Timezone of the user', examples=['Asia/Kolkata'])
     title: str = Field(..., description='Title of the user', examples=['Software Engineer'])
-    department: str = Field(..., description='Department of the user', examples=['Engineering'])
+    department: Optional[str] = Field(default=None, description='Department of the user', examples=['Engineering'])
     linkedin_url: Optional[str] = Field(default=None, description='LinkedIn URL of the user', examples=['https://www.linkedin.com/in/john-doe'])
     # corporate_name: Optional[str] = Field(default=None, description='Corporate name of the user', examples=['Google'])
 
