@@ -177,8 +177,12 @@ async def cohort_creation_and_invitation(request: CohortCreationAndInvitationReq
 
         await invite_organisation_user(organisation_invitation_request, user_id)
     except HTTPException as e:
+        if newly_created_cohort_ids:
+            await core_service.update_many(Collections.COHORT, {'_id': {'$in': newly_created_cohort_ids}}, {'$set': {'is_deleted': True}})
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=e.detail) from e
     except Exception as e:
+        if newly_created_cohort_ids:
+            await core_service.update_many(Collections.COHORT, {'_id': {'$in': newly_created_cohort_ids}}, {'$set': {'is_deleted': False}})
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e)) from e
     return {'message': 'Cohorts created and users invited successfully'}
 
