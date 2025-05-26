@@ -99,6 +99,11 @@ jobs:
           echo "FILENAME=env-tru-wipro.txt" >> $GITHUB_ENV
           echo "NAMESPACE=tru-wipro" >> $GITHUB_ENV
           echo "Namespace set to: ${{ env.NAMESPACE }}"
+
+        elif [[ "${{ env.TAG }}" == tru-lti_* ]]; then
+          echo "FILENAME=tru-lti/env-tru-lti.txt" >> $GITHUB_ENV
+          echo "NAMESPACE=tru-lti" >> $GITHUB_ENV
+          echo "Namespace set to: ${{ env.NAMESPACE }}"
         else
           echo "Error: Unrecognized environment tag format."
           exit 1
@@ -221,7 +226,7 @@ jobs:
     - name: Set nodeSelector value
       run: |
         case "${{ vars.ENVIRONMENT }}" in
-          tru-prod|tru-wipro)
+          tru-prod|tru-wipro|tru-lti)
             echo "WORKLOAD=tru-wipro" >> $GITHUB_ENV
             ;;
           tru-uat|tru-uat-auto)
