@@ -1,7 +1,7 @@
 from typing import Annotated, Optional
 
 from annotated_types import Len
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, model_validator
 
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsUpdateAdditionInfoDB
@@ -60,6 +60,14 @@ class FlexternEducationInstitute(BaseModel):
     education: str = ''
     start_year: Optional[int] = 0
     grad_year: Optional[int] = 0
+
+    @model_validator(mode='after')
+    def check_years(self) -> 'FlexternEducationInstitute':
+        start_year = self.start_year
+        grad_year = self.grad_year
+        if start_year and grad_year and start_year > grad_year:
+            raise ValueError('Start year cannot be greater than graduation year')
+        return self
 
 
 class SocialLinks(BaseModel):
