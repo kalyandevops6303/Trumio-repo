@@ -500,28 +500,72 @@ class OrganisationUserService:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='User already assigned to this department')
 
         if existing_assignment['org_unit']['status'] == enums.OrganizationUnitStatus.INACTIVE.value:
+            list_of_history_creations = []
             await core_service.update_one(
                 Collections.USER_ORGANIZATION_SCOPE, data_filter={'_id': existing_assignment['_id']}, update={'$set': {'status': enums.OrganizationUnitStatus.ACTIVE.value}}, session=session
             )
 
-            history_entry = CreateUserOrganizationScopeHistoryDB(
-                assigned_to=AssignedEntity(entity_id=user_id, entity_type=user_type),
-                org_unit=OrganizationUnit(unit_type='department', unit_id=department_id),
-                assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
-                org_slug_id=self.existing_entity['org_slug_id'],
-                status=enums.OrganizationUnitHistoryStatus.ASSIGNED,
+            list_of_history_creations.append(
+                CreateUserOrganizationScopeHistoryDB(
+                    assigned_to=AssignedEntity(entity_id=user_id, entity_type=user_type),
+                    org_unit=OrganizationUnit(unit_type='department', unit_id=department_id),
+                    assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
+                    org_slug_id=self.existing_entity['org_slug_id'],
+                    status=enums.OrganizationUnitHistoryStatus.ASSIGNED,
+                ).model_dump()
             )
-            await core_service.create_one(Collections.USER_ORGANIZATION_SCOPE_HISTORY, data=history_entry.model_dump(), session=session)
+
+            existing_active_assignments = await core_service.query_read_all(
+                Collections.USER_ORGANIZATION_SCOPE,
+                aggregate=[
+                    {
+                        '$match': {
+                            'assigned_to.entity_id': user_id,
+                            'org_unit.unit_id': {'$ne': department_id},
+                            'org_unit.unit_type': 'department',
+                            'is_deleted': False,
+                            'status': enums.OrganizationUnitStatus.ACTIVE.value,
+                        }
+                    }
+                ],
+            )
+
+            # Deactivate existing assignments and create history entries
+            for assignment in existing_active_assignments:
+                deactivation_history = CreateUserOrganizationScopeHistoryDB(
+                    assigned_to=AssignedEntity(entity_id=user_id, entity_type=user_type),
+                    org_unit=OrganizationUnit(unit_type='department', unit_id=assignment['org_unit']['unit_id']),
+                    assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
+                    org_slug_id=self.existing_entity['org_slug_id'],
+                    status=enums.OrganizationUnitHistoryStatus.UNASSIGNED,
+                )
+                list_of_history_creations.append(deactivation_history.model_dump())
+
+            await core_service.create_many(Collections.USER_ORGANIZATION_SCOPE_HISTORY, data=list_of_history_creations, session=session)
+
+            await core_service.update_many(
+                Collections.USER_ORGANIZATION_SCOPE,
+                data_filter={
+                    'assigned_to.entity_id': user_id,
+                    'org_unit.unit_type': 'department',
+                    'org_unit.unit_id': {'$ne': department_id},
+                    'is_deleted': False,
+                    'status': enums.OrganizationUnitStatus.ACTIVE.value,
+                },
+                update={'$set': {'status': enums.OrganizationUnitStatus.INACTIVE.value}},
+                session=session,
+            )
 
     async def _create_new_department_assignment(self, user_id: str, user_type: str, department_id: str, session: Any) -> None:
         """Create a new department assignment and handle history."""
         list_of_history_creations = []
-
+        new_assignment: dict[tuple[str, str], dict[str, Any]] = {}
         # Create new assignment
-        new_assignment = {
-            'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type).model_dump(),
-            'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id).model_dump()],
-            'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role).model_dump(),
+
+        new_assignment[(user_type, user_id)] = {
+            'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type),
+            'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
+            'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
             'org_slug_id': self.existing_entity['org_slug_id'],
         }
 
@@ -561,7 +605,7 @@ class OrganisationUserService:
         )
 
         # Create new assignment
-        await create_user_org_assignments_bulk({(user_type, user_id): new_assignment}, session=session)
+        await create_user_org_assignments_bulk(new_assignment, session=session)
 
         # Create all history entries
         await core_service.create_many(Collections.USER_ORGANIZATION_SCOPE_HISTORY, data=list_of_history_creations, session=session)
@@ -579,8 +623,7 @@ class OrganisationUserService:
             await validations.check_client(user_id)
 
         # Validate organization context
-        existing_client = await validations.check_client(user_id)
-        await validations.check_organisation(existing_client['org_slug_id'])
+        await validations.check_organisation(self.existing_entity['org_slug_id'])
 
         # Handle department assignment if provided
         department_id = user_details.department_id

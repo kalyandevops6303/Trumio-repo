@@ -460,7 +460,7 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
                             # Check if user_details exists and checkpoint indicates signup completion
                             '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
                         },
-                        'then': '$status',  # User signed up, use their account status
+                        'then': '$user_details.account_status',  # User signed up, use their account status
                         'else': {
                             # User hasn't signed up, check invitation status based on expiry
                             '$cond': {
@@ -471,6 +471,7 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
                         },
                     }
                 },
+                'org_unit_status': '$status',
             }
         },
     ]
@@ -580,6 +581,7 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
                         },
                     }
                 },
+                'org_unit_status': '$status',
             }
         },
     ]
@@ -664,6 +666,7 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
                 'image_uri': {'$ifNull': ['$client_details.image_uri', '']},
                 'role': '$invitation_details.invitation_type',
                 'date_added': '$invitation_details.created_at',
+                'org_unit_status': '$status',
                 'status': {
                     '$cond': {
                         'if': {
