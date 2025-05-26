@@ -77,7 +77,9 @@ class OrganisationUserService:
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$user_details._id'},
                     'pipeline': [
-                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                        {
+                            '$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE.value}
+                        },  # Match user_id from the outer scope  # Filter by org_unit type
                         {
                             # Join with the DEPARTMENTS collection
                             '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
@@ -196,7 +198,9 @@ class OrganisationUserService:
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$user_details._id'},
                     'pipeline': [
-                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                        {
+                            '$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE.value}
+                        },  # Match user_id from the outer scope  # Filter by org_unit type
                         {
                             # Join with the DEPARTMENTS collection
                             '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
@@ -337,7 +341,9 @@ class OrganisationUserService:
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$_id'},
                     'pipeline': [
-                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                        {
+                            '$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE.value}
+                        },  # Match user_id from the outer scope  # Filter by org_unit type
                         {
                             # Join with the DEPARTMENTS collection
                             '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
@@ -478,34 +484,125 @@ class OrganisationUserService:
         user_details = await self.aggregate_user_details(user_id)
         return user_details
 
-    async def update_user_details(self, user_id: str, user_details: OrganisationUserUpdateRequest):
-        existing_user = await validations.check_user(user_id)
-        if existing_user['user_type'] != enums.Role.TALENT:
-            await validations.check_client(existing_user['_id'])
-        else:
-            await validations.check_talent(existing_user['_id'])
-        existing_client = await validations.check_client(existing_user['_id'])
-        await validations.check_organisation(existing_client['org_slug_id'])
-        if user_details.department_id:
-            await validations.check_department(user_details.department_id)
-        department_id = None
-        if user_details.department_id is not None:
-            department_id = user_details.department_id
-            user_details.department_id = None
+    async def _update_user_personal_info(self, user_id: str, user_type: str, update_data: dict[str, Any]) -> None:
+        """Update user's personal information in the appropriate collection."""
+        if not (update_data.get('first_name') or update_data.get('last_name')):
+            return
 
-        user_update_data = user_details.model_dump(exclude_none=True)
-        if user_update_data.get('first_name') or user_update_data.get('last_name'):
-            if existing_user['user_type'] != enums.Role.TALENT:
-                await core_service.update_one(Collections.CLIENT_INFO, data_filter={'user_id': existing_user['_id']}, update={'$set': user_update_data})
-            else:
-                await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']}, update={'$set': user_update_data})
-        user_org_assignments: dict[tuple[str, str], dict[str, Any]] = {}
+        collection = Collections.TALENT_INFO if user_type == enums.Role.TALENT.value else Collections.CLIENT_INFO
+        await core_service.update_one(collection, data_filter={'user_id': user_id}, update={'$set': update_data})
+
+    # pylint: disable=too-many-arguments
+    # pylint: disable=too-many-positional-arguments
+    async def _handle_existing_department_assignment(self, existing_assignment: dict[str, Any], user_id: str, user_type: str, department_id: str, session: Any) -> None:
+        """Handle the case where a department assignment already exists."""
+        if existing_assignment['org_unit']['status'] == enums.OrganizationUnitStatus.ACTIVE.value:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='User already assigned to this department')
+
+        if existing_assignment['org_unit']['status'] == enums.OrganizationUnitStatus.INACTIVE.value:
+            await core_service.update_one(
+                Collections.USER_ORGANIZATION_SCOPE, data_filter={'_id': existing_assignment['_id']}, update={'$set': {'status': enums.OrganizationUnitStatus.ACTIVE.value}}, session=session
+            )
+
+            history_entry = CreateUserOrganizationScopeHistoryDB(
+                assigned_to=AssignedEntity(entity_id=user_id, entity_type=user_type),
+                org_unit=OrganizationUnit(unit_type='department', unit_id=department_id),
+                assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
+                org_slug_id=self.existing_entity['org_slug_id'],
+                status=enums.OrganizationUnitHistoryStatus.ASSIGNED,
+            )
+            await core_service.create_one(Collections.USER_ORGANIZATION_SCOPE_HISTORY, data=history_entry.model_dump(), session=session)
+
+    async def _create_new_department_assignment(self, user_id: str, user_type: str, department_id: str, session: Any) -> None:
+        """Create a new department assignment and handle history."""
+        list_of_history_creations = []
+
+        # Create new assignment
+        new_assignment = {
+            'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type).model_dump(),
+            'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id).model_dump()],
+            'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role).model_dump(),
+            'org_slug_id': self.existing_entity['org_slug_id'],
+        }
+
+        # Add assignment history
+        assignment_history = CreateUserOrganizationScopeHistoryDB(
+            assigned_to=AssignedEntity(entity_id=user_id, entity_type=user_type),
+            org_unit=OrganizationUnit(unit_type='department', unit_id=department_id),
+            assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
+            org_slug_id=self.existing_entity['org_slug_id'],
+            status=enums.OrganizationUnitHistoryStatus.ASSIGNED,
+        )
+        list_of_history_creations.append(assignment_history.model_dump())
+
+        # Handle existing active assignments
+        existing_active_assignments = await core_service.query_read_all(
+            Collections.USER_ORGANIZATION_SCOPE,
+            aggregate=[{'$match': {'assigned_to.entity_id': user_id, 'org_unit.unit_type': 'department', 'is_deleted': False, 'status': enums.OrganizationUnitStatus.ACTIVE.value}}],
+        )
+
+        # Deactivate existing assignments and create history entries
+        for assignment in existing_active_assignments:
+            deactivation_history = CreateUserOrganizationScopeHistoryDB(
+                assigned_to=AssignedEntity(entity_id=user_id, entity_type=user_type),
+                org_unit=OrganizationUnit(unit_type='department', unit_id=assignment['org_unit']['unit_id']),
+                assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
+                org_slug_id=self.existing_entity['org_slug_id'],
+                status=enums.OrganizationUnitHistoryStatus.UNASSIGNED,
+            )
+            list_of_history_creations.append(deactivation_history.model_dump())
+
+        # Update existing assignments to inactive
+        await core_service.update_many(
+            Collections.USER_ORGANIZATION_SCOPE,
+            data_filter={'assigned_to.entity_id': user_id, 'org_unit.unit_type': 'department', 'is_deleted': False, 'status': enums.OrganizationUnitStatus.ACTIVE.value},
+            update={'$set': {'status': enums.OrganizationUnitStatus.INACTIVE.value}},
+            session=session,
+        )
+
+        # Create new assignment
+        await create_user_org_assignments_bulk({(user_type, user_id): new_assignment}, session=session)
+
+        # Create all history entries
+        await core_service.create_many(Collections.USER_ORGANIZATION_SCOPE_HISTORY, data=list_of_history_creations, session=session)
+
+    async def update_user_details(self, user_id: str, user_details: OrganisationUserUpdateRequest):
+        """Update user details including personal information and department assignments."""
+        # Validate user exists and get their details
+        existing_user = await validations.check_user(user_id)
+        user_type = existing_user['user_type']
+
+        # Validate user type specific profile
+        if user_type == enums.Role.TALENT.value:
+            await validations.check_talent(user_id)
+        else:
+            await validations.check_client(user_id)
+
+        # Validate organization context
+        existing_client = await validations.check_client(user_id)
+        await validations.check_organisation(existing_client['org_slug_id'])
+
+        # Handle department assignment if provided
+        department_id = user_details.department_id
         if department_id:
-            user_org_assignments[(existing_user['user_type'], existing_user['_id'])] = {
-                'assigned_to': AssignedEntity(entity_id=existing_user['_id'], entity_type=existing_user['user_type']),
-                'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
-                'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
-                'org_slug_id': self.existing_entity['org_slug_id'],
-            }
-            await create_user_org_assignments_bulk(user_org_assignments)
+            await validations.check_department(department_id)
+            user_details.department_id = None  # Remove from update data
+
+        # Update personal information
+        user_update_data = user_details.model_dump(exclude_none=True)
+        await self._update_user_personal_info(user_id, user_type, user_update_data)
+
+        # Handle department assignment if provided
+        if department_id:
+            existing_assignment = await core_service.read_one(
+                Collections.USER_ORGANIZATION_SCOPE, data_filter={'assigned_to.entity_id': user_id, 'org_unit.unit_id': department_id, 'org_unit.unit_type': 'department', 'is_deleted': False}
+            )
+
+            async with await core_service.get_session() as session:
+                async with session.start_transaction():
+                    if existing_assignment:
+                        await self._handle_existing_department_assignment(existing_assignment, user_id, user_type, department_id, session)
+                    else:
+                        await self._create_new_department_assignment(user_id, user_type, department_id, session)
+
         return {'message': 'User details updated successfully'}

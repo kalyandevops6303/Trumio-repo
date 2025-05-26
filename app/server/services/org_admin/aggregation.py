@@ -403,7 +403,7 @@ def get_department_history_aggregation_query(user_id: str, department_id: str):
     ]
 
 
-def get_department_talents_aggregation_query(department_id: str):
+def get_department_talents_aggregation_query(department_id: str, current_timestamp: int):
     return [
         {'$match': {'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT, 'org_unit.unit_id': department_id, 'assigned_to.entity_type': enums.Entities.TALENT}},
         {
@@ -454,6 +454,23 @@ def get_department_talents_aggregation_query(department_id: str):
                 'image_uri': {'$ifNull': ['$talent_details.image_uri', '']},
                 'role': {'$ifNull': ['$talent_role.name', '']},
                 'cohort_details': {'$ifNull': ['$cohort_details', []]},
+                'status': {
+                    '$cond': {
+                        'if': {
+                            # Check if user_details exists and checkpoint indicates signup completion
+                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
+                        },
+                        'then': '$status',  # User signed up, use their account status
+                        'else': {
+                            # User hasn't signed up, check invitation status based on expiry
+                            '$cond': {
+                                'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']},  # Compare current time with token expiry
+                                'then': 'expired',  # Invitation expired
+                                'else': 'invitation sent',  # Invitation still valid
+                            }
+                        },
+                    }
+                },
             }
         },
     ]
