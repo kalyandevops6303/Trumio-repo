@@ -79,9 +79,16 @@ class TalentInfoCreateRequest(BaseModel):
     first_name: Annotated[str, StringConstraints(min_length=1, max_length=25)] = Field(description='First name of the user', examples=['John'])
     last_name: Annotated[str, StringConstraints(min_length=1, max_length=25)] = Field(description='Last name of the user', examples=['Doe'])
     image_uri: Optional[str] = Field(default=None, description='Image URI of the user', examples=['https://example.com/image.jpg'])
-    org_slug_id: Optional[ObjectId] = Field(default=None, description='Organization slug ID of the user', examples=['674c8739123418d7c834bf02'])
+    # org_slug_id: Optional[ObjectId] = Field(default=None, description='Organization slug ID of the user', examples=['674c8739123418d7c834bf02'])
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
+
+    @model_validator(mode='after')
+    def check_first_name(self) -> 'TalentInfoCreateRequest':
+        special_characters = '!@#$%^&*()_+-=[]{}|;:,.<>?~'
+        if any(char in self.first_name or char in self.last_name for char in special_characters):
+            raise ValueError('First name and last name cannot contain special characters')
+        return self
 
 
 class TalentInfoUpdateRequest(BaseModel):
@@ -115,9 +122,11 @@ class FlexternInfoUpdateRequest(BaseModel):
     first_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = Field(default=None, description='First name of the user', examples=['John'])
     last_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = Field(default=None, description='Last name of the user', examples=['Doe'])
     image_uri: Optional[str] = Field(default=None, description='Image URI of the user', examples=['https://example.com/image.jpg'])
-    tagline: Optional[str] = Field(default=None, description='Tagline of the user', examples=['I am a software engineer'])
+    tagline: Optional[Annotated[str, StringConstraints(min_length=1, max_length=100)]] = Field(default=None, description='Tagline of the user', examples=['I am a software engineer'])
     role: Optional[ObjectId] = Field(default=None, description='Role of the user', examples=['Software Engineer'])
-    professional_intro: Optional[Annotated[str, StringConstraints(max_length=500)]] = Field(default=None, description='Professional introduction of the user', examples=['I am a software engineer'])
+    professional_intro: Optional[Annotated[str, StringConstraints(min_length=1, max_length=500)]] = Field(
+        default=None, description='Professional introduction of the user', examples=['I am a software engineer']
+    )
     current_residency: Optional[CurrentResidencyUpdateRequest] = Field(default=None, description='Current residency of the user', examples=['India'])
     expertise: Optional[ExpertiseUpdateRequest] = Field(default=None, description='Expertise of the user', examples=['Software Engineer'])
     languages_speak: Optional[list[ObjectId]] = Field(default=None, description='Languages spoken by the user', examples=['English'])
