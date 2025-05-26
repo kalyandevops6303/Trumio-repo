@@ -104,10 +104,10 @@ jobs:
           echo "FILENAME=tru-lti/env-tru-lti.txt" >> $GITHUB_ENV
           echo "NAMESPACE=tru-lti" >> $GITHUB_ENV
           echo "Namespace set to: ${{ env.NAMESPACE }}"
-        fi  
-      # else
-      #   echo "Error: Unrecognized environment tag format."
-      #   exit 1
+        else
+          echo "Error: Unrecognized environment tag format."
+          exit 1
+        fi
 
 
     - name: Set SharePoint SubFolder Name Based on Tag
@@ -126,10 +126,11 @@ jobs:
           echo "SUBFOLDER=tru-prod" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-wipro_* ]]; then
           echo "SUBFOLDER=tru-wipro" >> $GITHUB_ENV
-        else
-          echo "Error: Unrecognized environment tag format."
-          exit 1
         fi
+      # else
+      #   echo "Error: Unrecognized environment tag format."
+      #   exit 1
+      # fi
 
     - name: Fetch Download URL from SharePoint
       id: get_download_url
