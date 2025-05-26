@@ -522,124 +522,6 @@ class OrganisationUserService:
         collection = Collections.TALENT_INFO if user_type == enums.Role.TALENT.value else Collections.CLIENT_INFO
         await core_service.update_one(collection, data_filter={'user_id': user_id}, update={'$set': update_data})
 
-    # pylint: disable=too-many-arguments
-    # pylint: disable=too-many-positional-arguments
-    async def _handle_existing_department_assignment(self, existing_assignment: dict[str, Any], user_id: str, user_type: str, department_id: str, session: Any) -> None:
-        """Handle the case where a department assignment already exists."""
-        if existing_assignment['org_unit']['status'] == enums.OrganizationUnitStatus.ACTIVE.value:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='User already assigned to this department')
-
-        if existing_assignment['org_unit']['status'] == enums.OrganizationUnitStatus.INACTIVE.value:
-            list_of_history_creations = []
-            await core_service.update_one(
-                Collections.USER_ORGANIZATION_SCOPE, data_filter={'_id': existing_assignment['_id']}, update={'$set': {'status': enums.OrganizationUnitStatus.ACTIVE.value}}, session=session
-            )
-
-            list_of_history_creations.append(
-                CreateUserOrganizationScopeHistoryDB(
-                    assigned_to=AssignedEntity(entity_id=user_id, entity_type=user_type),
-                    org_unit=OrganizationUnit(unit_type='department', unit_id=department_id),
-                    assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
-                    org_slug_id=self.existing_entity['org_slug_id'],
-                    status=enums.OrganizationUnitHistoryStatus.ASSIGNED,
-                ).model_dump()
-            )
-
-            existing_active_assignments = await core_service.query_read_all(
-                Collections.USER_ORGANIZATION_SCOPE,
-                aggregate=[
-                    {
-                        '$match': {
-                            'assigned_to.entity_id': user_id,
-                            'org_unit.unit_id': {'$ne': department_id},
-                            'org_unit.unit_type': 'department',
-                            'is_deleted': False,
-                            'status': enums.OrganizationUnitStatus.ACTIVE.value,
-                        }
-                    }
-                ],
-            )
-
-            # Deactivate existing assignments and create history entries
-            for assignment in existing_active_assignments:
-                deactivation_history = CreateUserOrganizationScopeHistoryDB(
-                    assigned_to=AssignedEntity(entity_id=user_id, entity_type=user_type),
-                    org_unit=OrganizationUnit(unit_type='department', unit_id=assignment['org_unit']['unit_id']),
-                    assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
-                    org_slug_id=self.existing_entity['org_slug_id'],
-                    status=enums.OrganizationUnitHistoryStatus.UNASSIGNED,
-                )
-                list_of_history_creations.append(deactivation_history.model_dump())
-
-            await core_service.create_many(Collections.USER_ORGANIZATION_SCOPE_HISTORY, data=list_of_history_creations, session=session)
-
-            await core_service.update_many(
-                Collections.USER_ORGANIZATION_SCOPE,
-                data_filter={
-                    'assigned_to.entity_id': user_id,
-                    'org_unit.unit_type': 'department',
-                    'org_unit.unit_id': {'$ne': department_id},
-                    'is_deleted': False,
-                    'status': enums.OrganizationUnitStatus.ACTIVE.value,
-                },
-                update={'$set': {'status': enums.OrganizationUnitStatus.INACTIVE.value}},
-                session=session,
-            )
-
-    async def _create_new_department_assignment(self, user_id: str, user_type: str, department_id: str, session: Any) -> None:
-        """Create a new department assignment and handle history."""
-        list_of_history_creations = []
-        new_assignment: dict[tuple[str, str], dict[str, Any]] = {}
-        # Create new assignment
-
-        new_assignment[(user_type, user_id)] = {
-            'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type),
-            'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
-            'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
-            'org_slug_id': self.existing_entity['org_slug_id'],
-        }
-
-        # Add assignment history
-        assignment_history = CreateUserOrganizationScopeHistoryDB(
-            assigned_to=AssignedEntity(entity_id=user_id, entity_type=user_type),
-            org_unit=OrganizationUnit(unit_type='department', unit_id=department_id),
-            assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
-            org_slug_id=self.existing_entity['org_slug_id'],
-            status=enums.OrganizationUnitHistoryStatus.ASSIGNED,
-        )
-        list_of_history_creations.append(assignment_history.model_dump())
-
-        # Handle existing active assignments
-        existing_active_assignments = await core_service.query_read_all(
-            Collections.USER_ORGANIZATION_SCOPE,
-            aggregate=[{'$match': {'assigned_to.entity_id': user_id, 'org_unit.unit_type': 'department', 'is_deleted': False, 'status': enums.OrganizationUnitStatus.ACTIVE.value}}],
-        )
-
-        # Deactivate existing assignments and create history entries
-        for assignment in existing_active_assignments:
-            deactivation_history = CreateUserOrganizationScopeHistoryDB(
-                assigned_to=AssignedEntity(entity_id=user_id, entity_type=user_type),
-                org_unit=OrganizationUnit(unit_type='department', unit_id=assignment['org_unit']['unit_id']),
-                assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
-                org_slug_id=self.existing_entity['org_slug_id'],
-                status=enums.OrganizationUnitHistoryStatus.UNASSIGNED,
-            )
-            list_of_history_creations.append(deactivation_history.model_dump())
-
-        # Update existing assignments to inactive
-        await core_service.update_many(
-            Collections.USER_ORGANIZATION_SCOPE,
-            data_filter={'assigned_to.entity_id': user_id, 'org_unit.unit_type': 'department', 'is_deleted': False, 'status': enums.OrganizationUnitStatus.ACTIVE.value},
-            update={'$set': {'status': enums.OrganizationUnitStatus.INACTIVE.value}},
-            session=session,
-        )
-
-        # Create new assignment
-        await create_user_org_assignments_bulk(new_assignment, session=session)
-
-        # Create all history entries
-        await core_service.create_many(Collections.USER_ORGANIZATION_SCOPE_HISTORY, data=list_of_history_creations, session=session)
-
     async def update_user_details(self, user_id: str, user_details: OrganisationUserUpdateRequest):
         """Update user details including personal information and department assignments."""
         # Validate user exists and get their details
@@ -667,15 +549,12 @@ class OrganisationUserService:
 
         # Handle department assignment if provided
         if department_id:
-            existing_assignment = await core_service.read_one(
-                Collections.USER_ORGANIZATION_SCOPE, data_filter={'assigned_to.entity_id': user_id, 'org_unit.unit_id': department_id, 'org_unit.unit_type': 'department', 'is_deleted': False}
-            )
-
-            async with await core_service.get_session() as session:
-                async with session.start_transaction():
-                    if existing_assignment:
-                        await self._handle_existing_department_assignment(existing_assignment, user_id, user_type, department_id, session)
-                    else:
-                        await self._create_new_department_assignment(user_id, user_type, department_id, session)
-
+            user_org_assignment: dict[tuple[str, str], dict[str, Any]] = {}
+            user_org_assignment[(user_type, user_id)] = {
+                'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type),
+                'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
+                'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
+                'org_slug_id': self.existing_entity['org_slug_id'],
+            }
+            await create_user_org_assignments_bulk(user_org_assignment)
         return {'message': 'User details updated successfully'}
