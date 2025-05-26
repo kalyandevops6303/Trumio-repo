@@ -509,3 +509,8 @@ class TalentStatus(str, Enum):
     PROJECT_COMPLETED = 'PROJECT_COMPLETED'
     DEACTIVATED = 'DEACTIVATED'
     UNASSIGNED = 'UNASSIGNED'
+
+
+class UserListStatus(str, Enum):
+    EXPIRED = 'expired'
+    INVITATION_SENT = 'invitation sent'

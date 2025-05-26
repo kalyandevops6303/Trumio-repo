@@ -77,7 +77,9 @@ class OrganisationUserService:
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$user_details._id'},
                     'pipeline': [
-                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                        {
+                            '$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE.value}
+                        },  # Match user_id from the outer scope  # Filter by org_unit type
                         {
                             # Join with the DEPARTMENTS collection
                             '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
@@ -138,6 +140,8 @@ class OrganisationUserService:
                         '_id': '$user_details._id',
                         'date_added': '$created_at',
                         'name': {'$concat': ['$first_name', ' ', '$last_name']},
+                        'first_name': '$client_info.first_name',
+                        'last_name': '$client_info.last_name',
                         'email': '$user_details.email',
                         'department_details': {'$ifNull': ['$department_details', []]},
                         'cohort_details': {'$ifNull': ['$cohort_details', []]},
@@ -170,8 +174,8 @@ class OrganisationUserService:
                                     # User hasn't signed up, check invitation status based on expiry
                                     '$cond': {
                                         'if': {'$gt': ['$current_timestamp', '$invitee.token_expiry']},  # Compare current time with token expiry
-                                        'then': 'expired',  # Invitation expired
-                                        'else': 'invitation sent',  # Invitation still valid
+                                        'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                        'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
                                     }
                                 },
                             }
@@ -196,7 +200,9 @@ class OrganisationUserService:
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$user_details._id'},
                     'pipeline': [
-                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                        {
+                            '$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE.value}
+                        },  # Match user_id from the outer scope  # Filter by org_unit type
                         {
                             # Join with the DEPARTMENTS collection
                             '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
@@ -268,6 +274,20 @@ class OrganisationUserService:
                                 },
                             }
                         },
+                        'last_name': {
+                            '$cond': {
+                                'if': {'$eq': ['$user_details.user_type', enums.Role.CLIENT.value]},
+                                'then': '$client_info.last_name',
+                                'else': {'$cond': {'if': {'$eq': ['$user_details.user_type', enums.Role.TALENT.value]}, 'then': '$talent_info.last_name', 'else': None}},
+                            }
+                        },
+                        'first_name': {
+                            '$cond': {
+                                'if': {'$eq': ['$user_details.user_type', enums.Role.CLIENT.value]},
+                                'then': '$client_info.first_name',
+                                'else': {'$cond': {'if': {'$eq': ['$user_details.user_type', enums.Role.TALENT.value]}, 'then': '$talent_info.first_name', 'else': None}},
+                            }
+                        },
                         'image_uri': {
                             '$cond': {
                                 'if': {'$eq': ['$user_details.user_type', enums.Role.CLIENT.value]},
@@ -312,8 +332,8 @@ class OrganisationUserService:
                                     # User hasn't signed up, check invitation status based on expiry
                                     '$cond': {
                                         'if': {'$gt': ['$current_timestamp', '$invitee.token_expiry']},  # Compare current time with token expiry
-                                        'then': 'expired',  # Invitation expired
-                                        'else': 'invitation sent',  # Invitation still valid
+                                        'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                        'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
                                     }
                                 },
                             }
@@ -337,7 +357,9 @@ class OrganisationUserService:
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$_id'},
                     'pipeline': [
-                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department'}},  # Match user_id from the outer scope  # Filter by org_unit type
+                        {
+                            '$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE.value}
+                        },  # Match user_id from the outer scope  # Filter by org_unit type
                         {
                             # Join with the DEPARTMENTS collection
                             '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
@@ -400,6 +422,20 @@ class OrganisationUserService:
                             },
                         }
                     },
+                    'first_name': {
+                        '$cond': {
+                            'if': {'$eq': ['$user_type', enums.Role.CLIENT.value]},
+                            'then': '$client_info.first_name',
+                            'else': {'$cond': {'if': {'$eq': ['$user_type', enums.Role.TALENT.value]}, 'then': '$talent_info.first_name', 'else': None}},
+                        }
+                    },
+                    'last_name': {
+                        '$cond': {
+                            'if': {'$eq': ['$user_type', enums.Role.CLIENT.value]},
+                            'then': '$client_info.last_name',
+                            'else': {'$cond': {'if': {'$eq': ['$user_type', enums.Role.TALENT.value]}, 'then': '$talent_info.last_name', 'else': None}},
+                        }
+                    },
                     'email': '$email',
                     'department_details': '$department_details',
                     'cohort_details': '$cohort_details',
@@ -428,8 +464,8 @@ class OrganisationUserService:
                                 # User hasn't signed up, check invitation status based on expiry
                                 '$cond': {
                                     'if': {'$gt': ['$current_timestamp', '$invitee.token_expiry']},  # Compare current time with token expiry
-                                    'then': 'expired',  # Invitation expired
-                                    'else': 'invitation sent',  # Invitation still valid
+                                    'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                    'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
                                 }
                             },
                         }
@@ -478,34 +514,47 @@ class OrganisationUserService:
         user_details = await self.aggregate_user_details(user_id)
         return user_details
 
-    async def update_user_details(self, user_id: str, user_details: OrganisationUserUpdateRequest):
-        existing_user = await validations.check_user(user_id)
-        if existing_user['user_type'] != enums.Role.TALENT:
-            await validations.check_client(existing_user['_id'])
-        else:
-            await validations.check_talent(existing_user['_id'])
-        existing_client = await validations.check_client(existing_user['_id'])
-        await validations.check_organisation(existing_client['org_slug_id'])
-        if user_details.department_id:
-            await validations.check_department(user_details.department_id)
-        department_id = None
-        if user_details.department_id is not None:
-            department_id = user_details.department_id
-            user_details.department_id = None
+    async def _update_user_personal_info(self, user_id: str, user_type: str, update_data: dict[str, Any]) -> None:
+        """Update user's personal information in the appropriate collection."""
+        if not (update_data.get('first_name') or update_data.get('last_name')):
+            return
 
-        user_update_data = user_details.model_dump(exclude_none=True)
-        if user_update_data.get('first_name') or user_update_data.get('last_name'):
-            if existing_user['user_type'] != enums.Role.TALENT:
-                await core_service.update_one(Collections.CLIENT_INFO, data_filter={'user_id': existing_user['_id']}, update={'$set': user_update_data})
-            else:
-                await core_service.update_one(Collections.TALENT_INFO, data_filter={'user_id': existing_user['_id']}, update={'$set': user_update_data})
-        user_org_assignments: dict[tuple[str, str], dict[str, Any]] = {}
+        collection = Collections.TALENT_INFO if user_type == enums.Role.TALENT.value else Collections.CLIENT_INFO
+        await core_service.update_one(collection, data_filter={'user_id': user_id}, update={'$set': update_data})
+
+    async def update_user_details(self, user_id: str, user_details: OrganisationUserUpdateRequest):
+        """Update user details including personal information and department assignments."""
+        # Validate user exists and get their details
+        existing_user = await validations.check_user(user_id)
+        user_type = existing_user['user_type']
+
+        # Validate user type specific profile
+        if user_type == enums.Role.TALENT.value:
+            await validations.check_talent(user_id)
+        else:
+            await validations.check_client(user_id)
+
+        # Validate organization context
+        await validations.check_organisation(self.existing_entity['org_slug_id'])
+
+        # Handle department assignment if provided
+        department_id = user_details.department_id
         if department_id:
-            user_org_assignments[(existing_user['user_type'], existing_user['_id'])] = {
-                'assigned_to': AssignedEntity(entity_id=existing_user['_id'], entity_type=existing_user['user_type']),
+            await validations.check_department(department_id)
+            user_details.department_id = None  # Remove from update data
+
+        # Update personal information
+        user_update_data = user_details.model_dump(exclude_none=True)
+        await self._update_user_personal_info(user_id, user_type, user_update_data)
+
+        # Handle department assignment if provided
+        if department_id:
+            user_org_assignment: dict[tuple[str, str], dict[str, Any]] = {}
+            user_org_assignment[(user_type, user_id)] = {
+                'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type),
                 'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
                 'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
                 'org_slug_id': self.existing_entity['org_slug_id'],
             }
-            await create_user_org_assignments_bulk(user_org_assignments)
+            await create_user_org_assignments_bulk(user_org_assignment)
         return {'message': 'User details updated successfully'}
