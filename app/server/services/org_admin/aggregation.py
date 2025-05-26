@@ -472,6 +472,8 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
                     }
                 },
                 'org_unit_status': '$status',
+                'first_name': '$talent_details.first_name',
+                'last_name': '$talent_details.last_name',
             }
         },
     ]
@@ -582,6 +584,8 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
                     }
                 },
                 'org_unit_status': '$status',
+                'first_name': '$client_details.first_name',
+                'last_name': '$client_details.last_name',
             }
         },
     ]
@@ -687,6 +691,8 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
                         },
                     }
                 },
+                'first_name': '$client_details.first_name',
+                'last_name': '$client_details.last_name',
             }
         },
     ]

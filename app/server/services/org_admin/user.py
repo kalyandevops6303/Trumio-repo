@@ -140,6 +140,8 @@ class OrganisationUserService:
                         '_id': '$user_details._id',
                         'date_added': '$created_at',
                         'name': {'$concat': ['$first_name', ' ', '$last_name']},
+                        'first_name': '$client_info.first_name',
+                        'last_name': '$client_info.last_name',
                         'email': '$user_details.email',
                         'department_details': {'$ifNull': ['$department_details', []]},
                         'cohort_details': {'$ifNull': ['$cohort_details', []]},
@@ -270,6 +272,20 @@ class OrganisationUserService:
                                         'else': '',  # Default to null if user_type is neither client nor talent
                                     }
                                 },
+                            }
+                        },
+                        'last_name': {
+                            '$cond': {
+                                'if': {'$eq': ['$user_details.user_type', enums.Role.CLIENT.value]},
+                                'then': '$client_info.last_name',
+                                'else': {'$cond': {'if': {'$eq': ['$user_details.user_type', enums.Role.TALENT.value]}, 'then': '$talent_info.last_name', 'else': None}},
+                            }
+                        },
+                        'first_name': {
+                            '$cond': {
+                                'if': {'$eq': ['$user_details.user_type', enums.Role.CLIENT.value]},
+                                'then': '$client_info.first_name',
+                                'else': {'$cond': {'if': {'$eq': ['$user_details.user_type', enums.Role.TALENT.value]}, 'then': '$talent_info.first_name', 'else': None}},
                             }
                         },
                         'image_uri': {
@@ -404,6 +420,20 @@ class OrganisationUserService:
                                     'else': None,  # Default to null if user_type is neither client nor talent
                                 }
                             },
+                        }
+                    },
+                    'first_name': {
+                        '$cond': {
+                            'if': {'$eq': ['$user_type', enums.Role.CLIENT.value]},
+                            'then': '$client_info.first_name',
+                            'else': {'$cond': {'if': {'$eq': ['$user_type', enums.Role.TALENT.value]}, 'then': '$talent_info.first_name', 'else': None}},
+                        }
+                    },
+                    'last_name': {
+                        '$cond': {
+                            'if': {'$eq': ['$user_type', enums.Role.CLIENT.value]},
+                            'then': '$client_info.last_name',
+                            'else': {'$cond': {'if': {'$eq': ['$user_type', enums.Role.TALENT.value]}, 'then': '$talent_info.last_name', 'else': None}},
                         }
                     },
                     'email': '$email',

@@ -14,7 +14,9 @@
                                 "role": "Project Advisor",
                                 "date_added": 1746984645852,
                                 "status": "invitation sent",
-                                "org_unit_status": "ACTIVE"
+                                "org_unit_status": "ACTIVE",
+                                "first_name": "Jane",
+                                "last_name": "Doe"
                             },
                             {
                                 "_id": "6820dec50419d18038cbec57",
@@ -32,7 +34,9 @@
                                         "cohort_end_date": 1747058204357
                                     }
                                 ],
-                                "org_unit_status": "INACTIVE"
+                                "org_unit_status": "INACTIVE",
+                                "first_name": "John",
+                                "last_name": "Doe"
                             }
                         ],
                         "metadata": {
