@@ -153,7 +153,7 @@ class ClientInfoUpdateRequestV2(BaseModel):
     first_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = None
     last_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = None
     department: Optional[str] = None
-    corporate_name: Optional[str] = None
+    # corporate_name: Optional[str] = None
     image_uri: Optional[str] = None
     company_name: Optional[str] = None
     company_logo: Optional[str] = None
