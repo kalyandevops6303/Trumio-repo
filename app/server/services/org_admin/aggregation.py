@@ -465,8 +465,8 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
                             # User hasn't signed up, check invitation status based on expiry
                             '$cond': {
                                 'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']},  # Compare current time with token expiry
-                                'then': 'expired',  # Invitation expired
-                                'else': 'invitation sent',  # Invitation still valid
+                                'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
                             }
                         },
                     }
@@ -577,8 +577,8 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
                             # User hasn't signed up, check invitation status based on expiry
                             '$cond': {
                                 'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']},  # Compare current time with token expiry
-                                'then': 'expired',  # Invitation expired
-                                'else': 'invitation sent',  # Invitation still valid
+                                'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
                             }
                         },
                     }
@@ -685,8 +685,8 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
                             # User hasn't signed up, check invitation status based on expiry
                             '$cond': {
                                 'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']},  # Compare current time with token expiry
-                                'then': 'expired',  # Invitation expired
-                                'else': 'invitation sent',  # Invitation still valid
+                                'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
                             }
                         },
                     }

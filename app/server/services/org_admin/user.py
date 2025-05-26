@@ -174,8 +174,8 @@ class OrganisationUserService:
                                     # User hasn't signed up, check invitation status based on expiry
                                     '$cond': {
                                         'if': {'$gt': ['$current_timestamp', '$invitee.token_expiry']},  # Compare current time with token expiry
-                                        'then': 'expired',  # Invitation expired
-                                        'else': 'invitation sent',  # Invitation still valid
+                                        'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                        'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
                                     }
                                 },
                             }
@@ -332,8 +332,8 @@ class OrganisationUserService:
                                     # User hasn't signed up, check invitation status based on expiry
                                     '$cond': {
                                         'if': {'$gt': ['$current_timestamp', '$invitee.token_expiry']},  # Compare current time with token expiry
-                                        'then': 'expired',  # Invitation expired
-                                        'else': 'invitation sent',  # Invitation still valid
+                                        'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                        'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
                                     }
                                 },
                             }
@@ -464,8 +464,8 @@ class OrganisationUserService:
                                 # User hasn't signed up, check invitation status based on expiry
                                 '$cond': {
                                     'if': {'$gt': ['$current_timestamp', '$invitee.token_expiry']},  # Compare current time with token expiry
-                                    'then': 'expired',  # Invitation expired
-                                    'else': 'invitation sent',  # Invitation still valid
+                                    'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                    'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
                                 }
                             },
                         }
