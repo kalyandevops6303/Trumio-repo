@@ -1,3 +1,5 @@
+from typing import Optional
+
 from app.server.static import enums
 from app.server.static.collections import Collections
 
@@ -672,8 +674,20 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
     ]
 
 
-def get_talent_list_aggregation_query(org_slug_id: str, current_timestamp: int):
-    return [
+# pylint: disable=too-many-arguments, too-many-positional-arguments, too-many-locals
+def get_talent_list_aggregation_query(
+    org_slug_id: str,
+    current_timestamp: int,
+    department_ids: Optional[list[str]] = None,
+    department_filter: Optional[list[str]] = None,
+    cohort_filter: Optional[list[str]] = None,
+    status_filter: Optional[list[str]] = None,
+):
+
+    if department_ids is None:
+        department_ids = []
+
+    pipeline = [
         {'$match': {'assigned_to.entity_type': enums.Entity.TALENT.value, 'status': enums.OrganizationUnitStatus.ACTIVE.value, 'is_deleted': False, 'org_slug_id': org_slug_id}},
         {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'talent_details'}},
         {'$unwind': {'path': '$talent_details', 'preserveNullAndEmptyArrays': True}},
@@ -697,7 +711,13 @@ def get_talent_list_aggregation_query(org_slug_id: str, current_timestamp: int):
                         '$match': {
                             '$expr': {
                                 '$cond': {
-                                    'if': {'$eq': ['$$unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
+                                    'if': {
+                                        '$and': [
+                                            {'$eq': ['$$unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
+                                            {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
+                                            {'$eq': ['is_deleted', False]},
+                                        ]
+                                    },
                                     'then': {'$eq': ['$_id', '$$unit_id']},
                                     'else': {'$eq': ['$_id', '$$cohort_dept_id']},
                                 }
@@ -709,6 +729,7 @@ def get_talent_list_aggregation_query(org_slug_id: str, current_timestamp: int):
             }
         },
         {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'$expr': {'$or': [{'$eq': [department_ids, []]}, {'$in': ['$department_details._id', department_ids]}]}}},
         {
             '$lookup': {
                 'from': Collections.FLEXTERN_INVITATION,
@@ -758,18 +779,16 @@ def get_talent_list_aggregation_query(org_slug_id: str, current_timestamp: int):
                 'talent_status': {
                     '$switch': {
                         'branches': [
-                            # User is Deavtivated
-                            {'case': {'$ne': ['$user_details.account_status', enums.AccountStatus.ACTIVE.value]}, 'then': enums.TalentStatus.DEACTIVATED.value},
+                            # User is Deactivated
+                            {
+                                'case': {'$and': [{'$ne': ['$user_details.account_status', enums.AccountStatus.ACTIVE.value]}, {'$eq': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]}]},
+                                'then': enums.TalentStatus.DEACTIVATED.value,
+                            },
                             # Project Completed
                             {'case': {'$eq': ['$project_details.status', enums.ProjectLevel1Status.COMPLETED.value]}, 'then': enums.TalentStatus.PROJECT_COMPLETED.value},
                             # In Project
                             {
-                                'case': {
-                                    '$and': [
-                                        {'$lte': ['$project_details.listing_details.start_date_epoch', current_timestamp]},
-                                        {'$gte': ['$project_details.listing_details.end_date_epoch', current_timestamp]},
-                                    ]
-                                },
+                                'case': {'$and': [{'$ne': [{'$ifNull': ['$project_details._id', None]}, None]}, {'$lte': ['$project_details.details.expected_start_date', current_timestamp]}]},
                                 'then': enums.TalentStatus.IN_PROJECT.value,
                             },
                             # Assigned to Project
@@ -805,26 +824,60 @@ def get_talent_list_aggregation_query(org_slug_id: str, current_timestamp: int):
                                 'then': enums.TalentStatus.INVITE_EXPIRED.value,
                             },
                         ],
-                        'default': 'No status found',
+                        'default': enums.TalentStatus.UNASSIGNED.value,
                     }
                 }
             }
         },
         {
-            '$project': {
-                '_id': 0,
-                'talent_id': '$talent_details.user_id',
-                'first_name': '$talent_details.first_name',
-                'last_name': '$talent_details.last_name',
-                'email': '$user_details.email',
-                'image_uri': '$talent_details.image_uri',
-                'department_id': '$department_details._id',
-                'department_name': '$department_details.department_name',
-                'cohort_name': '$cohort_details.name',
-                'cohort_id': '$cohort_details._id',
-                'status': '$talent_status',
-                'joined_at': '$updated_at',
-                'assigned_by_role': '$assigned_by_app_roles.name',
+            '$match': {
+                '$expr': {
+                    '$and': [
+                        {'$or': [{'$eq': [department_filter, None]}, {'$in': ['$department_details.department_name', department_filter]}]},
+                        {'$or': [{'$eq': [cohort_filter, None]}, {'$in': ['$cohort_details.name', cohort_filter]}]},
+                        {'$or': [{'$eq': [status_filter, None]}, {'$in': ['$talent_status', status_filter]}]},
+                    ]
+                }
+            }
+        },
+        {
+            '$facet': {
+                'talents': [
+                    {
+                        '$project': {
+                            '_id': 1,
+                            'talent_id': '$talent_details.user_id',
+                            'first_name': '$talent_details.first_name',
+                            'last_name': '$talent_details.last_name',
+                            'email': '$user_details.email',
+                            'image_uri': '$talent_details.image_uri',
+                            'department_id': '$department_details._id',
+                            'department_name': '$department_details.department_name',
+                            'cohort_name': '$cohort_details.name',
+                            'cohort_id': '$cohort_details._id',
+                            'status': '$talent_status',
+                            'joined_at': '$updated_at',
+                            'assigned_by_role': '$assigned_by_app_roles.name',
+                        }
+                    }
+                ],
+                'department_counts': [
+                    {'$project': {'department_name': {'$ifNull': ['$department_details.department_name', enums.TalentStatus.UNASSIGNED.value]}}},
+                    {'$group': {'_id': '$department_name', 'count': {'$sum': 1}}},
+                    {'$project': {'department_name': '$_id', 'count': 1, '_id': 0}},
+                ],
+                'cohort_counts': [
+                    {'$project': {'cohort_name': {'$ifNull': ['$cohort_details.name', enums.TalentStatus.UNASSIGNED.value]}}},
+                    {'$group': {'_id': '$cohort_name', 'count': {'$sum': 1}}},
+                    {'$project': {'cohort_name': '$_id', 'count': 1, '_id': 0}},
+                ],
+                'status_counts': [
+                    {'$project': {'status': {'$ifNull': ['$talent_status', enums.TalentStatus.UNASSIGNED.value]}}},
+                    {'$group': {'_id': '$status', 'count': {'$sum': 1}}},
+                    {'$project': {'status': '$_id', 'count': 1, '_id': 0}},
+                ],
             }
         },
     ]
+
+    return pipeline
