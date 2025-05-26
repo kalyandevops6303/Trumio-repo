@@ -337,7 +337,7 @@ class DepartmentService:
 
     async def get_department_talents(self, department_id: str, page: int = 1, page_size: int = 10):
         await validations.validate_client_department_access(self.user_id, department_id)
-        aggregate_query: list[dict[str, Any]] = get_department_talents_aggregation_query(department_id)
+        aggregate_query: list[dict[str, Any]] = get_department_talents_aggregation_query(department_id, date_utils.get_current_timestamp())
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query, page, page_size, paging_data=True)
 
     async def get_department_cohort(self, department_id: str, page: int = 1, page_size: int = 10):
