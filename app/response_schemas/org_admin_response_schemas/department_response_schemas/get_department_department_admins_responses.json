@@ -13,7 +13,8 @@
                                 "email": "janedoe@yopmail.com",
                                 "role": "Department Admin",
                                 "date_added": 1746984645852,
-                                "status": "invitation sent"
+                                "status": "invitation sent",
+                                "org_unit_status": "ACTIVE"
                             },
                             {
                                 "_id": "6820dec50419d18038cbec57",
@@ -21,7 +22,8 @@
                                 "email": "johndoe@yopmail.com",
                                 "role": "Department Admin",
                                 "date_added": 1746984645852,
-                                "status": "invitation sent"
+                                "status": "invitation sent",
+                                "org_unit_status": "INACTIVE"
                             }
                         ],
                         "metadata": {
