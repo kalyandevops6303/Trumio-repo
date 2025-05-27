@@ -1,7 +1,7 @@
 from typing import Annotated, Optional
 
 from annotated_types import Len
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
 from app.server.models.file_upload import Document
 from app.server.models.flextern_addition_info import TalentsUpdateAdditionInfoDB
@@ -83,12 +83,12 @@ class TalentInfoCreateRequest(BaseModel):
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
-    @model_validator(mode='after')
-    def check_first_name(self) -> 'TalentInfoCreateRequest':
-        special_characters = '!@#$%^&*()_+-=[]{}|;:,.<>?~'
-        if any(char in self.first_name or char in self.last_name for char in special_characters):
-            raise ValueError('First name and last name cannot contain special characters')
-        return self
+    @field_validator('first_name', 'last_name')
+    @classmethod
+    def letters_only(cls, name: str) -> str:
+        if not name.isalpha():
+            raise ValueError('First name and last name must contain only letters')
+        return name
 
 
 class TalentInfoUpdateRequest(BaseModel):
@@ -122,9 +122,9 @@ class FlexternInfoUpdateRequest(BaseModel):
     first_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = Field(default=None, description='First name of the user', examples=['John'])
     last_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = Field(default=None, description='Last name of the user', examples=['Doe'])
     image_uri: Optional[str] = Field(default=None, description='Image URI of the user', examples=['https://example.com/image.jpg'])
-    tagline: Optional[Annotated[str, StringConstraints(min_length=1, max_length=100)]] = Field(default=None, description='Tagline of the user', examples=['I am a software engineer'])
+    tagline: Optional[Annotated[str, StringConstraints(min_length=0, max_length=60)]] = Field(default=None, description='Tagline of the user', examples=['I am a software engineer'])
     role: Optional[ObjectId] = Field(default=None, description='Role of the user', examples=['Software Engineer'])
-    professional_intro: Optional[Annotated[str, StringConstraints(min_length=1, max_length=500)]] = Field(
+    professional_intro: Optional[Annotated[str, StringConstraints(min_length=200, max_length=500)]] = Field(
         default=None, description='Professional introduction of the user', examples=['I am a software engineer']
     )
     current_residency: Optional[CurrentResidencyUpdateRequest] = Field(default=None, description='Current residency of the user', examples=['India'])
