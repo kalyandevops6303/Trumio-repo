@@ -122,7 +122,7 @@ class FlexternInfoUpdateRequest(BaseModel):
     first_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = Field(default=None, description='First name of the user', examples=['John'])
     last_name: Optional[Annotated[str, StringConstraints(min_length=1, max_length=25)]] = Field(default=None, description='Last name of the user', examples=['Doe'])
     image_uri: Optional[str] = Field(default=None, description='Image URI of the user', examples=['https://example.com/image.jpg'])
-    tagline: Optional[Annotated[str, StringConstraints(min_length=0, max_length=60)]] = Field(default=None, description='Tagline of the user', examples=['I am a software engineer'])
+    tagline: Optional[Annotated[str, StringConstraints(min_length=1, max_length=60)]] = Field(default=None, description='Tagline of the user', examples=['I am a software engineer'])
     role: Optional[ObjectId] = Field(default=None, description='Role of the user', examples=['Software Engineer'])
     professional_intro: Optional[Annotated[str, StringConstraints(min_length=200, max_length=500)]] = Field(
         default=None, description='Professional introduction of the user', examples=['I am a software engineer']

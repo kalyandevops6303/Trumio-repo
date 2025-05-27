@@ -283,7 +283,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
     user_id = token['user_id']
 
     # Check if talent profile exists
-    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
     if not talent_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
 
