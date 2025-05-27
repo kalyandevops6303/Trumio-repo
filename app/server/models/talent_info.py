@@ -149,6 +149,13 @@ class FlexternInfoUpdateRequest(BaseModel):
     # _validate_first_name = validator('first_name', allow_reuse=True)(model_validators.no_special_characters)
     # _validate_last_name = validator('last_name', allow_reuse=True)(model_validators.no_special_characters)
 
+    @field_validator('first_name', 'last_name')
+    @classmethod
+    def letters_only(cls, name: str) -> str:
+        if not name.isalpha():
+            raise ValueError('First name and last name must contain only letters')
+        return name
+
 
 class TalentInfoCreateDB(BaseModel):
     user_id: ObjectId
