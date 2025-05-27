@@ -215,7 +215,7 @@ async def get_invalid_ids(ids: list[str], collection: str) -> list[str]:
     if not ids:
         return []
 
-    query = {'_id': {'$in': ids}}
+    query = {'_id': {'$in': ids}, 'is_deleted': False}
 
     result = await core_service.read_many(collection, data_filter=query)
     result_ids = [item['_id'] for item in result]
@@ -224,13 +224,13 @@ async def get_invalid_ids(ids: list[str], collection: str) -> list[str]:
 
 
 async def check_timezone(timezone: str) -> None:
-    timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'_id': timezone})
+    timezone_exists = await core_service.read_one(Collections.TIMEZONES, data_filter={'_id': timezone, 'is_deleted': False})
     if not timezone_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TIMEZONE_NOT_FOUND)
 
 
 async def check_company_industry(company_industry) -> None:
-    company_industry_exists = await core_service.read_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': company_industry})
+    company_industry_exists = await core_service.read_one(Collections.COMPANY_INDUSTRIES, data_filter={'_id': company_industry, 'is_deleted': False})
     if not company_industry_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_INDUSTRY_NOT_FOUND)
 
