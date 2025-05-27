@@ -326,7 +326,7 @@ async def update_one(
     return model
 
 
-async def update_many(collection_name: str, data_filter: dict[str, Any], update: dict[str, Any], upsert: bool = False, session: AsyncIOMotorClientSession = None) -> dict[str, Any]:
+async def update_many(collection_name: str, data_filter: dict[str, Any], update: dict[str, Any], upsert: bool = False, session: Optional[AsyncIOMotorClientSession] = None) -> dict[str, Any]:
     """Update multiple documents in a collection.
 
     Args:
@@ -577,7 +577,7 @@ def update_query(record_id: str = None, data_filter: dict[str, Any] = None, upda
     return UpdateOne(filter=data_filter, update=update_data, upsert=upsert)
 
 
-async def bulk_write(collection_name: str, operations: list[Any], session: AsyncIOMotorClientSession = None) -> list[dict[str, Any]]:
+async def bulk_write(collection_name: str, operations: list[Any], session: Optional[AsyncIOMotorClientSession] = None) -> list[dict[str, Any]]:
     """
     Async function to perform bulk write operations on a collection.
 
