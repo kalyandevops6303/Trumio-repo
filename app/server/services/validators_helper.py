@@ -50,6 +50,8 @@ async def check_languages(languages: list[str]) -> None:
     Returns:
         None
     """
+    if not languages:
+        return
 
     invalid_language_ids = await get_invalid_ids(languages, Collections.LANGUAGES)
     if invalid_language_ids:
