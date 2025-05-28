@@ -546,7 +546,7 @@ async def find_user_department_ids(user_id: str):
 
 
 async def check_department(department_id: str):
-    department = await core_service.read_one(Collections.DEPARTMENT, data_filter={'_id': department_id, 'status': enums.OrganizationUnitStatus.ACTIVE})
+    department = await core_service.read_one(Collections.DEPARTMENT, data_filter={'_id': department_id})
     if not department:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Department not found')
 

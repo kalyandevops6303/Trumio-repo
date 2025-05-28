@@ -498,3 +498,8 @@ class CohortStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     COMPLETED = 'COMPLETED'
     INACTIVE = 'INACTIVE'
+
+
+class UserListStatus(str, Enum):
+    EXPIRED = 'expired'
+    INVITATION_SENT = 'invitation sent'
