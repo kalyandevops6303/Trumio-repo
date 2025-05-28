@@ -516,6 +516,7 @@ async def validate_request_token(request_token: str):
         decoded_data['user_status'] = enums.UserStatus.REGISTERED.value
     else:
         decoded_data['user_status'] = enums.UserStatus.UNREGISTERED.value
+    decoded_data['checkpoint'] = user['checkpoint'] if user else enums.Checkpoint.MOBILE_VERIFICATION.value
     return decoded_data
 
 
