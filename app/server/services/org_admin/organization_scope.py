@@ -49,8 +49,10 @@ async def _bulk_validate_org_unit_assignments(assignments: AssignmentType, sessi
     # Validate active org units
     existing_active_org_units: ExistingOrgUnitsMap = {}
     for unit_type, unit_ids in org_units_by_type.items():
-        query = {'_id': {'$in': list(unit_ids)}, 'status': enums.OrganizationUnitStatus.ACTIVE}
-        results = await core_service.read_many(unit_type, query, session=session)
+        query: dict[str, Any] = {'_id': {'$in': list(unit_ids)}}
+        if unit_type != enums.OrganizationUnitType.PROJECT:
+            query['status'] = enums.OrganizationUnitStatus.ACTIVE.value
+        results: list[dict[str, Any]] = await core_service.read_many(unit_type, query, session=session)
         for result in results:
             existing_active_org_units[(unit_type, result['_id'])] = result
 
@@ -109,7 +111,7 @@ async def create_user_org_assignments_bulk(assignments: AssignmentType, session:
 
     for (entity_type, entity_id), data in assignments.items():
         org_units = data['org_units']
-        assigned_by = data['assigned_by']
+        assigned_by = data['assigned_by'].model_dump() if isinstance(data['assigned_by'], AssignedEntity) else data['assigned_by']
         org_slug_id = data['org_slug_id']
 
         for org_unit in org_units:

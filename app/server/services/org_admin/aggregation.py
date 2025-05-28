@@ -1,3 +1,5 @@
+from typing import Any
+
 from app.server.static import enums
 from app.server.static.collections import Collections
 
@@ -695,4 +697,73 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
                 'last_name': '$client_details.last_name',
             }
         },
+    ]
+
+
+def get_cohort_project_list_aggregation_query(user_id: str, project_page: int = 1, project_page_size: int = 10) -> list[dict[str, Any]]:
+    return [
+        {'$lookup': {'from': Collections.USERS, 'let': {'user_id': user_id}, 'pipeline': [{'$match': {'$expr': {'$eq': ['$_id', '$$user_id']}}}], 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': False}},
+        {
+            '$lookup': {
+                'from': Collections.APP_ROLES,
+                'let': {'app_roles': {'$ifNull': ['$user_details.app_roles', []]}},
+                'pipeline': [{'$match': {'$expr': {'$in': ['$_id', '$$app_roles']}}}, {'$project': {'name': 1, '_id': 0}}],
+                'as': 'app_roles',
+            }
+        },
+        {
+            '$lookup': {
+                'from': Collections.USER_ORGANIZATION_SCOPE,
+                'let': {'user_id': '$user_details._id'},
+                'pipeline': [
+                    {
+                        '$match': {
+                            '$expr': {'$eq': ['$assigned_to.entity_id', '$$user_id']},
+                            'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT,
+                            'is_deleted': False,
+                            'status': enums.OrganizationUnitStatus.ACTIVE,
+                        }
+                    },
+                    {'$project': {'department_id': '$org_unit.unit_id', '_id': 0}},
+                ],
+                'as': 'department_scope',
+            }
+        },
+        {
+            '$match': {
+                '$or': [
+                    {'app_roles.name': enums.Role.CORPORATE_ADMIN},
+                    {'$and': [{'app_roles.name': enums.Role.DEPARTMENT_ADMIN}, {'$expr': {'$in': ['$department_id', '$department_scope.department_id']}}]},
+                ],
+                'status': enums.OrganizationUnitStatus.ACTIVE,
+            }
+        },
+        {'$sort': {'created_at': -1}},
+        {
+            '$lookup': {
+                'from': Collections.FLEXTERN_PROJECTS,
+                'let': {'cohort_id': '$_id'},
+                'pipeline': [
+                    {'$match': {'$expr': {'$eq': ['$cohort_id', '$$cohort_id']}}},
+                    {'$project': {'details.name': 1, 'created_at': 1, 'status': 1, 'cohort_id': 1}},
+                    {'$sort': {'details.name': 1}},  # sort by project name ascending
+                    {'$facet': {'data': [{'$skip': (project_page - 1) * project_page_size}, {'$limit': project_page_size + 1}], 'total_count': [{'$count': 'total'}]}},
+                    {
+                        '$addFields': {
+                            'metadata': {
+                                'current_page': project_page,
+                                'page_size': project_page_size,
+                                'total_records': {'$ifNull': [{'$arrayElemAt': ['$total_count.total', 0]}, 0]},
+                                'has_next_page': {'$gt': [{'$size': '$data'}, project_page_size]},
+                            }
+                        }
+                    },
+                    {'$project': {'data': {'$slice': ['$data', project_page_size]}, 'metadata': 1}},
+                ],
+                'as': 'projects',
+            }
+        },
+        {'$unwind': {'path': '$projects', 'preserveNullAndEmptyArrays': False}},
+        {'$project': {'name': 1, 'created_at': 1, 'status': 1, 'projects': 1}},
     ]

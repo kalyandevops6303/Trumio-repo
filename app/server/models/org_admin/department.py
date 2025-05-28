@@ -10,8 +10,8 @@ from app.server.utils.schema_util import ObjectId
 
 
 class AssignedEntity(BaseModel):
-    entity_type: enums.Entity = Field(..., description='The type of the entity', example=['CLIENT'])
-    entity_id: ObjectId = Field(..., description='The ID of the entity', example=['6710beb143ecdeaeffde0'])
+    entity_type: enums.Entity = Field(..., description='The type of the entity', examples=['CLIENT'])
+    entity_id: ObjectId = Field(..., description='The ID of the entity', examples=['6710beb143ecdeaeffde0'])
 
 
 class DepartmentCreateDB(BaseModel):
