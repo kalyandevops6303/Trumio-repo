@@ -87,8 +87,9 @@ class TalentInfoCreateRequest(BaseModel):
     @field_validator('first_name', 'last_name')
     @classmethod
     def letters_and_underscore_only(cls, name: str) -> str:
-        if not re.fullmatch(r'[A-Za-z_]+', name):
-            raise ValueError('First name and last name must contain only letters and underscores')
+        name = name.strip()
+        if not re.fullmatch(r'^[a-zA-Z _]+$', name):
+            raise ValueError('First name and last name must contain only letters, underscores or spaces')
         return name
 
 
@@ -153,8 +154,9 @@ class FlexternInfoUpdateRequest(BaseModel):
     @field_validator('first_name', 'last_name')
     @classmethod
     def letters_and_underscore_only(cls, name: str) -> str:
-        if not re.fullmatch(r'[A-Za-z_]+', name):
-            raise ValueError('First name and last name must contain only letters and underscores')
+        name = name.strip()
+        if not re.fullmatch(r'^[a-zA-Z _]+$', name):
+            raise ValueError('First name and last name must contain only letters, underscores or spaces')
         return name
 
 

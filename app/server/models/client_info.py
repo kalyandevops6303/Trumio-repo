@@ -1,7 +1,8 @@
+import re
 from typing import Annotated, Optional
 
 from annotated_types import Len
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, field_validator
 
 from app.server.models.generic import BaseModel
 from app.server.models.talent_info import CurrentResidency, CurrentResidencyUpdateRequest, SocialLinks
@@ -43,7 +44,15 @@ class ClientInfoCreateRequest(BaseModel):
     title: str = Field(..., description='Title of the user', examples=['Software Engineer'])
     department: Optional[str] = Field(default=None, description='Department of the user', examples=['Engineering'])
     linkedin_url: Optional[str] = Field(default=None, description='LinkedIn URL of the user', examples=['https://www.linkedin.com/in/john-doe'])
+
     # corporate_name: Optional[str] = Field(default=None, description='Corporate name of the user', examples=['Google'])
+    @field_validator('first_name', 'last_name')
+    @classmethod
+    def letters_and_underscore_only(cls, name: str) -> str:
+        name = name.strip()
+        if not re.fullmatch(r'^[a-zA-Z _]+$', name):
+            raise ValueError('First name and last name must contain only letters, underscores or spaces')
+        return name
 
 
 class ClientInfoUpdateRequest(BaseModel):
