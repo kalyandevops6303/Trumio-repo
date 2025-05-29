@@ -82,3 +82,15 @@ class CohortCreationAndInvitationRequest(BaseModel):
             ]
         ],
     )
+
+
+class CohortAndProjectAssignmentRequest(BaseModel):
+    cohort_list: Optional[list[ObjectId]] = Field(None, description='The list of cohort ids to assign to the user', examples=[['6a8888888888888888888888']])
+    project_list: Optional[list[ObjectId]] = Field(None, description='The list of project ids to assign to the user', examples=[['6a8888888888888888888888']])
+    user_ids_to_assign: list[ObjectId] = Field(..., description='The list of existing user ids to map to the cohort/project', examples=[['6a8888888888888888888888', '6a8888888888888888888889']])
+
+    @model_validator(mode='after')
+    def validate_cohort_and_project_assignment(self):
+        if self.cohort_list is None and self.project_list is None:
+            raise ValueError('Either cohort_list or project_list must be provided for assignment')
+        return self

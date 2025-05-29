@@ -1,4 +1,5 @@
-from typing import Any, Optional
+from enum import Enum
+from typing import Any, Optional, TypeVar
 
 from fastapi import HTTPException, status
 
@@ -8,6 +9,28 @@ from app.server.services.talent_onboarding import get_user_profile_percentage
 from app.server.static import enums, localization
 from app.server.static.collections import Collections
 from app.server.utils.date_utils import get_current_timestamp
+
+EnumType = TypeVar('EnumType', bound=Enum)  # pylint: disable=invalid-name
+
+
+def get_enum_value(enum_class: type[EnumType], value: str) -> EnumType:
+    """
+    Convert a string to the corresponding enum value.
+
+    Args:
+        enum_class: The Enum class to use.
+        value: The string representation of the enum value.
+
+    Returns:
+        The corresponding enum value.
+
+    Raises:
+        ValueError: If the value is not a valid enum member.
+    """
+    try:
+        return enum_class(value)
+    except ValueError as exc:
+        raise ValueError(f'{value!r} is not a valid value for enum {enum_class.__name__}') from exc
 
 
 async def check_user(user_id: str):

@@ -1,13 +1,18 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
 from app.server.database import core_data as core_service
-from app.server.models.cohort import CohortCreateDB, CohortCreateRequest, CohortCreationAndInvitationRequest
+from app.server.models.cohort import CohortAndProjectAssignmentRequest, CohortCreateDB, CohortCreateRequest, CohortCreationAndInvitationRequest
 from app.server.models.org_admin.invitations import EmailRole, OrganisationUserInvitationRequest
-from app.server.models.org_admin.organization_scope import OrganizationUnit
+from app.server.models.org_admin.organization_scope import AssignedEntity, OrganizationUnit
 from app.server.services import validations
-from app.server.services.org_admin.aggregation import get_cohort_list_aggregation_query, get_cohort_projects_aggregation_query, get_department_scope_aggregation_query
+from app.server.services.org_admin.aggregation import (
+    get_cohort_list_aggregation_query,
+    get_cohort_project_list_aggregation_query,
+    get_cohort_projects_aggregation_query,
+    get_department_scope_aggregation_query,
+)
 from app.server.services.org_admin.organisation_invitations import invite_organisation_user
 from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
 from app.server.static import enums
@@ -157,9 +162,9 @@ async def cohort_creation_and_invitation(request: CohortCreationAndInvitationReq
             await create_user_org_assignments_bulk(
                 {
                     (existing_user['user_type'], existing_user['_id']): {
-                        'assigned_to': {'entity_type': existing_user['user_type'], 'entity_id': existing_user['_id']},
+                        'assigned_to': AssignedEntity(entity_type=existing_user['user_type'], entity_id=existing_user['_id']),
                         'org_units': [OrganizationUnit(unit_type=enums.OrganizationUnitType.COHORT, unit_id=cohort_id) for cohort_id in cohorts_to_invite],
-                        'assigned_by': {'entity_type': enums.Role.CLIENT, 'entity_id': existing_client['_id']},
+                        'assigned_by': AssignedEntity(entity_type=enums.Role.CLIENT, entity_id=existing_client['_id']),
                         'org_slug_id': existing_client['org_slug_id'],
                     }
                     for existing_user in existing_users
@@ -235,3 +240,77 @@ async def get_cohort_projects_list(cohort_id: str, user_id: str, page: int = 1, 
     cohort_projects_aggregation_query = get_cohort_projects_aggregation_query(cohort_id, current_timestamp)
     cohort_projects = await core_service.query_read(Collections.FLEXTERN_PROJECTS, cohort_projects_aggregation_query, paging_data=True, page=page, page_size=page_size)
     return cohort_projects
+
+
+async def _validate_cohort_project_assignment_users(user_ids: list[str]) -> list[dict[str, Any]]:
+    # Verify if all the user ids of project advisors
+    existing_users_aggregate_query: list[dict[str, Any]] = [
+        {'$match': {'user_id': {'$in': user_ids}, 'is_deleted': False}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'user_id', 'foreignField': '_id', 'as': 'user_details'}},
+        {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': False}},
+        {
+            '$lookup': {
+                'from': Collections.APP_ROLES,
+                'let': {'app_roles': {'$ifNull': ['$user_details.app_roles', []]}},
+                'pipeline': [{'$match': {'$expr': {'$in': ['$_id', '$$app_roles']}}}, {'$project': {'name': 1, '_id': 0}}],
+                'as': 'app_roles',
+            }
+        },
+        {'$match': {'app_roles.name': enums.Role.PROJECT_ADVISOR}},
+    ]
+    existing_users = await core_service.query_read_all(Collections.CLIENT_INFO, existing_users_aggregate_query)
+    existing_user_ids = {user['user_id'] for user in existing_users}
+    if not set(user_ids).issubset(existing_user_ids):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f'User(s) with id {set(user_ids) - existing_user_ids} not found or not eligible for cohort project assignment. Only Project Advisors are eligible.',
+        )
+    return existing_users
+
+
+async def _validate_projects(project_ids: Optional[list[str]]) -> list[dict[str, Any]]:
+    if not project_ids:
+        return []
+    existing_projects: list[dict[str, Any]] = await core_service.read_many(Collections.FLEXTERN_PROJECTS, {'_id': {'$in': project_ids}})
+    if len(existing_projects) != len(set(project_ids)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f'Project(s) with id {set(project_ids) - {project["_id"] for project in existing_projects}} not found')
+    return existing_projects
+
+
+async def cohort_project_assignment(request: CohortAndProjectAssignmentRequest, user_id: str):
+    existing_client = await validations.check_client_with_app_roles(user_id)
+    existing_projects: list[dict[str, Any]] = await _validate_projects(request.project_list)
+    existing_users: list[dict[str, Any]] = await _validate_cohort_project_assignment_users(request.user_ids_to_assign)
+    project_cohort_ids: list[str] = [project['cohort_id'] for project in existing_projects if project.get('cohort_id')]
+    cohort_ids: list[str] = (request.cohort_list or []) + project_cohort_ids
+
+    if not cohort_ids:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='No cohort ids found for the projects')
+
+    await _validate_client_cohort_access(existing_client, cohort_ids)
+    cohort_org_unit_list: list[OrganizationUnit] = [OrganizationUnit(unit_type=enums.OrganizationUnitType.COHORT, unit_id=cohort_id) for cohort_id in (request.cohort_list or [])]
+    project_org_unit_list: list[OrganizationUnit] = [OrganizationUnit(unit_type=enums.OrganizationUnitType.PROJECT, unit_id=project['_id']) for project in existing_projects]
+    org_unit_list: list[OrganizationUnit] = cohort_org_unit_list + project_org_unit_list
+    await create_user_org_assignments_bulk(
+        {
+            (enums.Role.CLIENT.value, existing_user['user_id']): {
+                'assigned_to': AssignedEntity(entity_type=enums.Role.CLIENT.value, entity_id=existing_user['user_id']),
+                'org_units': org_unit_list,
+                'assigned_by': AssignedEntity(entity_type=enums.Role.CLIENT, entity_id=existing_client['user_id']),
+                'org_slug_id': existing_client['org_slug_id'],
+            }
+            for existing_user in existing_users
+        }
+    )
+    return {'message': 'Cohort/project assignment successful'}
+
+
+async def cohort_project_list(user_id: str, cohort_page: int = 1, cohort_page_size: int = 10, project_page: int = 1, project_page_size: int = 10):
+    existing_client = await validations.check_client_with_app_roles(user_id)
+    if enums.Role.PROJECT_ADVISOR in existing_client['app_roles']:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='You are not authorized to access this resource')
+
+    aggregation_query: list[dict[str, Any]] = get_cohort_project_list_aggregation_query(user_id, project_page, project_page_size)
+
+    cohorts = await core_service.query_read(Collections.COHORT, aggregation_query, paging_data=True, page=cohort_page, page_size=cohort_page_size)
+    return cohorts
