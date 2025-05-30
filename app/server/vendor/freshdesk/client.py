@@ -1,5 +1,7 @@
 import base64
 
+from fastapi import HTTPException, status
+
 from app.server.config.config import FRESHDESK_CLIENT_API_KEY, FRESHDESK_CLIENT_API_URL, FRESHDESK_TALENT_API_KEY, FRESHDESK_TALENT_API_URL
 from app.server.http_client.http_client import RequestConfig, RestClient
 from app.server.static.enums import Role
@@ -18,10 +20,13 @@ class FreshdeskClient:
         return {'Content-Type': 'application/json', 'Authorization': f'Basic {encoded_auth}'}
 
     async def create_ticket(self, create_request: FreshDeskTicketCreateRequest):
-        url = '/api/v2/tickets'
-        config = RequestConfig(body=create_request.model_dump(), headers=self.get_headers())
-        response = await self.client.post(url, config, raise_for_status=True)
-        return response
+        try:
+            url = '/api/v2/tickets'
+            config = RequestConfig(body=create_request.model_dump(), headers=self.get_headers())
+            response = await self.client.post(url, config, raise_for_status=True)
+            return response
+        except HTTPException as error:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid issue type') from error
 
     async def get_all_tickets(self):
         url = '/api/v2/tickets'
