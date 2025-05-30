@@ -158,7 +158,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     user_id = token['user_id']
 
     # Check if talent profile exists
-    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id})
+    talent_exists = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
     if not talent_exists:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_TALENT_NOT_FOUND)
 
@@ -178,7 +178,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
     if await validations.verify_flextern_talent_by_email(user_email=user_id):
         if params.additional_info:
             change_additional_info = True
-            additional_info_exists = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id})
+            additional_info_exists = await core_service.read_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id, 'is_deleted': False})
             if additional_info_exists:
                 additional_info_data = TalentsUpdateAdditionInfoDB(**input_data['additional_info']).model_dump(exclude_none=True)
             else:
@@ -192,7 +192,7 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
             if await validations.verify_flextern_talent_by_email(user_email=user_id) is False or await validations.verify_flextern_client_by_email(user_email=user_id) is False:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
         change_availability = True
-        availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
+        availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id, 'is_deleted': False})
         if availability_exists:
             availability_data = UsersAvailabilityUpdateDB(**input_data['availability']).model_dump(exclude_none=True)
         else:
@@ -249,9 +249,9 @@ async def update_talent_profile_details(params: TalentInfoUpdateRequest, token: 
         async with session.start_transaction():
             updated_talent = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
             if change_availability:
-                await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
+                await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id, 'is_deleted': False}, update={'$set': availability_data}, session=session, upsert=True)
             if change_additional_info:
-                await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, update={'$set': additional_info_data}, session=session, upsert=True)
+                await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id, 'is_deleted': False}, update={'$set': additional_info_data}, session=session, upsert=True)
 
     # Update the talent in the external chat service, if necessary
     if params.first_name or params.last_name or params.image_uri or params.availability or params.role or params.tagline:
@@ -316,7 +316,7 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
         if not params.availability.timezone:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVALID_AVAILABILITY_DATA)
         change_availability = True
-        availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id})
+        availability_exists = await core_service.read_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id, 'is_deleted': False})
         if availability_exists:
             availability_data = FlexternsAvailabilityUpdateDB(**input_data['availability']).model_dump(exclude_none=True)
         else:
@@ -358,9 +358,9 @@ async def update_flextern_profile_details(params: FlexternInfoUpdateRequest, tok
         async with session.start_transaction():
             updated_talent = await core_service.update_one(Collections.TALENT_INFO, talent_exists['_id'], update={'$set': talent_update}, session=session)
             if change_availability:
-                await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id}, update={'$set': availability_data}, session=session, upsert=True)
+                await core_service.update_one(Collections.USER_AVAILABILITY, data_filter={'user_id': user_id, 'is_deleted': False}, update={'$set': availability_data}, session=session, upsert=True)
             if change_additional_info:
-                await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id}, update={'$set': additional_info_data}, session=session, upsert=True)
+                await core_service.update_one(Collections.ADDITIONAL_INFO, data_filter={'user_id': user_id, 'is_deleted': False}, update={'$set': additional_info_data}, session=session, upsert=True)
 
     # Update the talent in the external chat service, if necessary
     if params.first_name or params.last_name or params.image_uri or params.availability or params.role or params.tagline:

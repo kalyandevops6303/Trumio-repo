@@ -6,7 +6,7 @@ from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.static import enums
 from app.server.static.constants import ISSUE_TYPE_TO_APPROVAL_CONFIG
-from app.server.static.enums import ReportedEntityTypes, SupportIssueTypesChoices
+from app.server.static.enums import ReportedEntityTypes
 from app.server.utils.schema_util import ObjectId
 
 
@@ -29,14 +29,14 @@ class SupportRequestCreateRequest(BaseModel):
     )
     issue_type: str = Field(..., description='Type of the support request', examples=['report'])
     missing_name: Optional[str] = Field(default='', description='Name of the missing entity', examples=['example'])
-    support_metadata: SupportMetadata = Field(default=None, description='Metadata of the support request')
+    # support_metadata: SupportMetadata = Field(default=None, description='Metadata of the support request')
 
     @model_validator(mode='after')
     def check_issue_type(self) -> 'SupportRequestCreateRequest':
-        if self.missing_name and self.issue_type not in ISSUE_TYPE_TO_APPROVAL_CONFIG:
+        if self.issue_type in ISSUE_TYPE_TO_APPROVAL_CONFIG and not self.missing_name:
             raise ValueError(f'Invalid issue type. For missing name the issue types can be {list(ISSUE_TYPE_TO_APPROVAL_CONFIG.keys())}')
-        if self.issue_type == SupportIssueTypesChoices.REPORT.value and not self.support_metadata:
-            raise ValueError('You need to add support metadata for issue of type report')
+        # if self.issue_type == SupportIssueTypesChoices.REPORT.value and not self.support_metadata:
+        #    raise ValueError('You need to add support metadata for issue of type report')
         return self
 
 

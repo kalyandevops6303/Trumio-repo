@@ -17,7 +17,7 @@ async def create_support_request(support_request_data: SupportRequestCreateReque
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/support-request/count', summary='Returns count of support requests')
+@router.get('/support-request/count', summary='Returns count of support requests', deprecated=True)
 async def get_support_request_count(team_id: Optional[str] = None, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT]))) -> dict[str, Any]:
 
     data = await support_request.get_support_request_count(_token, team_id)
@@ -48,8 +48,8 @@ async def delete_support_request(support_request_id: str, _token=Depends(JWTAuth
     return {'status': 'SUCCESS', 'message': 'Support request deleted successfully'}
 
 
-@router.get('/check-report-submission', summary='Checks if a report has been done by a user for the reported_entity_type and reported_entity_id')
-async def check_report_submission(reported_entity_type: str, reported_entity_id: str, team_id: Optional[str] = None, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT]))):
+# @router.get('/check-report-submission', summary='Checks if a report has been done by a user for the reported_entity_type and reported_entity_id')
+# async def check_report_submission(reported_entity_type: str, reported_entity_id: str, team_id: Optional[str] = None, _token=Depends(JWTAuthUser([Role.TALENT, Role.CLIENT]))):
 
-    data = await support_request.check_report_submission(reported_entity_id, reported_entity_type, team_id if team_id else _token['user_id'])
-    return {'status': 'SUCCESS', 'data': data}
+#     data = await support_request.check_report_submission(reported_entity_id, reported_entity_type, team_id if team_id else _token['user_id'])
+#     return {'status': 'SUCCESS', 'data': data}
