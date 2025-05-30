@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.services import validations
-from app.server.services.org_admin.aggregation import get_talent_list_aggregation_query
+from app.server.services.org_admin.aggregation import get_talent_history_aggregation_query, get_talent_list_aggregation_query
 from app.server.static import enums
 from app.server.static.collections import Collections
 from app.server.utils import date_utils
@@ -54,7 +54,9 @@ class OrgAdminTalentService:
         talent_pipeline: list[dict[str, Any]]
 
         if is_corporate_admin:
-            talent_pipeline = get_talent_list_aggregation_query(org_slug_id, current_timestamp, [], department_filter, cohort_filter, status_filter)
+            talent_pipeline = get_talent_list_aggregation_query(
+                org_slug_id=org_slug_id, current_timestamp=current_timestamp, department_ids=None, department_filter=department_filter, cohort_filter=cohort_filter, status_filter=status_filter
+            )
         else:
             pipeline = [
                 {
@@ -72,10 +74,17 @@ class OrgAdminTalentService:
                 {'$group': {'_id': None, 'department_ids': {'$addToSet': '$departments_id._id'}}},
                 {'$project': {'_id': 0, 'department_ids': 1}},
             ]
-            # TODO: if department admin is not assigned to any department, then the pipeline will return an empty list
+            # TODO: to check if department admin is not assigned to any department, then the pipeline will return an empty list
             department_scope = await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate=pipeline)
             department_ids = department_scope[0].get('department_ids', []) if department_scope else []
-            talent_pipeline = get_talent_list_aggregation_query(org_slug_id, current_timestamp, department_ids, department_filter, cohort_filter, status_filter)
+            talent_pipeline = get_talent_list_aggregation_query(
+                org_slug_id=org_slug_id,
+                current_timestamp=current_timestamp,
+                department_ids=department_ids,
+                department_filter=department_filter,
+                cohort_filter=cohort_filter,
+                status_filter=status_filter,
+            )
 
         if search_query:
             talent_pipeline.append(
@@ -91,3 +100,14 @@ class OrgAdminTalentService:
             )
 
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate=talent_pipeline, page=page, page_size=page_size, paging_data=True)
+
+    async def get_talent_history(self) -> dict[str, Any]:
+        """
+        Get the history of the talents in the organization
+        """
+        existing_client = await validations.check_client_with_app_roles(self.user_id)
+        if not existing_client:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Client not found')
+
+        talent_history_pipeline = get_talent_history_aggregation_query(user_id=self.user_id)
+        return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE_HISTORY, aggregate=talent_history_pipeline)
