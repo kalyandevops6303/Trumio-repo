@@ -1,6 +1,6 @@
 from typing import Literal, Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
@@ -58,6 +58,21 @@ class DepartmentCreateAndInvitationRequest(BaseModel):
             ]
         ],
     )
+
+    @field_validator('department_list')
+    def validate_unique_department_names(cls, v):
+        # Filter out ObjectIds and only get DepartmentCreateRequestDB objects
+        departments = [item for item in v if isinstance(item, DepartmentCreateRequestDB)]
+
+        # Get all department names
+        department_names = [dept.department_name for dept in departments]
+
+        # Check for duplicates
+        if len(department_names) != len(set(department_names)):
+            duplicate_names = [name for name in department_names if department_names.count(name) > 1]
+            raise ValueError(f"Duplicate department names found: {', '.join(set(duplicate_names))}")
+
+        return v
 
 
 class DepartmentUpdateRequest(BaseModel):
