@@ -104,7 +104,7 @@ class DepartmentService:
         return await core_service.query_read(Collections.DEPARTMENT, aggregate=pipeline, page=page, page_size=page_size, paging_data=True)
 
     async def _validate_create_department_request(self, department_list: list[DepartmentCreateRequestDB], existing_client: dict[str, Any]):
-        existing_departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'name': {'$in': [department.department_name for department in department_list]}})
+        existing_departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'department_name': {'$in': [department.department_name for department in department_list]}})
 
         if existing_departments:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Departments already exists')

@@ -12,7 +12,7 @@ from app.server.models.org_admin.organization_scope import AssignedEntity, Organ
 from app.server.models.talent_info import FlexternTalentInfoDB
 from app.server.services import validations
 from app.server.services.auth_manager import create_org_user
-from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
+from app.server.services.org_admin.organization_scope import AssignmentMap, create_user_org_assignments_bulk
 from app.server.static import constants, enums, text_formatting
 from app.server.static.collections import Collections
 from app.server.utils import token_util
@@ -153,7 +153,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
                 created_users = await core_service.bulk_write(Collections.USERS, user_create_operations, session=session)
 
                 created_user_id_map = created_users.upserted_ids
-                user_org_assignments: dict[tuple[str, str], dict[str, Any]] = {}
+                user_org_assignments: dict[tuple[str, str], AssignmentMap] = {}
 
                 client_info_create_operations: list[dict[str, Any]] = []
                 talent_info_create_operations: list[dict[str, Any]] = []

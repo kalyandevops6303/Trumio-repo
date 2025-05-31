@@ -15,7 +15,7 @@ class OrganizationUnit(BaseModel):
 
 class AssignedEntity(BaseModel):
     entity_type: enums.Entities = Field(..., description='The type of entity', examples=['CLIENT'])
-    entity_id: Optional[ObjectId] = Field(..., description='The ID of the user', examples=['6800d9faacbe3df9b1e0583g'])
+    entity_id: Optional[ObjectId] = Field(default=None, description='The ID of the user', examples=['6800d9faacbe3df9b1e0583g'])
 
 
 class CreateUserOrganizationScopeDB(BaseModel):

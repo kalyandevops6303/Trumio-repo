@@ -6,7 +6,7 @@ import app.server.database.core_data as core_service
 from app.server.models.org_admin.organization_scope import AssignedEntity, CreateUserOrganizationScopeHistoryDB, OrganizationUnit
 from app.server.models.org_admin.user import OrganisationUserFilter, OrganisationUserToggleStatusRequest, OrganisationUserUpdateRequest
 from app.server.services import validations
-from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
+from app.server.services.org_admin.organization_scope import AssignmentMap, create_user_org_assignments_bulk
 from app.server.static import enums
 from app.server.static.collections import Collections
 from app.server.utils import date_utils
@@ -549,7 +549,7 @@ class OrganisationUserService:
 
         # Handle department assignment if provided
         if department_id:
-            user_org_assignment: dict[tuple[str, str], dict[str, Any]] = {}
+            user_org_assignment: dict[tuple[str, str], AssignmentMap] = {}
             user_org_assignment[(user_type, user_id)] = {
                 'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type),
                 'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],

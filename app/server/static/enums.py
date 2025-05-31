@@ -473,6 +473,7 @@ class OrganizationUnitType(str, Enum):
     DEPARTMENT = 'department'
     COHORT = 'cohort'
     ORGANISATION = 'organisation'
+    PROJECT = 'flextern_projects'
 
 
 class OrganizationUnitStatus(str, Enum):
