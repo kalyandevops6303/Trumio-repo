@@ -244,10 +244,9 @@ async def check_services(services) -> None:
 
 async def validate_model_metadata(params_dict: dict[str, Any]):
     country = params_dict.get('current_residency', {}).get('country')
-    state = params_dict.get('current_residency', {}).get('state')
-    city = params_dict.get('current_residency', {}).get('city')
-    if all([country, state, city]):
-        await check_residency(country, state, city)
+    existing_country = await core_service.read_one(Collections.COUNTRIES, data_filter={'_id': country, 'is_deleted': False})
+    if not existing_country:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
     client_country = params_dict.get('office_address', {}).get('country')
     client_state = params_dict.get('office_address', {}).get('state')
