@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
 from app.server.services import validations
-from app.server.services.org_admin.aggregation import get_talent_history_aggregation_query, get_talent_list_aggregation_query
+from app.server.services.org_admin.aggregation import get_talent_list_aggregation_query, get_user_history_aggregation_query
 from app.server.static import enums
 from app.server.static.collections import Collections
 from app.server.utils import date_utils
@@ -101,13 +101,14 @@ class OrgAdminTalentService:
 
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate=talent_pipeline, page=page, page_size=page_size, paging_data=True)
 
-    async def get_talent_history(self) -> dict[str, Any]:
+    @staticmethod
+    async def get_user_history(user_id: str) -> dict[str, Any]:
         """
         Get the history of the talents in the organization
         """
-        existing_client = await validations.check_client_with_app_roles(self.user_id)
-        if not existing_client:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Client not found')
+        existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id, 'is_deleted': False})
+        if not existing_user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='User not found')
 
-        talent_history_pipeline = get_talent_history_aggregation_query(user_id=self.user_id)
-        return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE_HISTORY, aggregate=talent_history_pipeline)
+        user_history_pipeline: list[dict[str, Any]] = get_user_history_aggregation_query(user_id=user_id)
+        return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE_HISTORY, aggregate=user_history_pipeline)

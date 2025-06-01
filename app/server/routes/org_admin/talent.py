@@ -30,10 +30,10 @@ async def get_all_talents_paginated(
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/talents/history', summary='Get the history of the talents in the organization')
-async def get_talent_history(_token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+@router.get('/users/history', summary='Get the history of the users in the organization')
+async def get_user_history(user_id: str, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
-    Get the history of the talents in the organization
+    Get the history of the users in the organization
     """
-    user_id = _token['user_id']
-    return await OrgAdminTalentService(user_id).get_talent_history()
+    data = await OrgAdminTalentService.get_user_history(user_id=user_id)
+    return {'status': 'SUCCESS', 'data': data}
