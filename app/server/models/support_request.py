@@ -39,6 +39,12 @@ class SupportRequestCreateRequest(BaseModel):
         #    raise ValueError('You need to add support metadata for issue of type report')
         return self
 
+    @model_validator(mode='after')
+    def validate_cc_email_count(self) -> 'SupportRequestCreateRequest':
+        if len(self.cc_email) > 1:
+            raise ValueError('Only one email is required in cc_email')
+        return self
+
 
 class SupportRequestCreateDB(BaseModel):
     type: enums.SupportRequestType
