@@ -53,7 +53,7 @@ async def create_support_request(
     if support_request_type == enums.SupportRequestType.EMAIL:
         if user['email'] in support_request.cc_email:
             support_request.cc_email.remove(user['email'])
-        notification_data = {'notification_type': 'SUPPORT_QUERY_RECEIVED', 'to_entity_emails': [user['email']], 'to_cc_emails': support_request.cc_email}
+        notification_data = {'notification_type': 'SUPPORT_QUERY_RECEIVED', 'to_entity_emails': [user['email']], 'to_cc_emails': support_request.cc_email, 'metadata': {'issue_type': issue_name}}
         await servicebus.send_event_to_bus([notification_data])
 
     if support_request_type == enums.SupportRequestType.FRESHDESK:
