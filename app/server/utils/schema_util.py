@@ -25,7 +25,7 @@ def as_form(cls: type[BaseModel]):
 
     sig = inspect.signature(as_form_func)
     sig = sig.replace(parameters=new_parameters)
-    as_form_func.__signature__ = sig  # type: ignore
+    as_form_func.__signature__ = sig
     setattr(cls, 'as_form', as_form_func)
     return cls
 
