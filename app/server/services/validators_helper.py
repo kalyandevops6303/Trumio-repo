@@ -24,10 +24,9 @@ async def check_residency(country: str, state: str, city: str):
         None.
     """
 
-    if country:
-        invalid_country_ids = await get_invalid_ids([country], Collections.COUNTRIES)
-        if len(invalid_country_ids) != 0:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
+    invalid_country_ids = await get_invalid_ids([country], Collections.COUNTRIES)
+    if len(invalid_country_ids) != 0:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
     state_result = await core_service.read_one(Collections.STATES, data_filter={'_id': state, 'is_deleted': False})
     if not state_result or state_result['country_id'] != country:
