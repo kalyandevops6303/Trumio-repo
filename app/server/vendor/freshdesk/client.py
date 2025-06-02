@@ -26,7 +26,7 @@ class FreshdeskClient:
             response = await self.client.post(url, config, raise_for_status=True)
             return response
         except HTTPException as error:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid issue type') from error
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error.detail) from error
 
     async def get_all_tickets(self):
         url = '/api/v2/tickets'
