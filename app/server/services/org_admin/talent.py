@@ -78,21 +78,11 @@ class OrgAdminTalentService:
             department_scope = await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate=pipeline)
             department_ids = department_scope[0].get('department_ids', []) if department_scope else []
 
-            # if not department_ids:
-            #     return {
-            #         'data': {
-            #             'talents': [],
-            #             'department_counts': [],
-            #             'cohort_counts': [],
-            #             'status_counts': []
-            #         },
-            #         'metadata': {
-            #             'current_page': page,
-            #             'page_size': page_size,
-            #             'total_records': 0,
-            #             'has_next_page': False
-            #         }
-            #     }
+            if not department_ids:
+                return {
+                    'data': {'talents': [], 'department_counts': [], 'cohort_counts': [], 'status_counts': []},
+                    'metadata': {'current_page': page, 'page_size': page_size, 'total_records': 0, 'has_next_page': False},
+                }
 
             talent_pipeline = get_talent_list_aggregation_query(
                 org_slug_id=org_slug_id,
