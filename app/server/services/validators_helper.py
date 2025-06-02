@@ -24,9 +24,10 @@ async def check_residency(country: str, state: str, city: str):
         None.
     """
 
-    invalid_country_ids = await get_invalid_ids([country], Collections.COUNTRIES)
-    if len(invalid_country_ids) != 0:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
+    if country:
+        invalid_country_ids = await get_invalid_ids([country], Collections.COUNTRIES)
+        if len(invalid_country_ids) != 0:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
     state_result = await core_service.read_one(Collections.STATES, data_filter={'_id': state, 'is_deleted': False})
     if not state_result or state_result['country_id'] != country:
@@ -284,9 +285,10 @@ async def validate_model_metadata(params_dict: dict[str, Any]):
 
 async def validate_model_metadata_flextern(params_dict: dict[str, Any]):
     country = params_dict.get('current_residency', {}).get('country')
-    existing_country = await core_service.read_one(Collections.COUNTRIES, data_filter={'_id': country, 'is_deleted': False})
-    if not existing_country:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
+    if country:
+        invalid_country_ids = await get_invalid_ids([country], Collections.COUNTRIES)
+        if invalid_country_ids:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
     languages = params_dict.get('languages_read', []) + params_dict.get('languages_write', []) + params_dict.get('languages_speak', [])
     await check_languages(languages)
