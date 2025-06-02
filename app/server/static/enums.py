@@ -501,5 +501,5 @@ class CohortStatus(str, Enum):
 
 
 class UserListStatus(str, Enum):
-    EXPIRED = 'expired'
-    INVITATION_SENT = 'invitation sent'
+    EXPIRED = 'EXPIRED'
+    INVITATION_SENT = 'INVITATION_SENT'
