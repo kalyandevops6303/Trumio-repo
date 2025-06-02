@@ -346,7 +346,8 @@ async def verify_phone_otp_handler(request: PhoneOtpVerifyRequest, token: dict[s
     ).model_dump(exclude_none=True)
     user_data_updated = await core_service.update_one(Collections.USERS, existing_user['_id'], update={'$set': user_data_updated})
     # SIGN UP Event published to Event Bus
-    asyncio.create_task(send_signup_event_message(user_data_updated))
+    # TODO: Uncomment this when need to send signup event to event bus
+    # asyncio.create_task(send_signup_event_message(user_data_updated))
     return {'message': 'Phone number verified.', 'checkpoint': user_data_updated['checkpoint']}
 
 
