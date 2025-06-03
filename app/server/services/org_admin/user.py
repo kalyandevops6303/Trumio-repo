@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any, Optional, cast
 
 from fastapi import HTTPException, status
 
@@ -43,7 +43,10 @@ class OrganisationUserService:
             if toggle_status_request.org_unit_type == enums.OrganizationUnitType.DEPARTMENT.value:
                 if toggle_status_request.org_unit_type and toggle_status_request.org_unit_id:
                     await validations.check_user_org_unit(
-                        self.existing_entity['user_id'], toggle_status_request.org_unit_id, toggle_status_request.org_unit_type, f'You are not assigned to this {toggle_status_request.org_unit_type}'
+                        self.existing_entity['user_id'],
+                        toggle_status_request.org_unit_id,
+                        cast(enums.OrganizationUnitType, toggle_status_request.org_unit_type),
+                        f'You are not assigned to this {toggle_status_request.org_unit_type}',
                     )
 
             # will cohorts have a department id
