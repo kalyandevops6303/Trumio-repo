@@ -1,3 +1,4 @@
+# pylint: disable=too-many-lines
 from typing import Any
 
 from app.server.static import enums
@@ -767,3 +768,118 @@ def get_cohort_project_list_aggregation_query(user_id: str, project_page: int = 
         {'$unwind': {'path': '$projects', 'preserveNullAndEmptyArrays': False}},
         {'$project': {'name': 1, 'created_at': 1, 'status': 1, 'projects': 1}},
     ]
+
+
+def get_user_history_aggregation_query(user_id: str):
+    pipeline = [
+        {'$match': {'assigned_to.entity_id': user_id}},
+        {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'assigned_to_talent_info'}},
+        {'$unwind': {'path': '$assigned_to_talent_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'talent_user_info'}},
+        {'$unwind': {'path': '$talent_user_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_by.entity_id', 'foreignField': 'user_id', 'as': 'assigned_to_client_info'}},
+        {'$unwind': {'path': '$assigned_to_client_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_by.entity_id', 'foreignField': '_id', 'as': 'assigned_by_user_info'}},
+        {'$unwind': {'path': '$assigned_by_user_info', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$lookup': {
+                'from': Collections.USERS,
+                'let': {'client_user_id': '$assigned_by.entity_id'},
+                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$_id', '$$client_user_id']}, {'$eq': ['$user_type', enums.Entity.CLIENT.value]}]}}}],
+                'as': 'assigned_by_client_user_info',
+            }
+        },
+        {'$unwind': {'path': '$assigned_by_client_user_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_by_client_user_info._id', 'foreignField': 'user_id', 'as': 'assigned_by_client_info'}},
+        {'$unwind': {'path': '$assigned_by_client_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'assigned_by_client_user_info.app_roles', 'foreignField': '_id', 'as': 'assigned_by_client_app_roles'}},
+        {'$unwind': {'path': '$assigned_by_client_app_roles', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$lookup': {
+                'from': Collections.COHORT,
+                'let': {'unit_id': '$org_unit.unit_id', 'unit_type': '$org_unit.unit_type'},
+                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$is_deleted', False]}, {'$eq': ['$_id', '$$unit_id']}, {'$eq': ['$$unit_type', enums.OrganizationUnitType.COHORT.value]}]}}}],
+                'as': 'cohort_details',
+            }
+        },
+        {'$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$lookup': {
+                'from': Collections.DEPARTMENT,
+                'let': {'unit_type': '$org_unit.unit_type', 'unit_id': '$org_unit.unit_id', 'cohort_dept_id': '$cohort_details.department_id'},
+                'pipeline': [
+                    {
+                        '$match': {
+                            '$expr': {
+                                '$cond': {
+                                    'if': {
+                                        '$and': [
+                                            {'$eq': ['$$unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
+                                            {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
+                                            {'$eq': ['is_deleted', False]},
+                                        ]
+                                    },
+                                    'then': {'$eq': ['$_id', '$$unit_id']},
+                                    'else': {'$eq': ['$_id', '$$cohort_dept_id']},
+                                }
+                            }
+                        }
+                    }
+                ],
+                'as': 'department_details',
+            }
+        },
+        {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$lookup': {
+                'from': Collections.FLEXTERN_PROJECTS,
+                'let': {'unit_id': '$org_unit.unit_id', 'unit_type': '$org_unit.unit_type'},
+                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$is_deleted', False]}, {'$eq': ['$_id', '$$unit_id']}, {'$eq': ['$$unit_type', enums.OrganizationUnitType.PROJECT.value]}]}}}],
+                'as': 'project_details',
+            }
+        },
+        {'$unwind': {'path': '$project_details', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$project': {
+                'actions_performed_by': {
+                    'client_id': '$assigned_by_client_user_info._id',
+                    'client_first_name': '$assigned_by_client_info.first_name',
+                    'client_last_name': '$assigned_by_client_info.last_name',
+                    'client_app_role': '$assigned_by_client_app_roles.name',
+                    'client_image_uri': '$assigned_by_client_info.image_uri',
+                },
+                'org_unit_type': '$org_unit.unit_type',
+                'org_unit_name': {
+                    '$cond': {
+                        'if': {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
+                        'then': '$department_details.department_name',
+                        'else': {'$cond': {'if': {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.PROJECT.value]}, 'then': '$project_details.details.name', 'else': '$cohort_details.name'}},
+                    }
+                },
+                'action_performed_on': {
+                    '$cond': {
+                        'if': {'$eq': ['$assigned_to.entity_type', enums.Entity.TALENT.value]},
+                        'then': {
+                            'talent_id': '$assigned_to_talent_info.user_id',
+                            'talent_first_name': '$assigned_to_talent_info.first_name',
+                            'talent_last_name': '$assigned_to_talent_info.last_name',
+                            'talent_email': '$talent_user_info.email',
+                            'talent_image_uri': '$assigned_to_talent_info.image_uri',
+                        },
+                        'else': {
+                            'client_id': '$assigned_to_client_info.user_id',
+                            'client_first_name': '$assigned_to_client_info.first_name',
+                            'client_last_name': '$assigned_to_client_info.last_name',
+                            'client_email': '$talent_user_info.email',
+                            'client_image_uri': '$assigned_to_client_info.image_uri',
+                        },
+                    }
+                },
+                'date': '$updated_at',
+                'status': '$status',
+            }
+        },
+        {'$sort': {'date': -1}},
+    ]
+
+    return pipeline
