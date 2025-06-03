@@ -28,7 +28,7 @@ class SupportRequestCreateRequest(BaseModel):
         ..., description='Description of the support request', examples=['This is a support request']
     )
     issue_type: str = Field(..., description='Type of the support request', examples=['report'])
-    missing_name: Optional[str] = Field(default='', description='Name of the missing entity', examples=['example'])
+    missing_name: Optional[str] = Field(default='   ', description='Name of the missing entity', examples=['example'])
     # support_metadata: SupportMetadata = Field(default=None, description='Metadata of the support request')
 
     @model_validator(mode='after')
