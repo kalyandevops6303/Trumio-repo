@@ -773,27 +773,25 @@ def get_cohort_project_list_aggregation_query(user_id: str, project_page: int = 
 def get_user_history_aggregation_query(user_id: str):
     pipeline = [
         {'$match': {'assigned_to.entity_id': user_id}},
+        # Lookup assigned_to talent info (when assigned_to is TALENT)
         {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'assigned_to_talent_info'}},
         {'$unwind': {'path': '$assigned_to_talent_info', 'preserveNullAndEmptyArrays': True}},
-        {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'talent_user_info'}},
-        {'$unwind': {'path': '$talent_user_info', 'preserveNullAndEmptyArrays': True}},
-        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_by.entity_id', 'foreignField': 'user_id', 'as': 'assigned_to_client_info'}},
+        # Lookup assigned_to user info (for both TALENT and CLIENT)
+        {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'assigned_to_user_info'}},
+        {'$unwind': {'path': '$assigned_to_user_info', 'preserveNullAndEmptyArrays': True}},
+        # Lookup assigned_to client info (when assigned_to is CLIENT)
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'assigned_to_client_info'}},
         {'$unwind': {'path': '$assigned_to_client_info', 'preserveNullAndEmptyArrays': True}},
+        # Lookup assigned_by user info (always CLIENT)
         {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_by.entity_id', 'foreignField': '_id', 'as': 'assigned_by_user_info'}},
         {'$unwind': {'path': '$assigned_by_user_info', 'preserveNullAndEmptyArrays': True}},
-        {
-            '$lookup': {
-                'from': Collections.USERS,
-                'let': {'client_user_id': '$assigned_by.entity_id'},
-                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$_id', '$$client_user_id']}, {'$eq': ['$user_type', enums.Entity.CLIENT.value]}]}}}],
-                'as': 'assigned_by_client_user_info',
-            }
-        },
-        {'$unwind': {'path': '$assigned_by_client_user_info', 'preserveNullAndEmptyArrays': True}},
-        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_by_client_user_info._id', 'foreignField': 'user_id', 'as': 'assigned_by_client_info'}},
+        # Lookup assigned_by client info
+        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_by.entity_id', 'foreignField': 'user_id', 'as': 'assigned_by_client_info'}},
         {'$unwind': {'path': '$assigned_by_client_info', 'preserveNullAndEmptyArrays': True}},
-        {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'assigned_by_client_user_info.app_roles', 'foreignField': '_id', 'as': 'assigned_by_client_app_roles'}},
-        {'$unwind': {'path': '$assigned_by_client_app_roles', 'preserveNullAndEmptyArrays': True}},
+        # Lookup assigned_by client app roles
+        {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'assigned_by_user_info.app_roles', 'foreignField': '_id', 'as': 'assigned_by_app_roles'}},
+        {'$unwind': {'path': '$assigned_by_app_roles', 'preserveNullAndEmptyArrays': True}},
+        # Lookup cohort details
         {
             '$lookup': {
                 'from': Collections.COHORT,
@@ -803,6 +801,7 @@ def get_user_history_aggregation_query(user_id: str):
             }
         },
         {'$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}},
+        # Lookup department details
         {
             '$lookup': {
                 'from': Collections.DEPARTMENT,
@@ -816,7 +815,7 @@ def get_user_history_aggregation_query(user_id: str):
                                         '$and': [
                                             {'$eq': ['$$unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
                                             {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
-                                            {'$eq': ['is_deleted', False]},
+                                            {'$eq': ['$is_deleted', False]},
                                         ]
                                     },
                                     'then': {'$eq': ['$_id', '$$unit_id']},
@@ -830,6 +829,7 @@ def get_user_history_aggregation_query(user_id: str):
             }
         },
         {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
+        # Lookup project details
         {
             '$lookup': {
                 'from': Collections.FLEXTERN_PROJECTS,
@@ -839,13 +839,14 @@ def get_user_history_aggregation_query(user_id: str):
             }
         },
         {'$unwind': {'path': '$project_details', 'preserveNullAndEmptyArrays': True}},
+        # Project the final result
         {
             '$project': {
                 'actions_performed_by': {
-                    'client_id': '$assigned_by_client_user_info._id',
+                    'client_id': '$assigned_by_user_info._id',
                     'client_first_name': '$assigned_by_client_info.first_name',
                     'client_last_name': '$assigned_by_client_info.last_name',
-                    'client_app_role': '$assigned_by_client_app_roles.name',
+                    'client_app_role': '$assigned_by_app_roles.name',
                     'client_image_uri': '$assigned_by_client_info.image_uri',
                 },
                 'org_unit_type': '$org_unit.unit_type',
@@ -863,14 +864,14 @@ def get_user_history_aggregation_query(user_id: str):
                             'talent_id': '$assigned_to_talent_info.user_id',
                             'talent_first_name': '$assigned_to_talent_info.first_name',
                             'talent_last_name': '$assigned_to_talent_info.last_name',
-                            'talent_email': '$talent_user_info.email',
+                            'talent_email': '$assigned_to_user_info.email',
                             'talent_image_uri': '$assigned_to_talent_info.image_uri',
                         },
                         'else': {
                             'client_id': '$assigned_to_client_info.user_id',
                             'client_first_name': '$assigned_to_client_info.first_name',
                             'client_last_name': '$assigned_to_client_info.last_name',
-                            'client_email': '$talent_user_info.email',
+                            'client_email': '$assigned_to_user_info.email',
                             'client_image_uri': '$assigned_to_client_info.image_uri',
                         },
                     }
