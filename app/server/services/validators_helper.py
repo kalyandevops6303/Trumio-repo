@@ -243,7 +243,7 @@ async def check_services(services) -> None:
 
 
 async def validate_model_metadata(params_dict: dict[str, Any]):
-    country = params_dict.get('current_residency', {}).get('country')
+    country = params_dict.get('additional_info', {}).get('country')
     if country:
         invalid_country_ids = await get_invalid_ids([country], Collections.COUNTRIES)
         if invalid_country_ids:
@@ -283,7 +283,7 @@ async def validate_model_metadata(params_dict: dict[str, Any]):
 
 
 async def validate_model_metadata_flextern(params_dict: dict[str, Any]):
-    country = params_dict.get('current_residency', {}).get('country')
+    country = params_dict.get('additional_info', {}).get('country')
     if country:
         invalid_country_ids = await get_invalid_ids([country], Collections.COUNTRIES)
         if invalid_country_ids:
