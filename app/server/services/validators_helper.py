@@ -243,11 +243,11 @@ async def check_services(services) -> None:
 
 
 async def validate_model_metadata(params_dict: dict[str, Any]):
-    country = params_dict.get('current_residency', {}).get('country')
-    state = params_dict.get('current_residency', {}).get('state')
-    city = params_dict.get('current_residency', {}).get('city')
-    if all([country, state, city]):
-        await check_residency(country, state, city)
+    country = params_dict.get('additional_info', {}).get('country')
+    if country:
+        invalid_country_ids = await get_invalid_ids([country], Collections.COUNTRIES)
+        if invalid_country_ids:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
     client_country = params_dict.get('office_address', {}).get('country')
     client_state = params_dict.get('office_address', {}).get('state')
@@ -283,11 +283,11 @@ async def validate_model_metadata(params_dict: dict[str, Any]):
 
 
 async def validate_model_metadata_flextern(params_dict: dict[str, Any]):
-    country = params_dict.get('current_residency', {}).get('country')
-    state = params_dict.get('current_residency', {}).get('state')
-    city = params_dict.get('current_residency', {}).get('city')
-    if all([country, state, city]):
-        await check_residency(country, state, city)
+    country = params_dict.get('additional_info', {}).get('country')
+    if country:
+        invalid_country_ids = await get_invalid_ids([country], Collections.COUNTRIES)
+        if invalid_country_ids:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=localization.EXCEPTION_COUNTRY_NOT_FOUND)
 
     languages = params_dict.get('languages_read', []) + params_dict.get('languages_write', []) + params_dict.get('languages_speak', [])
     await check_languages(languages)
