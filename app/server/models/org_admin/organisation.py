@@ -38,7 +38,7 @@ class OrganisationCreateDB(BaseModel):
     company_tagline: Optional[str] = Field(None, description='Tagline of the organisation', examples=['Example Tagline'], min_length=1, max_length=100)
     billing_address: Optional[BillingAddressUpdateDB] = Field(None, description='Billing address of the organisation')
     comapany_gst_number: Optional[str] = Field(None, description='GST number of the organisation', examples=['27AAPFU0939F1ZV'], min_length=1, max_length=15)
-    company_logo: Optional[str] = Field('', description='Blob URL of the Company logo of the organisation')
+    company_logo: Optional[str] = Field(None, description='Blob URL of the Company logo of the organisation')
 
 
 class OrganisationUpdateDB(BaseModel):
@@ -46,7 +46,7 @@ class OrganisationUpdateDB(BaseModel):
     company_tagline: Optional[str] = Field(None, description='Tagline of the organisation', examples=['Example Tagline'], min_length=1, max_length=100)
     billing_address: Optional[BillingAddressUpdateDB] = Field(None, description='Billing address of the organisation')
     comapany_gst_number: Optional[str] = Field(None, description='GST number of the organisation', examples=['27AAPFU0939F1ZV'], min_length=1, max_length=15)
-    company_logo: Optional[str] = Field('', description='Blob URL of the Company logo of the organisation')
+    company_logo: Optional[str] = Field(None, description='Blob URL of the Company logo of the organisation')
 
 
 class OrganisationDetailsRequest(BaseModel):
