@@ -1,6 +1,4 @@
-from typing import Annotated, Any, Optional
-
-from pydantic import StringConstraints
+from typing import Any, Optional
 
 from app.server.models.generic import BaseModel
 from app.server.utils.schema_util import ObjectId
@@ -79,7 +77,7 @@ class ResultUpdateRequest(BaseModel):
     invite_status: Optional[str] = None
     offtab_count: Optional[int] = None
     overall_percentage: Optional[float] = None
-    registration_fields: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    registration_fields: Optional[list[ObjectId]] = None
     report_id: Optional[int] = None
     report_link: Optional[str] = None
-    sections: Optional[list[Annotated[str, StringConstraints(min_length=24, max_length=24)]]] = None
+    sections: Optional[list[ObjectId]] = None

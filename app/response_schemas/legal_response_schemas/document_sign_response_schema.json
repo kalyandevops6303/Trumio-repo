@@ -1,0 +1,13 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "message": "Document signed successfully"
+                  }
+            }
+        }
+    }
+}

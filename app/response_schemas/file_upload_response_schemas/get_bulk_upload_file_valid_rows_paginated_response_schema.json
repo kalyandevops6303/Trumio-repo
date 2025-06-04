@@ -1,0 +1,54 @@
+{
+    "200": {
+        "description": "Success. Returns paginated valid rows. If the organization bulk file has no 'valid_rows' entry or it's empty, the 'data' field will contain {'valid_rows': [], 'total_pages': 0}.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                        "valid_rows": [
+                            {
+                                "email": "valid1@example.com",
+                                "first_name": "John",
+                                "last_name": "Doe",
+                                "role": "FLEXTERN_TALENT"
+                            },
+                            {
+                                "email": "valid2@example.com",
+                                "first_name": "Jane",
+                                "last_name": "Smith",
+                                "role": "FLEXTERN_TALENT"
+                            }
+                        ],
+                        "metadata": {
+                            "current_page": 1,
+                            "page_size": 10,
+                            "total_records": 2,
+                            "has_next_page": false
+                        }
+                    },
+                    "status": "SUCCESS"
+                }
+            }
+        }
+    },
+    "400": {
+        "description": "Bad Request. Page number is out of range.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "detail": "Page number is out of range"
+                }
+            }
+        }
+    },
+    "404": {
+        "description": "Not Found. Organization bulk file not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "detail": "Organization bulk file not found"
+                }
+            }
+        }
+    }
+}

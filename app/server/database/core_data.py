@@ -113,7 +113,7 @@ async def create_one_time_series(collection_name: str, meta_data: dict[str, Any]
         collection_name (str): The name of the collection.
         data (dict): The document to be inserted.
         options (dict[str, Any]): A dictionary of fields with value 1 or 0. 1 - to select, 0 - de-select.
-        session (AsyncIOMotorClientSession): The session to use for the insertion (default: None).
+        session (AsyncIOMotorClientSession): The se ssion to use for the insertion (default: None).
 
     Raises:
         HTTPException: If the document insertion fails.
@@ -146,7 +146,7 @@ async def create_one_time_series(collection_name: str, meta_data: dict[str, Any]
     return model
 
 
-async def create_many(collection_name: str, data: list[dict[str, Any]], session: AsyncIOMotorClientSession = None) -> dict[str, Any]:
+async def create_many(collection_name: str, data: list[dict[str, Any]], session: Optional[AsyncIOMotorClientSession] = None) -> dict[str, Any]:
     """
     Insert multiple documents into a database collection.
 
@@ -211,7 +211,13 @@ async def read_one(collection_name: str, data_filter: Union[dict[str, Any], str]
 
 # pylint: disable=too-many-arguments, too-many-positional-arguments
 async def read_many(
-    collection_name: str, data_filter: dict[str, Any], options: dict[str, Any] = None, sort: dict[str, Any] = None, page: Optional[int] = None, page_size: Optional[int] = None
+    collection_name: str,
+    data_filter: dict[str, Any],
+    options: dict[str, Any] = None,
+    sort: dict[str, Any] = None,
+    page: Optional[int] = None,
+    page_size: Optional[int] = None,
+    session: Optional[AsyncIOMotorClientSession] = None,
 ) -> list[dict[str, Any]]:
     """
     Retrieve multiple documents from a database collection.
@@ -233,7 +239,7 @@ async def read_many(
         options = None
 
     # Retrieve the documents from the collection based on the filter and options
-    models = collection.find(data_filter, options)
+    models = collection.find(data_filter, options, session=session)
 
     if sort:
         sort_query = list(sort.items())
@@ -320,7 +326,7 @@ async def update_one(
     return model
 
 
-async def update_many(collection_name: str, data_filter: dict[str, Any], update: dict[str, Any], upsert: bool = False, session: AsyncIOMotorClientSession = None) -> dict[str, Any]:
+async def update_many(collection_name: str, data_filter: dict[str, Any], update: dict[str, Any], upsert: bool = False, session: Optional[AsyncIOMotorClientSession] = None) -> dict[str, Any]:
     """Update multiple documents in a collection.
 
     Args:
@@ -571,7 +577,7 @@ def update_query(record_id: str = None, data_filter: dict[str, Any] = None, upda
     return UpdateOne(filter=data_filter, update=update_data, upsert=upsert)
 
 
-async def bulk_write(collection_name: str, operations: list[Any]) -> list[dict[str, Any]]:
+async def bulk_write(collection_name: str, operations: list[Any], session: Optional[AsyncIOMotorClientSession] = None) -> list[dict[str, Any]]:
     """
     Async function to perform bulk write operations on a collection.
 
@@ -587,4 +593,4 @@ async def bulk_write(collection_name: str, operations: list[Any]) -> list[dict[s
     collection = mongo.get_collection(collection_name)
 
     # Perform the bulk write operations on the collection
-    return await collection.bulk_write(operations)
+    return await collection.bulk_write(operations, session=session)

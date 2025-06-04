@@ -1,0 +1,30 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                  "data": {
+                    "profile_completed": 100,
+                    "values_missing": []
+                  },
+                  "status": "SUCCESS"
+                }
+            }
+        }
+    },
+    "401": {
+        "description": "Unauthorized",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 401,
+                      "message": "Invalid access token"
+                    }
+                  }
+            }
+        }
+    }
+}

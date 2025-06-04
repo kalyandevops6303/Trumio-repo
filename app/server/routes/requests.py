@@ -2,6 +2,7 @@ from typing import Any, Optional
 
 from fastapi import APIRouter, Depends, Query
 
+from app.response_schemas import requests_response
 from app.server.models.auth import ValidateTokenRequest
 from app.server.models.invitations import CreateRequest
 from app.server.services import requests
@@ -12,7 +13,7 @@ router = APIRouter()
 router_v2 = APIRouter()
 
 
-@router.post('/requests', summary='Creates new requests.')
+@router.post('/requests', summary='Creates new requests.', deprecated=True)
 async def create_requests_handler(params: CreateRequest, team_id: Optional[str] = None, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Creates new requests.
@@ -30,7 +31,7 @@ async def create_requests_handler(params: CreateRequest, team_id: Optional[str] 
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.put('/requests/{request_id}', summary='Accepts / Rejects a request by ID.')
+@router.put('/requests/{request_id}', summary='Accepts / Rejects a request by ID.', deprecated=True)
 async def update_request_handler(request_id: str, action: enums.RequestAction, team_id: Optional[str] = None, token=Depends(JWTAuthUser([enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Accepts / Rejects a request by ID.
@@ -54,7 +55,7 @@ async def update_request_handler(request_id: str, action: enums.RequestAction, t
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router.get('/requests/{request_id}', summary='Gets a request by ID.')
+@router.get('/requests/{request_id}', summary='Gets a request by ID.', deprecated=True)
 async def get_request_handler(request_id: str, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     """
     Gets a request by ID.
@@ -72,7 +73,7 @@ async def get_request_handler(request_id: str, token=Depends(JWTAuthUser([enums.
 
 
 # pylint: disable=too-many-arguments, too-many-positional-arguments
-@router.get('/requests', summary='Gets all requests')
+@router.get('/requests', summary='Gets all requests', deprecated=True)
 async def get_all_requests_handler(
     project_id: Optional[str] = None,
     team_id: Optional[str] = None,
@@ -90,14 +91,14 @@ async def get_all_requests_handler(
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router_v2.post('/requests/validation', summary='Validates a request by token.')
+@router_v2.post('/requests/validation', summary='Validates a request by token.', responses=requests_response.json_response_schemas['requests_validation_response_schema.json'])
 async def validate_request_token_handler_v2(request: ValidateTokenRequest) -> dict[str, Any]:
     data = await requests.validate_request_token(request.request_token)
 
     return {'status': 'SUCCESS', 'data': data}
 
 
-@router_v2.post('/requests/user/check', summary='Checks if a user exists.')
+@router_v2.post('/requests/user/check', summary='Checks if a user exists.', responses=requests_response.json_response_schemas['requests_user_check_response_schema.json'])
 async def check_logged_user_with_invitation_token(request: ValidateTokenRequest, token=Depends(JWTAuthUser([enums.Role.CLIENT, enums.Role.TALENT]))) -> dict[str, Any]:
     data = await requests.check_logged_user_with_invitation_token(request.request_token, token['user_id'])
 

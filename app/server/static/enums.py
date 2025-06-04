@@ -22,6 +22,13 @@ class Role(str, Enum):
     TALENT = 'TALENT'
     CLIENT = 'CLIENT'
     ADMIN = 'ADMIN'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
+    PROJECT_ADVISOR = 'PROJECT_ADVISOR'
+    FLEXTERN_TALENT = 'FLEXTERN_TALENT'
+    PROJECT_DELEGATE = 'PROJECT_DELEGATE'
+    DEPARTMENT_DELEGATE = 'DEPARTMENT_DELEGATE'
 
 
 class AccountStatus(str, Enum):
@@ -58,11 +65,10 @@ class OAuthType(str, Enum):
 
 
 class Checkpoint(str, Enum):
-    CREATE_PASSWORD = 'CREATE_PASSWORD'
     MOBILE_VERIFICATION = 'MOBILE_VERIFICATION'
+    CREATE_PASSWORD = 'CREATE_PASSWORD'
     ACCOUNT_DETAILS = 'ACCOUNT_DETAILS'
     PROFILE_DETAILS = 'PROFILE_DETAILS'
-    # TODO: Add "PAYMENT_DETAILS"
     COMPLETE = 'COMPLETE'
 
 
@@ -83,6 +89,10 @@ class InvitationType(str, Enum):
     PROJECT = 'PROJECT'
     TEAM = 'TEAM'
     PROJECT_TEAM = 'PROJECT_TEAM'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
+    PROJECT_ADVISOR = 'PROJECT_ADVISOR'
+    FLEXTERN_TALENT = 'FLEXTERN_TALENT'
 
 
 class InvitationStatus(str, Enum):
@@ -104,6 +114,8 @@ class Entity(str, Enum):
     TEAM = 'TEAM'
     CLUB = 'CLUB'
     SUPER_ADMIN = 'SUPER_ADMIN'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
 
 
 class TeamMemberStatusChange(str, Enum):
@@ -279,6 +291,8 @@ class Entities(str, Enum):
     SYSTEM = 'SYSTEM'
     ADMIN = 'ADMIN'
     OUTSIDER = 'OUTSIDER'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
 
 
 class NotificationFilter(int, Enum):
@@ -385,6 +399,8 @@ class FlexternInvitationType(str, Enum):
     FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
     FLEXTERN_CLIENT_DELEGATE = 'FLEXTERN_CLIENT_DELEGATE'
     FLEXTERN_PROJECT = 'FLEXTERN_PROJECT'
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
 
 
 class PermissionType(str, Enum):
@@ -451,3 +467,39 @@ class DocumentType(str, Enum):
 
 class DocumentStage(str, Enum):
     ONBOARDING = 'ONBOARDING'
+
+
+class OrganizationUnitType(str, Enum):
+    DEPARTMENT = 'department'
+    COHORT = 'cohort'
+    ORGANISATION = 'organisation'
+    PROJECT = 'flextern_projects'
+
+
+class OrganizationUnitStatus(str, Enum):
+    ACTIVE = 'ACTIVE'
+    INACTIVE = 'INACTIVE'
+
+
+class OrganizationUnitHistoryStatus(str, Enum):
+    ASSIGNED = 'ASSIGNED'
+    UNASSIGNED = 'UNASSIGNED'
+
+
+class OrganisationUserRole(str, Enum):
+    CORPORATE_ADMIN = 'CORPORATE_ADMIN'
+    DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
+    PROJECT_ADVISOR = 'PROJECT_ADVISOR'
+    CORPORATE_USER = 'CORPORATE_USER'
+    FLEXTERN_TALENT = 'FLEXTERN_TALENT'
+
+
+class CohortStatus(str, Enum):
+    ACTIVE = 'ACTIVE'
+    COMPLETED = 'COMPLETED'
+    INACTIVE = 'INACTIVE'
+
+
+class UserListStatus(str, Enum):
+    EXPIRED = 'EXPIRED'
+    INVITATION_SENT = 'INVITATION_SENT'

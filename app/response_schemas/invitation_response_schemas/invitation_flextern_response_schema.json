@@ -1,0 +1,15 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                    "message": "Invitation has been successfully sent."
+                    },
+                    "status": "SUCCESS"
+                }
+            }
+        }
+    }
+}

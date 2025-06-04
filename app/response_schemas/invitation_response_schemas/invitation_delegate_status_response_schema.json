@@ -1,0 +1,176 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 20,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "67eef905f6e09dcc95",
+                          "created_at": 1743715835183,
+                          "updated_at": 1743715835183,
+                          "is_deleted": false,
+                          "user_status": "UNREGISTERED",
+                          "invited_by": {
+                            "team_id": "",
+                            "user_id": "6710beb143ecdffde0616",
+                            "entity": "CLIENT",
+                            "delegate_user_id": ""
+                          },
+                          "invitee": {
+                            "team_id": "",
+                            "user_id": "user23222@yopmail.com",
+                            "entity": "CLIENT",
+                            "token": "W9uX2J5X3VzZXJfaWQiOiI2NzEwYmViMTQzZWNkZWFlZmZkZTA2MTYiLCJlbWFpbF9pbnZpdGVkIjoidXNlcjIzMjIyQHlvcG1haWwuY29tIiwidXNlcl90eXBlIjoiRkxFWFRFUk5fQ0xJRU5UIiwidG9rZW5fdHlwZSI6ImJlYXJlciIsImlhdCI6MTc0MzcxNTgzNSwiZXhwIjoxNzQ0MzIwNjM1fQ.ziOsQU_gsQVImofy5JYUkHrRY1Z0MwGH-drSiOqaWtI",
+                            "email": "user23222@yopmail.com",
+                            "token_expiry": 0,
+                            "name": "",
+                            "image_uri": ""
+                          },
+                          "invitation_type": "FLEXTERN_CLIENT_DELEGATE",
+                          "org_slug_id": "66e1248634f1d6e0da27fe",
+                          "status": "INVITED"
+                        },
+                        {
+                          "_id": "67eef369842906e09dcc7e",
+                          "created_at": 1743713129784,
+                          "updated_at": 1743713129784,
+                          "is_deleted": false,
+                          "user_status": "UNREGISTERED",
+                          "invited_by": {
+                            "team_id": "",
+                            "user_id": "6710beb1ecdeaeffde0616",
+                            "entity": "CLIENT",
+                            "delegate_user_id": ""
+                          },
+                          "invitee": {
+                            "team_id": "",
+                            "user_id": "user12@example.com",
+                            "entity": "CLIENT",
+                            "token": "eyJhbGciOiJIUz.JpbnZpdGF0aW9uX2J5X3VzZXJfaWQiOiI2NzEwYmViMTQzZWNkZWFlZmZkZTA2MTYiLCJlbWFpbF9pbnZpdGVkIjoidXNlcjEyQGV4YW1wbGUuY29tIiwidXNlcl90eXBlIjoiRkxFWFRFUk5fQ0xJRU5UIiwidG9rZW5fdHlwZSI6ImJlYXJlciIsImlhdCI6MTc0MzcxMzEyOSwiZXhwIjoxNzQ0MzE3OTI5fQ.e3lud7kC8m4J7A0RnHABUhdoZsl2reSTcQCmCOae-KI",
+                            "email": "user12@example.com",
+                            "token_expiry": 0,
+                            "name": "",
+                            "image_uri": ""
+                          },
+                          "invitation_type": "FLEXTERN_CLIENT_DELEGATE",
+                          "org_slug_id": "66e1248634f10fe0da27fe",
+                          "status": "INVITED"
+                        },
+                        {
+                          "_id": "67ac91acee105077d267c",
+                          "created_at": 1739362732415,
+                          "updated_at": 1740025923529,
+                          "is_deleted": false,
+                          "org_slug_id": "66e1248634fd6e0da27fe",
+                          "invited_by": {
+                            "team_id": "",
+                            "user_id": "6710beb143efde0616",
+                            "entity": "CLIENT",
+                            "delegate_user_id": ""
+                          },
+                          "invitation_type": "FLEXTERN_CLIENT_DELEGATE",
+                          "invitee": {
+                            "team_id": "",
+                            "user_id": "someemail@yopmail.com",
+                            "entity": "CLIENT",
+                            "token": "eyJhbGciOiJIUzI1NiI5cCI6IkpXVC.dGF0aW9uX2J5X3VzZXJfaWQiOiI2NzEwYmViMTQzZWNkZWFlZmZkZTA2MTYiLCJlbWFpbF9pbnZpdGVkIjoic29tZWVtYWlsQHlvcG1haWwuY29tIiwidXNlcl90eXBlIjoiRkxFWFRFUk5fQ0xJRU5UX0RFTEVHQVRFIiwidG9rZW5fdHlwZSI6ImJlYXJlciIsImlhdCI6MTc0MDAyNTkyMywiZXhwIjoxNzQwNjMwNzIzfQ.Lv5pR4Cz4E4wA2Fd1WI9FYnlOZ9shyhBOh5hTqsl79o",
+                            "email": "someemail@yopmail.com",
+                            "token_expiry": 0,
+                            "name": "",
+                            "image_uri": ""
+                          },
+                          "user_status": "UNREGISTERED",
+                          "status": "EXPIRED"
+                        },
+                        {
+                          "_id": "67adc419a538fca3cff9",
+                          "created_at": 1739441177251,
+                          "updated_at": 1739441177251,
+                          "is_deleted": false,
+                          "user_status": "UNREGISTERED",
+                          "invited_by": {
+                            "team_id": "",
+                            "user_id": "6710beb143eaeffde0616",
+                            "entity": "CLIENT",
+                            "delegate_user_id": ""
+                          },
+                          "invitation_type": "FLEXTERN_CLIENT_DELEGATE",
+                          "invitee": {
+                            "team_id": "",
+                            "user_id": "temp@yopmail.com",
+                            "entity": "CLIENT",
+                            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpX.pbnZpdGF0aW9uX2J5X3VzZXJfaWQiOiI2NzEwYmViMTQzZWNkZWFlZmZkZTA2MTYiLCJlbWFpbF9pbnZpdGVkIjoidGVtcEB5b3BtYWlsLmNvbSIsInVzZXJfdHlwZSI6IkZMRVhURVJOX0NMSUVOVCIsInRva2VuX3R5cGUiOiJiZWFyZXIiLCJpYXQiOjE3Mzk0NDExNzcsImV4cCI6MTc0MDA0NTk3N30.qEkCIyIAIOZQnphQRr7XWGw4EhKqtnGk-0EoPEG4Eu4",
+                            "email": "temp@yopmail.com",
+                            "token_expiry": 0,
+                            "name": "",
+                            "image_uri": ""
+                          },
+                          "org_slug_id": "66e1248634f10e0da27fe",
+                          "status": "EXPIRED"
+                        },
+                        {
+                          "_id": "67ad6decee10077d293e",
+                          "created_at": 1739419116341,
+                          "updated_at": 1739429807112,
+                          "is_deleted": false,
+                          "org_slug_id": "66e1248634ffd6e0da27fe",
+                          "invited_by": {
+                            "team_id": "",
+                            "user_id": "6710beb143eaeffde0616",
+                            "entity": "CLIENT",
+                            "delegate_user_id": ""
+                          },
+                          "invitation_type": "FLEXTERN_CLIENT_DELEGATE",
+                          "invitee": {
+                            "team_id": "",
+                            "user_id": "67ad97afeeb9077d2cae",
+                            "entity": "CLIENT",
+                            "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6Ik.pbnZpdGF0aW9uX2J5X3VzZXJfaWQiOiI2NzEwYmViMTQzZWNkZWFlZmZkZTA2MTYiLCJlbWFpbF9pbnZpdGVkIjoidGVzdGluZy1kZWxAeW9wbWFpbC5jb20iLCJ1c2VyX3R5cGUiOiJGTEVYVEVSTl9DTElFTlQiLCJ0b2tlbl90eXBlIjoiYmVhcmVyIiwiaWF0IjoxNzM5NDE5MTE2LCJleHAiOjE3NDAwMjM5MTZ9.IA8El4kzeUkJT1WQ1IAJYoBJKczRai1V59A1RxigrN0",
+                            "email": "testing-del@yopmail.com",
+                            "token_expiry": 0,
+                            "name": "Testing Delegate",
+                            "image_uri": ""
+                          },
+                          "user_status": "REGISTERED",
+                          "user_details": {
+                            "_id": "67ad97afee1054b97d2cae",
+                            "created_at": 1739429807106,
+                            "updated_at": 1739510019984,
+                            "is_deleted": false,
+                            "email": "testing-del@yopmail.com",
+                            "email_verified": true,
+                            "app_roles": [
+                              "67341ee6cf478c147fa1b"
+                            ],
+                            "is_flextern": true,
+                            "country_code": "+1",
+                            "timezone": "Asia/Kolkata",
+                            "account_status": "ACTIVE",
+                            "phone": "9786354517",
+                            "phone_verified": true,
+                            "checkpoint": "COMPLETE",
+                            "retry_count": 0,
+                            "oauth_type": "none",
+                            "country_id": "6479c207118dd75cda4e37",
+                            "user_type": "CLIENT",
+                            "last_active": 1739510019984,
+                            "last_login": 1739509998176
+                          },
+                          "status": "ACCEPTED"
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+            }
+        }
+    }
+}

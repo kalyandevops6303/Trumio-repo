@@ -1,0 +1,54 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": [
+                      {
+                        "type": "missing_tool",
+                        "name": "My Tool is not listed"
+                      },
+                      {
+                        "type": "missing_skill",
+                        "name": "My Skill is not listed"
+                      },
+                      {
+                        "type": "onboarding",
+                        "name": "Signup/Onboarding Issue"
+                      },
+                      {
+                        "type": "missing_institute",
+                        "name": "My University/Institute is not listed"
+                      },
+                      {
+                        "type": "project_submission",
+                        "name": "Project Submission Queries"
+                      },
+                      {
+                        "type": "feedback_concern",
+                        "name": "Feedback & Evaluation Concerns"
+                      },
+                      {
+                        "type": "milestone",
+                        "name": "Milestone Management"
+                      },
+                      {
+                        "type": "technical_issue",
+                        "name": "Technical Issues"
+                      },
+                      {
+                        "type": "forgot_password",
+                        "name": "Forgot Password - related Issues"
+                      },
+                      {
+                        "type": "others",
+                        "name": "Others"
+                      }
+                    ]
+                  }
+            }
+        }
+    }
+}
