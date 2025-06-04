@@ -13,7 +13,7 @@ from app.server.services.org_admin.aggregation import (
     get_cohort_projects_aggregation_query,
     get_department_scope_aggregation_query,
 )
-from app.server.services.org_admin.organisation_invitations import invite_organisation_user
+from app.server.services.org_admin.invitations import invite_organisation_user
 from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
 from app.server.static import enums
 from app.server.static.collections import Collections
