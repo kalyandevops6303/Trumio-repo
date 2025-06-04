@@ -30,12 +30,12 @@ def get_daily_identifier(user_id: str):
     return identifier
 
 
-async def rate_limiter(key, limit):
+async def rate_limiter(key, limit, time_delta=None):
     try:
         req = redis_client.incrby(key, 1)
         redis_client.get(key)
         if req == 1:
-            redis_client.expire(key, time=timedelta(seconds=config.WINDOW_SIZE_OF_MAX_REQUEST))
+            redis_client.expire(key, time=time_delta if time_delta else timedelta(seconds=config.WINDOW_SIZE_OF_MAX_REQUEST))
         elif req > limit:
             raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=localization.EXCEPTION_RATE_LIMIT_EXCEEDED)
     except Exception as error:  # pylint: disable=broad-except

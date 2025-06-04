@@ -1,0 +1,70 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 10,
+                        "total_records": 3,
+                        "has_next_page": false
+                      },
+                      "data": [
+                        {
+                          "_id": "682643742cdf98e9354f7a22",
+                          "department_name": "C++",
+                          "department_identifier": "C++ Test",
+                          "status": "ASSIGNED",
+                          "action_performed_at": 1747338100935,
+                          "action_performed_by": {
+                            "email": "abc232@yopmail.com",
+                            "first_name": "Anuj",
+                            "last_name": "Kumar",
+                            "image_uri": "https://trudevsa.blob.core.windows.net/tru-public/profile/6710beb143ecdeaeffde0616/aafbc244-8fa9-44ff-bc3d-dbf4852299a3.jpg"
+                          },
+                          "action_performed_on": {
+                            "email": "ftest5@yopmail.com"
+                          }
+                        },
+                        {
+                          "_id": "68264320a31dc26b6180f8ef",
+                          "department_name": "C++",
+                          "department_identifier": "C++ Test",
+                          "status": "UNASSIGNED",
+                          "action_performed_at": 1747338016227,
+                          "action_performed_by": {
+                            "email": "abc232@yopmail.com",
+                            "first_name": "Anuj",
+                            "last_name": "Kumar",
+                            "image_uri": "https://trudevsa.blob.core.windows.net/tru-public/profile/6710beb143ecdeaeffde0616/aafbc244-8fa9-44ff-bc3d-dbf4852299a3.jpg"
+                          },
+                          "action_performed_on": {
+                            "email": "ftest5@yopmail.com"
+                          }
+                        },
+                        {
+                          "_id": "68263d4718182260f54fa91b",
+                          "department_name": "C++",
+                          "department_identifier": "C++ Test",
+                          "status": "ASSIGNED",
+                          "action_performed_at": 1747336519053,
+                          "action_performed_by": {
+                            "email": "abc232@yopmail.com",
+                            "first_name": "Anuj",
+                            "last_name": "Kumar",
+                            "image_uri": "https://trudevsa.blob.core.windows.net/tru-public/profile/6710beb143ecdeaeffde0616/aafbc244-8fa9-44ff-bc3d-dbf4852299a3.jpg"
+                          },
+                          "action_performed_on": {
+                            "email": "ftest5@yopmail.com"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+            }
+        }
+}

@@ -1,0 +1,64 @@
+{
+    "200": {
+        "description": "Success. Returns paginated invalid rows. If the organization bulk file has no 'invalid_rows' entry or it's empty, the 'data' field will contain {'invalid_rows': [], 'total_pages': 0}.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                        "invalid_rows": [
+                            {
+                                "email": "test1@example.com",
+                                "first_name": "John",
+                                "last_name": "Doe",
+                                "error": [
+                                    {
+                                        "field": "email",
+                                        "reason": "Email already exists"
+                                    }
+                                ]
+                            },
+                            {
+                                "email": "test2@example.com",
+                                "first_name": "Jane",
+                                "last_name": "Smith",
+                                "error": [
+                                    {
+                                        "field": "email",
+                                        "reason": "Invalid email format"
+                                    }
+                                ]
+                            }
+                        ],
+                        "metadata": {
+                            "current_page": 1,
+                            "page_size": 10,
+                            "total_records": 2,
+                            "has_next_page": false
+                        }
+                    },
+                    "status": "SUCCESS"
+                }
+            }
+        }
+    },
+    "400": {
+        "description": "Bad Request. Page number is out of range.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "detail": "Page number is out of range"
+                }
+            }
+        }
+    },
+    "404": {
+        "description": "Not Found. Organization bulk file not found.",
+        "content": {
+            "application/json": {
+                "example": {
+                    "detail": "Organization bulk file not found"
+                }
+            }
+        }
+    }
+}

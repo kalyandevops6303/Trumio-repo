@@ -1,0 +1,43 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "message": "Talent account created successfully"
+                    },
+                    "status": "SUCCESS"
+                  }
+            }
+        }
+    },
+    "401": {
+        "description": "Unauthorized",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 401,
+                      "message": "Invalid access token"
+                    }
+                  }
+            }
+        }
+    },
+    "400": {
+        "description": "Bad Request",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 400,
+                      "message": "Operation returned an invalid status 'The specified blob does not exist.'\nErrorCode:BlobNotFound"
+                    }
+                  }
+            }
+        }
+    }
+}

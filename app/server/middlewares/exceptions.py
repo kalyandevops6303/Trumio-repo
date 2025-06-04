@@ -69,7 +69,6 @@ async def handle_exceptions(request: Request, call_next) -> JSONResponse:
         error_message = f'{localization.EXCEPTION_GENERIC_ERROR}: {hex_code}'
         logger.exception(f'{error_message} >> {str(error)}')
         response = JSONResponse(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content=get_error_response(error_message, status.HTTP_500_INTERNAL_SERVER_ERROR))
-
     if isinstance(response, JSONResponse) and response.status_code == status.HTTP_401_UNAUTHORIZED:
         response.delete_cookie('access_token')
         response.delete_cookie('refresh_token')

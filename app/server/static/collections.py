@@ -107,3 +107,8 @@ class Collections:
     MS_TEAM_CHANNEL = 'ms_team_channel'
     USERS_INTEGRATION_METADATA = 'users_integration_metadata'
     PARSED_RESUMES = 'parsed_resumes'
+    USER_ORGANIZATION_SCOPE = 'user_organization_scope'
+    USER_ORGANIZATION_SCOPE_HISTORY = 'user_organization_scope_history'
+    DEPARTMENT = 'department'
+    COHORT = 'cohort'
+    ORGANIZATION_BULK_INVITATIONS_FILE_KEYS = 'org_bulk_invitations_file_keys'

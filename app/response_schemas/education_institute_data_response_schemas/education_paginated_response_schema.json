@@ -1,0 +1,42 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "data": {
+                      "metadata": {
+                        "current_page": 1,
+                        "page_size": 5,
+                        "total_records": 60,
+                        "has_next_page": true
+                      },
+                      "data": [
+                        {
+                          "_id": "64830f8cb03b9ecd069097cf",
+                          "name": "Associate of Arts"
+                        },
+                        {
+                          "_id": "64830f8cb03b9ecd069097d0",
+                          "name": "Associate of Science"
+                        },
+                        {
+                          "_id": "64830f8cb03b9ecd069097d1",
+                          "name": "Bachelor of Accountancy"
+                        },
+                        {
+                          "_id": "64830f8cb03b9ecd069097d2",
+                          "name": "Bachelor of Applied Science"
+                        },
+                        {
+                          "_id": "64830f8cb03b9ecd069097d3",
+                          "name": "Bachelor of Architecture"
+                        }
+                      ]
+                    },
+                    "status": "SUCCESS"
+                  }
+                }
+            }
+        }
+}

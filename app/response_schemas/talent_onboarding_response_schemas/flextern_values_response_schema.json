@@ -1,0 +1,106 @@
+{
+    "200": {
+        "description": "Successful Response",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                      "_id": "68147e7773750f854e0ce069",
+                      "user_id": "68147e4484540f85573ce039",
+                      "created_at": 1728453354105,
+                      "currency_preference": "6478b0d1679b91d695ad534a",
+                      "current_residency": {
+                        "country": "6479c2071183add75cda4d59",
+                        "state": "",
+                        "city": "",
+                        "street_address": "",
+                        "house_number": "",
+                        "zip_code": ""
+                      },
+                      "educational_institute": {
+                        "institution": "648317fe99d9a45dd6e9ba81",
+                        "education": "64830f8cb03b9ecd069097f6",
+                        "start_year": 2018,
+                        "grad_year": 2020
+                      },
+                      "expertise": {
+                        "skills": [
+                          "6486a65e34730cac6a48048c",
+                          "6486a65e34730cac6a480440"
+                        ],
+                        "tools": [
+                          "6628b4948fd10e45ca235a01",
+                          "6628b4938fd10e45ca2359fd"
+                        ]
+                      },
+                      "first_name": "Praneeth",
+                      "flextern": true,
+                      "hourly_rate": 23,
+                      "image_uri": "",
+                      "is_deleted": false,
+                      "languages_read": [],
+                      "languages_speak": [
+                        "64831445a51384fb6948e67c",
+                        "64831445a51384fb6948e68f"
+                      ],
+                      "languages_write": [
+                        "64831445a51384fb6948e67c",
+                        "64831445a51384fb6948e68f"
+                      ],
+                      "last_name": "Reddy",
+                      "professional_intro": "Supratik Chakraborty is a tech-savvy professional with notable achievements in software development, educational excellence, and leadership. With hands-on experience in full-stack development using modern technologies like React JS and Node JS, he has contributed towards impactful web-based platforms, e-commerce systems, and environmental solutions. His results-driven approach, problem-solving skills, and community leadership demonstrate his ability to deliver innovative",
+                      "projects_worked_on_count": 0,
+                      "rating": 0,
+                      "role": "647934343434343434343434",
+                      "social_links": [
+                        {
+                          "platform": "linkedIn",
+                          "url": "https://www.linkedin.com"
+                        },
+                        {
+                          "platform": "twitter",
+                          "url": "https://www.x.com"
+                        },
+                        {
+                          "platform": "LinkedIn",
+                          "url": "https://www.linkedin.com"
+                        }
+                      ],
+                      "tagline": "Tech-savvy problem solver with leadership experience",
+                      "trumio_talent": true,
+                      "updated_at": 1743761424977,
+                      "work_experience": 0,
+                      "other_educational_institutes": [
+                        {
+                          "institution": "647934343434343434343434",
+                          "education": "64830f8cb03b9ecd069097d7"
+                        }
+                      ],
+                      "org_slug_id": "647934343434343434343434",
+                      "resume": {
+                        "file_name": "example.pdf",
+                        "file_key": "example.pdf",
+                        "size": 818035,
+                        "created_at": 1743711981032
+                      }
+                    }
+                  }
+            }
+        }
+    },
+    "401": {
+        "description": "Unauthorized",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                      "errorCode": 401,
+                      "message": "Invalid access token"
+                    }
+                  }
+            }
+        }
+    }
+}

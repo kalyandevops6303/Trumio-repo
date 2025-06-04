@@ -99,6 +99,11 @@ jobs:
           echo "FILENAME=env-tru-wipro.txt" >> $GITHUB_ENV
           echo "NAMESPACE=tru-wipro" >> $GITHUB_ENV
           echo "Namespace set to: ${{ env.NAMESPACE }}"
+
+        elif [[ "${{ env.TAG }}" == tru-lti_* ]]; then
+          echo "FILENAME=tru-lti/env-tru-lti.txt" >> $GITHUB_ENV
+          echo "NAMESPACE=tru-lti" >> $GITHUB_ENV
+          echo "Namespace set to: ${{ env.NAMESPACE }}"
         else
           echo "Error: Unrecognized environment tag format."
           exit 1
@@ -121,10 +126,11 @@ jobs:
           echo "SUBFOLDER=tru-prod" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-wipro_* ]]; then
           echo "SUBFOLDER=tru-wipro" >> $GITHUB_ENV
-        else
-          echo "Error: Unrecognized environment tag format."
-          exit 1
         fi
+      # else
+      #   echo "Error: Unrecognized environment tag format."
+      #   exit 1
+      # fi
 
     - name: Fetch Download URL from SharePoint
       id: get_download_url
@@ -207,11 +213,11 @@ jobs:
     - name: ACR Environment
       id: acr
       run: |
-              echo "registry_url=${{ secrets.REGISTRY_URL }}" >> $GITHUB_ENV
-              echo "registry_username=${{ secrets.REGISTRY_USERNAME }}" >> $GITHUB_ENV
-              echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
+          echo "registry_url=${{ secrets.REGISTRY_URL }}" >> $GITHUB_ENV
+          echo "registry_username=${{ secrets.REGISTRY_USERNAME }}" >> $GITHUB_ENV
+          echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
 
-      #   if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto"  || "${{ vars.ENVIRONMENT }}" == "tru-test" ]]; then
+      # if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto"  || "${{ vars.ENVIRONMENT }}" == "tru-test" ]]; then
       #     echo "registry_url=${{ secrets.UAT_REGISTRY_URL }}" >> $GITHUB_ENV
       #     echo "registry_username=${{ secrets.UAT_REGISTRY_USERNAME }}" >> $GITHUB_ENV
       #     echo "registry_password=${{ secrets.UAT_REGISTRY_PASSWORD }}" >> $GITHUB_ENV
@@ -221,7 +227,7 @@ jobs:
     - name: Set nodeSelector value
       run: |
         case "${{ vars.ENVIRONMENT }}" in
-          tru-prod|tru-wipro)
+          tru-prod|tru-wipro|tru-lti)
             echo "WORKLOAD=tru-wipro" >> $GITHUB_ENV
             ;;
           tru-uat|tru-uat-auto)
@@ -259,25 +265,25 @@ jobs:
             "spec.template.spec.nodeSelector.workload": "${{ env.WORKLOAD }}"
           }
 
-    - name: Update Deployment yaml for Site24x7
-      if: ${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' }}
-      uses: fjogeleit/yaml-update-action@main
-      with:
-        valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
-        targetBranch: ${{ vars.BRANCH }}
-        branch: ${{ vars.BRANCH }}
-        commitUserName: infant-tr
-        commitUserEmail: infant.rex@trumio.ai
-        token: ${{ secrets.TAG_TOKEN }}
-        description: 'Update deployment properties'
-        message: 'Update deployment configurations'
-        title: 'Deployment Config Updates'
-        changes: |
-          {
-            "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
-            "metadata.namespace": "${{ env.NAMESPACE }}",
-            "spec.template.spec.nodeSelector.workload": "${{ env.WORKLOAD }}"
-          }
+    # - name: Update Deployment yaml for Site24x7
+    #   if: ${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' }}
+    #   uses: fjogeleit/yaml-update-action@main
+    #   with:
+    #     valueFile: 'manifests/${{ env.FOLDER }}/deployment_user_be_site247.yml'
+    #     branch: ${{ vars.BRANCH }}
+    #     targetBranch: ${{ vars.BRANCH }}
+    #     commitUserName: infant-tr
+    #     commitUserEmail: infant.rex@trumio.ai
+    #     token: ${{ secrets.TAG_TOKEN }}
+    #     description: 'Update deployment properties'
+    #     message: 'Update deployment configurations'
+    #     title: 'Deployment Config Updates'
+    #     changes: |
+    #       {
+    #         "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
+    #         "metadata.namespace": "${{ env.NAMESPACE }}",
+    #         "spec.template.spec.nodeSelector.workload": "${{ env.WORKLOAD }}"
+    #       }
 
     - name: Update namespace using yaml-update-action
       uses: fjogeleit/yaml-update-action@main
@@ -336,7 +342,7 @@ jobs:
         action: deploy
         namespace: '${{ env.NAMESPACE }}'
         manifests: |
-          manifests/${{ env.FOLDER }}/${{ vars.MANIFEST == 'production' && vars.SITE24X7 == 'false' && 'deployment_user_be_site247.yml' || 'deployment_user_be.yml' }}
+          manifests/${{ env.FOLDER }}/deployment_user_be.yml
           manifests/${{ env.FOLDER }}/service_user_be.yml
 
     ##Docker Logout

@@ -1,12 +1,12 @@
 from typing import Annotated, Any, Optional
 
-from pydantic import StringConstraints, model_validator
+from pydantic import Field, StringConstraints, model_validator
 
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.static import enums
 from app.server.static.constants import ISSUE_TYPE_TO_APPROVAL_CONFIG
-from app.server.static.enums import ReportedEntityTypes, SupportIssueTypesChoices
+from app.server.static.enums import ReportedEntityTypes
 from app.server.utils.schema_util import ObjectId
 
 
@@ -22,19 +22,27 @@ class SupportMetadata(BaseModel):
 
 
 class SupportRequestCreateRequest(BaseModel):
-    to_email: EmailStr
-    cc_email: list[EmailStr]
-    description: Annotated[str, StringConstraints(min_length=3, max_length=500, strip_whitespace=True)]
-    issue_type: str
-    missing_name: str = ''
-    support_metadata: SupportMetadata = None
+    to_email: EmailStr = Field(..., description='Email of the recipient', examples=['example@example.com'])
+    cc_email: list[EmailStr] = Field(..., description='List of email addresses to be cc', examples=['example@example.com'])
+    description: Annotated[str, StringConstraints(min_length=3, max_length=500, strip_whitespace=True)] = Field(
+        ..., description='Description of the support request', examples=['This is a support request']
+    )
+    issue_type: str = Field(..., description='Type of the support request', examples=['report'])
+    missing_name: Optional[str] = Field(default='', description='Name of the missing entity', examples=['example'])
+    # support_metadata: SupportMetadata = Field(default=None, description='Metadata of the support request')
 
     @model_validator(mode='after')
     def check_issue_type(self) -> 'SupportRequestCreateRequest':
-        if self.missing_name and self.issue_type not in ISSUE_TYPE_TO_APPROVAL_CONFIG:
+        if self.issue_type in ISSUE_TYPE_TO_APPROVAL_CONFIG and not self.missing_name:
             raise ValueError(f'Invalid issue type. For missing name the issue types can be {list(ISSUE_TYPE_TO_APPROVAL_CONFIG.keys())}')
-        if self.issue_type == SupportIssueTypesChoices.REPORT.value and not self.support_metadata:
-            raise ValueError('You need to add support metadata for issue of type report')
+        # if self.issue_type == SupportIssueTypesChoices.REPORT.value and not self.support_metadata:
+        #    raise ValueError('You need to add support metadata for issue of type report')
+        return self
+
+    @model_validator(mode='after')
+    def validate_cc_email_count(self) -> 'SupportRequestCreateRequest':
+        if len(self.cc_email) > 1:
+            raise ValueError('Only one email is required in cc_email')
         return self
 
 
