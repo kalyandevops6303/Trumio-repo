@@ -805,26 +805,8 @@ def get_user_history_aggregation_query(user_id: str):
         {
             '$lookup': {
                 'from': Collections.DEPARTMENT,
-                'let': {'unit_type': '$org_unit.unit_type', 'unit_id': '$org_unit.unit_id', 'cohort_dept_id': '$cohort_details.department_id'},
-                'pipeline': [
-                    {
-                        '$match': {
-                            '$expr': {
-                                '$cond': {
-                                    'if': {
-                                        '$and': [
-                                            {'$eq': ['$$unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
-                                            {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
-                                            {'$eq': ['$is_deleted', False]},
-                                        ]
-                                    },
-                                    'then': {'$eq': ['$_id', '$$unit_id']},
-                                    'else': {'$eq': ['$_id', '$$cohort_dept_id']},
-                                }
-                            }
-                        }
-                    }
-                ],
+                'let': {'unit_id': '$org_unit.unit_id', 'unit_type': '$org_unit.unit_type'},
+                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$is_deleted', False]}, {'$eq': ['$_id', '$$unit_id']}, {'$eq': ['$$unit_type', enums.OrganizationUnitType.DEPARTMENT.value]}]}}}],
                 'as': 'department_details',
             }
         },
