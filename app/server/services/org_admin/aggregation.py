@@ -811,7 +811,7 @@ def get_talent_list_aggregation_query(
                                         '$and': [
                                             {'$eq': ['$$unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
                                             {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
-                                            {'$eq': ['is_deleted', False]},
+                                            {'$eq': ['$is_deleted', False]},
                                         ]
                                     },
                                     'then': {'$eq': ['$_id', '$$unit_id']},
@@ -877,7 +877,7 @@ def get_talent_list_aggregation_query(
                         'branches': [
                             # User is Deactivated
                             {
-                                'case': {'$and': [{'$ne': ['$user_details.account_status', enums.AccountStatus.ACTIVE.value]}, {'$eq': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]}]},
+                                'case': {'$and': [{'$ne': ['$user_details.account_status', enums.AccountStatus.ACTIVE.value]}, {'$ne': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]}]},
                                 'then': enums.TalentStatus.DEACTIVATED.value,
                             },
                             # Project Completed
@@ -885,7 +885,7 @@ def get_talent_list_aggregation_query(
                             # Ongoing
                             {
                                 'case': {'$and': [{'$ne': [{'$ifNull': ['$project_details._id', None]}, None]}, {'$lte': ['$project_details.details.expected_start_date', current_timestamp]}]},
-                                'then': enums.TalentStatus.ONGOING.value,
+                                'then': enums.TalentStatus.ONGOING_PROJECT.value,
                             },
                             # Assigned to Project
                             {
@@ -894,10 +894,10 @@ def get_talent_list_aggregation_query(
                             },
                             # Assigned to Cohort - check that cohort exists and has valid data
                             {'case': {'$and': [{'$ne': ['$cohort_details', None]}, {'$ne': [{'$ifNull': ['$cohort_details._id', None]}, None]}]}, 'then': enums.TalentStatus.ASSIGNED_TO_COHORT.value},
-                            # Registered (check checkpoint status)
+                            # Assigned to Department - check if user has department assignment
                             {
-                                'case': {'$in': ['$user_details.checkpoint', [enums.Checkpoint.COMPLETE.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.ACCOUNT_DETAILS.value]]},
-                                'then': enums.TalentStatus.REGISTERED.value,
+                                'case': {'$and': [{'$ne': ['$department_details', None]}, {'$ne': [{'$ifNull': ['$department_details._id', None]}, None]}]},
+                                'then': enums.TalentStatus.ASSIGNED_TO_DEPARTMENT.value,
                             },
                             # Invited
                             {
@@ -954,6 +954,9 @@ def get_talent_list_aggregation_query(
                             'status': '$talent_status',
                             'joined_at': '$invitation_details.created_at',
                             'assigned_by_role': '$assigned_by_app_roles.name',
+                            'can_delete': {
+                                '$in': ['$talent_status', [enums.TalentStatus.ASSIGNED_TO_DEPARTMENT.value, enums.TalentStatus.ASSIGNED_TO_COHORT.value, enums.TalentStatus.ONGOING_PROJECT.value]]
+                            },
                         }
                     }
                 ],
