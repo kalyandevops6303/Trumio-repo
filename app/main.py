@@ -117,7 +117,7 @@ app.include_router(FEATURES, tags=['Features'], prefix='/api/v1')
 app.include_router(CLIENT_ONBOARDING_ROUTER_V2, tags=['Client Onboarding APIs V2'], prefix='/api/v2')
 app.include_router(REQUESTS_ROUTER_V2, tags=['Requests APIs V2'], prefix='/api/v2')
 app.include_router(LEGAL_ROUTER, tags=['Legal flow APIs'], prefix='/api/v1')
-
+app.include_router(TALENT_ROUTER, tags=['Talent APIs'], prefix='/api/v1')
 # Organization Admin APIs
 app.include_router(ORGANIZATION_ROUTER, tags=['[Org Admin] Organisation APIs'], prefix='/api/v1')
 app.include_router(ORGANISATION_INVITATION_ROUTER, tags=['[Org Admin] Organisation Invitation API'], prefix='/api/v1')

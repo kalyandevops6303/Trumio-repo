@@ -501,11 +501,12 @@ class OrganisationUserService:
         return await self.get_corporate_admin_or_talent(user_filter.role_type, page, page_size, user_department_ids)
 
     async def get_user_details(self, user_id: str):
-        existing_user = await validations.check_user(user_id)
-        existing_client = await validations.check_client(existing_user['_id'])
+        await validations.check_user(user_id)
+        existing_client_user = await validations.check_user(self.existing_entity['user_id'])
+        existing_client = await validations.check_client(self.existing_entity['user_id'])
         await validations.check_organisation(existing_client['org_slug_id'])
 
-        corporate_admin_bool = await validations.check_corporate_admin_role_in_user(existing_user)
+        corporate_admin_bool = await validations.check_corporate_admin_role_in_user(existing_client_user)
 
         fetched_user_details = await core_service.read_one(Collections.USERS, data_filter={'_id': user_id})
 

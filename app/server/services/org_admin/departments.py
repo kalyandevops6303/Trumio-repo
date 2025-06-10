@@ -73,6 +73,7 @@ class DepartmentService:
                                             {'$eq': ['$org_unit.unit_id', '$$department_id']},
                                             {'$eq': ['$assigned_to.entity_id', self.user_id]},
                                             {'$eq': ['$assigned_to.entity_type', enums.Entity.CLIENT.value]},
+                                            {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE]},
                                         ]
                                     }
                                 }
