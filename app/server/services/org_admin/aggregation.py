@@ -793,7 +793,12 @@ def get_talent_list_aggregation_query(
             '$lookup': {
                 'from': Collections.COHORT,
                 'let': {'unit_id': '$org_unit.unit_id', 'unit_type': '$org_unit.unit_type'},
-                'pipeline': [{'$match': {'$expr': {'$and': [{'$eq': ['$is_deleted', False]}, {'$eq': ['$_id', '$$unit_id']}, {'$eq': ['$$unit_type', enums.OrganizationUnitType.COHORT.value]}]}}}],
+                'pipeline': [
+                    {'$match': {'$expr': {'$and': [{'$eq': ['$is_deleted', False]}, {'$eq': ['$_id', '$$unit_id']}, {'$eq': ['$$unit_type', enums.OrganizationUnitType.COHORT.value]}]}}},
+                    {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'department_id', 'foreignField': '_id', 'as': 'dept_info'}},
+                    {'$unwind': {'path': '$dept_info', 'preserveNullAndEmptyArrays': True}},
+                    {'$match': {'dept_info.status': enums.OrganizationUnitStatus.ACTIVE.value, 'dept_info.is_deleted': False}},
+                ],
                 'as': 'cohort_details',
             }
         },
@@ -836,7 +841,8 @@ def get_talent_list_aggregation_query(
                             '$expr': {
                                 '$and': [
                                     {'$eq': ['$invitation_type', 'FLEXTERN_TALENT']},
-                                    {'$or': [{'$eq': ['$is_deleted', False]}, {'$eq': ['$invitee.user_id', '$$talent_id']}, {'$eq': ['$invitee.user_id', '$$email']}]},
+                                    {'$eq': ['$is_deleted', False]},
+                                    {'$or': [{'$eq': ['$invitee.user_id', '$$talent_id']}, {'$eq': ['$invitee.user_id', '$$email']}]},
                                 ]
                             }
                         }
@@ -861,7 +867,23 @@ def get_talent_list_aggregation_query(
             '$lookup': {
                 'from': Collections.FLEXTERN_PROJECTS,
                 'let': {'project_id_from_team_info': '$team_info_details.project_id'},
-                'pipeline': [{'$match': {'$expr': {'$eq': ['$_id', '$$project_id_from_team_info']}}}],
+                'pipeline': [
+                    {'$match': {'$expr': {'$eq': ['$_id', '$$project_id_from_team_info']}}},
+                    {'$lookup': {'from': Collections.COHORT, 'localField': 'cohort_id', 'foreignField': '_id', 'as': 'cohort_info'}},
+                    {'$unwind': {'path': '$cohort_info', 'preserveNullAndEmptyArrays': True}},
+                    {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'cohort_info.department_id', 'foreignField': '_id', 'as': 'dept_info'}},
+                    {'$unwind': {'path': '$dept_info', 'preserveNullAndEmptyArrays': True}},
+                    {
+                        '$match': {
+                            '$and': [
+                                {'cohort_info.status': enums.CohortStatus.ACTIVE.value},
+                                {'cohort_info.is_deleted': False},
+                                {'dept_info.status': enums.OrganizationUnitStatus.ACTIVE.value},
+                                {'dept_info.is_deleted': False},
+                            ]
+                        }
+                    },
+                ],
                 'as': 'project_details',
             }
         },
