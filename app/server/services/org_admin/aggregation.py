@@ -1,4 +1,5 @@
 # pylint: disable=too-many-lines
+from datetime import timedelta
 from typing import Any, Optional
 
 from app.server.static import enums
@@ -926,7 +927,7 @@ def get_talent_list_aggregation_query(
                                 'case': {
                                     '$and': [
                                         {'$ne': ['$invitation_details', None]},
-                                        {'$lte': [{'$subtract': [current_timestamp, '$invitation_details.created_at']}, 7 * 24 * 60 * 60 * 1000]},  # 7 days in milliseconds
+                                        {'$lte': [{'$subtract': [current_timestamp, '$invitation_details.created_at']}, int(timedelta(days=7).total_seconds() * 1000)]},  # 7 days in milliseconds
                                     ]
                                 },
                                 'then': enums.TalentStatus.INVITED.value,
@@ -936,7 +937,7 @@ def get_talent_list_aggregation_query(
                                 'case': {
                                     '$and': [
                                         {'$ne': ['$invitation_details', None]},
-                                        {'$gt': [{'$subtract': [current_timestamp, '$invitation_details.created_at']}, 7 * 24 * 60 * 60 * 1000]},  # 7 days in milliseconds
+                                        {'$gt': [{'$subtract': [current_timestamp, '$invitation_details.created_at']}, int(timedelta(days=7).total_seconds() * 1000)]},  # 7 days in milliseconds
                                     ]
                                 },
                                 'then': enums.TalentStatus.INVITE_EXPIRED.value,
