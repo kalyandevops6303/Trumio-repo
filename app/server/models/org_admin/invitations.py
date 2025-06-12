@@ -64,7 +64,10 @@ class EmailRole(EmailRoleBase):
             raise ValueError(f'list_of_department_id is required for {self.app_role.value} role')
         if self.app_role == enums.Role.CORPORATE_ADMIN and (self.list_of_department_id or self.list_of_cohort_id):
             raise ValueError(f'list_of_department_id and list_of_cohort_id are not required for {self.app_role.value} role')
-
+        if self.app_role == enums.Role.FLEXTERN_TALENT and (not self.list_of_department_id or not self.list_of_cohort_id):
+            raise ValueError(f'list_of_department_id or list_of_cohort_id is required for {self.app_role.value} role')
+        if self.app_role == enums.Role.PROJECT_ADVISOR and (not self.list_of_department_id or not self.list_of_cohort_id):
+            raise ValueError(f'list_of_department_id or list_of_cohort_id is required for {self.app_role.value} role')
         return self
 
 
