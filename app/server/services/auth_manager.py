@@ -626,7 +626,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
         if not has_pwd_matched:
             user = await core_service.read_one(Collections.USERS, data_filter={'_id': existing_user['_id']})
             await check_account_status_validation(user)
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={user['retry_count'], localization.EXCEPTION_USERNAME_PASSWORD_INVALID})
 
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.BEARER, user_agent=user_agent)
 
