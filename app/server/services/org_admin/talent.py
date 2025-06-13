@@ -55,7 +55,14 @@ class OrgAdminTalentService:
 
         if is_corporate_admin:
             talent_pipeline = get_talent_list_aggregation_query(
-                org_slug_id=org_slug_id, current_timestamp=current_timestamp, department_ids=None, department_filter=department_filter, cohort_filter=cohort_filter, status_filter=status_filter
+                org_slug_id=org_slug_id,
+                current_timestamp=current_timestamp,
+                department_ids=None,
+                department_filter=department_filter,
+                cohort_filter=cohort_filter,
+                status_filter=status_filter,
+                page=page,
+                page_size=page_size,
             )
         else:
             pipeline = [
@@ -91,6 +98,8 @@ class OrgAdminTalentService:
                 department_filter=department_filter,
                 cohort_filter=cohort_filter,
                 status_filter=status_filter,
+                page=page,
+                page_size=page_size,
             )
 
         if search_query:
@@ -106,7 +115,15 @@ class OrgAdminTalentService:
                 }
             )
 
-        return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate=talent_pipeline, page=page, page_size=page_size, paging_data=True)
+        result = await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate=talent_pipeline)
+        talents = result[0]['talents']
+        total_records = result[0]['total_count'][0]['count'] if result[0]['total_count'] else 0
+
+        # using facet in the root level so taking the first element
+        return {
+            'data': {'talents': talents, 'department_counts': result[0]['department_counts'], 'cohort_counts': result[0]['cohort_counts'], 'status_counts': result[0]['status_counts']},
+            'metadata': {'current_page': page, 'page_size': page_size, 'total_records': total_records, 'has_next_page': (page * page_size) < total_records},
+        }
 
     @staticmethod
     async def get_user_history(user_id: str) -> dict[str, Any]:
