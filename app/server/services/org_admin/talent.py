@@ -116,12 +116,11 @@ class OrgAdminTalentService:
             )
 
         result = await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate=talent_pipeline)
-        talents = result[0]['talents']
         total_records = result[0]['total_count'][0]['count'] if result[0]['total_count'] else 0
 
         # using facet in the root level so taking the first element
         return {
-            'data': {'talents': talents, 'department_counts': result[0]['department_counts'], 'cohort_counts': result[0]['cohort_counts'], 'status_counts': result[0]['status_counts']},
+            'data': {'talents': result[0]['talents'], 'department_counts': result[0]['department_counts'], 'cohort_counts': result[0]['cohort_counts'], 'status_counts': result[0]['status_counts']},
             'metadata': {'current_page': page, 'page_size': page_size, 'total_records': total_records, 'has_next_page': (page * page_size) < total_records},
         }
 
