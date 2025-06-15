@@ -67,7 +67,6 @@ class Collections:
     DISCOUNT_COUPONS = 'discount_coupons'
     FLEXTERN_PROJECTS = 'flextern_projects'
     FLEXTERN_MILESTONES = 'flextern_milestones'
-    FLEXTERN_TEAM_INFO = 'flextern_team_info'
     ORGANIZATION = 'organization'
     PROJECT_SECONDARY_STATUS = 'project_secondary_status'
     FEEDBACK_RESULTS = 'feedback_results'
