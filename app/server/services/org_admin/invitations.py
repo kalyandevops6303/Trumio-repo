@@ -18,7 +18,7 @@ from app.server.static.collections import Collections
 from app.server.utils import token_util
 from app.server.utils.date_utils import get_current_timestamp
 from app.server.utils.schema_util import ObjectId
-from app.server.vendor import servicebus, storage
+from app.server.vendor import servicebus
 
 
 async def check_current_user_has_corporate_role(user_id: str):
@@ -155,18 +155,20 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
                     )
                 )
                 department_names, cohort_names = [], []
-                if email_role.list_of_department_id:
-                    departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': email_role.list_of_department_id}})
-                    department_names = [department['department_identifier'] for department in departments]
                 if email_role.list_of_cohort_id:
                     cohorts = await core_service.read_many(Collections.COHORT, data_filter={'_id': {'$in': email_role.list_of_cohort_id}})
                     cohort_names = [cohort['name'] for cohort in cohorts]
 
-                    # If we have cohorts but no direct departments, get department info from cohorts
-                    if cohorts and not department_names:
+                    # Always use cohort's department when cohorts are provided
+                    if cohorts:
                         cohort_department_ids = [cohort['department_id'] for cohort in cohorts]
                         cohort_departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': cohort_department_ids}})
                         department_names.extend([dept['department_identifier'] for dept in cohort_departments])
+
+                # Only use direct department assignment if no cohorts are provided
+                elif email_role.list_of_department_id:
+                    departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': email_role.list_of_department_id}})
+                    department_names = [department['department_identifier'] for department in departments]
 
                 invitation_data_dump = invitation_data.model_dump(exclude_none=True)
                 name = existing_client['first_name'] + ' ' + existing_client['last_name']
@@ -178,18 +180,12 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
 
                 permissions_html, access_type = await _get_role_permissions_and_access_type(email_role.app_role)
 
-                sender_image = None
-                if existing_client.get('image_uri'):
-                    sender_image = await storage.get_presigned_download_url(
-                        existing_client['image_uri'], is_private=False, expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS)
-                    )
-
                 if email_role.app_role == enums.Role.FLEXTERN_TALENT:
                     notification_type = 'FLEXTERN_INVITATION'
                     template_keys = ['department_name', 'user_type', 'name', 'company_name', 'cta_url', 'cohort_name']
                 else:
                     notification_type = 'ROLE_BASED_INVITATION'
-                    template_keys = ['sender_name', 'sender_image', 'permissions', 'user_type', 'name', 'company_name', 'department_name', 'cohort_name', 'cta_url']
+                    template_keys = ['sender_name', 'permissions', 'user_type', 'name', 'company_name', 'department_name', 'cohort_name', 'cta_url']
 
                 email_to_send_notifications.append(
                     {
@@ -206,7 +202,6 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
                             'department_name': department_names[0] if department_names else '',
                             'cohort_name': cohort_names[0] if cohort_names else '',
                             'cta_url': cta_url,
-                            'sender_image': sender_image,
                             'permissions': permissions_html,
                         },
                     }
