@@ -181,8 +181,8 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
                 permissions_html, access_type = await _get_role_permissions_and_access_type(email_role.app_role)
 
                 if email_role.app_role == enums.Role.FLEXTERN_TALENT:
-                    notification_type = 'FLEXTERN_INVITATION'
-                    template_keys = ['department_name', 'user_type', 'name', 'company_name', 'cta_url', 'cohort_name']
+                    notification_type = 'FLEXTERN_INVITATION_V2'
+                    template_keys = ['department_name', 'name', 'company_name', 'cta_url']
                 else:
                     notification_type = 'ROLE_BASED_INVITATION'
                     template_keys = ['sender_name', 'permissions', 'user_type', 'name', 'company_name', 'department_name', 'cohort_name', 'cta_url']
