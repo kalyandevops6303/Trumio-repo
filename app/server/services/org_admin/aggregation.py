@@ -984,6 +984,7 @@ def get_talent_list_aggregation_query(
                             },
                         }
                     },
+                    {'$sort': {'joined_at': -1}},
                     {'$skip': (page - 1) * page_size},
                     {'$limit': page_size},
                 ],
