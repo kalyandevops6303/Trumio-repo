@@ -223,7 +223,7 @@ async def toggle_cohort_status(cohort_id: str, user_id: str):
         if existing_cohort['department_id'] not in user_org_department_ids:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Client does not have access to this cohort')
     current_timestamp = date_utils.get_current_timestamp()
-    if existing_cohort['end_date'] < current_timestamp:
+    if (existing_cohort['end_date'] < current_timestamp and existing_cohort['status'] == enums.CohortStatus.ACTIVE) or existing_cohort['status'] == enums.CohortStatus.COMPLETED:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Cannot toggle status of a completed cohort')
     await core_service.update_one(
         Collections.COHORT, record_id=cohort_id, update={'$set': {'status': enums.CohortStatus.INACTIVE if existing_cohort['status'] == enums.CohortStatus.ACTIVE else enums.CohortStatus.ACTIVE}}
