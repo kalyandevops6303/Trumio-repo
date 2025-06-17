@@ -203,6 +203,9 @@ async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enu
         aggregation_query.extend(get_department_scope_aggregation_query(user_id))
     current_timestamp = date_utils.get_current_timestamp()
     cohort_status_list = [enums.CohortStatus.ACTIVE, enums.CohortStatus.INACTIVE] if cohort_status == enums.CohortStatus.ACTIVE else [cohort_status]
+    await core_service.update_many(
+        Collections.COHORT, data_filter={'end_date': {'$lte': current_timestamp}, 'status': enums.CohortStatus.ACTIVE}, update={'$set': {'status': enums.CohortStatus.COMPLETED}}
+    )
 
     aggregation_query.extend(get_cohort_list_aggregation_query(current_timestamp, cohort_status_list))
     cohorts = await core_service.query_read_all(Collections.COHORT, aggregation_query)
@@ -223,7 +226,7 @@ async def toggle_cohort_status(cohort_id: str, user_id: str):
         if existing_cohort['department_id'] not in user_org_department_ids:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Client does not have access to this cohort')
     current_timestamp = date_utils.get_current_timestamp()
-    if existing_cohort['end_date'] < current_timestamp:
+    if (existing_cohort['end_date'] < current_timestamp and existing_cohort['status'] == enums.CohortStatus.ACTIVE) or existing_cohort['status'] == enums.CohortStatus.COMPLETED:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Cannot toggle status of a completed cohort')
     await core_service.update_one(
         Collections.COHORT, record_id=cohort_id, update={'$set': {'status': enums.CohortStatus.INACTIVE if existing_cohort['status'] == enums.CohortStatus.ACTIVE else enums.CohortStatus.ACTIVE}}
@@ -396,8 +399,8 @@ async def cohort_project_list(user_id: str, cohort_page: int = 1, cohort_page_si
     existing_client = await validations.check_client_with_app_roles(user_id)
     if enums.Role.PROJECT_ADVISOR in existing_client['app_roles']:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='You are not authorized to access this resource')
-
-    aggregation_query: list[dict[str, Any]] = get_cohort_project_list_aggregation_query(user_id, project_page, project_page_size)
+    current_timestamp = date_utils.get_current_timestamp()
+    aggregation_query: list[dict[str, Any]] = get_cohort_project_list_aggregation_query(user_id, current_timestamp, project_page, project_page_size)
 
     cohorts = await core_service.query_read(Collections.COHORT, aggregation_query, paging_data=True, page=cohort_page, page_size=cohort_page_size)
     return cohorts
