@@ -116,7 +116,13 @@ def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status
         },
         {
             '$addFields': {
-                'status': {'$cond': {'if': {'$lte': ['$end_date', current_date_timestamp]}, 'then': enums.CohortStatus.COMPLETED, 'else': '$status'}},
+                'status': {
+                    '$cond': {
+                        'if': {'$and': [{'$lte': ['$end_date', current_date_timestamp]}, {'$eq': ['$status', enums.CohortStatus.ACTIVE]}]},
+                        'then': enums.CohortStatus.COMPLETED,
+                        'else': '$status',
+                    }
+                },
                 'total_universities': {'$ifNull': ['$talents_stats.universities_count', []]},
             }
         },
@@ -702,7 +708,7 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
     ]
 
 
-def get_cohort_project_list_aggregation_query(user_id: str, project_page: int = 1, project_page_size: int = 10) -> list[dict[str, Any]]:
+def get_cohort_project_list_aggregation_query(user_id: str, current_timestamp: int, project_page: int = 1, project_page_size: int = 10) -> list[dict[str, Any]]:
     return [
         {'$lookup': {'from': Collections.USERS, 'let': {'user_id': user_id}, 'pipeline': [{'$match': {'$expr': {'$eq': ['$_id', '$$user_id']}}}], 'as': 'user_details'}},
         {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': False}},
@@ -730,6 +736,13 @@ def get_cohort_project_list_aggregation_query(user_id: str, project_page: int = 
                     {'$project': {'department_id': '$org_unit.unit_id', '_id': 0}},
                 ],
                 'as': 'department_scope',
+            }
+        },
+        {
+            '$addFields': {
+                'status': {
+                    '$cond': {'if': {'$and': [{'$lte': ['$end_date', current_timestamp]}, {'$eq': ['$status', enums.CohortStatus.ACTIVE]}]}, 'then': enums.CohortStatus.COMPLETED, 'else': '$status'}
+                }
             }
         },
         {
