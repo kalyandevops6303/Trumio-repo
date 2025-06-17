@@ -779,6 +779,8 @@ def get_talent_list_aggregation_query(
     department_filter: Optional[list[str]] = None,
     cohort_filter: Optional[list[str]] = None,
     status_filter: Optional[list[str]] = None,
+    page: int = 1,
+    page_size: int = 10,
 ):
 
     if department_ids is None:
@@ -981,8 +983,12 @@ def get_talent_list_aggregation_query(
                                 '$in': ['$talent_status', [enums.TalentStatus.ASSIGNED_TO_DEPARTMENT.value, enums.TalentStatus.ASSIGNED_TO_COHORT.value, enums.TalentStatus.ONGOING_PROJECT.value]]
                             },
                         }
-                    }
+                    },
+                    {'$sort': {'joined_at': -1}},
+                    {'$skip': (page - 1) * page_size},
+                    {'$limit': page_size},
                 ],
+                'total_count': [{'$count': 'count'}],
                 'department_counts': [
                     {'$project': {'department_name': {'$ifNull': ['$department_details.department_name', enums.TalentStatus.UNASSIGNED.value]}}},
                     {'$group': {'_id': '$department_name', 'count': {'$sum': 1}}},
