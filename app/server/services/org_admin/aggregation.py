@@ -482,7 +482,7 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
                     '$cond': {
                         'if': {
                             # Check if user_details exists and checkpoint indicates signup completion
-                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
+                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
                         },
                         'then': '$user_details.account_status',  # User signed up, use their account status
                         'else': {
@@ -594,7 +594,7 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
                     '$cond': {
                         'if': {
                             # Check if user_details exists and checkpoint indicates signup completion
-                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
+                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
                         },
                         'then': '$user_details.account_status',  # User signed up, use their account status
                         'else': {
@@ -699,10 +699,7 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
                     '$cond': {
                         'if': {
                             # Check if user_details exists and checkpoint indicates signup completion
-                            '$and': [
-                                {'$ifNull': ['$user_details', False]},
-                                {'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
-                            ]
+                            '$and': [{'$ifNull': ['$user_details', False]}, {'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
                         },
                         'then': '$user_details.account_status',  # User signed up, use their account status
                         'else': {
