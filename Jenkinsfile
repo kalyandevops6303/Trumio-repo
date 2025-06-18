@@ -51,7 +51,7 @@ pipeline {
                             filename = '/QA-auto/env-qa-auto.txt'
                             break
                         case 'tru-dev':
-                            filename = '/Dev/tru-dev/env-tru-dev.txt'
+                            filename = '/Dev/cm-tru-dev/env-tru-dev.txt'
                             break
 			case 'tru-qa':
                             filename = '/QA/tru-qa/env-tru-qa.txt'
