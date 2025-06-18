@@ -169,7 +169,7 @@ class OrganisationUserService:
                                     # Check if user_details exists and checkpoint indicates signup completion
                                     '$and': [
                                         {'$ifNull': ['$user_details', False]},  # Ensure user_details is not null
-                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
                                     ]
                                 },
                                 'then': '$user_details.account_status',  # User signed up, use their account status
@@ -327,7 +327,7 @@ class OrganisationUserService:
                                     # Check if user_details exists and checkpoint indicates signup completion
                                     '$and': [
                                         {'$ifNull': ['$user_details', False]},  # Ensure user_details is not null
-                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
                                     ]
                                 },
                                 'then': '$user_details.account_status',  # User signed up, use their account status
@@ -460,7 +460,7 @@ class OrganisationUserService:
                         '$cond': {
                             'if': {
                                 # Check if user_details exists and checkpoint indicates signup completion
-                                '$and': [{'$in': ['$checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
+                                '$and': [{'$in': ['$checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
                             },
                             'then': '$account_status',  # User signed up, use their account status
                             'else': {
