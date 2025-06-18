@@ -168,13 +168,13 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
                 # Only use direct department assignment if no cohorts are provided
                 elif email_role.list_of_department_id:
                     departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': email_role.list_of_department_id}})
-                    department_names = [department['department_identifier'] for department in departments]
+                    department_names = [department.get('department_name') if not department.get('department_identifier') else department.get('department_identifier') for department in departments]
 
                 invitation_data_dump = invitation_data.model_dump(exclude_none=True)
                 name = existing_client['first_name'] + ' ' + existing_client['last_name']
                 cta_url = (
                     f"{config.FLEXTERN_URL}/auth/flextern/register?invitation_token={invitation_data_dump['invitee']['token']}"
-                    if email_role.app_role == enums.Role.PROJECT_ADVISOR
+                    if email_role.app_role in [enums.Role.PROJECT_ADVISOR, enums.Role.FLEXTERN_TALENT]
                     else f"{config.ORG_ADMIN_URL}/auth/signup?invitation_token={invitation_data_dump['invitee']['token']}"
                 )
 
