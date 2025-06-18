@@ -457,6 +457,20 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
         {'$unwind': {'path': '$talent_role', 'preserveNullAndEmptyArrays': True}},
         {'$addFields': {'first_name': {'$ifNull': ['$talent_details.first_name', '']}, 'last_name': {'$ifNull': ['$talent_details.last_name', '']}}},
         {
+            '$lookup': {
+                'from': Collections.FLEXTERN_INVITATION,
+                'let': {'user_email': '$user_details.email'},
+                'pipeline': [
+                    {
+                        '$match': {
+                            '$expr': {'$and': [{'$eq': ['$invitee.email', '$$user_email']}, {'$eq': ['$is_deleted', False]}, {'$eq': ['$invitation_type', enums.InvitationType.FLEXTERN_TALENT.value]}]}
+                        }
+                    }
+                ],
+                'as': 'invitation_details',
+            }
+        },
+        {
             '$project': {
                 '_id': '$user_details._id',
                 'name': {'$concat': ['$first_name', ' ', '$last_name']},
