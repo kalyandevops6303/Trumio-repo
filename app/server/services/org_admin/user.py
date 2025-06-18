@@ -26,7 +26,7 @@ class OrganisationUserService:
 
     async def toggle_user_org_unit_status(self, user_id: str, toggle_status_request: OrganisationUserToggleStatusRequest):
         existing_payload_user = await validations.check_user(user_id)
-        await validations.check_user_id_belongs_to_org(user_id, self.existing_entity['org_slug_id'])
+        await validations.check_user_id_belongs_to_org(user_id, self.existing_entity['org_slug_id'], existing_payload_user['user_type'])
 
         is_corporate_admin = await validations.check_current_user_has_corporate_role(self.existing_entity['user_id'])
 
