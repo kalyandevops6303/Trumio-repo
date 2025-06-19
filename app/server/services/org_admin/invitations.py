@@ -289,33 +289,46 @@ async def resend_organisation_user_invitation(invitation_user_id: str, client_us
         existing_user,
         existing_invitation.get('bulk_upload_id'),
     )
-    name = existing_client['first_name'] + existing_client['last_name']
+    name = existing_client['first_name'] + ' ' + existing_client['last_name']
     department_names, cohort_names = [], []
     if existing_invitation['invitee'].get('list_of_department_id'):
         departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': existing_invitation['invitee']['list_of_department_id']}})
-        department_names = [department['department_identifier'] for department in departments]
+        department_names = [department.get('department_name') if not department.get('department_identifier') else department.get('department_identifier') for department in departments]
     if existing_invitation['invitee'].get('list_of_cohort_id'):
         cohorts = await core_service.read_many(Collections.COHORT, data_filter={'_id': {'$in': existing_invitation['invitee']['list_of_cohort_id']}})
         cohort_names = [cohort['name'] for cohort in cohorts]
     invitation_data_dump = invitation_data.model_dump(exclude_none=True)
     cta_url = (
         f"{config.FLEXTERN_URL}/auth/flextern/register?invitation_token={invitation_data_dump['invitee']['token']}"
-        if existing_invitation['invitation_type'] == enums.Role.PROJECT_ADVISOR
+        if existing_invitation['invitation_type'] in [enums.Role.PROJECT_ADVISOR, enums.Role.FLEXTERN_TALENT]
         else f"{config.ORG_ADMIN_URL}/auth/signup?invitation_token={invitation_data_dump['invitee']['token']}"
     )
     await core_service.update_one(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': existing_user['email']}, update={'$set': invitation_data.model_dump(exclude_none=True)})
+
+    # Get permissions for non-flextern roles
+    permissions_html, access_type = await _get_role_permissions_and_access_type(existing_invitation['invitation_type'])
+
+    if existing_invitation['invitation_type'] == enums.Role.FLEXTERN_TALENT:
+        notification_type = 'FLEXTERN_INVITATION_V2'
+        template_keys = ['department_name', 'name', 'company_name', 'cta_url']
+    else:
+        notification_type = 'ROLE_BASED_INVITATION'
+        template_keys = ['sender_name', 'permissions', 'user_type', 'name', 'company_name', 'department_name', 'cohort_name', 'cta_url']
+
     notification_data = {
-        'notification_type': 'FLEXTERN_INVITATION' if existing_user['user_type'] == enums.Role.TALENT else 'ORG_INVITATION',
+        'notification_type': notification_type,
         'to_entity_emails': [invitation_data_dump['invitee']['email']],
-        'template_keys': ['department_name', 'user_type', 'name', 'company_name', 'cta_url'],
+        'template_keys': template_keys,
         'metadata': {
-            'user_type': text_formatting.role_to_text[invitation_data_dump['invitation_type']],
+            'user_type': access_type if existing_invitation['invitation_type'] != enums.Role.FLEXTERN_TALENT else text_formatting.role_to_text[existing_invitation['invitation_type']],
+            'sender_name': name,
             'name': name,
             'company_name': existing_org['company_name'],
             'invitation_token': invitation_data_dump['invitee']['token'],
             'department_name': department_names[0] if department_names else '',
             'cohort_name': cohort_names[0] if cohort_names else '',
             'cta_url': cta_url,
+            'permissions': permissions_html,
         },
     }
 
