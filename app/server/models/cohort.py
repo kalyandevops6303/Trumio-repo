@@ -7,7 +7,7 @@ from app.server.models.generic import BaseModel
 from app.server.models.org_admin.department import AssignedEntity
 from app.server.models.org_admin.invitations import EmailRoleBase
 from app.server.static import enums
-from app.server.utils.date_utils import get_current_timestamp
+from app.server.utils.date_utils import get_today_midnight_time
 from app.server.utils.schema_util import ObjectId
 
 
@@ -29,7 +29,7 @@ class CohortCreateRequest(BaseModel):
 
     @field_validator('start_date', 'end_date')
     def validate_past_date(cls, value: int):
-        if value < get_current_timestamp():
+        if value < get_today_midnight_time():
             raise ValueError('Date cannot be in the past')
         return value
 
