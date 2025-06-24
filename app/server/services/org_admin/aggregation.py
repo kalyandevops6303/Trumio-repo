@@ -131,7 +131,7 @@ def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status
         {
             '$project': {
                 'cohort_name': '$name',
-                'department_name': '$department_details.department_name',
+                'department': {'name': '$department_details.department_name', '_id': '$department_details._id'},
                 'key_skills': '$skill_details.name',
                 'active_talent_count': {'$size': {'$ifNull': ['$talents_stats.active_talents', []]}},
                 'total_talent_count': {'$size': {'$ifNull': ['$talents_stats.total_talents', []]}},
