@@ -7,7 +7,6 @@ from typing import Any, Union
 
 import bcrypt
 from fastapi import HTTPException, Response, status
-from pymongo.errors import ConnectionFailure, OperationFailure, WriteError
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
@@ -56,7 +55,7 @@ async def verify_email_handler(request: EmailCreateRequest, invitation_token: st
                         update={'$set': {'invitee.user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
                         session=session,
                     )
-            except (WriteError, OperationFailure, ConnectionFailure) as e:
+            except Exception as e:  # pylint: disable=broad-exception-caught
                 logger.error(f'Transaction conflict on attempt {attempt + 1}: {e}')
                 await asyncio.sleep(0.1 * (2**attempt))
 
