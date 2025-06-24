@@ -11,6 +11,7 @@ from fastapi import HTTPException, Response, status
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
 from app.server.config import config
+from app.server.logger.custom_logger import logger
 from app.server.models.auth import DelegateSignupCreateRequest, EmailLoginRequest, ForgotPasswordChangeRequest, ForgotPasswordCreateRequest, ForgotPasswordVerifyRequest
 from app.server.models.custom_types import EmailStr
 from app.server.models.otp_models import EmailOtpCreateDB, PhoneOtpCreateDB, PhoneOtpCreateRequest, PhoneOtpVerifyRequest
@@ -38,19 +39,25 @@ async def verify_email_handler(request: EmailCreateRequest, invitation_token: st
     token_data = token_util.verify_jwt_token(invitation_token)
     if token_data.get('email_invited') and request.email != token_data['email_invited']:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_TOKEN_EMAIL_MISMATCH)
+    max_retry_count = 3
 
-    async with await core_service.get_session() as session:
-        async with session.start_transaction():
-            if user_created['checkpoint'] in {enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE}:
-                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVITATION_ACCEPTED)
-            token_data_response = await create_tokens(user_created['_id'], token_data['user_type'], enums.TokenType.SIGN_UP, user_agent, session=session)
+    for attempt in range(max_retry_count):
+        async with await core_service.get_session() as session:
+            try:
+                async with session.start_transaction():
+                    if user_created['checkpoint'] in {enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE}:
+                        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=localization.EXCEPTION_INVITATION_ACCEPTED)
+                    token_data_response = await create_tokens(user_created['_id'], token_data['user_type'], enums.TokenType.SIGN_UP, user_agent, session=session)
 
-            await core_service.update_many(
-                collection_name=Collections.FLEXTERN_INVITATION,
-                data_filter={'$or': [{'invitee.user_id': request.email}, {'invitee.email': request.email}]},
-                update={'$set': {'invitee.user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
-                session=session,
-            )
+                    await core_service.update_many(
+                        collection_name=Collections.FLEXTERN_INVITATION,
+                        data_filter={'$or': [{'invitee.user_id': request.email}, {'invitee.email': request.email}]},
+                        update={'$set': {'invitee.user_id': user_created['_id'], 'user_status': enums.UserStatus.REGISTERED.value}},
+                        session=session,
+                    )
+            except Exception as e:  # pylint: disable=broad-exception-caught
+                logger.error(f'Transaction conflict on attempt {attempt + 1}: {e}')
+                await asyncio.sleep(0.1 * (2**attempt))
 
     keys_required = ['user_id', 'user_type', 'access_token', 'refresh_token', 'access_token_expires', 'refresh_token_expires']
 

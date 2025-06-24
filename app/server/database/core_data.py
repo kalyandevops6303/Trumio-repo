@@ -9,6 +9,7 @@ from pymongo import UpdateOne
 from pymongo.errors import DuplicateKeyError
 
 from app.server.database.db import client, mongo
+from app.server.logger.custom_logger import logger
 from app.server.models.core_data import CreateData
 from app.server.utils import date_utils
 
@@ -357,7 +358,8 @@ async def update_many(collection_name: str, data_filter: dict[str, Any], update:
     try:
         model = await collection.update_many(data_filter, update, upsert=upsert, session=session)
     except Exception as error:
-        raise HTTPException(422, f'{collection_name}: Failed to update') from error
+        logger.error(f'{collection_name}: Failed to update: {error}')
+        raise HTTPException(422, f'{collection_name}: Failed to update {error}') from error
 
     return {'modified_count': model.modified_count}
 
