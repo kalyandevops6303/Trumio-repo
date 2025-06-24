@@ -103,19 +103,26 @@ class OrgAdminTalentService:
             )
 
         if search_query:
-            talent_pipeline.append(
-                {
-                    '$match': {
-                        '$or': [
-                            {'first_name': {'$regex': re.escape(search_query.strip()), '$options': 'i'}},
-                            {'last_name': {'$regex': re.escape(search_query.strip()), '$options': 'i'}},
-                            {'email': {'$regex': re.escape(search_query.strip()), '$options': 'i'}},
-                        ]
-                    }
+            search_stage = {
+                '$match': {
+                    '$or': [
+                        {'talent_details.first_name': {'$regex': re.escape(search_query.strip()), '$options': 'i'}},
+                        {'talent_details.last_name': {'$regex': re.escape(search_query.strip()), '$options': 'i'}},
+                        {'user_details.email': {'$regex': re.escape(search_query.strip()), '$options': 'i'}},
+                    ]
                 }
-            )
+            }
+            talent_pipeline.insert(-1, search_stage)
 
         result = await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate=talent_pipeline)
+
+        # If no results are found, return proper metadata
+        if not result or not result[0]['talents']:
+            return {
+                'data': {'talents': [], 'department_counts': [], 'cohort_counts': [], 'status_counts': []},
+                'metadata': {'current_page': page, 'page_size': page_size, 'total_records': 0, 'has_next_page': False},
+            }
+
         total_records = result[0]['total_count'][0]['count'] if result[0]['total_count'] else 0
 
         # using facet in the root level so taking the first element
