@@ -115,7 +115,7 @@ jobs:
         if [[ "${{ env.TAG }}" == uat_* ]]; then
           echo "SUBFOLDER=uat" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-uat_* ]]; then
-          echo "SUBFOLDER=tru-uat" >> $GITHUB_ENV
+          echo "SUBFOLDER=cm-tru-uat" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-uat-auto_* ]]; then
           echo "SUBFOLDER=tru-uat-auto" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-test_* ]]; then
@@ -213,16 +213,15 @@ jobs:
     - name: ACR Environment
       id: acr
       run: |
+        if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto"  ]]; then
+          echo "registry_url=${{ secrets.UAT_REGISTRY_URL }}" >> $GITHUB_ENV
+          echo "registry_username=${{ secrets.UAT_REGISTRY_USERNAME }}" >> $GITHUB_ENV
+          echo "registry_password=${{ secrets.UAT_REGISTRY_PASSWORD }}" >> $GITHUB_ENV
+        else
           echo "registry_url=${{ secrets.REGISTRY_URL }}" >> $GITHUB_ENV
           echo "registry_username=${{ secrets.REGISTRY_USERNAME }}" >> $GITHUB_ENV
           echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
-
-      # if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto"  || "${{ vars.ENVIRONMENT }}" == "tru-test" ]]; then
-      #     echo "registry_url=${{ secrets.UAT_REGISTRY_URL }}" >> $GITHUB_ENV
-      #     echo "registry_username=${{ secrets.UAT_REGISTRY_USERNAME }}" >> $GITHUB_ENV
-      #     echo "registry_password=${{ secrets.UAT_REGISTRY_PASSWORD }}" >> $GITHUB_ENV
-      # else
-      # fi
+        fi
 
     - name: Set nodeSelector value
       run: |
@@ -320,8 +319,8 @@ jobs:
 
     - name: Set secret name
       run: |
-         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto"  || "${{ vars.ENVIRONMENT }}" == "tru-test" ]]; then
-            echo "secret=trumio-vault" >> $GITHUB_ENV
+         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto" ]]; then
+            echo "secret=trumio-uat-vault" >> $GITHUB_ENV
          else
             echo "secret=trumio-vault-prod" >> $GITHUB_ENV
          fi
