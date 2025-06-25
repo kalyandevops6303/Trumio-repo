@@ -161,6 +161,7 @@ CLIENT_FIELDS = {
     'availability': AVAILABILITY,
     'phone_country': PHONE_COUNTRY_FIELDS,
     'app_roles': 1,
+    'role_label': 1,
     'is_flextern': 1,
     'timezone': 1,
 }
