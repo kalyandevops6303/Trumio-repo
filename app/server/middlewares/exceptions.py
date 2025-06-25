@@ -1,6 +1,6 @@
 import contextlib
 import time
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, Request, Response, status
 from fastapi.encoders import jsonable_encoder
@@ -11,6 +11,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 from app.server.logger.custom_logger import logger
 from app.server.static import localization
+from app.server.utils.response_utils import CustomHTTPException
 
 
 class ExceptionHandlerMiddleware(BaseHTTPMiddleware):
@@ -56,6 +57,14 @@ async def handle_exceptions(request: Request, call_next) -> JSONResponse:
         error_message = f'{str(error)}: {hex_code}'
         logger.exception(f'{error_message} >> {str(error)}')
         response = JSONResponse(status_code=status.HTTP_401_UNAUTHORIZED, content=get_error_response(error_message, status.HTTP_401_UNAUTHORIZED))
+    except CustomHTTPException as error:
+        error_message = f'{str(error.detail)}'
+        logger.exception(f'{error_message} >> {str(error.detail)}')
+        headers = {}
+        additional_info = error.additional_info
+        with contextlib.suppress(AttributeError):
+            headers = error.headers
+        response = JSONResponse(status_code=error.status_code, content=get_error_response(error_message, error.status_code, additional_info=additional_info), headers=headers)
     except HTTPException as error:
         # hex_code = hex(hash(error))
         error_message = f'{str(error.detail)}'
@@ -75,7 +84,7 @@ async def handle_exceptions(request: Request, call_next) -> JSONResponse:
     return response
 
 
-def get_error_response(message: str, code: int, detail: Any = None, response: Response = None) -> dict[str, Any]:
+def get_error_response(message: str, code: int, detail: Any = None, response: Response = None, additional_info: Optional[dict[str, Any]] = None) -> dict[str, Any]:
     """Function to format error data
 
     Args:
@@ -86,6 +95,8 @@ def get_error_response(message: str, code: int, detail: Any = None, response: Re
         JSON: Returns error data in the desired format
     """
     error = {'status': 'FAIL', 'errorData': {'errorCode': code, 'message': message}}
+    if additional_info:
+        error['errorData'].update(additional_info)
     if response:
         response.delete_cookie('access_token')
         response.delete_cookie('refresh_token')

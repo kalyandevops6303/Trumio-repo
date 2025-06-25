@@ -7,6 +7,7 @@ from typing import Any, Union
 
 import bcrypt
 from fastapi import HTTPException, Response, status
+from fastapi.responses import JSONResponse
 
 import app.server.database.core_data as core_service
 import app.server.services.comet_chat as comet_chat_service
@@ -23,7 +24,7 @@ from app.server.services.validations import check_delegate, check_user, verify_f
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import AccountStatus, Checkpoint, TokenType
-from app.server.utils import crypto_utils, date_utils, otp_utils, token_util
+from app.server.utils import crypto_utils, date_utils, otp_utils, response_utils, token_util
 from app.server.vendor import servicebus
 from app.server.vendor.sms import send_sms
 
@@ -577,7 +578,7 @@ async def check_account_status_validation(existing_user):
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f'This email address uses {existing_user["oauth_type"].capitalize()} Sign in')
 
 
-async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any], response: Response) -> dict[str, Any]:
+async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any], response: Response) -> Union[dict[str, Any], JSONResponse]:
     """
     A handler function that processes a user's email and password
     and returns a dictionary of tokens.
@@ -592,7 +593,7 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
     # Search for user's email in the "users" collection
     existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': params.email, 'is_deleted': False})
     if not existing_user:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, {'message': localization.EXCEPTION_USERNAME_PASSWORD_INVALID, 'retry_count': 1})
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_USERNAME_PASSWORD_INVALID)
 
     await check_account_status_validation(existing_user)
 
@@ -633,7 +634,9 @@ async def sign_in_handler(params: EmailLoginRequest, user_agent: dict[str, Any],
         if not has_pwd_matched:
             user = await core_service.read_one(Collections.USERS, data_filter={'_id': existing_user['_id']})
             await check_account_status_validation(user)
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail={'message': localization.EXCEPTION_USERNAME_PASSWORD_INVALID, 'retry_count': user['retry_count']})
+            raise response_utils.CustomHTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_USERNAME_PASSWORD_INVALID, additional_info={'retry_count': user['retry_count']}
+            )
 
     token_data_response = await create_tokens(user_id=existing_user['_id'], user_type=existing_user['user_type'], token_type=enums.TokenType.BEARER, user_agent=user_agent)
 
