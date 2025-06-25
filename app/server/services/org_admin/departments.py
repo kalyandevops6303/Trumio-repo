@@ -374,7 +374,7 @@ class DepartmentService:
 
     async def get_department_dept_admin(self, department_id: str, page: int = 1, page_size: int = 10):
         await validations.validate_client_department_access(self.user_id, department_id)
-        aggregate_query: list[dict[str, Any]] = get_department_dept_admin_aggregation_query(date_utils.get_current_timestamp(), department_id)
+        aggregate_query: list[dict[str, Any]] = get_department_dept_admin_aggregation_query(date_utils.get_current_timestamp(), department_id, self.user_id)
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query, page, page_size, paging_data=True)
 
     async def generate_department_identifier(self, params: DepartmentIdentifierRequest):
