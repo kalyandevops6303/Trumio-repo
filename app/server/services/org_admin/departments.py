@@ -26,7 +26,15 @@ class DepartmentService:
     def __init__(self, user_id: ObjectId):
         self.user_id = user_id
 
-    async def get_all_departments_paginated(self, page: int = 1, page_size: int = 10, include_details: bool = True, search_query: Optional[str] = None) -> dict[str, Any]:
+    # pylint: disable=too-many-arguments, too-many-positional-arguments
+    async def get_all_departments_paginated(
+        self,
+        page: int = 1,
+        page_size: int = 10,
+        include_details: bool = True,
+        search_query: Optional[str] = None,
+        status_filter: enums.OrganizationUnitStatusFilter = enums.OrganizationUnitStatusFilter.ALL,
+    ) -> dict[str, Any]:
         existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': self.user_id})
         if not existing_user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='User not found')
@@ -54,12 +62,14 @@ class DepartmentService:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Organization slug ID not found')
 
         pipeline: list[dict[str, Any]] = []
-
+        status_filter_value = (
+            [enums.OrganizationUnitStatus.ACTIVE.value, enums.OrganizationUnitStatus.INACTIVE.value] if status_filter == enums.OrganizationUnitStatusFilter.ALL else [status_filter.value]
+        )
         if is_corporate_admin:
-            pipeline = [{'$match': {'org_slug_id': org_slug_id, 'status': enums.OrganizationUnitStatus.ACTIVE.value}}]
+            pipeline = [{'$match': {'org_slug_id': org_slug_id, 'status': {'$in': status_filter_value}}}]
         else:
             pipeline = [
-                {'$match': {'org_slug_id': org_slug_id, 'status': enums.OrganizationUnitStatus.ACTIVE.value}},
+                {'$match': {'org_slug_id': org_slug_id, 'status': {'$in': status_filter_value}}},
                 {
                     '$lookup': {
                         'from': Collections.USER_ORGANIZATION_SCOPE,
