@@ -74,6 +74,7 @@ class OrganisationUserService:
             {'$match': {'org_slug_id': self.existing_entity['org_slug_id'], 'invitation_type': {'$in': [enums.Role.DEPARTMENT_ADMIN, enums.Role.PROJECT_ADVISOR]}}},
             {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.email', 'foreignField': 'email', 'as': 'user_details'}},
             {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+            {'$match': {'user_details._id': {'$ne': self.existing_entity['user_id']}}},
             {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'client_info'}},
             {
                 '$lookup': {
@@ -196,6 +197,7 @@ class OrganisationUserService:
             {'$match': {'org_slug_id': self.existing_entity['org_slug_id'], 'invitation_type': role_type, 'invitee.email': {'$ne': ''}}},
             {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.email', 'foreignField': 'email', 'as': 'user_details'}},
             {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': False}},
+            {'$match': {'user_details._id': {'$ne': self.existing_entity['user_id']}}},
             {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'client_info'}},
             {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'talent_info'}},
             {

@@ -661,11 +661,12 @@ def get_department_cohort_aggregation_query(current_date_timestamp: int, departm
     ]
 
 
-def get_department_dept_admin_aggregation_query(current_timestamp: int, department_id: str):
+def get_department_dept_admin_aggregation_query(current_timestamp: int, department_id: str, user_id: str):
     return [
         {'$match': {'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT, 'org_unit.unit_id': department_id, 'assigned_to.entity_type': enums.Entities.CLIENT}},
         {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
         {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+        {'$match': {'user_details._id': {'$ne': user_id}}},
         {
             '$lookup': {
                 'from': Collections.FLEXTERN_INVITATION,
