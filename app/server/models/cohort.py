@@ -38,6 +38,12 @@ class CohortCreateRequest(BaseModel):
             raise ValueError('End date cannot be before start date')
         return self
 
+    @model_validator(mode='after')
+    def validate_different_assessment_ids(self):
+        if self.pre_assessment == self.post_assessment:
+            raise ValueError('Pre-assessment and post-assessment cannot be the same')
+        return self
+
 
 class CohortCreateDB(BaseModel):
     name: Annotated[str, Len(1, 100)] = Field(..., description='The name of the cohort', examples=['Cohort 1'])

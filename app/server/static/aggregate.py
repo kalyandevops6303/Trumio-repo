@@ -235,6 +235,7 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
                                 {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.DEPARTMENT.value]},
                                 {'$eq': ['$org_unit.unit_id', '$$department_id']},
                                 {'$eq': ['$assigned_to.entity_type', enums.Entity.CLIENT.value]},
+                                {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
                             ]
                         }
                     }

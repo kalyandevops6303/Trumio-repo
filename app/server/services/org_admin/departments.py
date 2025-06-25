@@ -287,6 +287,8 @@ class DepartmentService:
                     {'$unwind': {'path': '$entity_details', 'preserveNullAndEmptyArrays': True}},
                     {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
                     {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+                    {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'user_details.app_roles', 'foreignField': '_id', 'as': 'app_roles_details'}},
+                    {'$unwind': {'path': '$app_roles_details', 'preserveNullAndEmptyArrays': True}},
                 ]
             )
         elif entity_type == enums.Role.CLIENT:
@@ -325,6 +327,7 @@ class DepartmentService:
                         'last_name': '$entity_details.last_name',
                         'image_uri': '$entity_details.image_uri',
                         'email': '$user_details.email',
+                        'role': '$app_roles_details.name',
                     }
                 },
                 {
@@ -335,6 +338,7 @@ class DepartmentService:
                         'last_name': {'$first': '$last_name'},
                         'image_uri': {'$first': '$image_uri'},
                         'email': {'$first': '$email'},
+                        'role': {'$first': '$role'},
                     }
                 },
             ]
