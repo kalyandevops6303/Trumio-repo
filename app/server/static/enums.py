@@ -482,6 +482,12 @@ class OrganizationUnitStatus(str, Enum):
     INACTIVE = 'INACTIVE'
 
 
+class OrganizationUnitStatusFilter(str, Enum):
+    ACTIVE = 'ACTIVE'
+    INACTIVE = 'INACTIVE'
+    ALL = 'ALL'
+
+
 class OrganizationUnitHistoryStatus(str, Enum):
     ASSIGNED = 'ASSIGNED'
     UNASSIGNED = 'UNASSIGNED'
