@@ -109,6 +109,30 @@ async def get_file_upload_url(filename: str, folder: str, unique_id: str, is_pri
     return {'upload_url': upload_url, 'file_key': filepath}
 
 
+async def get_bulk_upload_sample_csv(is_talent_upload: bool, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Get sample csv file for bulk upload.
+    Accepts Client token.
+
+    ### Args:
+    - **is_talent_upload**: Whether the upload is for talents or not.
+    - **token**: The token used for authentication.
+
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the download url of the sample csv file.
+    """
+    # pylint: disable=unused-variable
+    existing_client = await validations.check_client(token['user_id'])
+    download_url = None
+    if is_talent_upload and await storage.verify_blob('invitation_organisation_bulk_upload/sample_talent.csv', ['text/csv'], is_private=True):
+        download_url = await storage.get_presigned_download_url(file_key='invitation_organisation_bulk_upload/sample_talent.csv', is_private=True)
+    elif await storage.verify_blob('invitation_organisation_bulk_upload/sample_admin.csv', ['text/csv'], is_private=True):
+        download_url = await storage.get_presigned_download_url(file_key='invitation_organisation_bulk_upload/sample_admin.csv', is_private=True)
+    else:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Sample csv file not found')
+    return {'download_url': download_url}
+
+
 async def get_bulk_upload_url(filename: str, folder: str, unique_id: str, is_private: bool = True, expires_delta_in_min: int = 5) -> dict[str, Any]:
     """
     Generates a presigned upload URL for a bulk upload.

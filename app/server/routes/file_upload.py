@@ -67,6 +67,27 @@ async def remove_talent_resume_handler(token=Depends(JWTAuthUser([enums.Role.TAL
     return {'status': 'SUCCESS', 'data': data}
 
 
+@router.get(
+    '/invitation/organisation/bulk-upload/sample-csv',
+    summary='Get sample csv file for bulk upload',
+    responses=file_upload_response.json_response_schemas['get_bulk_upload_sample_csv_response_schema.json'],
+)
+async def get_bulk_upload_sample_csv(is_talent_upload: bool = False, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Get sample csv file for bulk upload.
+    Accepts Client token.
+
+    ### Args:
+    - **is_talent_upload**: Whether the upload is for talents or not.
+    - **token**: The token used for authentication.
+
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the download url of the sample csv file.
+    """
+    data = await file_upload.get_bulk_upload_sample_csv(is_talent_upload, token)
+    return {'status': 'SUCCESS', 'data': data}
+
+
 @router.get('/invitation/organisation/bulk-upload')
 async def get_bulk_upload_url(filename: str, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     """
