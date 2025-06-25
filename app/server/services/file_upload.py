@@ -187,6 +187,10 @@ async def _download_and_parse_csv(file_key: str, is_private: bool = False, is_ta
             # For talent uploads, the 'role' column is not expected from the CSV.
             # We create/overwrite it and assign the default talent role.
             df['role'] = enums.Role.FLEXTERN_TALENT.value
+        else:
+            # For client uploads, the 'role' column is expected from the CSV.
+            if 'role' not in df.columns:
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Role column is required for client uploads')
 
         # Initialize errors column
         df['errors'] = [[] for _ in range(len(df))]
@@ -274,6 +278,30 @@ def _validate_name_column(df: pd.DataFrame, column_name: str, column_display_nam
                     lambda x: x + [{'field': column_name, 'reason': f'{column_display_name} contains invalid characters.'}]
                 )
 
+    return df
+
+
+def _validate_role_column(df: pd.DataFrame) -> pd.DataFrame:
+    """Validates the 'role' column for presence and format."""
+    if 'role' not in df.columns:
+        df['errors'] = df['errors'].apply(lambda x: x + [{'field': 'role', 'reason': 'Role column is missing.'}])
+    # Initialize errors column if not exists
+    if 'errors' not in df.columns:
+        df['errors'] = [[] for _ in range(len(df))]
+
+    # Check for missing role values
+    role_missing = df['role'].isna()
+    if role_missing.any():
+        df.loc[role_missing, 'errors'] = df.loc[role_missing, 'errors'].apply(lambda x: x + [{'field': 'role', 'reason': 'Role is required.'}])
+
+    # Check for invalid role values
+    valid_roles = {role.value for role in enums.Role}
+    role_present = ~role_missing
+    if role_present.any():
+        invalid_role = role_present & ~df['role'].isin(valid_roles)
+        df.loc[invalid_role, 'errors'] = df.loc[invalid_role, 'errors'].apply(
+            lambda x: x + [{'field': 'role', 'reason': f'Invalid role value it should be in this format {enums.Role.DEPARTMENT_ADMIN.value} or {enums.Role.PROJECT_ADVISOR.value}'}]
+        )
     return df
 
 
@@ -406,6 +434,10 @@ async def get_bulk_upload_validation(file_key: str, is_talent_upload: bool, toke
         df = _validate_email_column(df)
         df = _validate_name_column(df, 'first_name', 'first_name')
         df = _validate_name_column(df, 'last_name', 'last_name')
+
+        if not is_talent_upload:
+            df = _validate_role_column(df)  # For client uploads, the 'role' column is expected from the CSV.
+
         df['first_name'] = df['first_name'].fillna('').astype(str)
         df['last_name'] = df['last_name'].fillna('').astype(str)
 
