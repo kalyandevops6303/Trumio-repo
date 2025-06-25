@@ -1,0 +1,29 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data": {
+                      "department_identifier": "BFSI5"
+                    }
+                  }
+                }
+            }
+        },
+    "403": {
+        "description": "Forbidden",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                        "errorCode": 403,
+                        "message": "User does not have Admin privileges"
+                    }
+                }
+            }
+        }
+    }
+}
