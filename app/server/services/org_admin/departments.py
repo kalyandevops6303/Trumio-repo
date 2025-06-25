@@ -4,7 +4,14 @@ from typing import Any, Literal, Optional
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.org_admin.department import AssignedEntity, DepartmentCreateAndInvitationRequest, DepartmentCreateDB, DepartmentCreateRequestDB, DepartmentUpdateRequest
+from app.server.models.org_admin.department import (
+    AssignedEntity,
+    DepartmentCreateAndInvitationRequest,
+    DepartmentCreateDB,
+    DepartmentCreateRequestDB,
+    DepartmentIdentifierRequest,
+    DepartmentUpdateRequest,
+)
 from app.server.models.org_admin.invitations import EmailRole, OrganisationUserInvitationRequest
 from app.server.services import validations
 from app.server.services.org_admin.aggregation import (
@@ -355,3 +362,29 @@ class DepartmentService:
         await validations.validate_client_department_access(self.user_id, department_id)
         aggregate_query: list[dict[str, Any]] = get_department_dept_admin_aggregation_query(date_utils.get_current_timestamp(), department_id)
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query, page, page_size, paging_data=True)
+
+    async def generate_department_identifier(self, params: DepartmentIdentifierRequest):
+        existing_user = await validations.check_user(self.user_id)
+        existing_client = await validations.check_client_with_app_roles(self.user_id)
+        is_corporate_admin = await validations.check_user_has_role(existing_user, enums.Role.CORPORATE_ADMIN)
+
+        if not is_corporate_admin:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Admin privileges')
+
+        department_name = params.department_name
+        words_array = department_name.split(' ')
+        words_without_filler_words = []
+
+        for word in words_array:
+            cleaned_word = re.sub(r'[^a-zA-Z0-9\s]', '', word)
+            if not await core_service.read_one(Collections.FILLER_WORDS, data_filter={'word': cleaned_word}):
+                words_without_filler_words.append(cleaned_word)
+
+        department_identifier = ''.join(word[0].upper() for word in words_without_filler_words if word)
+        department_identifier_occurences = await core_service.read_many(
+            Collections.DEPARTMENT, data_filter={'department_identifier': {'$regex': f'^{department_identifier}(\\d+)?$'}, 'org_slug_id': existing_client['org_slug_id']}
+        )
+
+        department_identifier_string = f'{department_identifier}{len(department_identifier_occurences) + 1}'
+
+        return {'department_identifier': department_identifier_string}

@@ -78,3 +78,7 @@ class DepartmentCreateAndInvitationRequest(BaseModel):
 class DepartmentUpdateRequest(BaseModel):
     department_name: Optional[str] = Field(None, description='The name of the department', example='Java')
     department_identifier: Optional[str] = Field(None, description='The identifier of the department', example='BFSI')
+
+
+class DepartmentIdentifierRequest(BaseModel):
+    department_name: str = Field(..., description='The name of the department', example='Banking and Finance')
