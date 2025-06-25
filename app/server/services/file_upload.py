@@ -121,8 +121,7 @@ async def get_bulk_upload_sample_csv(is_talent_upload: bool, token: dict[str, An
     ### Returns:
     - **dict[str, Any]**: A dictionary containing the download url of the sample csv file.
     """
-    # pylint: disable=unused-variable
-    existing_client = await validations.check_client(token['user_id'])
+    await validations.check_client(token['user_id'])
     download_url = None
     if is_talent_upload and await storage.verify_blob('invitation_organisation_bulk_upload/sample_talent.csv', ['text/csv'], is_private=True):
         download_url = await storage.get_presigned_download_url(file_key='invitation_organisation_bulk_upload/sample_talent.csv', is_private=True)
