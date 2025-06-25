@@ -374,12 +374,13 @@ class DepartmentService:
         department_name = params.department_name
         words_array = department_name.split(' ')
         words_without_filler_words = []
+        filler_words_config = await core_service.read_one(Collections.APP_CONFIGS, data_filter={'key': 'FILLER_WORDS', 'is_deleted': False})
+
+        filler_words = filler_words_config.get('words', [])
 
         for word in words_array:
             cleaned_word = re.sub(r'[^a-zA-Z0-9\s]', '', word)
-            if not await core_service.query_read(
-                Collections.APP_CONFIGS, aggregate=[{'$match': {'key': 'FILLER_WORDS', 'is_deleted': False}}, {'$unwind': '$words'}, {'$match': {'words': cleaned_word}}]
-            ):
+            if cleaned_word not in filler_words:
                 words_without_filler_words.append(cleaned_word)
 
         department_identifier = ''.join(word[0].upper() for word in words_without_filler_words if word)
