@@ -81,4 +81,4 @@ class DepartmentUpdateRequest(BaseModel):
 
 
 class DepartmentIdentifierRequest(BaseModel):
-    department_name: str = Field(..., description='The name of the department', example='Banking and Finance')
+    department_name: str = Field(..., description='The name of the department', example='Banking and Finance and Science and Innovation')

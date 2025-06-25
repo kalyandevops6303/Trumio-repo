@@ -377,7 +377,7 @@ class DepartmentService:
 
         for word in words_array:
             cleaned_word = re.sub(r'[^a-zA-Z0-9\s]', '', word)
-            if not await core_service.read_one(Collections.FILLER_WORDS, data_filter={'word': cleaned_word}):
+            if not await core_service.query_read(Collections.APP_CONFIGS, aggregate=[{'$match': {'key': 'FILLER_WORDS'}}, {'$unwind': '$words'}, {'$match': {'words': cleaned_word}}]):
                 words_without_filler_words.append(cleaned_word)
 
         department_identifier = ''.join(word[0].upper() for word in words_without_filler_words if word)
