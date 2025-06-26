@@ -925,10 +925,10 @@ def get_talent_list_aggregation_query(
                 'talent_status': {
                     '$switch': {
                         'branches': [
-                            # User is Deactivated
+                            # User is Removed
                             {
                                 'case': {'$and': [{'$ne': ['$user_details.account_status', enums.AccountStatus.ACTIVE.value]}, {'$ne': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]}]},
-                                'then': enums.TalentStatus.DEACTIVATED.value,
+                                'then': enums.TalentStatus.REMOVED.value,
                             },
                             # Project Completed
                             {'case': {'$eq': ['$project_details.status', enums.ProjectLevel1Status.COMPLETED.value]}, 'then': enums.TalentStatus.PROJECT_COMPLETED.value},
@@ -992,7 +992,7 @@ def get_talent_list_aggregation_query(
                     {
                         '$project': {
                             '_id': 1,
-                            'talent_id': '$talent_details.user_id',
+                            'talent_id': '$user_details._id',
                             'first_name': '$talent_details.first_name',
                             'last_name': '$talent_details.last_name',
                             'email': '$user_details.email',
