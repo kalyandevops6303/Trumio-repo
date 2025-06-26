@@ -13,6 +13,7 @@ from app.server.models.org_admin.department import (
     DepartmentUpdateRequest,
 )
 from app.server.models.org_admin.invitations import EmailRole, OrganisationUserInvitationRequest
+from app.server.models.org_admin.organization_scope import OrganizationUnit
 from app.server.services import validations
 from app.server.services.org_admin.aggregation import (
     get_department_cohort_aggregation_query,
@@ -22,6 +23,7 @@ from app.server.services.org_admin.aggregation import (
     get_department_talents_aggregation_query,
 )
 from app.server.services.org_admin.invitations import invite_organisation_user
+from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
 from app.server.static import aggregate, constants, enums
 from app.server.static.collections import Collections
 from app.server.utils import date_utils
@@ -145,6 +147,21 @@ class DepartmentService:
 
         return dept_ids.get('ids', [])
 
+    async def _validate_users_for_department_assignment(self, existing_user_ids: list[str]):
+        users_aggregate_query: list[dict[str, Any]] = [
+            {'$match': {'_id': {'$in': existing_user_ids}, 'is_deleted': False}},
+            {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'app_roles_details'}},
+            {'$unwind': {'path': '$app_roles_details', 'preserveNullAndEmptyArrays': True}},
+            {'$match': {'app_roles_details.name': {'$in': [enums.Role.PROJECT_ADVISOR, enums.Role.DEPARTMENT_ADMIN, enums.Role.FLEXTERN_TALENT]}}},
+        ]
+        existing_users = await core_service.query_read_all(Collections.USERS, users_aggregate_query)
+        existing_user_ids_db = {user['_id'] for user in existing_users}
+        error_detail = f'User(s) with id {set(existing_user_ids) - existing_user_ids_db} not found or not eligible for Department assignment.'
+        error_detail = error_detail + 'Only Project Advisors, Department Admins and Flextern Talents are eligible.'
+        if existing_user_ids_db != set(existing_user_ids):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error_detail)
+        return existing_users
+
     async def create_department_and_invitation(self, params: DepartmentCreateAndInvitationRequest):
         try:
             created_department_ids = []
@@ -157,10 +174,22 @@ class DepartmentService:
             if not is_corporate_admin:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Corporate Admin privileges')
 
+            depts_for_invitation = [department for department in params.department_list if not isinstance(department, DepartmentCreateRequestDB)] + created_department_ids
+            if params.user_ids_to_assign:
+                existing_users = await self._validate_users_for_department_assignment(params.user_ids_to_assign)
+                await create_user_org_assignments_bulk(
+                    {
+                        (existing_user['user_type'], existing_user['_id']): {
+                            'assigned_to': AssignedEntity(entity_type=existing_user['user_type'], entity_id=existing_user['_id']),
+                            'org_units': [OrganizationUnit(unit_type=enums.OrganizationUnitType.DEPARTMENT, unit_id=department_id) for department_id in depts_for_invitation],
+                            'assigned_by': AssignedEntity(entity_type=enums.Role.CLIENT, entity_id=self.user_id),
+                            'org_slug_id': existing_client['org_slug_id'],
+                        }
+                        for existing_user in existing_users
+                    }
+                )
             if not params.list_of_email_role:
                 return {'message': 'Department created successfully!'}
-
-            depts_for_invitation = [department for department in params.department_list if not isinstance(department, DepartmentCreateRequestDB)] + created_department_ids
 
             organisation_invitation_request = OrganisationUserInvitationRequest(
                 list_of_email_role=[
