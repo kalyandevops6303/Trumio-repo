@@ -46,6 +46,9 @@ class DepartmentCreateAndInvitationRequest(BaseModel):
             ]
         ],  # Example of an existing department ObjectId
     )
+    user_ids_to_assign: Optional[list[ObjectId]] = Field(
+        None, description='The list of existing user ids to map to the department', examples=[['6a8888888888888888888888', '6a8888888888888888888889']]
+    )
     list_of_email_role: Optional[list[EmailRoleDepartment]] = Field(
         None,
         description='List of email role to invite',

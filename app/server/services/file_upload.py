@@ -482,7 +482,7 @@ async def get_bulk_upload_validation(file_key: str, is_talent_upload: bool, toke
         if not invalid_rows_df.empty:
             invalid_rows_file_key = await _process_invalid_rows(invalid_rows_df, is_private_report=True, org_slug_id=existing_client['org_slug_id'], unique_id=token['user_id'])
             if invalid_rows_file_key:
-                invalid_rows_download_url = await storage.get_presigned_download_url(file_key=invalid_rows_file_key, is_private=True, expires_delta=timedelta(hours=1))
+                invalid_rows_download_url = await storage.get_presigned_download_url(file_key=invalid_rows_file_key, is_private=True, expires_delta=timedelta(hours=24))
 
         # Store in database
         org_bulk_file = OrganizationBulkInvitationsFileKeys(user_file_key=file_key, error_file_key=invalid_rows_file_key, user_id=token['user_id'], invalid_rows=invalid_rows, valid_rows=valid_rows)
