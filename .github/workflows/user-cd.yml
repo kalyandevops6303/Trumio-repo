@@ -113,7 +113,7 @@ jobs:
     - name: Set SharePoint SubFolder Name Based on Tag
       run: |
         if [[ "${{ env.TAG }}" == uat_* ]]; then
-          echo "SUBFOLDER=uat" >> $GITHUB_ENV
+          echo "SUBFOLDER=cm-uat" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-uat_* ]]; then
           echo "SUBFOLDER=cm-tru-uat" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-uat-auto_* ]]; then
