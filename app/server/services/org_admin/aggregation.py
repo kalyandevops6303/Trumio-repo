@@ -1022,9 +1022,9 @@ def get_talent_list_aggregation_query(
             '$match': {
                 '$expr': {
                     '$and': [
-                        {'$or': [{'$eq': [department_filter, None]}, {'$in': ['$department_details.department_name', department_filter]}]},
-                        {'$or': [{'$eq': [cohort_filter, None]}, {'$in': ['$cohort_details.name', cohort_filter]}]},
-                        {'$or': [{'$eq': [status_filter, None]}, {'$in': ['$talent_status', status_filter]}]},
+                        {'$or': [{'$eq': [department_filter, None]}, {'$in': [{'$ifNull': ['$department_details.department_name', enums.TalentStatus.UNASSIGNED.value]}, department_filter]}]},
+                        {'$or': [{'$eq': [cohort_filter, None]}, {'$in': [{'$ifNull': ['$cohort_details.name', enums.TalentStatus.UNASSIGNED.value]}, cohort_filter]}]},
+                        {'$or': [{'$eq': [status_filter, None]}, {'$in': [{'$ifNull': ['$talent_status', enums.TalentStatus.UNASSIGNED.value]}, status_filter]}]},
                     ]
                 }
             }
