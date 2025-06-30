@@ -196,7 +196,7 @@ async def cohort_creation_and_invitation(request: CohortCreationAndInvitationReq
     return {'message': 'Cohorts created and users invited successfully'}
 
 
-async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE):
+async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE, page: int = 1, page_size: int = 10):
     existing_client = await validations.check_client_with_app_roles(user_id)
     aggregation_query: list[dict[str, Any]] = [{'$match': {'org_slug_id': existing_client['org_slug_id']}}]
 
@@ -209,7 +209,7 @@ async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enu
     )
 
     aggregation_query.extend(get_cohort_list_aggregation_query(current_timestamp, cohort_status_list))
-    cohorts = await core_service.query_read_all(Collections.COHORT, aggregation_query)
+    cohorts = await core_service.query_read(Collections.COHORT, aggregation_query, paging_data=True, page=page, page_size=page_size)
     return cohorts
 
 

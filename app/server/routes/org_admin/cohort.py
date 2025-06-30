@@ -17,8 +17,8 @@ async def create_and_invite(request: CohortCreationAndInvitationRequest, token=D
 
 
 @router.get('/cohort/list', summary='Gets all cohorts according to cohort status')
-async def get_cohorts_list(cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
-    data = await cohort.get_cohorts_list(token['user_id'], cohort_status)
+async def get_cohorts_list(cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    data = await cohort.get_cohorts_list(token['user_id'], cohort_status, page, page_size)
     return {'data': data, 'status': 'SUCCESS'}
 
 
