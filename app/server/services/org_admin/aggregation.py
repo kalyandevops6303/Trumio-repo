@@ -156,17 +156,42 @@ def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status
     ]
 
 
-def get_cohort_talents_aggregation_query(cohort_id: str):
+def get_cohort_talents_aggregation_query(cohort_id: str, current_timestamp: int):
     return [
         {'$match': {'org_unit.unit_type': enums.OrganizationUnitType.COHORT, 'org_unit.unit_id': cohort_id, 'assigned_to.entity_type': enums.Entities.TALENT}},
         {'$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_info'}},
         {'$unwind': {'path': '$cohort_info', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'cohort_info.department_id', 'foreignField': '_id', 'as': 'department_details'}},
+        {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
         {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'talent_details'}},
         {'$unwind': {'path': '$talent_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'talent_details.role', 'foreignField': '_id', 'as': 'talent_role'}},
         {'$unwind': {'path': '$talent_role', 'preserveNullAndEmptyArrays': True}},
+        {
+            '$lookup': {
+                'from': Collections.FLEXTERN_INVITATION,
+                'let': {'talent_id': '$assigned_to.entity_id', 'email': '$user_details.email'},
+                'pipeline': [
+                    {
+                        '$match': {
+                            '$expr': {
+                                '$and': [
+                                    {'$eq': ['$invitation_type', 'FLEXTERN_TALENT']},
+                                    {'$eq': ['$is_deleted', False]},
+                                    {'$or': [{'$eq': ['$invitee.user_id', '$$talent_id']}, {'$eq': ['$invitee.user_id', '$$email']}]},
+                                ]
+                            }
+                        }
+                    },
+                    {'$sort': {'created_at': -1}},
+                    {'$limit': 1},
+                ],
+                'as': 'invitation_details',
+            }
+        },
+        {'$unwind': {'path': '$invitation_details', 'preserveNullAndEmptyArrays': True}},
         {
             '$lookup': {
                 'from': Collections.FLEXTERN_TEAM_INFO,
@@ -176,12 +201,20 @@ def get_cohort_talents_aggregation_query(cohort_id: str):
                     {'$unwind': '$members'},
                     {'$match': {'$expr': {'$eq': ['$members.user_id', '$$user_id']}}},
                 ],
-                'as': 'team_info',
+                'as': 'team_info_details',
             }
         },
-        {'$addFields': {'team_info': {'$arrayElemAt': [{'$ifNull': ['$team_info', []]}, 0]}}},
-        {'$lookup': {'from': Collections.FLEXTERN_PROJECTS, 'localField': 'team_info.project_id', 'foreignField': '_id', 'as': 'project_info'}},
-        {'$lookup': {'from': Collections.FLEXTERN_MILESTONES, 'localField': 'team_info.project_id', 'foreignField': 'project_id', 'as': 'milestones'}},
+        {'$addFields': {'team_info_details': {'$arrayElemAt': [{'$ifNull': ['$team_info_details', []]}, 0]}}},
+        {
+            '$lookup': {
+                'from': Collections.FLEXTERN_PROJECTS,
+                'let': {'project_id_from_team_info': '$team_info_details.project_id'},
+                'pipeline': [{'$match': {'$expr': {'$eq': ['$_id', '$$project_id_from_team_info']}}}],
+                'as': 'project_details',
+            }
+        },
+        {'$unwind': {'path': '$project_details', 'preserveNullAndEmptyArrays': True}},
+        {'$lookup': {'from': Collections.FLEXTERN_MILESTONES, 'localField': 'team_info_details.project_id', 'foreignField': 'project_id', 'as': 'milestones'}},
         {'$addFields': {'milestones': {'$sortArray': {'input': '$milestones', 'sortBy': {'seq': 1}}}}},
         {
             '$addFields': {
@@ -206,43 +239,53 @@ def get_cohort_talents_aggregation_query(cohort_id: str):
                 }
             }
         },
-        # TODO: Change cohort talent status after product specification
         {
             '$addFields': {
-                'cohort_status': {
-                    '$cond': {
-                        'if': {'$eq': ['$status', enums.OrganizationUnitStatus.INACTIVE]},
-                        'then': 'REMOVED',
-                        'else': {
-                            '$cond': {
-                                'if': {'$and': [{'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE]}, {'$eq': ['$project_info', None]}, {'$eq': ['$last_in_progress_milestone', None]}]},
-                                'then': 'AVAILABLE',
-                                'else': {
-                                    '$cond': {
-                                        'if': {'$and': [{'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE]}, {'$ne': ['$project_info', None]}, {'$eq': ['$last_in_progress_milestone', None]}]},
-                                        'then': 'ALLOCATED',
-                                        'else': {
-                                            '$cond': {
-                                                'if': {
-                                                    '$and': [
-                                                        {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE]},
-                                                        {'$ne': ['$project_info', None]},
-                                                        {'$ne': ['$last_in_progress_milestone', None]},
-                                                    ]
-                                                },
-                                                'then': 'ONGOING',
-                                                'else': '$status',  # fallback
-                                            }
-                                        },
-                                    }
+                'talent_status': {
+                    '$switch': {
+                        'branches': [
+                            {
+                                'case': {'$and': [{'$ne': ['$user_details.account_status', enums.AccountStatus.ACTIVE.value]}, {'$ne': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]}]},
+                                'then': enums.TalentStatus.REMOVED.value,
+                            },
+                            {'case': {'$eq': ['$project_details.status', enums.ProjectLevel1Status.COMPLETED.value]}, 'then': enums.TalentStatus.PROJECT_COMPLETED.value},
+                            {
+                                'case': {'$and': [{'$ne': [{'$ifNull': ['$project_details._id', None]}, None]}, {'$lte': ['$project_details.details.expected_start_date', current_timestamp]}]},
+                                'then': enums.TalentStatus.ONGOING_PROJECT.value,
+                            },
+                            {
+                                'case': {'$and': [{'$ne': ['$project_details', None]}, {'$ne': [{'$ifNull': ['$project_details._id', None]}, None]}]},
+                                'then': enums.TalentStatus.ASSIGNED_TO_PROJECT.value,
+                            },
+                            {'case': {'$and': [{'$ne': ['$cohort_info', None]}, {'$ne': [{'$ifNull': ['$cohort_info._id', None]}, None]}]}, 'then': enums.TalentStatus.ASSIGNED_TO_COHORT.value},
+                            {
+                                'case': {'$and': [{'$ne': ['$department_details', None]}, {'$ne': [{'$ifNull': ['$department_details._id', None]}, None]}]},
+                                'then': enums.TalentStatus.ASSIGNED_TO_DEPARTMENT.value,
+                            },
+                            {
+                                'case': {
+                                    '$and': [
+                                        {'$ne': ['$invitation_details', None]},
+                                        {'$lte': [{'$subtract': [current_timestamp, '$invitation_details.created_at']}, int(timedelta(days=7).total_seconds() * 1000)]},
+                                    ]
                                 },
-                            }
-                        },
+                                'then': enums.TalentStatus.INVITED.value,
+                            },
+                            {
+                                'case': {
+                                    '$and': [
+                                        {'$ne': ['$invitation_details', None]},
+                                        {'$gt': [{'$subtract': [current_timestamp, '$invitation_details.created_at']}, int(timedelta(days=7).total_seconds() * 1000)]},
+                                    ]
+                                },
+                                'then': enums.TalentStatus.INVITE_EXPIRED.value,
+                            },
+                        ],
+                        'default': enums.TalentStatus.UNASSIGNED.value,
                     }
                 }
             }
         },
-        {'$unwind': {'path': '$project_info', 'preserveNullAndEmptyArrays': True}},
         {
             '$project': {
                 '_id': '$user_details._id',
@@ -251,9 +294,9 @@ def get_cohort_talents_aggregation_query(cohort_id: str):
                 'email': '$user_details.email',
                 'image_uri': '$talent_details.image_uri',
                 'role': '$talent_role.name',
-                'cohort_status': '$cohort_status',
+                'cohort_status': '$talent_status',
                 'user_status': '$status',
-                'project_name': '$project_info.details.name',
+                'project_name': '$project_details.details.name',
                 'last_in_progress_milestone': '$last_in_progress_milestone.name',
                 'start_date': '$cohort_info.start_date',
                 'end_date': '$cohort_info.end_date',
@@ -925,10 +968,10 @@ def get_talent_list_aggregation_query(
                 'talent_status': {
                     '$switch': {
                         'branches': [
-                            # User is Deactivated
+                            # User is Removed
                             {
                                 'case': {'$and': [{'$ne': ['$user_details.account_status', enums.AccountStatus.ACTIVE.value]}, {'$ne': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]}]},
-                                'then': enums.TalentStatus.DEACTIVATED.value,
+                                'then': enums.TalentStatus.REMOVED.value,
                             },
                             # Project Completed
                             {'case': {'$eq': ['$project_details.status', enums.ProjectLevel1Status.COMPLETED.value]}, 'then': enums.TalentStatus.PROJECT_COMPLETED.value},
@@ -943,7 +986,7 @@ def get_talent_list_aggregation_query(
                                 'then': enums.TalentStatus.ASSIGNED_TO_PROJECT.value,
                             },
                             # Assigned to Cohort - check that cohort exists and has valid data
-                            {'case': {'$and': [{'$ne': ['$cohort_details', None]}, {'$ne': [{'$ifNull': ['$cohort_details._id', None]}, None]}]}, 'then': enums.TalentStatus.ASSIGNED_TO_COHORT.value},
+                            {'case': {'$and': [{'$ne': ['$cohort_info', None]}, {'$ne': [{'$ifNull': ['$cohort_info._id', None]}, None]}]}, 'then': enums.TalentStatus.ASSIGNED_TO_COHORT.value},
                             # Assigned to Department - check if user has department assignment
                             {
                                 'case': {'$and': [{'$ne': ['$department_details', None]}, {'$ne': [{'$ifNull': ['$department_details._id', None]}, None]}]},
@@ -979,9 +1022,9 @@ def get_talent_list_aggregation_query(
             '$match': {
                 '$expr': {
                     '$and': [
-                        {'$or': [{'$eq': [department_filter, None]}, {'$in': ['$department_details.department_name', department_filter]}]},
-                        {'$or': [{'$eq': [cohort_filter, None]}, {'$in': ['$cohort_details.name', cohort_filter]}]},
-                        {'$or': [{'$eq': [status_filter, None]}, {'$in': ['$talent_status', status_filter]}]},
+                        {'$or': [{'$eq': [department_filter, None]}, {'$in': [{'$ifNull': ['$department_details.department_name', enums.TalentStatus.UNASSIGNED.value]}, department_filter]}]},
+                        {'$or': [{'$eq': [cohort_filter, None]}, {'$in': [{'$ifNull': ['$cohort_details.name', enums.TalentStatus.UNASSIGNED.value]}, cohort_filter]}]},
+                        {'$or': [{'$eq': [status_filter, None]}, {'$in': [{'$ifNull': ['$talent_status', enums.TalentStatus.UNASSIGNED.value]}, status_filter]}]},
                     ]
                 }
             }
@@ -992,7 +1035,7 @@ def get_talent_list_aggregation_query(
                     {
                         '$project': {
                             '_id': 1,
-                            'talent_id': '$talent_details.user_id',
+                            'talent_id': '$user_details._id',
                             'first_name': '$talent_details.first_name',
                             'last_name': '$talent_details.last_name',
                             'email': '$user_details.email',
