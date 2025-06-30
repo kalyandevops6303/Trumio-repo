@@ -10,6 +10,7 @@ from app.server.models.org_admin.invitations import EmailRole, OrganisationUserI
 from app.server.models.org_admin.organization_scope import AssignedEntity, OrganizationUnit
 from app.server.services import validations
 from app.server.services.org_admin.aggregation import (
+    get_cohort_details_aggregation_query,
     get_cohort_list_aggregation_query,
     get_cohort_project_list_aggregation_query,
     get_cohort_projects_aggregation_query,
@@ -404,3 +405,11 @@ async def cohort_project_list(user_id: str, cohort_page: int = 1, cohort_page_si
 
     cohorts = await core_service.query_read(Collections.COHORT, aggregation_query, paging_data=True, page=cohort_page, page_size=cohort_page_size)
     return cohorts
+
+
+async def get_cohort_details(cohort_id: str, user_id: str):
+    await validations.validate_client_cohort_access(user_id, cohort_id)
+    aggregation_query: list[dict[str, Any]] = get_cohort_details_aggregation_query(date_utils.get_current_timestamp(), cohort_id)
+    cohort = await core_service.query_read(Collections.COHORT, aggregation_query)
+    cohort_details = cohort[0] if cohort else {}
+    return cohort_details
