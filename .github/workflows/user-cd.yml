@@ -117,7 +117,7 @@ jobs:
         elif [[ "${{ env.TAG }}" == tru-uat_* ]]; then
           echo "SUBFOLDER=cm-tru-uat" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-uat-auto_* ]]; then
-          echo "SUBFOLDER=tru-uat-auto" >> $GITHUB_ENV
+          echo "SUBFOLDER=cm-tru-uat-auto" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-test_* ]]; then
           echo "SUBFOLDER=tru-test" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == v* ]]; then
