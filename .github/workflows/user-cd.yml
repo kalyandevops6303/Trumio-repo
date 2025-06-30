@@ -322,7 +322,7 @@ jobs:
     - name: Set secret name
       run: |
          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto"  || "${{ vars.ENVIRONMENT }}" == "tru-test" ]]; then
-            echo "secret=trumio-uat-vault" >> $GITHUB_ENV
+            echo "secret=trumio-vault" >> $GITHUB_ENV
          else
             echo "secret=trumio-vault-prod" >> $GITHUB_ENV
          fi
