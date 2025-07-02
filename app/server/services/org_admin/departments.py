@@ -119,6 +119,8 @@ class DepartmentService:
                 }
             )
 
+        pipeline.append({'$sort': {'created_at': -1}})
+
         pipeline.append(base_projection)
 
         return await core_service.query_read(Collections.DEPARTMENT, aggregate=pipeline, page=page, page_size=page_size, paging_data=True)
