@@ -175,6 +175,13 @@ async def _download_and_parse_csv(file_key: str, is_private: bool = False, is_ta
         csv_file_like_object = io.BytesIO(csv_content_bytes)
         df = pd.read_csv(csv_file_like_object)
 
+        # Remove empty rows (rows where all values are NaN or empty strings)
+        df = df.dropna(how='all')
+        # Also remove rows where all non-numeric columns are empty strings
+        string_columns = df.select_dtypes(include=['object']).columns
+        if len(string_columns) > 0:
+            df = df[~(df[string_columns].astype(str).str.strip() == '').all(axis=1)]
+
         # Check for maximum entries
         if len(df) > 100:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='CSV file cannot contain more than 100 entries')
