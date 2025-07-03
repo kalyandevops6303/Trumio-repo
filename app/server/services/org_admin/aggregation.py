@@ -663,34 +663,26 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
         {'$addFields': {'first_name': {'$ifNull': ['$client_details.first_name', '']}, 'last_name': {'$ifNull': ['$client_details.last_name', '']}}},
         {'$sort': {'invitation_details.updated_at': -1}},
         {
-            '$project': {
+            '$group': {
                 '_id': '$user_details._id',
-                'name': {'$concat': ['$first_name', ' ', '$last_name']},
-                'email': '$user_details.email',
-                'image_uri': {'$ifNull': ['$client_details.image_uri', '']},
-                'role': '$invitation_details.invitation_type',
-                'cohort_details': {'$ifNull': ['$cohort_details', []]},
-                'date_added': '$invitation_details.created_at',
+                'name': {'$first': {'$concat': [{'$ifNull': ['$client_details.first_name', '']}, ' ', {'$ifNull': ['$client_details.last_name', '']}]}},
+                'email': {'$first': '$user_details.email'},
+                'image_uri': {'$first': {'$ifNull': ['$client_details.image_uri', '']}},
+                'role': {'$first': '$invitation_details.invitation_type'},
+                'cohort_details': {'$first': {'$ifNull': ['$cohort_details', []]}},
+                'date_added': {'$first': '$invitation_details.created_at'},
                 'status': {
-                    '$cond': {
-                        'if': {
-                            # Check if user_details exists and checkpoint indicates signup completion
-                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
-                        },
-                        'then': '$user_details.account_status',  # User signed up, use their account status
-                        'else': {
-                            # User hasn't signed up, check invitation status based on expiry
-                            '$cond': {
-                                'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']},  # Compare current time with token expiry
-                                'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
-                                'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
-                            }
-                        },
+                    '$first': {
+                        '$cond': {
+                            'if': {'$and': [{'$in': ['$user_details.checkpoint', ['PROFILE_DETAILS', 'COMPLETE']]}]},
+                            'then': '$user_details.account_status',
+                            'else': {'$cond': {'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']}, 'then': 'EXPIRED', 'else': 'INVITATION_SENT'}},
+                        }
                     }
                 },
-                'org_unit_status': '$status',
-                'first_name': '$client_details.first_name',
-                'last_name': '$client_details.last_name',
+                'org_unit_status': {'$first': '$status'},
+                'first_name': {'$first': {'$ifNull': ['$client_details.first_name', '']}},
+                'last_name': {'$first': {'$ifNull': ['$client_details.last_name', '']}},
             }
         },
     ]
