@@ -178,9 +178,6 @@ async def _download_and_parse_csv(file_key: str, is_private: bool = False, is_ta
         # Remove empty rows (rows where all values are NaN or empty strings)
         df = df.dropna(how='all')
         # Also remove rows where all non-numeric columns are empty strings
-        string_columns = df.select_dtypes(include=['object']).columns
-        if len(string_columns) > 0:
-            df = df[~(df[string_columns].astype(str).str.strip() == '').all(axis=1)]
 
         # Check for maximum entries
         if len(df) > 100:
@@ -348,13 +345,12 @@ async def _check_active_invitations(df: pd.DataFrame) -> pd.DataFrame:
         return df
 
     emails_with_active_invitations = set()
-    current_time = date_utils.get_current_timestamp()
     # Query FLEXTERN invitations
     try:
-        flextern_invitations = await core_service.read_many(Collections.FLEXTERN_INVITATIONS, data_filter={'invitee.email': {'$in': unique_emails_to_check}})
+        flextern_invitations = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': {'$in': unique_emails_to_check}})
         for inv in flextern_invitations:
             invitee = inv.get('invitee', {})
-            if invitee.get('email') and invitee.get('token_expiry') and current_time < invitee['token_expiry']:
+            if invitee.get('email') and invitee.get('token_expiry'):
                 emails_with_active_invitations.add(invitee['email'])
     except AttributeError:
         # logger.warning("FLEXTERN_INVITATIONS collection not found or accessible.")
@@ -362,7 +358,7 @@ async def _check_active_invitations(df: pd.DataFrame) -> pd.DataFrame:
 
     # Apply error for active invitations
     active_invitation_mask = potentially_valid_invite_mask & df['email'].isin(emails_with_active_invitations)
-    df.loc[active_invitation_mask, 'errors'] = df.loc[active_invitation_mask, 'errors'].apply(lambda x: x + [{'field': 'email', 'reason': 'Active invitation already exists.'}])
+    df.loc[active_invitation_mask, 'errors'] = df.loc[active_invitation_mask, 'errors'].apply(lambda x: x + [{'field': 'email', 'reason': 'invitation already exists.'}])
 
     return df
 
