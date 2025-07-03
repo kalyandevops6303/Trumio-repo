@@ -288,6 +288,7 @@ def get_cohort_talents_aggregation_query(cohort_id: str, current_timestamp: int)
                 }
             }
         },
+        {'$sort': {'invitation_details.updated_at': -1}},
         {
             '$project': {
                 '_id': '$user_details._id',
@@ -380,6 +381,7 @@ def get_cohort_clients_aggregation_query(cohort_id: str, current_date_timestamp:
                 'as': 'projects',
             }
         },
+        {'$sort': {'invitation_details.updated_at': -1}},
         {
             '$project': {
                 '_id': '$user_details._id',
@@ -547,6 +549,7 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
                 'as': 'invitation_details',
             }
         },
+        {'$sort': {'invitation_details.updated_at': -1}},
         {
             '$project': {
                 '_id': '$user_details._id',
@@ -658,6 +661,7 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
         {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
         {'$addFields': {'first_name': {'$ifNull': ['$client_details.first_name', '']}, 'last_name': {'$ifNull': ['$client_details.last_name', '']}}},
+        {'$sort': {'invitation_details.updated_at': -1}},
         {
             '$project': {
                 '_id': '$user_details._id',
@@ -764,6 +768,7 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
         {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
         {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
         {'$addFields': {'first_name': {'$ifNull': ['$client_details.first_name', '']}, 'last_name': {'$ifNull': ['$client_details.last_name', '']}}},
+        {'$sort': {'invitation_details.updated_at': -1}},
         {
             '$project': {
                 '_id': '$user_details._id',
