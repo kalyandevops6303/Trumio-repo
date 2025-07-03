@@ -37,8 +37,8 @@ class EducationInstitute(BaseModel):
 
 
 class ClientInfoCreateRequest(BaseModel):
-    first_name: Annotated[str, StringConstraints(min_length=1, max_length=25)] = Field(..., description='First name of the user', examples=['John'])
-    last_name: Annotated[str, StringConstraints(min_length=1, max_length=25)] = Field(..., description='Last name of the user', examples=['Doe'])
+    first_name: Annotated[str, StringConstraints(min_length=2, max_length=30)] = Field(..., description='First name of the user', examples=['John'])
+    last_name: Annotated[str, StringConstraints(min_length=2, max_length=30)] = Field(..., description='Last name of the user', examples=['Doe'])
     image_uri: Optional[str] = Field(default=None, description='Image URI of the user', examples=['https://example.com/image.jpg'])
     timezone: str = Field(..., description='Timezone of the user', examples=['Asia/Kolkata'])
     title: str = Field(..., description='Title of the user', examples=['Software Engineer'])

@@ -113,11 +113,11 @@ jobs:
     - name: Set SharePoint SubFolder Name Based on Tag
       run: |
         if [[ "${{ env.TAG }}" == uat_* ]]; then
-          echo "SUBFOLDER=uat" >> $GITHUB_ENV
+          echo "SUBFOLDER=cm-uat" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-uat_* ]]; then
           echo "SUBFOLDER=cm-tru-uat" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-uat-auto_* ]]; then
-          echo "SUBFOLDER=tru-uat-auto" >> $GITHUB_ENV
+          echo "SUBFOLDER=cm-tru-uat-auto" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-test_* ]]; then
           echo "SUBFOLDER=tru-test" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == v* ]]; then
@@ -322,7 +322,7 @@ jobs:
     - name: Set secret name
       run: |
          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto"  || "${{ vars.ENVIRONMENT }}" == "tru-test" ]]; then
-            echo "secret=trumio-uat-vault" >> $GITHUB_ENV
+            echo "secret=trumio-vault" >> $GITHUB_ENV
          else
             echo "secret=trumio-vault-prod" >> $GITHUB_ENV
          fi

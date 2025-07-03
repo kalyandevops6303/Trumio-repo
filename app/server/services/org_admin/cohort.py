@@ -10,6 +10,7 @@ from app.server.models.org_admin.invitations import EmailRole, OrganisationUserI
 from app.server.models.org_admin.organization_scope import AssignedEntity, OrganizationUnit
 from app.server.services import validations
 from app.server.services.org_admin.aggregation import (
+    get_cohort_details_aggregation_query,
     get_cohort_list_aggregation_query,
     get_cohort_project_list_aggregation_query,
     get_cohort_projects_aggregation_query,
@@ -195,7 +196,7 @@ async def cohort_creation_and_invitation(request: CohortCreationAndInvitationReq
     return {'message': 'Cohorts created and users invited successfully'}
 
 
-async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE):
+async def get_cohorts_list(user_id: str, department_id: Optional[str] = None, cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE, page: int = 1, page_size: int = 10):
     existing_client = await validations.check_client_with_app_roles(user_id)
     aggregation_query: list[dict[str, Any]] = [{'$match': {'org_slug_id': existing_client['org_slug_id']}}]
 
@@ -208,7 +209,9 @@ async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enu
     )
 
     aggregation_query.extend(get_cohort_list_aggregation_query(current_timestamp, cohort_status_list))
-    cohorts = await core_service.query_read_all(Collections.COHORT, aggregation_query)
+    if department_id:
+        aggregation_query.extend([{'$match': {'department._id': department_id}}])
+    cohorts = await core_service.query_read(Collections.COHORT, aggregation_query, paging_data=True, page=page, page_size=page_size)
     return cohorts
 
 
@@ -404,3 +407,11 @@ async def cohort_project_list(user_id: str, cohort_page: int = 1, cohort_page_si
 
     cohorts = await core_service.query_read(Collections.COHORT, aggregation_query, paging_data=True, page=cohort_page, page_size=cohort_page_size)
     return cohorts
+
+
+async def get_cohort_details(cohort_id: str, user_id: str):
+    await validations.validate_client_cohort_access(user_id, cohort_id)
+    aggregation_query: list[dict[str, Any]] = get_cohort_details_aggregation_query(date_utils.get_current_timestamp(), cohort_id)
+    cohort = await core_service.query_read(Collections.COHORT, aggregation_query)
+    cohort_details = cohort[0] if cohort else {}
+    return cohort_details

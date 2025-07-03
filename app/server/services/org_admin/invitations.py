@@ -163,7 +163,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
                     if cohorts:
                         cohort_department_ids = [cohort['department_id'] for cohort in cohorts]
                         cohort_departments = await core_service.read_many(Collections.DEPARTMENT, data_filter={'_id': {'$in': cohort_department_ids}})
-                        department_names.extend([dept['department_identifier'] for dept in cohort_departments])
+                        department_names.extend([dept.get('department_name') if not dept.get('department_identifier') else dept.get('department_identifier') for dept in cohort_departments])
 
                 # Only use direct department assignment if no cohorts are provided
                 elif email_role.list_of_department_id:
@@ -182,7 +182,7 @@ async def invite_organisation_user(params: OrganisationUserInvitationRequest, us
 
                 if email_role.app_role == enums.Role.FLEXTERN_TALENT:
                     notification_type = 'FLEXTERN_INVITATION_V2'
-                    template_keys = ['department_name', 'name', 'company_name', 'cta_url']
+                    template_keys = ['department_name', 'cohort_name', 'name', 'company_name', 'cta_url']
                 else:
                     notification_type = 'ROLE_BASED_INVITATION'
                     template_keys = ['sender_name', 'permissions', 'user_type', 'name', 'company_name', 'department_name', 'cohort_name', 'cta_url']
@@ -310,7 +310,7 @@ async def resend_organisation_user_invitation(invitation_user_id: str, client_us
 
     if existing_invitation['invitation_type'] == enums.Role.FLEXTERN_TALENT:
         notification_type = 'FLEXTERN_INVITATION_V2'
-        template_keys = ['department_name', 'name', 'company_name', 'cta_url']
+        template_keys = ['department_name', 'cohort_name', 'name', 'company_name', 'cta_url']
     else:
         notification_type = 'ROLE_BASED_INVITATION'
         template_keys = ['sender_name', 'permissions', 'user_type', 'name', 'company_name', 'department_name', 'cohort_name', 'cta_url']

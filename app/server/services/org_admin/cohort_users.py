@@ -9,7 +9,8 @@ from app.server.utils import date_utils
 
 async def get_cohort_talents(cohort_id: str, user_id: str, page: int = 1, page_size: int = 10) -> dict[str, Any]:
     await validations.validate_client_cohort_access(user_id, cohort_id)
-    cohort_talents_aggregation: list[dict[str, Any]] = get_cohort_talents_aggregation_query(cohort_id)
+    current_timestamp = date_utils.get_current_timestamp()
+    cohort_talents_aggregation: list[dict[str, Any]] = get_cohort_talents_aggregation_query(cohort_id, current_timestamp)
 
     cohort_talents = await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, cohort_talents_aggregation, page=page, page_size=page_size, paging_data=True)
 
