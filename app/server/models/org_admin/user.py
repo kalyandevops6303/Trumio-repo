@@ -1,6 +1,7 @@
+import re
 from typing import Optional
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.server.models.generic import BaseModel
 from app.server.static import enums
@@ -22,9 +23,19 @@ class OrganisationUserFilter(BaseModel):
 
 
 class OrganisationUserUpdateRequest(BaseModel):
-    first_name: Optional[str] = Field(None, description='First name', examples=['John'])
-    last_name: Optional[str] = Field(None, description='Last name', examples=['Doe'])
+    first_name: Optional[str] = Field(None, description='First name', examples=['John'], min_length=2, max_length=30)
+    last_name: Optional[str] = Field(None, description='Last name', examples=['Doe'], min_length=2, max_length=30)
     department_id: Optional[ObjectId] = Field(None, description='Department id', examples=['681acb8ffaf8d562a8ba7ba8'])
+
+    @field_validator('first_name', 'last_name')
+    @classmethod
+    def letters_and_underscore_only(cls, name: Optional[str]) -> Optional[str]:
+        if name is None:
+            return None
+        name = name.strip()
+        if not re.fullmatch(r'^[a-zA-Z _]+$', name):
+            raise ValueError('First name and last name must contain only letters, underscores or spaces')
+        return name
 
 
 class OrganisationUserToggleStatusRequest(BaseModel):

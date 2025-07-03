@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Depends
 
@@ -17,8 +17,10 @@ async def create_and_invite(request: CohortCreationAndInvitationRequest, token=D
 
 
 @router.get('/cohort/list', summary='Gets all cohorts according to cohort status')
-async def get_cohorts_list(cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
-    data = await cohort.get_cohorts_list(token['user_id'], cohort_status, page, page_size)
+async def get_cohorts_list(
+    department_id: Optional[str] = None, cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE, page: int = 1, page_size: int = 10, token=Depends(JWTAuthUser([enums.Role.CLIENT]))
+) -> dict[str, Any]:
+    data = await cohort.get_cohorts_list(token['user_id'], department_id, cohort_status, page, page_size)
     return {'data': data, 'status': 'SUCCESS'}
 
 

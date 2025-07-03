@@ -1084,7 +1084,7 @@ def get_talent_list_aggregation_query(
                             'cohort_name': '$cohort_details.name',
                             'cohort_id': '$cohort_details._id',
                             'status': '$talent_status',
-                            'joined_at': '$invitation_details.created_at',
+                            'joined_at': {'$ifNull': ['$invitation_details.created_at', '$user_details.created_at']},
                             'assigned_by_role': '$assigned_by_app_roles.name',
                             'can_delete': {
                                 '$in': ['$talent_status', [enums.TalentStatus.ASSIGNED_TO_DEPARTMENT.value, enums.TalentStatus.ASSIGNED_TO_COHORT.value, enums.TalentStatus.ONGOING_PROJECT.value]]
