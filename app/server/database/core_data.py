@@ -264,7 +264,7 @@ async def update_one(
     update: dict[str, Any] = None,
     options: dict[str, Any] = None,
     upsert: bool = False,
-    session: AsyncIOMotorClientSession = None,
+    session: Optional[AsyncIOMotorClientSession] = None,
 ) -> dict[str, Any]:
     """Find one and update operation on the database.
 
