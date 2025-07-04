@@ -1020,7 +1020,7 @@ def get_talent_list_aggregation_query(
                                 'then': enums.TalentStatus.ASSIGNED_TO_PROJECT.value,
                             },
                             # Assigned to Cohort - check that cohort exists and has valid data
-                            {'case': {'$and': [{'$ne': ['$cohort_info', None]}, {'$ne': [{'$ifNull': ['$cohort_info._id', None]}, None]}]}, 'then': enums.TalentStatus.ASSIGNED_TO_COHORT.value},
+                            {'case': {'$and': [{'$ne': ['$cohort_details', None]}, {'$ne': [{'$ifNull': ['$cohort_details._id', None]}, None]}]}, 'then': enums.TalentStatus.ASSIGNED_TO_COHORT.value},
                             # Assigned to Department - check if user has department assignment
                             {
                                 'case': {'$and': [{'$ne': ['$department_details', None]}, {'$ne': [{'$ifNull': ['$department_details._id', None]}, None]}]},
