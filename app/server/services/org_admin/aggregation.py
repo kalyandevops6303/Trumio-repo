@@ -482,9 +482,9 @@ def get_department_history_aggregation_query(user_id: str, department_id: str):
                 'action_performed_at': '$created_at',
                 'action_performed_by': {
                     'email': '$action_performed_by_user_info.email',
-                    'first_name': '$action_performed_by_client_info.first_name',
-                    'last_name': '$action_performed_by_client_info.last_name',
-                    'image_uri': '$action_performed_by_client_info.image_uri',
+                    'first_name': {'$ifNull': ['$action_performed_by_client_info.first_name', enums.Entities.SYSTEM.value]},
+                    'last_name': {'$ifNull': ['$action_performed_by_client_info.last_name', '']},
+                    'image_uri': {'$ifNull': ['$action_performed_by_client_info.image_uri', '']},
                 },
                 'action_performed_on': {'email': '$user_info.email', 'first_name': '$client_info.first_name', 'last_name': '$client_info.last_name', 'image_uri': '$client_info.image_uri'},
             }
@@ -494,7 +494,21 @@ def get_department_history_aggregation_query(user_id: str, department_id: str):
 
 def get_department_talents_aggregation_query(department_id: str, current_timestamp: int):
     return [
-        {'$match': {'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT, 'org_unit.unit_id': department_id, 'assigned_to.entity_type': enums.Entities.TALENT}},
+        {
+            '$lookup': {
+                'let': {'department_id': department_id},
+                'from': Collections.COHORT,
+                'pipeline': [{'$match': {'$expr': {'$eq': ['$department_id', '$$department_id']}}}],
+                'as': 'department_cohorts',
+            }
+        },
+        {
+            '$match': {
+                'org_unit.unit_type': {'$in': ['department', 'cohort']},
+                '$or': [{'org_unit.unit_id': department_id}, {'$expr': {'$in': ['$org_unit.unit_id', {'$map': {'input': '$department_cohorts', 'as': 'cohort', 'in': '$$cohort._id'}}]}}],
+                'assigned_to.entity_type': enums.Entities.TALENT.value,
+            }
+        },
         {
             '$lookup': {
                 'from': Collections.USER_ORGANIZATION_SCOPE,
