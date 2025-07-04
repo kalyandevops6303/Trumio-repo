@@ -261,7 +261,7 @@ jobs:
           {
             "spec.template.spec.containers[0].image": "${{ env.registry_url }}/${{ env.IMAGE_NAME }}:${{ env.TAG }}",
             "metadata.namespace": "${{ env.NAMESPACE }}",
-            "spec.template.spec.nodeSelector.workload": "${{ env.WORKLOAD }}"
+            "spec.template.spec.nodeSelector.workload": "${{ vars.WORKLOAD }}"
           }
 
     - name: Update namespace using yaml-update-action
