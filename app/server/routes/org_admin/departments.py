@@ -69,8 +69,9 @@ async def get_department_users(
     page_size: int = 10,
     token=Depends(JWTAuthUser([enums.Role.CLIENT])),
     search_text: Optional[str] = None,
+    cohort_id_to_exclude: Optional[str] = None,
 ) -> dict[str, Any]:
-    data = await DepartmentService(token['user_id']).get_department_users(department_id, entity_type, page, page_size, search_text)
+    data = await DepartmentService(token['user_id']).get_department_users(department_id, entity_type, cohort_id_to_exclude, page, page_size, search_text)
     return {'data': data, 'status': 'SUCCESS'}
 
 
