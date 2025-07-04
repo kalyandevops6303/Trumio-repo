@@ -1,9 +1,10 @@
 from typing import Any, Optional, cast
 
 from fastapi import HTTPException, status
+from motor.motor_asyncio import AsyncIOMotorClientSession
 
 import app.server.database.core_data as core_service
-from app.server.models.org_admin.organization_scope import AssignedEntity, CreateUserOrganizationScopeHistoryDB, OrganizationUnit
+from app.server.models.org_admin.organization_scope import AssignedEntity, OrganizationUnit
 from app.server.models.org_admin.user import OrganisationUserFilter, OrganisationUserToggleStatusRequest, OrganisationUserUpdateRequest
 from app.server.services import validations
 from app.server.services.org_admin.organization_scope import AssignmentMap, create_user_org_assignments_bulk
@@ -56,17 +57,17 @@ class OrganisationUserService:
         status_to_update = enums.OrganizationUnitStatus.INACTIVE.value if user_org_unit['status'] == enums.OrganizationUnitStatus.ACTIVE.value else enums.OrganizationUnitStatus.ACTIVE.value
         await core_service.update_one(Collections.USER_ORGANIZATION_SCOPE, data_filter={'_id': user_org_unit['_id']}, update={'$set': {'status': status_to_update}})
 
-        if user_org_unit['status'] != status_to_update:
-            await core_service.create_one(
-                Collections.USER_ORGANIZATION_SCOPE_HISTORY,
-                CreateUserOrganizationScopeHistoryDB(
-                    assigned_to=AssignedEntity(entity_id=user_id, entity_type=enums.Role[user_org_unit['assigned_to']['entity_type']]),
-                    org_unit=OrganizationUnit(unit_type=toggle_status_request.org_unit_type, unit_id=toggle_status_request.org_unit_id),
-                    assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=enums.Role.CLIENT),
-                    status=enums.OrganizationUnitHistoryStatus.UNASSIGNED if status_to_update == enums.OrganizationUnitStatus.INACTIVE.value else enums.OrganizationUnitHistoryStatus.ASSIGNED,
-                    org_slug_id=self.existing_entity['org_slug_id'],
-                ).model_dump(),
-            )
+        # if user_org_unit['status'] != status_to_update:
+        #     await core_service.create_one(
+        #         Collections.USER_ORGANIZATION_SCOPE_HISTORY,
+        #         CreateUserOrganizationScopeHistoryDB(
+        #             assigned_to=AssignedEntity(entity_id=user_id, entity_type=enums.Role[user_org_unit['assigned_to']['entity_type']]),
+        #             org_unit=OrganizationUnit(unit_type=toggle_status_request.org_unit_type, unit_id=toggle_status_request.org_unit_id),
+        #             assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=enums.Role.CLIENT),
+        #             status=enums.OrganizationUnitHistoryStatus.UNASSIGNED if status_to_update == enums.OrganizationUnitStatus.INACTIVE.value else enums.OrganizationUnitHistoryStatus.ASSIGNED,
+        #             org_slug_id=self.existing_entity['org_slug_id'],
+        #         ).model_dump(),
+        #     )
         return {'message': f'User {toggle_status_request.org_unit_type.lower()} status updated to {status_to_update.lower()} successfully'}
 
     async def get_department_and_project_advisory_users(self, page: int = 1, page_size: int = 10, department_id_filters: Optional[list[dict[str, Any]]] = None):
@@ -602,13 +603,13 @@ class OrganisationUserService:
         user_details = await self.aggregate_user_details(user_id)
         return user_details
 
-    async def _update_user_personal_info(self, user_id: str, user_type: str, update_data: dict[str, Any]) -> None:
+    async def _update_user_personal_info(self, user_id: str, user_type: str, update_data: dict[str, Any], session: Optional[AsyncIOMotorClientSession] = None) -> None:
         """Update user's personal information in the appropriate collection."""
         if not (update_data.get('first_name') or update_data.get('last_name')):
             return
 
         collection = Collections.TALENT_INFO if user_type == enums.Role.TALENT.value else Collections.CLIENT_INFO
-        await core_service.update_one(collection, data_filter={'user_id': user_id}, update={'$set': update_data})
+        await core_service.update_one(collection, data_filter={'user_id': user_id}, update={'$set': update_data}, session=session)
 
     async def update_user_details(self, user_id: str, user_details: OrganisationUserUpdateRequest):
         """Update user details including personal information and department assignments."""
@@ -631,18 +632,20 @@ class OrganisationUserService:
             await validations.check_department(department_id)
             user_details.department_id = None  # Remove from update data
 
-        # Update personal information
-        user_update_data = user_details.model_dump(exclude_none=True)
-        await self._update_user_personal_info(user_id, user_type, user_update_data)
+        async with await core_service.get_session() as session:
+            async with session.start_transaction():
+                # Update personal information
+                user_update_data = user_details.model_dump(exclude_none=True)
+                await self._update_user_personal_info(user_id, user_type, user_update_data)
 
-        # Handle department assignment if provided
-        if department_id:
-            user_org_assignment: dict[tuple[str, str], AssignmentMap] = {}
-            user_org_assignment[(user_type, user_id)] = {
-                'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type),
-                'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
-                'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
-                'org_slug_id': self.existing_entity['org_slug_id'],
-            }
-            await create_user_org_assignments_bulk(user_org_assignment)
+                # Handle department assignment if provided
+                if department_id:
+                    user_org_assignment: dict[tuple[str, str], AssignmentMap] = {}
+                    user_org_assignment[(user_type, user_id)] = {
+                        'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type),
+                        'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
+                        'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
+                        'org_slug_id': self.existing_entity['org_slug_id'],
+                    }
+                    await create_user_org_assignments_bulk(user_org_assignment, session=session)
         return {'message': 'User details updated successfully'}
