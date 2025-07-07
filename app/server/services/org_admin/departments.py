@@ -298,8 +298,12 @@ class DepartmentService:
         search_text: Optional[str] = None,
     ):
         await validations.validate_client_department_access(self.user_id, department_id)
+        cohort_filter: dict[str, Any] = {'department_id': department_id}
+        if cohort_id_to_exclude:
+            cohort_filter['_id'] = {'$ne': cohort_id_to_exclude}
+
         department_users_aggregation_query: list[dict[str, Any]] = [
-            {'$lookup': {'from': Collections.COHORT, 'pipeline': [{'$match': {'department_id': department_id}}], 'as': 'cohort_details'}},
+            {'$lookup': {'from': Collections.COHORT, 'pipeline': [{'$match': cohort_filter}], 'as': 'cohort_details'}},
             {'$addFields': {'cohort_ids': {'$map': {'input': '$cohort_details', 'as': 'cohort', 'in': '$$cohort._id'}}}},
             {
                 '$match': {
@@ -319,22 +323,6 @@ class DepartmentService:
                 }
             },
         ]
-        if cohort_id_to_exclude:
-            department_users_aggregation_query.append(
-                {
-                    '$match': {
-                        '$expr': {
-                            '$and': [
-                                {'$eq': ['$is_deleted', False]},
-                                {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
-                                {'$eq': ['$assigned_to.entity_type', entity_type]},
-                                {'$not': {'$in': ['$org_unit.unit_id', [cohort_id_to_exclude]]}},
-                                {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.COHORT.value]},
-                            ]
-                        }
-                    }
-                }
-            )
         if entity_type == enums.Role.TALENT:
             department_users_aggregation_query.extend(
                 [
