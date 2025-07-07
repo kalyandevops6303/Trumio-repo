@@ -1,9 +1,10 @@
 from typing import Any, Optional, cast
 
 from fastapi import HTTPException, status
+from motor.motor_asyncio import AsyncIOMotorClientSession
 
 import app.server.database.core_data as core_service
-from app.server.models.org_admin.organization_scope import AssignedEntity, CreateUserOrganizationScopeHistoryDB, OrganizationUnit
+from app.server.models.org_admin.organization_scope import AssignedEntity, OrganizationUnit
 from app.server.models.org_admin.user import OrganisationUserFilter, OrganisationUserToggleStatusRequest, OrganisationUserUpdateRequest
 from app.server.services import validations
 from app.server.services.org_admin.organization_scope import AssignmentMap, create_user_org_assignments_bulk
@@ -26,7 +27,7 @@ class OrganisationUserService:
 
     async def toggle_user_org_unit_status(self, user_id: str, toggle_status_request: OrganisationUserToggleStatusRequest):
         existing_payload_user = await validations.check_user(user_id)
-        await validations.check_user_id_belongs_to_org(user_id, self.existing_entity['org_slug_id'])
+        await validations.check_user_id_belongs_to_org(user_id, self.existing_entity['org_slug_id'], existing_payload_user['user_type'])
 
         is_corporate_admin = await validations.check_current_user_has_corporate_role(self.existing_entity['user_id'])
 
@@ -56,17 +57,17 @@ class OrganisationUserService:
         status_to_update = enums.OrganizationUnitStatus.INACTIVE.value if user_org_unit['status'] == enums.OrganizationUnitStatus.ACTIVE.value else enums.OrganizationUnitStatus.ACTIVE.value
         await core_service.update_one(Collections.USER_ORGANIZATION_SCOPE, data_filter={'_id': user_org_unit['_id']}, update={'$set': {'status': status_to_update}})
 
-        if user_org_unit['status'] != status_to_update:
-            await core_service.create_one(
-                Collections.USER_ORGANIZATION_SCOPE_HISTORY,
-                CreateUserOrganizationScopeHistoryDB(
-                    assigned_to=AssignedEntity(entity_id=user_id, entity_type=enums.Role[user_org_unit['assigned_to']['entity_type']]),
-                    org_unit=OrganizationUnit(unit_type=toggle_status_request.org_unit_type, unit_id=toggle_status_request.org_unit_id),
-                    assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=enums.Role.CLIENT),
-                    status=enums.OrganizationUnitHistoryStatus.UNASSIGNED if status_to_update == enums.OrganizationUnitStatus.INACTIVE.value else enums.OrganizationUnitHistoryStatus.ASSIGNED,
-                    org_slug_id=self.existing_entity['org_slug_id'],
-                ).model_dump(),
-            )
+        # if user_org_unit['status'] != status_to_update:
+        #     await core_service.create_one(
+        #         Collections.USER_ORGANIZATION_SCOPE_HISTORY,
+        #         CreateUserOrganizationScopeHistoryDB(
+        #             assigned_to=AssignedEntity(entity_id=user_id, entity_type=enums.Role[user_org_unit['assigned_to']['entity_type']]),
+        #             org_unit=OrganizationUnit(unit_type=toggle_status_request.org_unit_type, unit_id=toggle_status_request.org_unit_id),
+        #             assigned_by=AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=enums.Role.CLIENT),
+        #             status=enums.OrganizationUnitHistoryStatus.UNASSIGNED if status_to_update == enums.OrganizationUnitStatus.INACTIVE.value else enums.OrganizationUnitHistoryStatus.ASSIGNED,
+        #             org_slug_id=self.existing_entity['org_slug_id'],
+        #         ).model_dump(),
+        #     )
         return {'message': f'User {toggle_status_request.org_unit_type.lower()} status updated to {status_to_update.lower()} successfully'}
 
     async def get_department_and_project_advisory_users(self, page: int = 1, page_size: int = 10, department_id_filters: Optional[list[dict[str, Any]]] = None):
@@ -74,23 +75,16 @@ class OrganisationUserService:
             {'$match': {'org_slug_id': self.existing_entity['org_slug_id'], 'invitation_type': {'$in': [enums.Role.DEPARTMENT_ADMIN, enums.Role.PROJECT_ADVISOR]}}},
             {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.email', 'foreignField': 'email', 'as': 'user_details'}},
             {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+            {'$match': {'user_details._id': {'$ne': self.existing_entity['user_id']}}},
             {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'client_info'}},
             {
                 '$lookup': {
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$user_details._id'},
                     'pipeline': [
-                        {
-                            '$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE.value}
-                        },  # Match user_id from the outer scope  # Filter by org_unit type
-                        {
-                            # Join with the DEPARTMENTS collection
-                            '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
-                        },
-                        {
-                            # Unwind the department_details array (assuming one department per scope entry)
-                            '$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
-                        },
+                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE.value}},
+                        {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}},
+                        {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
                         {
                             '$project': {
                                 '_id': 0,
@@ -100,7 +94,7 @@ class OrganisationUserService:
                             }
                         },
                     ],
-                    'as': 'department_details',  # Rename the output array field
+                    'as': 'department_details',
                 }
             },
             {
@@ -108,21 +102,49 @@ class OrganisationUserService:
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$user_details._id'},
                     'pipeline': [
-                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
                         {
-                            # Join with the DEPARTMENTS collection
-                            '$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
+                            '$match': {
+                                '$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']},
+                                'org_unit.unit_type': enums.OrganizationUnitType.COHORT.value,
+                                'status': enums.OrganizationUnitStatus.ACTIVE.value,
+                            }
+                        },
+                        {'$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}},
+                        {'$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}},
+                        {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'cohort_details.department_id', 'foreignField': '_id', 'as': 'department_details'}},
+                        {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
+                        {
+                            '$project': {
+                                '_id': 0,
+                                'department_id': '$department_details._id',
+                                'department_name': '$department_details.department_name',
+                                'department_identifier': '$department_details.department_identifier',
+                            }
                         },
                         {
-                            # Unwind the department_details array (assuming one department per scope entry)
-                            '$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
+                            '$group': {
+                                '_id': '$department_id',
+                                'department_id': {'$first': '$department_id'},
+                                'department_name': {'$first': '$department_name'},
+                                'department_identifier': {'$first': '$department_identifier'},
+                            }
                         },
-                        {
-                            # Project the department details from the joined collection
-                            '$project': {'_id': 0, 'cohort_id': '$org_unit.unit_id', 'cohort_name': '$cohort_details.name'}  # Exclude the scope document ID  # Include the department name
-                        },
+                        {'$project': {'_id': 0, 'department_id': '$department_id', 'department_name': '$department_name', 'department_identifier': '$department_identifier'}},
                     ],
-                    'as': 'cohort_details',  # Rename the output array field
+                    'as': 'cohort_department_details',
+                }
+            },
+            {
+                '$lookup': {
+                    'from': Collections.USER_ORGANIZATION_SCOPE,
+                    'let': {'user_id': '$user_details._id'},
+                    'pipeline': [
+                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'cohort'}},
+                        {'$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}},
+                        {'$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}},
+                        {'$project': {'_id': 0, 'cohort_id': '$org_unit.unit_id', 'cohort_name': '$cohort_details.name'}},
+                    ],
+                    'as': 'cohort_details',
                 }
             },
             {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
@@ -138,6 +160,7 @@ class OrganisationUserService:
             [
                 {'$addFields': {'current_timestamp': date_utils.get_current_timestamp()}},
                 {'$addFields': {'first_name': {'$ifNull': ['$client_info.first_name', '']}, 'last_name': {'$ifNull': ['$client_info.last_name', '']}}},
+                {'$sort': {'updated_at': -1}},
                 {
                     '$project': {
                         '_id': '$user_details._id',
@@ -146,8 +169,8 @@ class OrganisationUserService:
                         'first_name': '$client_info.first_name',
                         'last_name': '$client_info.last_name',
                         'email': '$user_details.email',
-                        'department_details': {'$ifNull': ['$department_details', []]},
-                        'cohort_details': {'$ifNull': ['$cohort_details', []]},
+                        'department_details': {'$cond': {'if': {'$eq': [{'$size': {'$ifNull': ['$department_details', []]}}, 0]}, 'then': '$cohort_department_details', 'else': '$department_details'}},
+                        'cohort_details': '$cohort_details',
                         'user_level': {
                             '$cond': {
                                 'if': {'$eq': ['$invitation_type', enums.Role.DEPARTMENT_ADMIN.value]},
@@ -169,7 +192,7 @@ class OrganisationUserService:
                                     # Check if user_details exists and checkpoint indicates signup completion
                                     '$and': [
                                         {'$ifNull': ['$user_details', False]},  # Ensure user_details is not null
-                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
                                     ]
                                 },
                                 'then': '$user_details.account_status',  # User signed up, use their account status
@@ -196,6 +219,7 @@ class OrganisationUserService:
             {'$match': {'org_slug_id': self.existing_entity['org_slug_id'], 'invitation_type': role_type, 'invitee.email': {'$ne': ''}}},
             {'$lookup': {'from': Collections.USERS, 'localField': 'invitee.email', 'foreignField': 'email', 'as': 'user_details'}},
             {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': False}},
+            {'$match': {'user_details._id': {'$ne': self.existing_entity['user_id']}}},
             {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'client_info'}},
             {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'user_details._id', 'foreignField': 'user_id', 'as': 'talent_info'}},
             {
@@ -203,17 +227,9 @@ class OrganisationUserService:
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$user_details._id'},
                     'pipeline': [
-                        {
-                            '$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE.value}
-                        },  # Match user_id from the outer scope  # Filter by org_unit type
-                        {
-                            # Join with the DEPARTMENTS collection
-                            '$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}
-                        },
-                        {
-                            # Unwind the department_details array (assuming one department per scope entry)
-                            '$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
-                        },
+                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'department', 'status': enums.OrganizationUnitStatus.ACTIVE.value}},
+                        {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_details'}},
+                        {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
                         {
                             '$project': {
                                 '_id': 0,
@@ -223,7 +239,7 @@ class OrganisationUserService:
                             }
                         },
                     ],
-                    'as': 'department_details',  # Rename the output array field
+                    'as': 'department_details',
                 }
             },
             {
@@ -231,21 +247,49 @@ class OrganisationUserService:
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$user_details._id'},
                     'pipeline': [
-                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
                         {
-                            # Join with the DEPARTMENTS collection
-                            '$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}
+                            '$match': {
+                                '$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']},
+                                'org_unit.unit_type': enums.OrganizationUnitType.COHORT.value,
+                                'status': enums.OrganizationUnitStatus.ACTIVE.value,
+                            }
+                        },
+                        {'$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}},
+                        {'$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}},
+                        {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'cohort_details.department_id', 'foreignField': '_id', 'as': 'department_details'}},
+                        {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
+                        {
+                            '$project': {
+                                '_id': 0,
+                                'department_id': '$department_details._id',
+                                'department_name': '$department_details.department_name',
+                                'department_identifier': '$department_details.department_identifier',
+                            }
                         },
                         {
-                            # Unwind the department_details array (assuming one department per scope entry)
-                            '$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
+                            '$group': {
+                                '_id': '$department_id',
+                                'department_id': {'$first': '$department_id'},
+                                'department_name': {'$first': '$department_name'},
+                                'department_identifier': {'$first': '$department_identifier'},
+                            }
                         },
-                        {
-                            # Project the department details from the joined collection
-                            '$project': {'_id': 0, 'cohort_id': '$org_unit.unit_id', 'cohort_name': '$cohort_details.name'}  # Exclude the scope document ID  # Include the department name
-                        },
+                        {'$project': {'_id': 0, 'department_id': '$department_id', 'department_name': '$department_name', 'department_identifier': '$department_identifier'}},
                     ],
-                    'as': 'cohort_details',  # Rename the output array field
+                    'as': 'cohort_department_details',
+                }
+            },
+            {
+                '$lookup': {
+                    'from': Collections.USER_ORGANIZATION_SCOPE,
+                    'let': {'user_id': '$user_details._id'},
+                    'pipeline': [
+                        {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'cohort'}},
+                        {'$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}},
+                        {'$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}},
+                        {'$project': {'_id': 0, 'cohort_id': '$org_unit.unit_id', 'cohort_name': '$cohort_details.name'}},
+                    ],
+                    'as': 'cohort_details',
                 }
             },
             {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
@@ -260,6 +304,7 @@ class OrganisationUserService:
         aggregate_query.extend(
             [
                 {'$addFields': {'current_timestamp': date_utils.get_current_timestamp()}},
+                {'$sort': {'updated_at': -1}},
                 {
                     '$project': {
                         '_id': '$user_details._id',
@@ -305,7 +350,7 @@ class OrganisationUserService:
                             }
                         },
                         'email': '$user_details.email',
-                        'department_details': {'$ifNull': ['$department_details', []]},
+                        'department_details': {'$cond': {'if': {'$eq': [{'$size': {'$ifNull': ['$department_details', []]}}, 0]}, 'then': '$cohort_department_details', 'else': '$department_details'}},
                         'cohort_details': {'$ifNull': ['$cohort_details', []]},
                         'user_level': {
                             '$cond': {
@@ -327,7 +372,7 @@ class OrganisationUserService:
                                     # Check if user_details exists and checkpoint indicates signup completion
                                     '$and': [
                                         {'$ifNull': ['$user_details', False]},  # Ensure user_details is not null
-                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
                                     ]
                                 },
                                 'then': '$user_details.account_status',  # User signed up, use their account status
@@ -388,6 +433,46 @@ class OrganisationUserService:
                     'from': Collections.USER_ORGANIZATION_SCOPE,
                     'let': {'user_id': '$_id'},
                     'pipeline': [
+                        {
+                            '$match': {
+                                '$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']},
+                                'org_unit.unit_type': enums.OrganizationUnitType.COHORT.value,
+                                'status': enums.OrganizationUnitStatus.ACTIVE.value,
+                            }
+                        },
+                        {'$lookup': {'from': Collections.COHORT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'cohort_details'}},
+                        {
+                            # Unwind the department_details array (assuming one department per scope entry)
+                            '$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}  # Keep scopes even if department lookup fails (optional)
+                        },
+                        {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'cohort_details.department_id', 'foreignField': '_id', 'as': 'department_details'}},
+                        {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
+                        {
+                            '$project': {
+                                '_id': 0,
+                                'department_id': '$department_details._id',
+                                'department_name': '$department_details.department_name',
+                                'department_identifier': '$department_details.department_identifier',
+                            }
+                        },
+                        {
+                            '$group': {
+                                '_id': '$department_id',
+                                'department_id': {'$first': '$department_id'},
+                                'department_name': {'$first': '$department_name'},
+                                'department_identifier': {'$first': '$department_identifier'},
+                            }
+                        },
+                        {'$project': {'_id': 0, 'department_id': '$department_id', 'department_name': '$department_name', 'department_identifier': '$department_identifier'}},
+                    ],
+                    'as': 'cohort_department_details',
+                }
+            },
+            {
+                '$lookup': {
+                    'from': Collections.USER_ORGANIZATION_SCOPE,
+                    'let': {'user_id': '$_id'},
+                    'pipeline': [
                         {'$match': {'$expr': {'$eq': ['$$user_id', '$assigned_to.entity_id']}, 'org_unit.unit_type': 'cohort'}},  # Match user_id from the outer scope  # Filter by org_unit type
                         {
                             # Join with the DEPARTMENTS collection
@@ -440,7 +525,7 @@ class OrganisationUserService:
                         }
                     },
                     'email': '$email',
-                    'department_details': '$department_details',
+                    'department_details': {'$cond': {'if': {'$eq': [{'$size': {'$ifNull': ['$department_details', []]}}, 0]}, 'then': '$cohort_department_details', 'else': '$department_details'}},
                     'cohort_details': '$cohort_details',
                     'user_level': {
                         '$cond': {
@@ -460,7 +545,7 @@ class OrganisationUserService:
                         '$cond': {
                             'if': {
                                 # Check if user_details exists and checkpoint indicates signup completion
-                                '$and': [{'$in': ['$checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
+                                '$and': [{'$in': ['$checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
                             },
                             'then': '$account_status',  # User signed up, use their account status
                             'else': {
@@ -518,13 +603,13 @@ class OrganisationUserService:
         user_details = await self.aggregate_user_details(user_id)
         return user_details
 
-    async def _update_user_personal_info(self, user_id: str, user_type: str, update_data: dict[str, Any]) -> None:
+    async def _update_user_personal_info(self, user_id: str, user_type: str, update_data: dict[str, Any], session: Optional[AsyncIOMotorClientSession] = None) -> None:
         """Update user's personal information in the appropriate collection."""
         if not (update_data.get('first_name') or update_data.get('last_name')):
             return
 
         collection = Collections.TALENT_INFO if user_type == enums.Role.TALENT.value else Collections.CLIENT_INFO
-        await core_service.update_one(collection, data_filter={'user_id': user_id}, update={'$set': update_data})
+        await core_service.update_one(collection, data_filter={'user_id': user_id}, update={'$set': update_data}, session=session)
 
     async def update_user_details(self, user_id: str, user_details: OrganisationUserUpdateRequest):
         """Update user details including personal information and department assignments."""
@@ -547,18 +632,20 @@ class OrganisationUserService:
             await validations.check_department(department_id)
             user_details.department_id = None  # Remove from update data
 
-        # Update personal information
-        user_update_data = user_details.model_dump(exclude_none=True)
-        await self._update_user_personal_info(user_id, user_type, user_update_data)
+        async with await core_service.get_session() as session:
+            async with session.start_transaction():
+                # Update personal information
+                user_update_data = user_details.model_dump(exclude_none=True)
+                await self._update_user_personal_info(user_id, user_type, user_update_data)
 
-        # Handle department assignment if provided
-        if department_id:
-            user_org_assignment: dict[tuple[str, str], AssignmentMap] = {}
-            user_org_assignment[(user_type, user_id)] = {
-                'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type),
-                'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
-                'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
-                'org_slug_id': self.existing_entity['org_slug_id'],
-            }
-            await create_user_org_assignments_bulk(user_org_assignment)
+                # Handle department assignment if provided
+                if department_id:
+                    user_org_assignment: dict[tuple[str, str], AssignmentMap] = {}
+                    user_org_assignment[(user_type, user_id)] = {
+                        'assigned_to': AssignedEntity(entity_id=user_id, entity_type=user_type),
+                        'org_units': [OrganizationUnit(unit_type='department', unit_id=department_id)],
+                        'assigned_by': AssignedEntity(entity_id=self.existing_entity['user_id'], entity_type=self.role),
+                        'org_slug_id': self.existing_entity['org_slug_id'],
+                    }
+                    await create_user_org_assignments_bulk(user_org_assignment, session=session)
         return {'message': 'User details updated successfully'}

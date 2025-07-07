@@ -1,0 +1,29 @@
+{
+    "200": {
+        "description": "Success",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "SUCCESS",
+                    "data":  {
+                        "download_url": "https://saapitrudeveus2.blob.core.windows.net/tru-private/invitation_organisation_bulk_upload/sample_admin.csv?se=2025-06-25T10%3A59%3A22Z&sp=r&sv=2023-11-03&sr=b&sig=1fGHGh0ssfr/d1%2B3wsiugBa5wPEVGWfqg2GiQiwWOao%3D"
+                    }
+                  }
+                }
+            }
+        },
+    "404": {
+        "description": "Not Found",
+        "content": {
+            "application/json": {
+                "example": {
+                    "status": "FAIL",
+                    "errorData": {
+                        "errorCode": 404,
+                        "message": "Sample csv file not found"
+                    }
+                }
+            }
+        }
+    }
+}

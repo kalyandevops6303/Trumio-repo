@@ -109,6 +109,29 @@ async def get_file_upload_url(filename: str, folder: str, unique_id: str, is_pri
     return {'upload_url': upload_url, 'file_key': filepath}
 
 
+async def get_bulk_upload_sample_csv(is_talent_upload: bool, token: dict[str, Any]) -> dict[str, Any]:
+    """
+    Get sample csv file for bulk upload.
+    Accepts Client token.
+
+    ### Args:
+    - **is_talent_upload**: Whether the upload is for talents or not.
+    - **token**: The token used for authentication.
+
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the download url of the sample csv file.
+    """
+    await validations.check_client(token['user_id'])
+    download_url = None
+    if is_talent_upload and await storage.verify_blob('invitation_organisation_bulk_upload/sample_talent.csv', ['text/csv'], is_private=True):
+        download_url = await storage.get_presigned_download_url(file_key='invitation_organisation_bulk_upload/sample_talent.csv', is_private=True)
+    elif await storage.verify_blob('invitation_organisation_bulk_upload/sample_admin.csv', ['text/csv'], is_private=True):
+        download_url = await storage.get_presigned_download_url(file_key='invitation_organisation_bulk_upload/sample_admin.csv', is_private=True)
+    else:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Sample csv file not found')
+    return {'download_url': download_url}
+
+
 async def get_bulk_upload_url(filename: str, folder: str, unique_id: str, is_private: bool = True, expires_delta_in_min: int = 5) -> dict[str, Any]:
     """
     Generates a presigned upload URL for a bulk upload.
@@ -152,6 +175,10 @@ async def _download_and_parse_csv(file_key: str, is_private: bool = False, is_ta
         csv_file_like_object = io.BytesIO(csv_content_bytes)
         df = pd.read_csv(csv_file_like_object)
 
+        # Remove empty rows (rows where all values are NaN or empty strings)
+        df = df.dropna(how='all')
+        # Also remove rows where all non-numeric columns are empty strings
+
         # Check for maximum entries
         if len(df) > 100:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='CSV file cannot contain more than 100 entries')
@@ -187,6 +214,10 @@ async def _download_and_parse_csv(file_key: str, is_private: bool = False, is_ta
             # For talent uploads, the 'role' column is not expected from the CSV.
             # We create/overwrite it and assign the default talent role.
             df['role'] = enums.Role.FLEXTERN_TALENT.value
+        else:
+            # For client uploads, the 'role' column is expected from the CSV.
+            if 'role' not in df.columns:
+                raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail='Role column is required for client uploads')
 
         # Initialize errors column
         df['errors'] = [[] for _ in range(len(df))]
@@ -277,6 +308,30 @@ def _validate_name_column(df: pd.DataFrame, column_name: str, column_display_nam
     return df
 
 
+def _validate_role_column(df: pd.DataFrame) -> pd.DataFrame:
+    """Validates the 'role' column for presence and format."""
+    if 'role' not in df.columns:
+        df['errors'] = df['errors'].apply(lambda x: x + [{'field': 'role', 'reason': 'Role column is missing.'}])
+    # Initialize errors column if not exists
+    if 'errors' not in df.columns:
+        df['errors'] = [[] for _ in range(len(df))]
+
+    # Check for missing role values
+    role_missing = df['role'].isna()
+    if role_missing.any():
+        df.loc[role_missing, 'errors'] = df.loc[role_missing, 'errors'].apply(lambda x: x + [{'field': 'role', 'reason': 'Role is required.'}])
+
+    # Check for invalid role values
+    valid_roles = {role.value for role in enums.Role}
+    role_present = ~role_missing
+    if role_present.any():
+        invalid_role = role_present & ~df['role'].isin(valid_roles)
+        df.loc[invalid_role, 'errors'] = df.loc[invalid_role, 'errors'].apply(
+            lambda x: x + [{'field': 'role', 'reason': f'Invalid role value it should be in this format {enums.Role.DEPARTMENT_ADMIN.value} or {enums.Role.PROJECT_ADVISOR.value}'}]
+        )
+    return df
+
+
 async def _check_active_invitations(df: pd.DataFrame) -> pd.DataFrame:
     """Checks for active invitations for potentially valid emails."""
     potentially_valid_invite_mask = (df['errors'].apply(len) == 0) & ('email' in df.columns) & (df['email'].astype(str).str.strip() != '')
@@ -290,13 +345,12 @@ async def _check_active_invitations(df: pd.DataFrame) -> pd.DataFrame:
         return df
 
     emails_with_active_invitations = set()
-    current_time = date_utils.get_current_timestamp()
     # Query FLEXTERN invitations
     try:
-        flextern_invitations = await core_service.read_many(Collections.FLEXTERN_INVITATIONS, data_filter={'invitee.email': {'$in': unique_emails_to_check}})
+        flextern_invitations = await core_service.read_many(Collections.FLEXTERN_INVITATION, data_filter={'invitee.email': {'$in': unique_emails_to_check}})
         for inv in flextern_invitations:
             invitee = inv.get('invitee', {})
-            if invitee.get('email') and invitee.get('token_expiry') and current_time < invitee['token_expiry']:
+            if invitee.get('email') and invitee.get('token_expiry'):
                 emails_with_active_invitations.add(invitee['email'])
     except AttributeError:
         # logger.warning("FLEXTERN_INVITATIONS collection not found or accessible.")
@@ -304,7 +358,7 @@ async def _check_active_invitations(df: pd.DataFrame) -> pd.DataFrame:
 
     # Apply error for active invitations
     active_invitation_mask = potentially_valid_invite_mask & df['email'].isin(emails_with_active_invitations)
-    df.loc[active_invitation_mask, 'errors'] = df.loc[active_invitation_mask, 'errors'].apply(lambda x: x + [{'field': 'email', 'reason': 'Active invitation already exists.'}])
+    df.loc[active_invitation_mask, 'errors'] = df.loc[active_invitation_mask, 'errors'].apply(lambda x: x + [{'field': 'email', 'reason': 'invitation already exists.'}])
 
     return df
 
@@ -406,6 +460,10 @@ async def get_bulk_upload_validation(file_key: str, is_talent_upload: bool, toke
         df = _validate_email_column(df)
         df = _validate_name_column(df, 'first_name', 'first_name')
         df = _validate_name_column(df, 'last_name', 'last_name')
+
+        if not is_talent_upload:
+            df = _validate_role_column(df)  # For client uploads, the 'role' column is expected from the CSV.
+
         df['first_name'] = df['first_name'].fillna('').astype(str)
         df['last_name'] = df['last_name'].fillna('').astype(str)
 
@@ -427,7 +485,7 @@ async def get_bulk_upload_validation(file_key: str, is_talent_upload: bool, toke
         if not invalid_rows_df.empty:
             invalid_rows_file_key = await _process_invalid_rows(invalid_rows_df, is_private_report=True, org_slug_id=existing_client['org_slug_id'], unique_id=token['user_id'])
             if invalid_rows_file_key:
-                invalid_rows_download_url = await storage.get_presigned_download_url(file_key=invalid_rows_file_key, is_private=True, expires_delta=timedelta(hours=1))
+                invalid_rows_download_url = await storage.get_presigned_download_url(file_key=invalid_rows_file_key, is_private=True, expires_delta=timedelta(hours=24))
 
         # Store in database
         org_bulk_file = OrganizationBulkInvitationsFileKeys(user_file_key=file_key, error_file_key=invalid_rows_file_key, user_id=token['user_id'], invalid_rows=invalid_rows, valid_rows=valid_rows)

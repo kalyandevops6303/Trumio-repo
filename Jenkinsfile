@@ -42,19 +42,19 @@ pipeline {
                     def filename
                     switch (params.ENVIRONMENT) {
                         case 'dev':
-                            filename = '/Dev/dev/env-dev.txt'
+                            filename = '/Dev/cm-dev/env-dev.txt'
                             break
                         case 'qa':
-                            filename = '/QA/qa/env-qa.txt'
+                            filename = '/QA/cm-qa/env-qa.txt'
                             break
                         case 'qa-auto':
                             filename = '/QA-auto/env-qa-auto.txt'
                             break
                         case 'tru-dev':
-                            filename = '/Dev/tru-dev/env-tru-dev.txt'
+                            filename = '/Dev/cm-tru-dev/env-tru-dev.txt'
                             break
 			case 'tru-qa':
-                            filename = '/QA/tru-qa/env-tru-qa.txt'
+                            filename = '/QA/cm-tru-qa/env-tru-qa.txt'
                             break
 
                         default:

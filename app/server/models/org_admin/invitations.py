@@ -88,7 +88,9 @@ class OrganisationUserInvitationRequest(BaseModel):
                     email='user3@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, bulk_upload_id='67dbc45dc5bace9f1a3457c3', list_of_cohort_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']
                 ),
                 EmailRole(email='user5@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, list_of_cohort_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
+                EmailRole(email='user6@gmail.com', app_role=enums.Role.PROJECT_ADVISOR, list_of_department_id=['67dbc45dc5bace9f1a3457c3', '67dbc45dc5bace9f1a3457c3']),
                 EmailRole(email='user4@gmail.com', app_role=enums.Role.FLEXTERN_TALENT, bulk_upload_id='67dbc45dc5bace9f1a3457c2', list_of_department_id=['67dbc45dc5bace9f1a3457c3']),
+                EmailRole(email='user7@gmail.com', app_role=enums.Role.FLEXTERN_TALENT, bulk_upload_id='67dbc45dc5bace9f1a3457c2', list_of_cohort_id=['67dbc45dc5bace9f1a3457c3']),
             ]
         ],
     )

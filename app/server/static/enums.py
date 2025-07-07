@@ -22,6 +22,7 @@ class Role(str, Enum):
     TALENT = 'TALENT'
     CLIENT = 'CLIENT'
     ADMIN = 'ADMIN'
+    FLEXTERN_CLIENT_DELEGATE = 'FLEXTERN_CLIENT_DELEGATE'
     CORPORATE_ADMIN = 'CORPORATE_ADMIN'
     FLEXTERN_CLIENT = 'FLEXTERN_CLIENT'
     DEPARTMENT_ADMIN = 'DEPARTMENT_ADMIN'
@@ -481,6 +482,12 @@ class OrganizationUnitStatus(str, Enum):
     INACTIVE = 'INACTIVE'
 
 
+class OrganizationUnitStatusFilter(str, Enum):
+    ACTIVE = 'ACTIVE'
+    INACTIVE = 'INACTIVE'
+    ALL = 'ALL'
+
+
 class OrganizationUnitHistoryStatus(str, Enum):
     ASSIGNED = 'ASSIGNED'
     UNASSIGNED = 'UNASSIGNED'
@@ -498,6 +505,18 @@ class CohortStatus(str, Enum):
     ACTIVE = 'ACTIVE'
     COMPLETED = 'COMPLETED'
     INACTIVE = 'INACTIVE'
+
+
+class TalentStatus(str, Enum):
+    INVITED = 'INVITED'
+    INVITE_EXPIRED = 'INVITE_EXPIRED'
+    ASSIGNED_TO_DEPARTMENT = 'ASSIGNED_TO_DEPARTMENT'
+    ASSIGNED_TO_COHORT = 'ASSIGNED_TO_COHORT'
+    ASSIGNED_TO_PROJECT = 'ASSIGNED_TO_PROJECT'
+    ONGOING_PROJECT = 'ONGOING_PROJECT'
+    PROJECT_COMPLETED = 'PROJECT_COMPLETED'
+    REMOVED = 'REMOVED'
+    UNASSIGNED = 'UNASSIGNED'
 
 
 class UserListStatus(str, Enum):
