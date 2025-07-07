@@ -603,7 +603,7 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
                 'email': '$user_details.email',
                 'image_uri': {'$ifNull': ['$talent_details.image_uri', '']},
                 'role': {'$ifNull': ['$talent_role.name', '']},
-                'cohort_details': {'$push': '$cohort_details'},
+                'cohort_details': {'$ifNull': ['$cohort_details', []]},
                 'status': {
                     '$cond': {
                         'if': {
