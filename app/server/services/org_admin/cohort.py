@@ -1,23 +1,27 @@
+from datetime import timedelta
 from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
+from app.server.config import config
 from app.server.database import core_data as core_service
 from app.server.models.cohort import CohortAndProjectAssignmentRequest, CohortCreateDB, CohortCreateRequest, CohortCreationAndInvitationRequest
 from app.server.models.org_admin.invitations import EmailRole, OrganisationUserInvitationRequest
 from app.server.models.org_admin.organization_scope import AssignedEntity, OrganizationUnit
 from app.server.services import validations
 from app.server.services.org_admin.aggregation import (
+    get_cohort_details_aggregation_query,
     get_cohort_list_aggregation_query,
     get_cohort_project_list_aggregation_query,
     get_cohort_projects_aggregation_query,
     get_department_scope_aggregation_query,
 )
-from app.server.services.org_admin.invitations import invite_organisation_user
+from app.server.services.org_admin.invitations import _get_role_permissions_and_access_type, invite_organisation_user
 from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
-from app.server.static import enums
+from app.server.static import constants, enums
 from app.server.static.collections import Collections
 from app.server.utils import date_utils
+from app.server.vendor import servicebus, storage
 
 
 async def _validate_cohort_data(create_requests: list[CohortCreateDB], user_id: str) -> list[CohortCreateDB]:
@@ -192,7 +196,7 @@ async def cohort_creation_and_invitation(request: CohortCreationAndInvitationReq
     return {'message': 'Cohorts created and users invited successfully'}
 
 
-async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE):
+async def get_cohorts_list(user_id: str, department_id: Optional[str] = None, cohort_status: enums.CohortStatus = enums.CohortStatus.ACTIVE, page: int = 1, page_size: int = 10):
     existing_client = await validations.check_client_with_app_roles(user_id)
     aggregation_query: list[dict[str, Any]] = [{'$match': {'org_slug_id': existing_client['org_slug_id']}}]
 
@@ -200,9 +204,14 @@ async def get_cohorts_list(user_id: str, cohort_status: enums.CohortStatus = enu
         aggregation_query.extend(get_department_scope_aggregation_query(user_id))
     current_timestamp = date_utils.get_current_timestamp()
     cohort_status_list = [enums.CohortStatus.ACTIVE, enums.CohortStatus.INACTIVE] if cohort_status == enums.CohortStatus.ACTIVE else [cohort_status]
+    await core_service.update_many(
+        Collections.COHORT, data_filter={'end_date': {'$lte': current_timestamp}, 'status': enums.CohortStatus.ACTIVE}, update={'$set': {'status': enums.CohortStatus.COMPLETED}}
+    )
 
     aggregation_query.extend(get_cohort_list_aggregation_query(current_timestamp, cohort_status_list))
-    cohorts = await core_service.query_read_all(Collections.COHORT, aggregation_query)
+    if department_id:
+        aggregation_query.extend([{'$match': {'department._id': department_id}}])
+    cohorts = await core_service.query_read(Collections.COHORT, aggregation_query, paging_data=True, page=page, page_size=page_size)
     return cohorts
 
 
@@ -220,7 +229,7 @@ async def toggle_cohort_status(cohort_id: str, user_id: str):
         if existing_cohort['department_id'] not in user_org_department_ids:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Client does not have access to this cohort')
     current_timestamp = date_utils.get_current_timestamp()
-    if existing_cohort['end_date'] < current_timestamp:
+    if (existing_cohort['end_date'] < current_timestamp and existing_cohort['status'] == enums.CohortStatus.ACTIVE) or existing_cohort['status'] == enums.CohortStatus.COMPLETED:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Cannot toggle status of a completed cohort')
     await core_service.update_one(
         Collections.COHORT, record_id=cohort_id, update={'$set': {'status': enums.CohortStatus.INACTIVE if existing_cohort['status'] == enums.CohortStatus.ACTIVE else enums.CohortStatus.ACTIVE}}
@@ -277,6 +286,7 @@ async def _validate_projects(project_ids: Optional[list[str]]) -> list[dict[str,
     return existing_projects
 
 
+# pylint: disable=too-many-locals
 async def cohort_project_assignment(request: CohortAndProjectAssignmentRequest, user_id: str):
     existing_client = await validations.check_client_with_app_roles(user_id)
     existing_projects: list[dict[str, Any]] = await _validate_projects(request.project_list)
@@ -302,6 +312,89 @@ async def cohort_project_assignment(request: CohortAndProjectAssignmentRequest, 
             for existing_user in existing_users
         }
     )
+
+    user_ids = [user['user_id'] for user in existing_users]
+    users_with_emails = await core_service.read_many(Collections.USERS, {'_id': {'$in': user_ids}})
+    user_emails = [user['email'] for user in users_with_emails]
+
+    if user_emails:
+        email_to_send_notifications = []
+
+        existing_org = await validations.check_organisation(existing_client['org_slug_id'])
+
+        for user_email in user_emails:
+            department_names, cohort_names = [], []
+
+            # Get cohort and department information
+            if cohort_ids:
+                cohorts = await core_service.read_many(Collections.COHORT, {'_id': {'$in': cohort_ids}})
+                cohort_names = [cohort['name'] for cohort in cohorts]
+
+                if cohorts and not department_names:
+                    cohort_department_ids = [cohort['department_id'] for cohort in cohorts]
+                    cohort_departments = await core_service.read_many(Collections.DEPARTMENT, {'_id': {'$in': cohort_department_ids}})
+                    department_names.extend([dept['department_identifier'] for dept in cohort_departments])
+
+            name = existing_client['first_name'] + ' ' + existing_client['last_name']
+            permissions_html, access_type = await _get_role_permissions_and_access_type(enums.Role.PROJECT_ADVISOR)
+
+            sender_image = None
+            if existing_client.get('image_uri'):
+                sender_image = await storage.get_presigned_download_url(existing_client['image_uri'], is_private=False, expires_delta=timedelta(days=constants.FLEXTERNSHIP_INVITATION_EXPIRY_IN_DAYS))
+
+            notification_type = 'ROLE_BASED_INVITATION'
+
+            if existing_projects:
+                # Send one email per project
+                for project in existing_projects:
+                    project_name = project.get('details', {}).get('name', '')
+                    cta_url = f"{config.FLEXTERN_URL}/project-details/{project['_id']}"
+
+                    template_keys = ['sender_name', 'sender_image', 'permissions', 'user_type', 'name', 'company_name', 'department_name', 'cta_url', 'cta_text', 'project_name']
+                    metadata = {
+                        'user_type': access_type,
+                        'sender_name': name,
+                        'name': name,
+                        'company_name': existing_org['company_name'],
+                        'department_name': department_names[0] if department_names else '',
+                        'cta_url': cta_url,
+                        'cta_text': 'Accept',
+                        'sender_image': sender_image,
+                        'permissions': permissions_html,
+                        'project_name': project_name,
+                    }
+
+                    email_to_send_notifications.append(
+                        {'notification_type': notification_type, 'from_entity_id': user_id, 'to_entity_emails': [user_email], 'template_keys': template_keys, 'metadata': metadata}
+                    )
+            else:
+                # Cohort-based (no projects) - send one email
+                cta_url = f'{config.FLEXTERN_URL}'
+
+                template_keys = ['sender_name', 'sender_image', 'permissions', 'user_type', 'name', 'company_name', 'department_name', 'cta_url', 'cta_text']
+                metadata = {
+                    'user_type': access_type,
+                    'sender_name': name,
+                    'name': name,
+                    'company_name': existing_org['company_name'],
+                    'department_name': department_names[0] if department_names else '',
+                    'cta_url': cta_url,
+                    'cta_text': 'Accept',
+                    'sender_image': sender_image,
+                    'permissions': permissions_html,
+                }
+
+                # Add cohort_name if available
+                if request.cohort_list and cohort_names and cohort_names[0]:
+                    template_keys.append('cohort_name')
+                    metadata['cohort_name'] = cohort_names[0]
+
+                email_to_send_notifications.append(
+                    {'notification_type': notification_type, 'from_entity_id': user_id, 'to_entity_emails': [user_email], 'template_keys': template_keys, 'metadata': metadata}
+                )
+
+        await servicebus.send_event_to_bus(email_to_send_notifications, config.AZURE_NOTIFICATION_TOPIC)
+
     return {'message': 'Cohort/project assignment successful'}
 
 
@@ -309,8 +402,16 @@ async def cohort_project_list(user_id: str, cohort_page: int = 1, cohort_page_si
     existing_client = await validations.check_client_with_app_roles(user_id)
     if enums.Role.PROJECT_ADVISOR in existing_client['app_roles']:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='You are not authorized to access this resource')
-
-    aggregation_query: list[dict[str, Any]] = get_cohort_project_list_aggregation_query(user_id, project_page, project_page_size)
+    current_timestamp = date_utils.get_current_timestamp()
+    aggregation_query: list[dict[str, Any]] = get_cohort_project_list_aggregation_query(user_id, current_timestamp, project_page, project_page_size)
 
     cohorts = await core_service.query_read(Collections.COHORT, aggregation_query, paging_data=True, page=cohort_page, page_size=cohort_page_size)
     return cohorts
+
+
+async def get_cohort_details(cohort_id: str, user_id: str):
+    await validations.validate_client_cohort_access(user_id, cohort_id)
+    aggregation_query: list[dict[str, Any]] = get_cohort_details_aggregation_query(date_utils.get_current_timestamp(), cohort_id)
+    cohort = await core_service.query_read(Collections.COHORT, aggregation_query)
+    cohort_details = cohort[0] if cohort else {}
+    return cohort_details

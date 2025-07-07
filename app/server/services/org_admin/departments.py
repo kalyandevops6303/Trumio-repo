@@ -4,8 +4,16 @@ from typing import Any, Literal, Optional
 from fastapi import HTTPException, status
 
 import app.server.database.core_data as core_service
-from app.server.models.org_admin.department import AssignedEntity, DepartmentCreateAndInvitationRequest, DepartmentCreateDB, DepartmentCreateRequestDB, DepartmentUpdateRequest
+from app.server.models.org_admin.department import (
+    AssignedEntity,
+    DepartmentCreateAndInvitationRequest,
+    DepartmentCreateDB,
+    DepartmentCreateRequestDB,
+    DepartmentIdentifierRequest,
+    DepartmentUpdateRequest,
+)
 from app.server.models.org_admin.invitations import EmailRole, OrganisationUserInvitationRequest
+from app.server.models.org_admin.organization_scope import OrganizationUnit
 from app.server.services import validations
 from app.server.services.org_admin.aggregation import (
     get_department_cohort_aggregation_query,
@@ -15,6 +23,7 @@ from app.server.services.org_admin.aggregation import (
     get_department_talents_aggregation_query,
 )
 from app.server.services.org_admin.invitations import invite_organisation_user
+from app.server.services.org_admin.organization_scope import create_user_org_assignments_bulk
 from app.server.static import aggregate, constants, enums
 from app.server.static.collections import Collections
 from app.server.utils import date_utils
@@ -26,7 +35,15 @@ class DepartmentService:
     def __init__(self, user_id: ObjectId):
         self.user_id = user_id
 
-    async def get_all_departments_paginated(self, page: int = 1, page_size: int = 10, include_details: bool = True, search_query: Optional[str] = None) -> dict[str, Any]:
+    # pylint: disable=too-many-arguments, too-many-positional-arguments
+    async def get_all_departments_paginated(
+        self,
+        page: int = 1,
+        page_size: int = 10,
+        include_details: bool = True,
+        search_query: Optional[str] = None,
+        status_filter: enums.OrganizationUnitStatusFilter = enums.OrganizationUnitStatusFilter.ALL,
+    ) -> dict[str, Any]:
         existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': self.user_id})
         if not existing_user:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='User not found')
@@ -54,12 +71,14 @@ class DepartmentService:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Organization slug ID not found')
 
         pipeline: list[dict[str, Any]] = []
-
+        status_filter_value = (
+            [enums.OrganizationUnitStatus.ACTIVE.value, enums.OrganizationUnitStatus.INACTIVE.value] if status_filter == enums.OrganizationUnitStatusFilter.ALL else [status_filter.value]
+        )
         if is_corporate_admin:
-            pipeline = [{'$match': {'org_slug_id': org_slug_id, 'status': enums.OrganizationUnitStatus.ACTIVE.value}}]
+            pipeline = [{'$match': {'org_slug_id': org_slug_id, 'status': {'$in': status_filter_value}}}]
         else:
             pipeline = [
-                {'$match': {'org_slug_id': org_slug_id, 'status': enums.OrganizationUnitStatus.ACTIVE.value}},
+                {'$match': {'org_slug_id': org_slug_id, 'status': {'$in': status_filter_value}}},
                 {
                     '$lookup': {
                         'from': Collections.USER_ORGANIZATION_SCOPE,
@@ -100,6 +119,8 @@ class DepartmentService:
                 }
             )
 
+        pipeline.append({'$sort': {'created_at': -1}})
+
         pipeline.append(base_projection)
 
         return await core_service.query_read(Collections.DEPARTMENT, aggregate=pipeline, page=page, page_size=page_size, paging_data=True)
@@ -128,6 +149,21 @@ class DepartmentService:
 
         return dept_ids.get('ids', [])
 
+    async def _validate_users_for_department_assignment(self, existing_user_ids: list[str]):
+        users_aggregate_query: list[dict[str, Any]] = [
+            {'$match': {'_id': {'$in': existing_user_ids}, 'is_deleted': False}},
+            {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'app_roles_details'}},
+            {'$unwind': {'path': '$app_roles_details', 'preserveNullAndEmptyArrays': True}},
+            {'$match': {'app_roles_details.name': {'$in': [enums.Role.PROJECT_ADVISOR, enums.Role.DEPARTMENT_ADMIN, enums.Role.FLEXTERN_TALENT]}}},
+        ]
+        existing_users = await core_service.query_read_all(Collections.USERS, users_aggregate_query)
+        existing_user_ids_db = {user['_id'] for user in existing_users}
+        error_detail = f'User(s) with id {set(existing_user_ids) - existing_user_ids_db} not found or not eligible for Department assignment.'
+        error_detail = error_detail + 'Only Project Advisors, Department Admins and Flextern Talents are eligible.'
+        if existing_user_ids_db != set(existing_user_ids):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error_detail)
+        return existing_users
+
     async def create_department_and_invitation(self, params: DepartmentCreateAndInvitationRequest):
         try:
             created_department_ids = []
@@ -140,10 +176,22 @@ class DepartmentService:
             if not is_corporate_admin:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Corporate Admin privileges')
 
+            depts_for_invitation = [department for department in params.department_list if not isinstance(department, DepartmentCreateRequestDB)] + created_department_ids
+            if params.user_ids_to_assign:
+                existing_users = await self._validate_users_for_department_assignment(params.user_ids_to_assign)
+                await create_user_org_assignments_bulk(
+                    {
+                        (existing_user['user_type'], existing_user['_id']): {
+                            'assigned_to': AssignedEntity(entity_type=existing_user['user_type'], entity_id=existing_user['_id']),
+                            'org_units': [OrganizationUnit(unit_type=enums.OrganizationUnitType.DEPARTMENT, unit_id=department_id) for department_id in depts_for_invitation],
+                            'assigned_by': AssignedEntity(entity_type=enums.Role.CLIENT, entity_id=self.user_id),
+                            'org_slug_id': existing_client['org_slug_id'],
+                        }
+                        for existing_user in existing_users
+                    }
+                )
             if not params.list_of_email_role:
                 return {'message': 'Department created successfully!'}
-
-            depts_for_invitation = [department for department in params.department_list if not isinstance(department, DepartmentCreateRequestDB)] + created_department_ids
 
             organisation_invitation_request = OrganisationUserInvitationRequest(
                 list_of_email_role=[
@@ -240,7 +288,15 @@ class DepartmentService:
         return department[0]
 
     # pylint: disable=too-many-arguments, too-many-positional-arguments
-    async def get_department_users(self, department_id: str, entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT], page: int = 1, page_size: int = 10, search_text: Optional[str] = None):
+    async def get_department_users(
+        self,
+        department_id: str,
+        entity_type: Literal[enums.Role.TALENT, enums.Role.CLIENT],
+        cohort_id_to_exclude: Optional[str] = None,
+        page: int = 1,
+        page_size: int = 10,
+        search_text: Optional[str] = None,
+    ):
         await validations.validate_client_department_access(self.user_id, department_id)
         department_users_aggregation_query: list[dict[str, Any]] = [
             {'$lookup': {'from': Collections.COHORT, 'pipeline': [{'$match': {'department_id': department_id}}], 'as': 'cohort_details'}},
@@ -263,6 +319,22 @@ class DepartmentService:
                 }
             },
         ]
+        if cohort_id_to_exclude:
+            department_users_aggregation_query.append(
+                {
+                    '$match': {
+                        '$expr': {
+                            '$and': [
+                                {'$eq': ['$is_deleted', False]},
+                                {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
+                                {'$eq': ['$assigned_to.entity_type', entity_type]},
+                                {'$not': {'$in': ['$org_unit.unit_id', [cohort_id_to_exclude]]}},
+                                {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.COHORT.value]},
+                            ]
+                        }
+                    }
+                }
+            )
         if entity_type == enums.Role.TALENT:
             department_users_aggregation_query.extend(
                 [
@@ -270,6 +342,8 @@ class DepartmentService:
                     {'$unwind': {'path': '$entity_details', 'preserveNullAndEmptyArrays': True}},
                     {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
                     {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+                    {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'user_details.app_roles', 'foreignField': '_id', 'as': 'app_roles_details'}},
+                    {'$unwind': {'path': '$app_roles_details', 'preserveNullAndEmptyArrays': True}},
                 ]
             )
         elif entity_type == enums.Role.CLIENT:
@@ -308,6 +382,7 @@ class DepartmentService:
                         'last_name': '$entity_details.last_name',
                         'image_uri': '$entity_details.image_uri',
                         'email': '$user_details.email',
+                        'role': '$app_roles_details.name',
                     }
                 },
                 {
@@ -318,6 +393,7 @@ class DepartmentService:
                         'last_name': {'$first': '$last_name'},
                         'image_uri': {'$first': '$image_uri'},
                         'email': {'$first': '$email'},
+                        'role': {'$first': '$role'},
                     }
                 },
             ]
@@ -353,5 +429,34 @@ class DepartmentService:
 
     async def get_department_dept_admin(self, department_id: str, page: int = 1, page_size: int = 10):
         await validations.validate_client_department_access(self.user_id, department_id)
-        aggregate_query: list[dict[str, Any]] = get_department_dept_admin_aggregation_query(date_utils.get_current_timestamp(), department_id)
+        aggregate_query: list[dict[str, Any]] = get_department_dept_admin_aggregation_query(date_utils.get_current_timestamp(), department_id, self.user_id)
         return await core_service.query_read(Collections.USER_ORGANIZATION_SCOPE, aggregate_query, page, page_size, paging_data=True)
+
+    async def generate_department_identifier(self, params: DepartmentIdentifierRequest):
+        existing_user = await validations.check_user(self.user_id)
+        existing_client = await validations.check_client_with_app_roles(self.user_id)
+        is_corporate_admin = await validations.check_user_has_role(existing_user, enums.Role.CORPORATE_ADMIN)
+
+        if not is_corporate_admin:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='User does not have Admin privileges')
+
+        department_name = params.department_name
+        words_array = department_name.split(' ')
+        words_without_filler_words = []
+        filler_words_config = await core_service.read_one(Collections.APP_CONFIGS, data_filter={'key': 'FILLER_WORDS', 'is_deleted': False})
+
+        filler_words = filler_words_config.get('words', [])
+
+        for word in words_array:
+            cleaned_word = re.sub(r'[^a-zA-Z0-9\s]', '', word)
+            if cleaned_word not in filler_words:
+                words_without_filler_words.append(cleaned_word)
+
+        department_identifier = ''.join(word[0].upper() for word in words_without_filler_words if word)
+        department_identifier_occurences = await core_service.read_many(
+            Collections.DEPARTMENT, data_filter={'department_identifier': {'$regex': f'^{department_identifier}(\\d+)?$'}, 'org_slug_id': existing_client['org_slug_id']}
+        )
+
+        department_identifier_string = f'{department_identifier}{len(department_identifier_occurences) + 1}'
+
+        return {'department_identifier': department_identifier_string}

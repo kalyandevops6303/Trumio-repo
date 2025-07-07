@@ -1,3 +1,4 @@
+from datetime import timedelta
 from typing import Annotated, Literal, Optional
 
 from annotated_types import Ge, Len
@@ -7,31 +8,41 @@ from app.server.models.generic import BaseModel
 from app.server.models.org_admin.department import AssignedEntity
 from app.server.models.org_admin.invitations import EmailRoleBase
 from app.server.static import enums
-from app.server.utils.date_utils import get_current_timestamp
+from app.server.utils.date_utils import get_today_midnight_time
 from app.server.utils.schema_util import ObjectId
 
 
 class CohortCreateRequest(BaseModel):
     name: Annotated[str, Len(1, 100)] = Field(..., description='The name of the cohort', examples=['Cohort 1'])
     start_date: Annotated[int, Ge(0)] = Field(..., description='The start date of the cohort', examples=[1747128955000])
-    end_date: Annotated[int, Ge(0)] = Field(..., description='The end date of the cohort', examples=[1747128955000])
+    end_date: Optional[int] = Field(None, description='The end date of the cohort', examples=[1747128955000])
     status: enums.OrganizationUnitStatus = Field(default=enums.OrganizationUnitStatus.ACTIVE, description='The status of the cohort', examples=[enums.OrganizationUnitStatus.ACTIVE.value])
     skills: Annotated[list[ObjectId], Len(1, 100)] = Field(..., description='The skills required for the cohort', examples=[['6a8888888888888888888888']])
     pre_assessment: ObjectId = Field(..., description='The pre-assessment for the cohort', examples=['6a8888888888888888888888'])
     post_assessment: ObjectId = Field(..., description='The post-assessment for the cohort', examples=['6a8888888888888888888888'])
     department_id: ObjectId = Field(..., description='The department id for the cohort', examples=['6a8888888888888888888888'])
 
-    @model_validator(mode='after')
-    def validate_cohort_dates(self):
-        if self.start_date > self.end_date:
-            raise ValueError('Start date must be before end date')
-        return self
-
-    @field_validator('start_date', 'end_date')
+    @field_validator('start_date')
     def validate_past_date(cls, value: int):
-        if value < get_current_timestamp():
+        if value < get_today_midnight_time():
             raise ValueError('Date cannot be in the past')
         return value
+
+    @model_validator(mode='after')
+    def add_default_end_date(self):
+        if self.end_date is None:
+            self.end_date = self.start_date + int(timedelta(days=180).total_seconds() * 1000)
+        if self.end_date < get_today_midnight_time():
+            raise ValueError('End date cannot be in the past')
+        if self.end_date < self.start_date:
+            raise ValueError('End date cannot be before start date')
+        return self
+
+    @model_validator(mode='after')
+    def validate_different_assessment_ids(self):
+        if self.pre_assessment == self.post_assessment:
+            raise ValueError('Pre-assessment and post-assessment cannot be the same')
+        return self
 
 
 class CohortCreateDB(BaseModel):

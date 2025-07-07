@@ -743,7 +743,8 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
     else:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invalid invitation type')
 
-    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email, 'is_deleted': False})
+    # Check if the user exists and has completed the mobile verification
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': invitation_request.email, 'is_deleted': False, 'checkpoint': {'$ne': enums.Checkpoint.MOBILE_VERIFICATION}})
     if existing_user:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_USER_ALREADY_EXISTS)
 
@@ -762,6 +763,7 @@ async def send_flextern_invitation(invitation_request: FlexternInvitationRequest
         if existing_client['org_slug_id'] != org_slug_id:
             raise HTTPException(status.HTTP_403_FORBIDDEN, localization.EXCEPTION_ORGANIZATION_MISMATCH)
 
+    # Creates a user if the user doesn't exist
     await create_user(invitation_request.email, invitee_type, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=invitation_request.invitation_type)
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION, data_filter={'invitation_type': invitation_request.invitation_type, 'invitee.user_id': invitation_request.email, 'user_status': enums.UserStatus.REGISTERED}

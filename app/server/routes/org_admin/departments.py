@@ -5,11 +5,12 @@ from fastapi import APIRouter, Depends
 from app.response_schemas.org_admin_response_schemas.department import (
     GET_DEPARTMENT_COHORT_RESPONSES,
     GET_DEPARTMENT_DEPARTMENT_ADMINS_RESPONSES,
+    GET_DEPARTMENT_GENERATE_IDENTIFIER_RESPONSES,
     GET_DEPARTMENT_HISTORY_RESPONSES,
     GET_DEPARTMENT_PROJECT_ADVISORS_RESPONSES,
     GET_DEPARTMENT_TALENTS_RESPONSES,
 )
-from app.server.models.org_admin.department import DepartmentCreateAndInvitationRequest, DepartmentUpdateRequest
+from app.server.models.org_admin.department import DepartmentCreateAndInvitationRequest, DepartmentIdentifierRequest, DepartmentUpdateRequest
 from app.server.services.org_admin.departments import DepartmentService
 from app.server.static import enums
 from app.server.utils.token_util import JWTAuthUser
@@ -36,7 +37,12 @@ async def create_department(params: DepartmentCreateAndInvitationRequest, token=
 
 @router.get('/departments/paginated', summary='Gets all departments in paginated form')
 async def get_all_departments_paginated(
-    page: int = 1, page_size: int = 10, include_details: bool = True, search_query: Optional[str] = None, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))
+    page: int = 1,
+    page_size: int = 10,
+    include_details: bool = True,
+    search_query: Optional[str] = None,
+    status_filter: enums.OrganizationUnitStatusFilter = enums.OrganizationUnitStatusFilter.ALL,
+    _token=Depends(JWTAuthUser([enums.Role.CLIENT])),
 ) -> dict[str, Any]:
     """
     Get all departments accessible to the user.
@@ -50,7 +56,7 @@ async def get_all_departments_paginated(
         A dictionary with status and departments data with pagination
     """
     user_id = _token['user_id']
-    data = await DepartmentService(user_id).get_all_departments_paginated(page=page, page_size=page_size, include_details=include_details, search_query=search_query)
+    data = await DepartmentService(user_id).get_all_departments_paginated(page=page, page_size=page_size, include_details=include_details, search_query=search_query, status_filter=status_filter)
     return {'status': 'SUCCESS', 'data': data}
 
 
@@ -63,8 +69,9 @@ async def get_department_users(
     page_size: int = 10,
     token=Depends(JWTAuthUser([enums.Role.CLIENT])),
     search_text: Optional[str] = None,
+    cohort_id_to_exclude: Optional[str] = None,
 ) -> dict[str, Any]:
-    data = await DepartmentService(token['user_id']).get_department_users(department_id, entity_type, page, page_size, search_text)
+    data = await DepartmentService(token['user_id']).get_department_users(department_id, entity_type, cohort_id_to_exclude, page, page_size, search_text)
     return {'data': data, 'status': 'SUCCESS'}
 
 
@@ -193,4 +200,20 @@ async def get_department_department_admins(department_id: str, page: int = 1, pa
     """
     user_id = _token['user_id']
     data = await DepartmentService(user_id).get_department_dept_admin(department_id, page, page_size)
+    return {'status': 'SUCCESS', 'data': data}
+
+
+@router.post('/departments/generate-identifier', summary='Generates a unique identifier for a department', responses=GET_DEPARTMENT_GENERATE_IDENTIFIER_RESPONSES)
+async def generate_department_identifier(params: DepartmentIdentifierRequest, _token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
+    """
+    Generates a unique identifier for a department based on the department name.
+    Accepts Client token.
+
+    ### Args:
+    - **params**: The parameters to generate the identifier for.
+    ### Returns:
+    - **dict[str, Any]**: A dictionary containing the details of the department identifier.
+    """
+    user_id = _token['user_id']
+    data = await DepartmentService(user_id).generate_department_identifier(params)
     return {'status': 'SUCCESS', 'data': data}

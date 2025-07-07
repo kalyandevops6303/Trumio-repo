@@ -631,6 +631,23 @@ async def get_user_details(user_id: str, user_type: enums.Role, _token: dict[str
             {'$unwind': {'path': '$admin_client_info', 'preserveNullAndEmptyArrays': True}},
             {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'app_roles', 'foreignField': '_id', 'as': 'roles', 'pipeline': [{'$project': {'name': 1}}]}},
             {'$addFields': {'app_roles': {'$map': {'input': '$roles', 'as': 'role', 'in': '$$role.name'}}}},
+            {'$addFields': {'role_label': {'$arrayElemAt': [{'$ifNull': ['$app_roles', []]}, 0]}}},
+            {
+                '$addFields': {
+                    'role_label': {
+                        '$switch': {
+                            'branches': [
+                                {'case': {'$eq': ['$role_label', 'CORPORATE_ADMIN']}, 'then': 'Corporate Admin'},
+                                {'case': {'$eq': ['$role_label', 'DEPARTMENT_ADMIN']}, 'then': 'Department Admin'},
+                                {'case': {'$eq': ['$role_label', 'FLEXTERN_CLIENT']}, 'then': 'Flextern Client'},
+                                {'case': {'$eq': ['$role_label', 'PROJECT_ADVISOR']}, 'then': 'Project Advisor'},
+                                {'case': {'$eq': ['$role_label', 'FLEXTERN_CLIENT_DELEGATE']}, 'then': 'Flextern Client Delegate'},
+                            ],
+                            'default': 'Flextern User',
+                        }
+                    }
+                }
+            },
             {
                 '$addFields': {
                     'client_info.department.name': {'$ifNull': ['$department_info.department_name', '$client_info.department']},

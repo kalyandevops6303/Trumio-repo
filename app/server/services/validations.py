@@ -572,12 +572,16 @@ async def check_user_org_unit(user_id: str, org_unit_id: str, org_unit_type: enu
     return user_org_unit
 
 
-async def check_user_id_belongs_to_org(user_id: str, org_slug_id: str):
-    existing_client = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id, 'org_slug_id': org_slug_id})
-    if not existing_client:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='Client not found')
+async def check_user_id_belongs_to_org(user_id: str, org_slug_id: str, user_type: enums.Role):
+    exisiting_user_info = None
+    if user_type == enums.Role.CLIENT:
+        exisiting_user_info = await core_service.read_one(Collections.CLIENT_INFO, data_filter={'user_id': user_id, 'org_slug_id': org_slug_id})
+    elif user_type == enums.Role.TALENT:
+        exisiting_user_info = await core_service.read_one(Collections.TALENT_INFO, data_filter={'user_id': user_id, 'org_slug_id': org_slug_id})
+    if not exisiting_user_info:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail='User info not found')
 
-    return existing_client
+    return exisiting_user_info
 
 
 async def check_current_user_has_corporate_role(user_id: str):
