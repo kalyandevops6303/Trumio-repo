@@ -247,7 +247,7 @@ def get_cohort_talents_aggregation_query(cohort_id: str, current_timestamp: int)
                     '$switch': {
                         'branches': [
                             {
-                                'case': {'$and': [{'$ne': ['$user_details.account_status', enums.AccountStatus.ACTIVE.value]}, {'$ne': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]}]},
+                                'case': {'$in': ['$user_details.account_status', [enums.AccountStatus.BLOCKED.value, enums.AccountStatus.INACTIVE.value, enums.AccountStatus.RESTRICTED.value]]},
                                 'then': enums.TalentStatus.REMOVED.value,
                             },
                             {'case': {'$eq': ['$project_details.status', enums.ProjectLevel1Status.COMPLETED.value]}, 'then': enums.TalentStatus.PROJECT_COMPLETED.value},
@@ -986,7 +986,7 @@ def get_talent_list_aggregation_query(
                         'branches': [
                             # User is Removed
                             {
-                                'case': {'$and': [{'$ne': ['$user_details.account_status', enums.AccountStatus.ACTIVE.value]}, {'$ne': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]}]},
+                                'case': {'$in': ['$user_details.account_status', [enums.AccountStatus.BLOCKED.value, enums.AccountStatus.INACTIVE.value, enums.AccountStatus.RESTRICTED.value]]},
                                 'then': enums.TalentStatus.REMOVED.value,
                             },
                             # Project Completed
