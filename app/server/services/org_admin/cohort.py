@@ -403,7 +403,7 @@ async def cohort_project_list(user_id: str, cohort_page: int = 1, cohort_page_si
     if enums.Role.PROJECT_ADVISOR in existing_client['app_roles']:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail='You are not authorized to access this resource')
     current_timestamp = date_utils.get_current_timestamp()
-    aggregation_query: list[dict[str, Any]] = get_cohort_project_list_aggregation_query(user_id, current_timestamp, project_page, project_page_size)
+    aggregation_query: list[dict[str, Any]] = get_cohort_project_list_aggregation_query(user_id, existing_client['org_slug_id'], current_timestamp, project_page, project_page_size)
 
     cohorts = await core_service.query_read(Collections.COHORT, aggregation_query, paging_data=True, page=cohort_page, page_size=cohort_page_size)
     return cohorts

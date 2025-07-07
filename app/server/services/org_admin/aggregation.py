@@ -811,7 +811,7 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
     ]
 
 
-def get_cohort_project_list_aggregation_query(user_id: str, current_timestamp: int, project_page: int = 1, project_page_size: int = 10) -> list[dict[str, Any]]:
+def get_cohort_project_list_aggregation_query(user_id: str, org_slug_id: str, current_timestamp: int, project_page: int = 1, project_page_size: int = 10) -> list[dict[str, Any]]:
     return [
         {'$lookup': {'from': Collections.USERS, 'let': {'user_id': user_id}, 'pipeline': [{'$match': {'$expr': {'$eq': ['$_id', '$$user_id']}}}], 'as': 'user_details'}},
         {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': False}},
@@ -850,6 +850,7 @@ def get_cohort_project_list_aggregation_query(user_id: str, current_timestamp: i
         },
         {
             '$match': {
+                'org_slug_id': org_slug_id,
                 '$or': [
                     {'app_roles.name': enums.Role.CORPORATE_ADMIN},
                     {'$and': [{'app_roles.name': enums.Role.DEPARTMENT_ADMIN}, {'$expr': {'$in': ['$department_id', '$department_scope.department_id']}}]},
