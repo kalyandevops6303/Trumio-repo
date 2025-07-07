@@ -250,18 +250,50 @@ def get_cohort_talents_aggregation_query(cohort_id: str, current_timestamp: int)
                                 'case': {'$in': ['$user_details.account_status', [enums.AccountStatus.BLOCKED.value, enums.AccountStatus.INACTIVE.value, enums.AccountStatus.RESTRICTED.value]]},
                                 'then': enums.TalentStatus.REMOVED.value,
                             },
-                            {'case': {'$eq': ['$project_details.status', enums.ProjectLevel1Status.COMPLETED.value]}, 'then': enums.TalentStatus.PROJECT_COMPLETED.value},
                             {
-                                'case': {'$and': [{'$ne': [{'$ifNull': ['$project_details._id', None]}, None]}, {'$lte': ['$project_details.details.expected_start_date', current_timestamp]}]},
+                                'case': {
+                                    '$and': [{'$eq': ['$project_details.status', enums.ProjectLevel1Status.COMPLETED.value]}, {'$eq': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]}]
+                                },
+                                'then': enums.TalentStatus.PROJECT_COMPLETED.value,
+                            },
+                            {
+                                'case': {
+                                    '$and': [
+                                        {'$ne': [{'$ifNull': ['$project_details._id', None]}, None]},
+                                        {'$lte': ['$project_details.details.expected_start_date', current_timestamp]},
+                                        {'$eq': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]},
+                                    ]
+                                },
                                 'then': enums.TalentStatus.ONGOING_PROJECT.value,
                             },
                             {
-                                'case': {'$and': [{'$ne': ['$project_details', None]}, {'$ne': [{'$ifNull': ['$project_details._id', None]}, None]}]},
+                                'case': {
+                                    '$and': [
+                                        {'$ne': ['$project_details', None]},
+                                        {'$ne': [{'$ifNull': ['$project_details._id', None]}, None]},
+                                        {'$eq': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]},
+                                    ]
+                                },
                                 'then': enums.TalentStatus.ASSIGNED_TO_PROJECT.value,
                             },
-                            {'case': {'$and': [{'$ne': ['$cohort_info', None]}, {'$ne': [{'$ifNull': ['$cohort_info._id', None]}, None]}]}, 'then': enums.TalentStatus.ASSIGNED_TO_COHORT.value},
                             {
-                                'case': {'$and': [{'$ne': ['$department_details', None]}, {'$ne': [{'$ifNull': ['$department_details._id', None]}, None]}]},
+                                'case': {
+                                    '$and': [
+                                        {'$ne': ['$cohort_info', None]},
+                                        {'$ne': [{'$ifNull': ['$cohort_info._id', None]}, None]},
+                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                                    ]
+                                },
+                                'then': enums.TalentStatus.ASSIGNED_TO_COHORT.value,
+                            },
+                            {
+                                'case': {
+                                    '$and': [
+                                        {'$ne': ['$department_details', None]},
+                                        {'$ne': [{'$ifNull': ['$department_details._id', None]}, None]},
+                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                                    ]
+                                },
                                 'then': enums.TalentStatus.ASSIGNED_TO_DEPARTMENT.value,
                             },
                             {
@@ -990,22 +1022,54 @@ def get_talent_list_aggregation_query(
                                 'then': enums.TalentStatus.REMOVED.value,
                             },
                             # Project Completed
-                            {'case': {'$eq': ['$project_details.status', enums.ProjectLevel1Status.COMPLETED.value]}, 'then': enums.TalentStatus.PROJECT_COMPLETED.value},
+                            {
+                                'case': {
+                                    '$and': [{'$eq': ['$project_details.status', enums.ProjectLevel1Status.COMPLETED.value]}, {'$eq': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]}]
+                                },
+                                'then': enums.TalentStatus.PROJECT_COMPLETED.value,
+                            },
                             # Ongoing
                             {
-                                'case': {'$and': [{'$ne': [{'$ifNull': ['$project_details._id', None]}, None]}, {'$lte': ['$project_details.details.expected_start_date', current_timestamp]}]},
+                                'case': {
+                                    '$and': [
+                                        {'$ne': [{'$ifNull': ['$project_details._id', None]}, None]},
+                                        {'$lte': ['$project_details.details.expected_start_date', current_timestamp]},
+                                        {'$eq': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]},
+                                    ]
+                                },
                                 'then': enums.TalentStatus.ONGOING_PROJECT.value,
                             },
                             # Assigned to Project
                             {
-                                'case': {'$and': [{'$ne': ['$project_details', None]}, {'$ne': [{'$ifNull': ['$project_details._id', None]}, None]}]},
+                                'case': {
+                                    '$and': [
+                                        {'$ne': ['$project_details', None]},
+                                        {'$ne': [{'$ifNull': ['$project_details._id', None]}, None]},
+                                        {'$eq': ['$user_details.checkpoint', enums.Checkpoint.COMPLETE.value]},
+                                    ]
+                                },
                                 'then': enums.TalentStatus.ASSIGNED_TO_PROJECT.value,
                             },
                             # Assigned to Cohort - check that cohort exists and has valid data
-                            {'case': {'$and': [{'$ne': ['$cohort_details', None]}, {'$ne': [{'$ifNull': ['$cohort_details._id', None]}, None]}]}, 'then': enums.TalentStatus.ASSIGNED_TO_COHORT.value},
+                            {
+                                'case': {
+                                    '$and': [
+                                        {'$ne': ['$cohort_details', None]},
+                                        {'$ne': [{'$ifNull': ['$cohort_details._id', None]}, None]},
+                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                                    ]
+                                },
+                                'then': enums.TalentStatus.ASSIGNED_TO_COHORT.value,
+                            },
                             # Assigned to Department - check if user has department assignment
                             {
-                                'case': {'$and': [{'$ne': ['$department_details', None]}, {'$ne': [{'$ifNull': ['$department_details._id', None]}, None]}]},
+                                'case': {
+                                    '$and': [
+                                        {'$ne': ['$department_details', None]},
+                                        {'$ne': [{'$ifNull': ['$department_details._id', None]}, None]},
+                                        {'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                                    ]
+                                },
                                 'then': enums.TalentStatus.ASSIGNED_TO_DEPARTMENT.value,
                             },
                             # Invited
