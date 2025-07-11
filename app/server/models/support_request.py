@@ -23,7 +23,7 @@ class SupportMetadata(BaseModel):
 
 class SupportRequestCreateRequest(BaseModel):
     to_email: EmailStr = Field(..., description='Email of the recipient', examples=['example@example.com'])
-    cc_email: list[EmailStr] = Field(..., description='List of email addresses to be cc', examples=['example@example.com'])
+    cc_email: list[EmailStr] = Field(..., description='List of email addresses to be cc', examples=[['example@example.com']])
     description: Annotated[str, StringConstraints(min_length=3, max_length=500, strip_whitespace=True)] = Field(
         ..., description='Description of the support request', examples=['This is a support request']
     )
