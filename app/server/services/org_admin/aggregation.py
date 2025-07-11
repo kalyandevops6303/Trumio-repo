@@ -37,6 +37,7 @@ def get_department_scope_aggregation_query(user_id: str):
 
 def get_cohort_list_aggregation_query(current_date_timestamp: int, cohort_status_list: list[enums.CohortStatus]):
     return [
+        {'$match': {'is_deleted': False}},
         {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'department_id', 'foreignField': '_id', 'as': 'department_details'}},
         {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
         {
@@ -707,7 +708,7 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
 
 def get_department_cohort_aggregation_query(current_date_timestamp: int, department_id: str):
     return [
-        {'$match': {'department_id': department_id}},
+        {'$match': {'department_id': department_id, 'is_deleted': False}},
         {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'department_id', 'foreignField': '_id', 'as': 'department_details'}},
         {'$unwind': {'path': '$department_details', 'preserveNullAndEmptyArrays': True}},
         {
