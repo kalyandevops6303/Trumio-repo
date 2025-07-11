@@ -1,3 +1,5 @@
+from typing import Optional
+
 from app.server.models.custom_types import EmailStr
 from app.server.models.generic import BaseModel
 from app.server.static.enums import FreshdeskTicketPriority, FreshdeskTicketStatus
@@ -5,7 +7,7 @@ from app.server.static.enums import FreshdeskTicketPriority, FreshdeskTicketStat
 
 class FreshDeskTicketCreateRequest(BaseModel):
     email: EmailStr
-    type: str
+    type: Optional[str] = None
     description: str
     subject: str
     priority: FreshdeskTicketPriority
