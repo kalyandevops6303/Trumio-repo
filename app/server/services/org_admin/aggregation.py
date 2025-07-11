@@ -578,6 +578,7 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
         {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.TALENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'talent_details'}},
         {'$unwind': {'path': '$talent_details', 'preserveNullAndEmptyArrays': True}},
+        {'$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}},
         {'$lookup': {'from': Collections.TALENT_ROLES, 'localField': 'talent_details.role', 'foreignField': '_id', 'as': 'talent_role'}},
         {'$unwind': {'path': '$talent_role', 'preserveNullAndEmptyArrays': True}},
         {'$addFields': {'first_name': {'$ifNull': ['$talent_details.first_name', '']}, 'last_name': {'$ifNull': ['$talent_details.last_name', '']}}},
@@ -597,33 +598,26 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
         },
         {'$sort': {'invitation_details.updated_at': -1}},
         {
-            '$project': {
+            '$group': {
                 '_id': '$user_details._id',
-                'name': {'$concat': ['$first_name', ' ', '$last_name']},
-                'email': '$user_details.email',
-                'image_uri': {'$ifNull': ['$talent_details.image_uri', '']},
-                'role': {'$ifNull': ['$talent_role.name', '']},
-                'cohort_details': {'$ifNull': ['$cohort_details', []]},
+                'name': {'$first': {'$concat': [{'$ifNull': ['$talent_details.first_name', '']}, ' ', {'$ifNull': ['$talent_details.last_name', '']}]}},
+                'email': {'$first': '$user_details.email'},
+                'image_uri': {'$first': {'$ifNull': ['$talent_details.image_uri', '']}},
+                'role': {'$first': '$invitation_details.invitation_type'},
+                'cohort_details': {'$addToSet': '$cohort_details'},
+                'date_added': {'$first': '$invitation_details.created_at'},
                 'status': {
-                    '$cond': {
-                        'if': {
-                            # Check if user_details exists and checkpoint indicates signup completion
-                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
-                        },
-                        'then': '$user_details.account_status',  # User signed up, use their account status
-                        'else': {
-                            # User hasn't signed up, check invitation status based on expiry
-                            '$cond': {
-                                'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']},  # Compare current time with token expiry
-                                'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
-                                'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
-                            }
-                        },
+                    '$first': {
+                        '$cond': {
+                            'if': {'$and': [{'$in': ['$user_details.checkpoint', ['PROFILE_DETAILS', 'COMPLETE']]}]},
+                            'then': '$user_details.account_status',
+                            'else': {'$cond': {'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']}, 'then': 'EXPIRED', 'else': 'INVITATION_SENT'}},
+                        }
                     }
                 },
-                'org_unit_status': '$status',
-                'first_name': '$talent_details.first_name',
-                'last_name': '$talent_details.last_name',
+                'org_unit_status': {'$first': '$status'},
+                'first_name': {'$first': {'$ifNull': ['$talent_details.first_name', '']}},
+                'last_name': {'$first': {'$ifNull': ['$talent_details.last_name', '']}},
             }
         },
     ]
