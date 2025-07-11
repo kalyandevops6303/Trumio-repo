@@ -48,7 +48,9 @@ async def create_support_request(
 
     await core_service.create_one(Collections.SUPPORT_REQUESTS, SupportRequestCreateDB(**support_request_data).model_dump())
 
-    issue_name = await get_issue_name_for_type(support_request.issue_type, support_request_type, token['user_type'])
+    issue_name = None
+    if support_request.issue_type:
+        issue_name = await get_issue_name_for_type(support_request.issue_type, support_request_type, token['user_type'])
 
     if support_request_type == enums.SupportRequestType.EMAIL:
         if user['email'] in support_request.cc_email:
@@ -62,7 +64,7 @@ async def create_support_request(
                 email=user['email'],
                 type=issue_name,
                 description=f'{support_request.description}\nMissing Name: {support_request.missing_name}' if support_request.missing_name else support_request.description,
-                subject=issue_name,
+                subject=issue_name if issue_name else 'Support Request',
                 priority=FreshdeskTicketPriority.MEDIUM,
                 status=FreshdeskTicketStatus.OPEN,
             )

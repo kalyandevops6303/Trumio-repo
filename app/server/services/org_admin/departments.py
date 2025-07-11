@@ -75,10 +75,10 @@ class DepartmentService:
             [enums.OrganizationUnitStatus.ACTIVE.value, enums.OrganizationUnitStatus.INACTIVE.value] if status_filter == enums.OrganizationUnitStatusFilter.ALL else [status_filter.value]
         )
         if is_corporate_admin:
-            pipeline = [{'$match': {'org_slug_id': org_slug_id, 'status': {'$in': status_filter_value}}}]
+            pipeline = [{'$match': {'org_slug_id': org_slug_id, 'status': {'$in': status_filter_value}, 'is_deleted': False}}]
         else:
             pipeline = [
-                {'$match': {'org_slug_id': org_slug_id, 'status': {'$in': status_filter_value}}},
+                {'$match': {'org_slug_id': org_slug_id, 'status': {'$in': status_filter_value}, 'is_deleted': False}},
                 {
                     '$lookup': {
                         'from': Collections.USER_ORGANIZATION_SCOPE,

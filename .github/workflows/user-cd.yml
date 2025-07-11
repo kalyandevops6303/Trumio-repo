@@ -125,7 +125,7 @@ jobs:
         elif [[ "${{ env.TAG }}" == tru-prod_* ]]; then
           echo "SUBFOLDER=cm-tru-prod" >> $GITHUB_ENV
         elif [[ "${{ env.TAG }}" == tru-wipro_* ]]; then
-          echo "SUBFOLDER=tru-wipro" >> $GITHUB_ENV
+          echo "SUBFOLDER=cm-tru-wipro" >> $GITHUB_ENV
         fi
       # else
       #   echo "Error: Unrecognized environment tag format."
@@ -212,15 +212,9 @@ jobs:
     - name: ACR Environment
       id: acr
       run: |
-          if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto" || "${{ vars.ENVIRONMENT }}" == "tru-prod" || "${{ vars.ENVIRONMENT }}" == "tru-lti" ]]; then
             echo "registry_url=${{ secrets.UAT_REGISTRY_URL }}" >> $GITHUB_ENV
             echo "registry_username=${{ secrets.UAT_REGISTRY_USERNAME }}" >> $GITHUB_ENV
             echo "registry_password=${{ secrets.UAT_REGISTRY_PASSWORD }}" >> $GITHUB_ENV
-          else
-              echo "registry_url=${{ secrets.REGISTRY_URL }}" >> $GITHUB_ENV
-              echo "registry_username=${{ secrets.REGISTRY_USERNAME }}" >> $GITHUB_ENV
-              echo "registry_password=${{ secrets.REGISTRY_PASSWORD }}" >> $GITHUB_ENV
-          fi
 
     - name: Set nodeSelector value
       run: |

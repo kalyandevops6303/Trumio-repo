@@ -22,7 +22,7 @@ class FreshdeskClient:
     async def create_ticket(self, create_request: FreshDeskTicketCreateRequest):
         try:
             url = '/api/v2/tickets'
-            config = RequestConfig(body=create_request.model_dump(), headers=self.get_headers())
+            config = RequestConfig(body=create_request.model_dump(exclude_none=True), headers=self.get_headers())
             response = await self.client.post(url, config, raise_for_status=True)
             return response
         except HTTPException as error:
