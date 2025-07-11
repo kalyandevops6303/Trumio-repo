@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import HTTPException, status
 
@@ -38,7 +38,7 @@ async def is_approval_status_pending(enitity_id: str, missing_name: str) -> bool
     return True
 
 
-async def create_approval_for_support_request(user_email: EmailStr, missing_name: str, issue_type: str) -> dict[str, Any]:
+async def create_approval_for_support_request(user_email: EmailStr, missing_name: str, issue_type: Optional[str] = None) -> dict[str, Any]:
     """
     Creates an approval object for the user_email
 
@@ -50,9 +50,9 @@ async def create_approval_for_support_request(user_email: EmailStr, missing_name
     Returns:
         dict[str, Any]: Dictionary representing an approval object
     """
-    approval = ApprovalCreateDB(
-        user_email=user_email, method='POST', management=ISSUE_TYPE_TO_APPROVAL_CONFIG.get(issue_type)[1], path=ISSUE_TYPE_TO_APPROVAL_CONFIG.get(issue_type)[0], request_body={'name': missing_name}
-    )
+    management = ISSUE_TYPE_TO_APPROVAL_CONFIG.get(issue_type, ('', ''))[1] if issue_type else 'SUPPORT_REQUEST'
+    path = ISSUE_TYPE_TO_APPROVAL_CONFIG.get(issue_type, ('', ''))[0] if issue_type else ''
+    approval = ApprovalCreateDB(user_email=user_email, method='POST', management=management, path=path, request_body={'name': missing_name})
     return await core_service.create_one(Collections.APPROVALS, approval.model_dump())
 
 
