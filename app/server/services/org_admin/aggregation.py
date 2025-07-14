@@ -1108,17 +1108,6 @@ def get_talent_list_aggregation_query(
                 }
             }
         },
-        {
-            '$match': {
-                '$expr': {
-                    '$and': [
-                        {'$or': [{'$eq': [department_filter, None]}, {'$in': [{'$ifNull': ['$department_details.department_name', enums.TalentStatus.UNASSIGNED.value]}, department_filter]}]},
-                        {'$or': [{'$eq': [cohort_filter, None]}, {'$in': [{'$ifNull': ['$cohort_details.name', enums.TalentStatus.UNASSIGNED.value]}, cohort_filter]}]},
-                        {'$or': [{'$eq': [status_filter, None]}, {'$in': [{'$ifNull': ['$talent_status', enums.TalentStatus.UNASSIGNED.value]}, status_filter]}]},
-                    ]
-                }
-            }
-        },
         {'$addFields': {'cohort_info': {'cohort_name': '$cohort_details.name', 'cohort_id': '$cohort_details._id'}}},
         {
             '$group': {
@@ -1130,6 +1119,44 @@ def get_talent_list_aggregation_query(
                 'invitation_details': {'$first': '$invitation_details'},
                 'talent_status': {'$first': '$talent_status'},
                 'cohort_info': {'$addToSet': {'$cond': [{'$and': [{'$ne': ['$cohort_info', None]}, {'$ne': ['$cohort_info', {}]}]}, '$cohort_info', '$$REMOVE']}},
+            }
+        },
+        {
+            '$match': {
+                '$expr': {
+                    '$and': [
+                        {
+                            '$or': [
+                                {'$eq': [department_filter, None]},
+                                {'$in': [{'$ifNull': ['$department_details.department_name', enums.TalentStatus.UNASSIGNED.value]}, {'$ifNull': [department_filter, []]}]},
+                            ]
+                        },
+                        {
+                            '$or': [
+                                {'$eq': [cohort_filter, None]},
+                                {
+                                    '$or': [
+                                        {'$and': [{'$eq': [{'$size': {'$ifNull': ['$cohort_info', []]}}, 0]}, {'$in': ['UNASSIGNED', {'$ifNull': [cohort_filter, []]}]}]},
+                                        {
+                                            '$gt': [
+                                                {
+                                                    '$size': {
+                                                        '$setIntersection': [
+                                                            {'$ifNull': [{'$map': {'input': '$cohort_info', 'as': 'c', 'in': '$$c.cohort_name'}}, []]},
+                                                            {'$ifNull': [cohort_filter, []]},
+                                                        ]
+                                                    }
+                                                },
+                                                0,
+                                            ]
+                                        },
+                                    ]
+                                },
+                            ]
+                        },
+                        {'$or': [{'$eq': [status_filter, None]}, {'$in': [{'$ifNull': ['$talent_status', enums.TalentStatus.UNASSIGNED.value]}, {'$ifNull': [status_filter, []]}]}]},
+                    ]
+                }
             }
         },
         {
