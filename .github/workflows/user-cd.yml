@@ -263,7 +263,6 @@ jobs:
           valueFile: 'manifests/${{ env.FOLDER }}/service_user_be.yml'
           propertyPath: 'metadata.namespace'
           value: ${{ env.NAMESPACE }}
-          branch: ${{ vars.BRANCH }}
           targetBranch: ${{ vars.BRANCH }}
           commitUserName: infant-tr
           commitUserEmail: infant.rex@trumio.ai
@@ -293,8 +292,8 @@ jobs:
 
     - name: Set secret name
       run: |
-         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto"  || "${{ vars.ENVIRONMENT }}" == "tru-test" ]]; then
-            echo "secret=trumio-vault" >> $GITHUB_ENV
+         if [[ "${{ vars.ENVIRONMENT }}" == "uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat" || "${{ vars.ENVIRONMENT }}" == "tru-uat-auto" ]]; then
+            echo "secret=trumio-uat-vault" >> $GITHUB_ENV
          else
             echo "secret=trumio-vault-prod" >> $GITHUB_ENV
          fi
