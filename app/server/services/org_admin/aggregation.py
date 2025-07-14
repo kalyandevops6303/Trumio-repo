@@ -597,6 +597,7 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
                 'as': 'invitation_details',
             }
         },
+        {'$unwind': {'path': '$invitation_details', 'preserveNullAndEmptyArrays': False}},
         {'$sort': {'invitation_details.updated_at': -1}},
         {
             '$group': {
@@ -608,20 +609,22 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
                 'cohort_details': {'$addToSet': '$cohort_details'},
                 'date_added': {'$first': '$invitation_details.created_at'},
                 'status': {
-                    '$cond': {
-                        'if': {
-                            # Check if user_details exists and checkpoint indicates signup completion
-                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
-                        },
-                        'then': '$user_details.account_status',  # User signed up, use their account status
-                        'else': {
-                            # User hasn't signed up, check invitation status based on expiry
-                            '$cond': {
-                                'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']},  # Compare current time with token expiry
-                                'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
-                                'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
-                            }
-                        },
+                    '$first': {
+                        '$cond': {
+                            'if': {
+                                # Check if user_details exists and checkpoint indicates signup completion
+                                '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
+                            },
+                            'then': '$user_details.account_status',  # User signed up, use their account status
+                            'else': {
+                                # User hasn't signed up, check invitation status based on expiry
+                                '$cond': {
+                                    'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']},  # Compare current time with token expiry
+                                    'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                    'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
+                                }
+                            },
+                        }
                     }
                 },
                 'org_unit_status': {'$first': '$status'},
@@ -1116,6 +1119,19 @@ def get_talent_list_aggregation_query(
                 }
             }
         },
+        {'$addFields': {'cohort_info': {'cohort_name': '$cohort_details.name', 'cohort_id': '$cohort_details._id'}}},
+        {
+            '$group': {
+                '_id': '$user_details._id',
+                'talent_details': {'$first': '$talent_details'},
+                'user_details': {'$first': '$user_details'},
+                'cohort_details': {'$addToSet': '$cohort_details'},
+                'department_details': {'$first': '$department_details'},
+                'invitation_details': {'$first': '$invitation_details'},
+                'talent_status': {'$first': '$talent_status'},
+                'cohort_info': {'$addToSet': {'$cond': [{'$and': [{'$ne': ['$cohort_info', None]}, {'$ne': ['$cohort_info', {}]}]}, '$cohort_info', '$$REMOVE']}},
+            }
+        },
         {
             '$facet': {
                 'talents': [
@@ -1129,8 +1145,9 @@ def get_talent_list_aggregation_query(
                             'image_uri': '$talent_details.image_uri',
                             'department_id': '$department_details._id',
                             'department_name': '$department_details.department_name',
-                            'cohort_name': '$cohort_details.name',
-                            'cohort_id': '$cohort_details._id',
+                            # 'cohort_name': '$cohort_details.name',
+                            # 'cohort_id': '$cohort_details._id',
+                            'cohort_details': '$cohort_info',
                             'status': '$talent_status',
                             'joined_at': {'$ifNull': ['$invitation_details.created_at', '$user_details.created_at']},
                             'assigned_by_role': '$assigned_by_app_roles.name',
@@ -1150,6 +1167,7 @@ def get_talent_list_aggregation_query(
                     {'$project': {'department_name': '$_id', 'count': 1, '_id': 0}},
                 ],
                 'cohort_counts': [
+                    {'$unwind': {'path': '$cohort_details', 'preserveNullAndEmptyArrays': True}},
                     {'$project': {'cohort_name': {'$ifNull': ['$cohort_details.name', enums.TalentStatus.UNASSIGNED.value]}}},
                     {'$group': {'_id': '$cohort_name', 'count': {'$sum': 1}}},
                     {'$project': {'cohort_name': '$_id', 'count': 1, '_id': 0}},
