@@ -322,6 +322,28 @@ class DepartmentService:
                     }
                 }
             },
+            {
+                '$lookup': {
+                    'from': Collections.USER_ORGANIZATION_SCOPE,
+                    'let': {'user_id': '$assigned_to.entity_id', 'cohort_ids': '$cohort_ids'},
+                    'pipeline': [
+                        {
+                            '$match': {
+                                '$expr': {
+                                    '$and': [
+                                        {'$eq': ['$org_unit.unit_type', enums.OrganizationUnitType.COHORT.value]},
+                                        {'$eq': ['$assigned_to.entity_id', '$$user_id']},
+                                        {'$eq': ['$status', enums.OrganizationUnitStatus.ACTIVE.value]},
+                                        {'$eq': ['$org_unit.unit_id', cohort_id_to_exclude]},
+                                    ]
+                                }
+                            }
+                        }
+                    ],
+                    'as': 'user_org_cohort_assignments',
+                }
+            },
+            {'$match': {'user_org_cohort_assignments': {'$size': 0}}},
         ]
         if entity_type == enums.Role.TALENT:
             department_users_aggregation_query.extend(

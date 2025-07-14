@@ -428,7 +428,7 @@ def get_cohort_clients_aggregation_query(cohort_id: str, current_date_timestamp:
                     '$cond': {
                         'if': {
                             # Check if user_details exists and checkpoint indicates signup completion
-                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
+                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
                         },
                         'then': '$user_details.account_status',  # User signed up, use their account status
                         'else': {
@@ -608,12 +608,20 @@ def get_department_talents_aggregation_query(department_id: str, current_timesta
                 'cohort_details': {'$addToSet': '$cohort_details'},
                 'date_added': {'$first': '$invitation_details.created_at'},
                 'status': {
-                    '$first': {
-                        '$cond': {
-                            'if': {'$and': [{'$in': ['$user_details.checkpoint', ['PROFILE_DETAILS', 'COMPLETE']]}]},
-                            'then': '$user_details.account_status',
-                            'else': {'$cond': {'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']}, 'then': 'EXPIRED', 'else': 'INVITATION_SENT'}},
-                        }
+                    '$cond': {
+                        'if': {
+                            # Check if user_details exists and checkpoint indicates signup completion
+                            '$and': [{'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
+                        },
+                        'then': '$user_details.account_status',  # User signed up, use their account status
+                        'else': {
+                            # User hasn't signed up, check invitation status based on expiry
+                            '$cond': {
+                                'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']},  # Compare current time with token expiry
+                                'then': enums.UserListStatus.EXPIRED.value,  # Invitation expired
+                                'else': enums.UserListStatus.INVITATION_SENT.value,  # Invitation still valid
+                            }
+                        },
                     }
                 },
                 'org_unit_status': {'$first': '$status'},
@@ -686,7 +694,7 @@ def get_department_project_advisory_aggregation_query(current_timestamp: int, de
                 'status': {
                     '$first': {
                         '$cond': {
-                            'if': {'$and': [{'$in': ['$user_details.checkpoint', ['PROFILE_DETAILS', 'COMPLETE']]}]},
+                            'if': {'$and': [{'$in': ['$user_details.checkpoint', ['ACCOUNT_DETAILS', 'PROFILE_DETAILS', 'COMPLETE']]}]},
                             'then': '$user_details.account_status',
                             'else': {'$cond': {'if': {'$gt': [current_timestamp, '$invitation_details.invitee.token_expiry']}, 'then': 'EXPIRED', 'else': 'INVITATION_SENT'}},
                         }
@@ -786,7 +794,10 @@ def get_department_dept_admin_aggregation_query(current_timestamp: int, departme
                     '$cond': {
                         'if': {
                             # Check if user_details exists and checkpoint indicates signup completion
-                            '$and': [{'$ifNull': ['$user_details', False]}, {'$in': ['$user_details.checkpoint', [enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]}]
+                            '$and': [
+                                {'$ifNull': ['$user_details', False]},
+                                {'$in': ['$user_details.checkpoint', [enums.Checkpoint.ACCOUNT_DETAILS.value, enums.Checkpoint.PROFILE_DETAILS.value, enums.Checkpoint.COMPLETE.value]]},
+                            ]
                         },
                         'then': '$user_details.account_status',  # User signed up, use their account status
                         'else': {
