@@ -492,37 +492,45 @@ def get_cohort_projects_aggregation_query(cohort_id: str, current_date_timestamp
     ]
 
 
-def get_department_history_aggregation_query(user_id: str, department_id: str):
-    return [
-        {'$match': {'org_unit.unit_id': department_id, 'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT.value, 'assigned_to.entity_id': user_id}},
-        {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_info'}},
-        {'$unwind': {'path': '$department_info', 'preserveNullAndEmptyArrays': True}},
-        {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_info'}},
-        {'$unwind': {'path': '$user_info', 'preserveNullAndEmptyArrays': True}},
-        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_info'}},
-        {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
-        {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_by.entity_id', 'foreignField': '_id', 'as': 'action_performed_by_user_info'}},
-        {'$unwind': {'path': '$action_performed_by_user_info', 'preserveNullAndEmptyArrays': True}},
-        {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_by.entity_id', 'foreignField': 'user_id', 'as': 'action_performed_by_client_info'}},
-        {'$unwind': {'path': '$action_performed_by_client_info', 'preserveNullAndEmptyArrays': True}},
-        {'$sort': {'created_at': -1}},
-        {
-            '$project': {
-                '_id': 1,
-                'department_name': '$department_info.department_name',
-                'department_identifier': '$department_info.department_identifier',
-                'status': '$status',
-                'action_performed_at': '$created_at',
-                'action_performed_by': {
-                    'email': '$action_performed_by_user_info.email',
-                    'first_name': {'$ifNull': ['$action_performed_by_client_info.first_name', enums.Entities.SYSTEM.value]},
-                    'last_name': {'$ifNull': ['$action_performed_by_client_info.last_name', '']},
-                    'image_uri': {'$ifNull': ['$action_performed_by_client_info.image_uri', '']},
-                },
-                'action_performed_on': {'email': '$user_info.email', 'first_name': '$client_info.first_name', 'last_name': '$client_info.last_name', 'image_uri': '$client_info.image_uri'},
-            }
-        },
-    ]
+def get_department_history_aggregation_query(user_id: str, department_id: Optional[str] = None) -> list[dict[str, Any]]:
+    department_history_pipeline: list[dict[str, Any]] = []
+    if department_id:
+        department_history_pipeline.append({'$match': {'org_unit.unit_id': department_id, 'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT.value, 'assigned_to.entity_id': user_id}})
+    else:
+        department_history_pipeline.append({'$match': {'assigned_to.entity_id': user_id, 'org_unit.unit_type': enums.OrganizationUnitType.DEPARTMENT.value}})
+
+    department_history_pipeline.extend(
+        [
+            {'$lookup': {'from': Collections.DEPARTMENT, 'localField': 'org_unit.unit_id', 'foreignField': '_id', 'as': 'department_info'}},
+            {'$unwind': {'path': '$department_info', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_info'}},
+            {'$unwind': {'path': '$user_info', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_info'}},
+            {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_by.entity_id', 'foreignField': '_id', 'as': 'action_performed_by_user_info'}},
+            {'$unwind': {'path': '$action_performed_by_user_info', 'preserveNullAndEmptyArrays': True}},
+            {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_by.entity_id', 'foreignField': 'user_id', 'as': 'action_performed_by_client_info'}},
+            {'$unwind': {'path': '$action_performed_by_client_info', 'preserveNullAndEmptyArrays': True}},
+            {'$sort': {'created_at': -1}},
+            {
+                '$project': {
+                    '_id': 1,
+                    'department_name': '$department_info.department_name',
+                    'department_identifier': '$department_info.department_identifier',
+                    'status': '$status',
+                    'action_performed_at': '$created_at',
+                    'action_performed_by': {
+                        'email': '$action_performed_by_user_info.email',
+                        'first_name': {'$ifNull': ['$action_performed_by_client_info.first_name', enums.Entities.SYSTEM.value]},
+                        'last_name': {'$ifNull': ['$action_performed_by_client_info.last_name', '']},
+                        'image_uri': {'$ifNull': ['$action_performed_by_client_info.image_uri', '']},
+                    },
+                    'action_performed_on': {'email': '$user_info.email', 'first_name': '$client_info.first_name', 'last_name': '$client_info.last_name', 'image_uri': '$client_info.image_uri'},
+                }
+            },
+        ]
+    )
+    return department_history_pipeline
 
 
 def get_department_talents_aggregation_query(department_id: str, current_timestamp: int):

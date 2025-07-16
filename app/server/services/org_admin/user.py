@@ -616,11 +616,12 @@ class OrganisationUserService:
         # Validate user exists and get their details
         existing_user = await validations.check_user(user_id)
         user_type = existing_user['user_type']
-
+        first_name, last_name = user_details.first_name, user_details.last_name
+        department_updation = not (first_name or last_name)
         # Validate user type specific profile
-        if user_type == enums.Role.TALENT.value:
+        if user_type == enums.Role.TALENT.value and not department_updation:
             await validations.check_talent(user_id)
-        else:
+        elif user_type == enums.Role.CLIENT.value and not department_updation:
             await validations.check_client(user_id)
 
         # Validate organization context
