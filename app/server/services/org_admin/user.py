@@ -493,6 +493,8 @@ class OrganisationUserService:
             {'$unwind': {'path': '$client_info', 'preserveNullAndEmptyArrays': True}},
             {'$unwind': {'path': '$talent_info', 'preserveNullAndEmptyArrays': True}},
             {'$addFields': {'current_timestamp': date_utils.get_current_timestamp()}},
+            {'$addFields': {'talent_info_bool': {'$cond': {'if': {'$ifNull': ['$talent_info', False]}, 'then': True, 'else': False}}}},
+            {'$addFields': {'client_info_bool': {'$cond': {'if': {'$ifNull': ['$client_info', False]}, 'then': True, 'else': False}}}},
             {
                 '$project': {
                     '_id': '$_id',
@@ -559,6 +561,7 @@ class OrganisationUserService:
                         }
                     },
                     'user_checkpoint': '$user_details.checkpoint',
+                    'edit_button_bool': {'$or': ['$talent_info_bool', '$client_info_bool']},
                 }
             },
         ]
