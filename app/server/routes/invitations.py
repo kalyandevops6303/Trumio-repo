@@ -3,7 +3,7 @@ from typing import Any, Optional
 from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 
 from app.response_schemas import invitation
-from app.server.models.invitations import CreateRequest, DelegateInvitationRequest, FlexternInvitationRequest, ProjectFlexternInvitationRequest
+from app.server.models.invitations import CreateRequest, DelegateInvitationRequest, FlexternInvitationRequest, ProjectFlexternInvitationRequest, ProjectTeamAllocationRequest
 from app.server.services import invitations
 from app.server.static import enums
 from app.server.utils.rate_limiting_util import RateLimiting
@@ -98,3 +98,9 @@ async def send_bulk_delegate_invitations(file: UploadFile = File(...), _token=De
 async def get_invitation_token(email: str, _token=Depends(JWTAuthUser([enums.Role.SUPER_ADMIN]))):
     token = await invitations.get_invitation_token(email, _token)
     return {'data': token, 'status': 'SUCCESS'}
+
+
+@router.post('/invitation/flextern/project_team_allocation', summary='Update project team allocation')
+async def update_project_team_allocation(project_team_allocation_request: ProjectTeamAllocationRequest):
+    data = await invitations.update_project_team_allocation(project_team_allocation_request)
+    return {'data': data, 'status': 'SUCCESS'}

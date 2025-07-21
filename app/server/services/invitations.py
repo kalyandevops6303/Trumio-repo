@@ -26,12 +26,13 @@ from app.server.models.invitations import (
     InvitedFor,
     Invitee,
     ProjectFlexternInvitationRequest,
+    ProjectTeamAllocationRequest,
     RequestFor,
     RequestFrom,
     RequestTo,
+    Workers,
 )
 from app.server.services.auth_manager import create_user
-from app.server.services.legal_client import LegalClient
 from app.server.services.validations import check_admin, check_client, check_delegate, check_flextern_project, check_project, check_talent, check_team, check_team_member, check_user, resolve_user
 from app.server.static import constants, enums, localization
 from app.server.static.collections import Collections
@@ -878,16 +879,10 @@ async def check_invitee_project_acceptance(existing_user: dict[str, Any], projec
     # check if the user has accepted the invitation for the project
 
     user_project_invite_acceptance = await core_service.query_read(
-        Collections.PROJECT_DOCUMENTS,
-        aggregate=[
-            {'$match': {'project_id': project_id}},
-            {'$unwind': '$signatures'},
-            {'$match': {'signatures.user_id': existing_user['_id']}},
-            {'$group': {'_id': None, 'all_signed': {'$min': '$signatures.is_signed'}}},  # This will give us the AND of all boolean values
-        ],
+        Collections.FLEXTERN_TEAM_INFO, aggregate=[{'$match': {'project_id': project_id}}, {'$unwind': '$members'}, {'$match': {'members.user_id': existing_user['_id']}}]
     )
 
-    return user_project_invite_acceptance[0]['all_signed'] if user_project_invite_acceptance else False
+    return True if user_project_invite_acceptance else False
 
 
 async def send_project_flextern_invitations(invitation_request: ProjectFlexternInvitationRequest, token: dict[str, Any]):
@@ -927,6 +922,12 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
     if current_role_count >= required_role_count:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='The capacity for this role in this project has been reached.')
 
+    if not existing_user:
+        return_data = await create_user(
+            invitation_request.email, enums.Role.TALENT, False, is_flextern=True, checkpoint=enums.Checkpoint.MOBILE_VERIFICATION, app_access_role=enums.FlexternInvitationType.FLEXTERN_TALENT
+        )
+        existing_user = await core_service.read_one(Collections.USERS, data_filter={'_id': return_data['_id'], 'is_deleted': False})
+
     invitation_exists = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
         data_filter={
@@ -942,7 +943,9 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
     # existing invitation and send the email if the user has accepted the invitation then raise 400 already accepted
 
     if invitation_exists:
-        if existing_user and await check_invitee_project_acceptance(existing_user, invitation_request.project_id):
+        if existing_user['checkpoint'] in [enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS, enums.Checkpoint.COMPLETE] and await check_invitee_project_acceptance(
+            existing_user, invitation_request.project_id
+        ):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, localization.EXCEPTION_FLEXTERN_PROJECT_INVITE_ACCEPTED)
 
     invitation_exists = await core_service.read_one(
@@ -978,6 +981,7 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
         role_id=invitation_request.role_id,
     )
     if existing_user:
+        worker = Workers(user_id=existing_user['_id'])
         async with await core_service.get_session() as session:
             async with session.start_transaction():
                 invitation_data.user_status = enums.UserStatus.REGISTERED
@@ -991,10 +995,13 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
                     upsert=True,
                     session=session,
                 )
-        legal_client = LegalClient()
-        legal_response = await legal_client.assign_workers(invitation_request.project_id, cookies={'access_token': token['access_token']})
-        if not legal_response or legal_response['status'] != 'SUCCESS':
-            raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, localization.EXCEPTION_LEGAL_SERVICE_ERROR)
+
+                await core_service.update_many(
+                    Collections.FLEXTERN_MILESTONES,
+                    data_filter={'project_id': invitation_request.project_id, 'org_slug_id': existing_client['org_slug_id']},
+                    update={'$addToSet': {'workers': worker.model_dump()}},
+                    session=session,
+                )
 
     else:
         await create_user(
@@ -1029,6 +1036,43 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
 
     await servicebus.send_event_to_bus([notification_data], config.AZURE_NOTIFICATION_TOPIC)
     return {'message': 'Invitation has been successfully sent.'}
+
+
+async def update_project_team_allocation(project_team_allocation_request: ProjectTeamAllocationRequest):
+    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': project_team_allocation_request.email, 'is_deleted': False})
+    if not existing_user:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='User not found')
+
+    existing_project = await check_flextern_project(project_team_allocation_request.project_id)
+    if not existing_project:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Project not found')
+
+    existing_invitation = await core_service.read_one(
+        Collections.FLEXTERN_INVITATION,
+        data_filter={
+            'invitee.email': project_team_allocation_request.email,
+            'project_id': project_team_allocation_request.project_id,
+            'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT,
+        },
+    )
+    if not existing_invitation:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invitation not found')
+
+    async with await core_service.get_session() as session:
+        async with session.start_transaction():
+            await core_service.update_one(
+                Collections.FLEXTERN_INVITATION,
+                data_filter={
+                    'invitee.email': project_team_allocation_request.email,
+                    'project_id': project_team_allocation_request.project_id,
+                    'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT,
+                },
+                update={'$set': {'is_assigned_to_project': True}},
+                session=session,
+            )
+            await core_service.update_one(
+                Collections.FLEXTERN_PROJECTS, data_filter={'_id': project_team_allocation_request.project_id}, update={'$set': {'is_eligible_for_start': True}}, session=session
+            )
 
 
 async def get_delegate_invitations(token: dict[str, Any], page: int = 1, page_size: int = 5) -> dict[str, Any]:
