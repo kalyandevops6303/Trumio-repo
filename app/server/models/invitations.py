@@ -149,6 +149,15 @@ class DelegateInvitationRequest(BaseModel):
     )
 
 
+class Members(BaseModel):
+    user_id: ObjectId
+
+
+class Workers(Members):
+    submitted_at: Optional[int] = 0
+    marked_complete: Optional[bool] = False
+
+
 class DelegateInvitationDB(BaseModel):
     user_status: enums.UserStatus = enums.UserStatus.UNREGISTERED
     invited_by: InvitedBy
@@ -172,8 +181,13 @@ class FlexternProjectInvitationDB(BaseModel):
     org_slug_id: Optional[ObjectId] = ''
     project_id: ObjectId
     role_id: ObjectId
+    is_assigned_to_project: bool = False
 
 
 class CreatedBy(BaseModel):
     entity_id: ObjectId
     entity_type: enums.Entity
+
+
+class ProjectTeamAllocationRequest(BaseModel):
+    project_id: ObjectId
