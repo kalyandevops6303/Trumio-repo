@@ -246,6 +246,7 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
                 {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
                 {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'user_details.app_roles', 'foreignField': '_id', 'as': 'role_details'}},
                 {'$match': {'role_details.name': {'$in': [enums.OrganisationUserRole.DEPARTMENT_ADMIN.value, enums.OrganisationUserRole.PROJECT_ADVISOR.value]}}},
+                {'$match': {'user_details.account_status': enums.AccountStatus.ACTIVE, 'user_details.checkpoint': enums.Checkpoint.COMPLETE}},
                 {'$project': {'_id': 0, 'first_name': '$client_details.first_name', 'last_name': '$client_details.last_name', 'image_uri': '$client_details.image_uri'}},
             ],
             'as': 'department_users',
@@ -268,7 +269,10 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
                             ]
                         }
                     }
-                }
+                },
+                {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
+                {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
+                {'$match': {'user_details.account_status': enums.AccountStatus.ACTIVE, 'user_details.checkpoint': enums.Checkpoint.COMPLETE}},
             ],
             'as': 'talent_assignments',
         }
