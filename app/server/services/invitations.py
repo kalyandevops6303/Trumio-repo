@@ -1038,22 +1038,13 @@ async def send_project_flextern_invitations(invitation_request: ProjectFlexternI
     return {'message': 'Invitation has been successfully sent.'}
 
 
-async def update_project_team_allocation(project_team_allocation_request: ProjectTeamAllocationRequest):
-    existing_user = await core_service.read_one(Collections.USERS, data_filter={'email': project_team_allocation_request.email, 'is_deleted': False})
-    if not existing_user:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='User not found')
-
-    existing_project = await check_flextern_project(project_team_allocation_request.project_id)
-    if not existing_project:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Project not found')
+async def update_project_team_allocation(project_team_allocation_request: ProjectTeamAllocationRequest, token: dict[str, Any]):
+    existing_user = await check_user(token['user_id'])
+    await check_flextern_project(project_team_allocation_request.project_id)
 
     existing_invitation = await core_service.read_one(
         Collections.FLEXTERN_INVITATION,
-        data_filter={
-            'invitee.email': project_team_allocation_request.email,
-            'project_id': project_team_allocation_request.project_id,
-            'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT,
-        },
+        data_filter={'invitee.email': existing_user['email'], 'project_id': project_team_allocation_request.project_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT},
     )
     if not existing_invitation:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='Invitation not found')
@@ -1062,11 +1053,7 @@ async def update_project_team_allocation(project_team_allocation_request: Projec
         async with session.start_transaction():
             await core_service.update_one(
                 Collections.FLEXTERN_INVITATION,
-                data_filter={
-                    'invitee.email': project_team_allocation_request.email,
-                    'project_id': project_team_allocation_request.project_id,
-                    'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT,
-                },
+                data_filter={'invitee.email': existing_user['email'], 'project_id': project_team_allocation_request.project_id, 'invitation_type': enums.FlexternInvitationType.FLEXTERN_PROJECT},
                 update={'$set': {'is_assigned_to_project': True}},
                 session=session,
             )

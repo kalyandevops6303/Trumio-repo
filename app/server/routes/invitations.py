@@ -101,6 +101,6 @@ async def get_invitation_token(email: str, _token=Depends(JWTAuthUser([enums.Rol
 
 
 @router.post('/invitation/flextern/project_team_allocation', summary='Update project team allocation')
-async def update_project_team_allocation(project_team_allocation_request: ProjectTeamAllocationRequest):
-    data = await invitations.update_project_team_allocation(project_team_allocation_request)
+async def update_project_team_allocation(project_team_allocation_request: ProjectTeamAllocationRequest, _token=Depends(JWTAuthUser([enums.Role.TALENT]))):
+    data = await invitations.update_project_team_allocation(project_team_allocation_request, _token)
     return {'data': data, 'status': 'SUCCESS'}

@@ -191,4 +191,3 @@ class CreatedBy(BaseModel):
 
 class ProjectTeamAllocationRequest(BaseModel):
     project_id: ObjectId
-    email: EmailStr
