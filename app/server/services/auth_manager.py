@@ -724,7 +724,7 @@ async def logout_handler(token: dict[str, Any], response: Response) -> dict[str,
     Returns:
         A dictionary object with status message.
     """
-    await core_service.update_many(Collections.ACCESS_TOKENS, data_filter={'user_id': token['user_id']}, update={'$set': {'is_deleted': True}})
+    await core_service.update_many(Collections.ACCESS_TOKENS, data_filter={'user_id': token['user_id'], 'access_token': token['access_token']}, update={'$set': {'is_deleted': True}})
     response.delete_cookie(key='access_token')
     response.delete_cookie(key='refresh_token')
 
