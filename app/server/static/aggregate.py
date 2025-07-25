@@ -242,7 +242,7 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
                 },
                 {'$lookup': {'from': Collections.CLIENT_INFO, 'localField': 'assigned_to.entity_id', 'foreignField': 'user_id', 'as': 'client_details'}},
                 {'$unwind': {'path': '$client_details', 'preserveNullAndEmptyArrays': True}},
-                {'$lookup': {'from': Collections.USERS, 'localField': 'client_details.user_id', 'foreignField': '_id', 'as': 'user_details'}},
+                {'$lookup': {'from': Collections.USERS, 'localField': 'assigned_to.entity_id', 'foreignField': '_id', 'as': 'user_details'}},
                 {'$unwind': {'path': '$user_details', 'preserveNullAndEmptyArrays': True}},
                 {'$lookup': {'from': Collections.APP_ROLES, 'localField': 'user_details.app_roles', 'foreignField': '_id', 'as': 'role_details'}},
                 {'$match': {'role_details.name': {'$in': [enums.OrganisationUserRole.DEPARTMENT_ADMIN.value, enums.OrganisationUserRole.PROJECT_ADVISOR.value]}}},
@@ -252,7 +252,15 @@ DEPARTMENT_DETAILS_PIPELINE: list[dict[str, Any]] = [
                         'user_details.checkpoint': {'$in': [enums.Checkpoint.COMPLETE, enums.Checkpoint.ACCOUNT_DETAILS, enums.Checkpoint.PROFILE_DETAILS]},
                     }
                 },
-                {'$project': {'_id': 0, 'first_name': '$client_details.first_name', 'last_name': '$client_details.last_name', 'image_uri': '$client_details.image_uri'}},
+                {
+                    '$project': {
+                        '_id': '$user_details._id',
+                        'first_name': '$client_details.first_name',
+                        'last_name': '$client_details.last_name',
+                        'image_uri': '$client_details.image_uri',
+                        'email': '$user_details.email',
+                    }
+                },
             ],
             'as': 'department_users',
         }
