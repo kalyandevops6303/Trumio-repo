@@ -24,7 +24,7 @@ async def get_cohorts_list(
     return {'data': data, 'status': 'SUCCESS'}
 
 
-@router.get('/cohort/status/toggle', summary='Toggles the status of a cohort')
+@router.put('/cohort/status/toggle', summary='Toggles the status of a cohort')
 async def toggle_cohort_status(cohort_id: str, token=Depends(JWTAuthUser([enums.Role.CLIENT]))) -> dict[str, Any]:
     data = await cohort.toggle_cohort_status(cohort_id, token['user_id'])
     return {'data': data, 'status': 'SUCCESS'}

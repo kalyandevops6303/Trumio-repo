@@ -12,7 +12,7 @@ from starlette.requests import Request
 
 import app.server.database.core_data as core_service
 from app.server.config import config
-from app.server.static import enums, localization
+from app.server.static import aggregate, enums, localization
 from app.server.static.collections import Collections
 from app.server.static.enums import AccountStatus, TokenType
 from app.server.utils import date_utils
@@ -180,10 +180,10 @@ class JWTAuthUser:
     def _get_cleaned_url_path(self, request):
         url_path = request.url.path
         # Remove any path parameters from the url_path
-        for param_value in request.path_params.values():
+        for param_key, param_value in request.path_params.items():
             param_value_escaped = re.escape(param_value)
-            url_path = re.sub(f'/{param_value_escaped}', '', url_path)
-        return url_path
+            url_path = re.sub(f'/{param_value_escaped}', '/{' + f'{param_key}' + '}', url_path)
+        return config.PROXY_API_PREFIX + url_path
 
     async def _validate_permissions(self, request, existing_user):
         url_path = self._get_cleaned_url_path(request)
@@ -199,25 +199,19 @@ class JWTAuthUser:
         if not user.get('app_roles'):
             return
 
-        pipeline: list[dict[str, Any]] = [
-            # Match the api_permissions based on endpoint and method
-            {'$match': {'endpoint': endpoint, 'method': method}},
-            # Perform lookup to get permissions for the user's roles
-            {
-                '$lookup': {
-                    'from': Collections.APP_ROLES_PERMISSIONS,
-                    'pipeline': [{'$match': {'app_role_id': {'$in': user.get('app_roles')}}}, {'$project': {'permission_id': 1, '_id': 0}}],
-                    'as': 'user_permissions',
-                }
-            },
-            # Check if required permission_id exists in user_permissions
-            {'$addFields': {'permission_exists': {'$in': ['$permission_id', '$user_permissions.permission_id']}}},
-        ]
+        pipeline: list[dict[str, Any]] = aggregate.get_user_permissions_aggregate(user.get('_id'), user.get('app_roles'), endpoint, method)
 
-        permissions_available = await core_service.query_read(Collections.API_PERMISSIONS, aggregate=pipeline)
+        user_permissions = (await core_service.query_read(Collections.USERS, aggregate=pipeline))[0]  # Assumes user to always exist
 
-        if not all(permission.get('permission_exists') for permission in permissions_available):
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=localization.EXCEPTION_PERMISSION_DOESNT_EXIST)
+        api_configured = user_permissions.get('api_configured', False)
+        api_accessible = user_permissions.get('api_accessible', False)
+        feature_accessible = user_permissions.get('feature_accessible', False)
+
+        if not api_configured and not feature_accessible:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_FEATURE_ACCESS_DENIED)
+
+        if api_configured and not api_accessible:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=localization.EXCEPTION_API_ACCESS_DENIED)
 
     async def __call__(self, request: Request):
         """
