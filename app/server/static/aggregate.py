@@ -3,6 +3,50 @@ from typing import Any
 from app.server.static import enums
 from app.server.static.collections import Collections
 
+
+def get_user_permissions_aggregate(user_id: Any, user_app_roles: Any, endpoint: str, method: str) -> list[dict[str, Any]]:
+    user_id = str(user_id) if user_id is not None else ''
+    user_app_roles = user_app_roles if isinstance(user_app_roles, list) else []
+
+    return [
+        {'$match': {'_id': user_id}},
+        {'$lookup': {'from': Collections.FEATURES, 'pipeline': [{'$match': {'is_deleted': False, 'apis.endpoint': endpoint, 'apis.method': method}}], 'as': 'features'}},
+        {
+            '$lookup': {
+                'from': Collections.FEATURE_MAPPING,
+                'let': {'user_id': '$_id', 'feature_ids': '$features._id'},
+                'pipeline': [{'$match': {'is_deleted': False, '$expr': {'$and': [{'$eq': ['$user_id', '$$user_id']}, {'$in': ['$feature_id', {'$ifNull': ['$$feature_ids', []]}]}]}}}],
+                'as': 'feature_mappings',
+            }
+        },
+        {
+            '$addFields': {
+                'feature_accessible': {
+                    '$or': [
+                        {'$eq': [{'$size': '$features'}, 0]},
+                        {'$gt': [{'$size': {'$setIntersection': [{'$ifNull': ['$features._id', []]}, {'$ifNull': ['$feature_mappings.feature_id', []]}]}}, 0]},
+                    ]
+                }
+            }
+        },
+        {'$lookup': {'from': Collections.API_PERMISSIONS, 'pipeline': [{'$match': {'is_deleted': False, 'endpoint': endpoint, 'method': method}}], 'as': 'api_permissions'}},
+        {
+            '$lookup': {
+                'from': Collections.APP_ROLES_PERMISSIONS,
+                'pipeline': [{'$match': {'app_role_id': {'$in': user_app_roles}}}, {'$project': {'permission_id': 1, '_id': 0}}],
+                'as': 'user_permissions',
+            }
+        },
+        {
+            '$addFields': {
+                'api_accessible': {'$gt': [{'$size': {'$setIntersection': ['$api_permissions.permission_id', '$user_permissions.permission_id']}}, 0]},
+                'api_configured': {'$gt': [{'$size': '$api_permissions'}, 0]},
+            }
+        },
+        {'$project': {'feature_accessible': 1, 'api_accessible': 1, 'api_configured': 1, '_id': 1}},
+    ]
+
+
 TALENT_INFO: list[dict[str, Any]] = [
     {'$lookup': {'from': Collections.USER_AVAILABILITY, 'localField': 'user_id', 'foreignField': 'user_id', 'as': 'availability'}},
     {'$unwind': {'path': '$availability', 'preserveNullAndEmptyArrays': True}},
